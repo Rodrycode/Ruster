@@ -24,10 +24,10 @@ GitHub pedirá entrar: lo más cómodo es instalar `gh` y ejecutar antes `gh aut
 3. Sube los instaladores, que están en `instaladores/`. GitHub no admite archivos de más de 100 MB dentro del repositorio, así que Git ignora esa carpeta y se publican en *Releases*:
 
 ```sh
-gh release create v1.3.4 instaladores/Ruster-1.3.4-* --title "Ruster 1.3.4" --notes-file instaladores/LEEME.txt
+gh release create v1.3.5 instaladores/Ruster-1.3.5-* --title "Ruster 1.3.5" --notes-file instaladores/LEEME.txt
 ```
 
-También se puede hacer en la web: *Releases* > *Draft a new release*, elegir la etiqueta `v1.3.4` y arrastrar los archivos.
+También se puede hacer en la web: *Releases* > *Draft a new release*, elegir la etiqueta `v1.3.5` y arrastrar los archivos.
 
 Antes de hacerlo público: el correo de PayPal de los donativos está en `app/paginas/inicio.html` y en las aplicaciones de `movil/`, y lo verá cualquiera.
 

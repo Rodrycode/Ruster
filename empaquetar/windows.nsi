@@ -88,6 +88,8 @@ Section
   WriteRegStr HKCU "${N}\Capabilities\FileAssociations" ".htm" "RusterHTML"
   WriteRegStr HKCU "${N}\Capabilities\FileAssociations" ".html" "RusterHTML"
   WriteRegStr HKCU "${N}\Capabilities\FileAssociations" ".pdf" "RusterHTML"
+  WriteRegStr HKCU "${N}\Capabilities\FileAssociations" ".torrent" "RusterHTML"
+  WriteRegStr HKCU "${N}\Capabilities\URLAssociations" "magnet" "RusterHTML"
   WriteRegStr HKCU "Software\RegisteredApplications" "Ruster" "${N}\Capabilities"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd

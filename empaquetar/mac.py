@@ -16,8 +16,8 @@ for t,n in (('icp4',16),('icp5',32),('ic11',32),('ic12',64),('ic07',128),('ic13'
 open(C+'/Resources/ruster.icns','wb').write(b'icns'+struct.pack('>I',len(ic)+8)+ic)
 i=plistlib.loads(lee(C+'/Info.plist')); i.pop('ElectronAsarIntegrity')
 i.update(CFBundleDisplayName='Ruster',CFBundleName='Ruster',CFBundleExecutable='Ruster',CFBundleIconFile='ruster.icns',CFBundleIdentifier=ID,CFBundleShortVersionString=V,CFBundleVersion=V,CFBundleDevelopmentRegion='es',LSApplicationCategoryType='public.app-category.productivity',
- CFBundleURLTypes=[{'CFBundleURLName':'Web','CFBundleTypeRole':'Viewer','CFBundleURLSchemes':['http','https']}],
- CFBundleDocumentTypes=[{'CFBundleTypeName':'Página web','CFBundleTypeRole':'Viewer','LSHandlerRank':'Default','LSItemContentTypes':['public.html','public.xhtml']},{'CFBundleTypeName':'PDF','CFBundleTypeRole':'Viewer','LSHandlerRank':'Alternate','LSItemContentTypes':['com.adobe.pdf']}],
+ CFBundleURLTypes=[{'CFBundleURLName':'Web','CFBundleTypeRole':'Viewer','CFBundleURLSchemes':['http','https']},{'CFBundleURLName':'Magnet','CFBundleTypeRole':'Viewer','LSHandlerRank':'Alternate','CFBundleURLSchemes':['magnet']}],
+ CFBundleDocumentTypes=[{'CFBundleTypeName':'Página web','CFBundleTypeRole':'Viewer','LSHandlerRank':'Default','LSItemContentTypes':['public.html','public.xhtml']},{'CFBundleTypeName':'PDF','CFBundleTypeRole':'Viewer','LSHandlerRank':'Alternate','LSItemContentTypes':['com.adobe.pdf']},{'CFBundleTypeName':'Torrent','CFBundleTypeRole':'Viewer','LSHandlerRank':'Alternate','LSItemContentTypes':['org.bittorrent.torrent'],'CFBundleTypeExtensions':['torrent']}],
  NSCameraUsageDescription='Una web quiere usar la cámara.',NSMicrophoneUsageDescription='Una web quiere usar el micrófono.',NSAudioCaptureUsageDescription='Una web quiere compartir el sonido.',NSBluetoothAlwaysUsageDescription='Una web quiere usar Bluetooth.',NSBluetoothPeripheralUsageDescription='Una web quiere usar Bluetooth.',NSLocationUsageDescription='Una web quiere saber dónde estás.',NSLocationWhenInUseUsageDescription='Una web quiere saber dónde estás.')
 open(C+'/Info.plist','wb').write(plistlib.dumps(i))
 for n in os.listdir(C+'/Frameworks'):

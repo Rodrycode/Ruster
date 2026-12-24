@@ -11,7 +11,7 @@ Dos aplicaciones pequeñas que usan el motor de cada sistema (en iPhone, Apple c
 | Listas del escudo | Se actualizan solas una vez al día | Se renuevan con cada versión |
 | Incógnito | En un proceso aparte que se borra al cerrar | Solo en memoria |
 
-Los dos llevan pestañas, favoritos, historial con «borrar todo», incógnito sin ninguna sugerencia, descargas, buscar en la página y versión de ordenador. **No llevan** todavía: bajar vídeos y música de YouTube, ni Tor.
+Los dos llevan pestañas, favoritos, historial con «borrar todo», incógnito sin ninguna sugerencia, descargas, buscar en la página y versión de ordenador. **No llevan** todavía: bajar vídeos y música de YouTube, ni Tor. Tampoco torrents (los enlaces magnet se ofrecen a otra aplicación) ni el aviso de web rota. A Spotify y Netflix se les quitan los anuncios con `fuente/medios.js`, igual que en el ordenador, sin probar con una cuenta.
 
 ## Crearlas desde Debian
 

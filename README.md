@@ -18,7 +18,10 @@ Lo que se baja queda en `~/.cache/ruster-chromium`; se puede cambiar con la vari
 |---|---|
 | `app/` | El navegador. `main.js` arranca, `ventana.js` lleva ventanas y pestañas, `panel.js` los menús y avisos, `paginas/` el inicio, los ajustes y el historial |
 | `app/escudo.js`, `app/listas.js` | El escudo y la actualización de sus listas |
+| `app/descargas.js`, `app/descargas-filas.*` | Las descargas: archivos, vídeos, listas de enlaces y torrents, en una sola lista |
 | `app/bajar.js`, `app/avanzada.js` | Bajar vídeos y música |
+| `app/torrent.js`, `app/torrent-motor.js` | Torrents, en un proceso aparte. `app/webtorrent.js` **se genera** en `fuente/torrent` |
+| `app/rota.js`, `app/banda.*` | El aviso de «puede que el escudo haya estropeado esta web» |
 | `app/tor.js`, `app/proxy.js` | Ventanas con Tor y proxy |
 | `fuente/` | Lo que se mete en cada página. **`app/preload.js` se genera** con `python3 -I montar.py`: no se edita a mano |
 | `escudo/` | El motor del escudo, en Rust, compilado a WebAssembly |
@@ -26,6 +29,18 @@ Lo que se baja queda en `~/.cache/ruster-chromium`; se puede cambiar con la vari
 | `windows7/` | Lo que cambia en la edición de Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapta.py` lo aplica a una copia de `app/` |
 | `movil/` | Las aplicaciones de Android y iPhone, con su propio `README.md` |
 | `pruebas/` | Pruebas automáticas con Playwright |
+
+## Abrirlo de varias maneras
+
+`ruster`, `ruster --incognito`, `ruster --tor`, y también con el botón derecho sobre el icono.
+
+## Cómo se decide que una web está rota
+
+Si parece rota, se abre a escondidas en una sesión limpia, sin cookies, una vez sin el escudo y otra con él. Solo si sin él va bien y con él falla sale el aviso. No se hace con Tor, en bancos y sitios oficiales, ni con direcciones que lleven claves. Las pruebas están en `pruebas/rota.js`, y `pruebas/calle.js` lo repite con webs de verdad.
+
+## Spotify y Netflix
+
+`fuente/medios.js` quita sus anuncios y deja las promociones de sus propias series. Se apaga en Ajustes (en el móvil, no hay interruptor). Está probado con páginas que imitan sus datos, **no con una cuenta de verdad**, y puede dejar de funcionar si cambian algo. Las condiciones de Spotify prohíben quitar anuncios y puede cerrar la cuenta.
 
 ## Compilar el escudo
 
@@ -73,7 +88,9 @@ La versión se cambia en `app/package.json`. Todo se hace desde Linux, también 
 ## Por hacer
 
 - Probar Android en un móvil de verdad y abrir por primera vez la de iPhone.
-- Probar de verdad la 1.3.4. La 1.3.3 se ha usado en Mac y la 1.3.1 en Windows 10; Windows 11, sin probar.
+- Probar de verdad la 1.3.5, que de momento solo se ha usado en Linux. La 1.3.3 se ha usado en Mac y la 1.3.1 en Windows 10; Windows 11, sin probar.
+- Probar Spotify y Netflix con una cuenta con anuncios.
+- En los móviles faltan: bajar vídeos, listas y torrents, Tor y el aviso de web rota.
 - YouTube pide a veces «confirmar que no eres un bot», en el navegador y también a yt-dlp. Se ha visto con perfiles nuevos y depende sobre todo de la conexión.
 - Netflix en Windows y Mac necesita la firma VMP de castLabs (cuenta gratuita EVS).
 - El panel de Claude solo funciona en Linux.

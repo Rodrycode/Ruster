@@ -8,5 +8,5 @@ v = lee('visual.js'); a = 'window.webkit?.messageHandlers?.rusterEscudo'; assert
 if QUE == 'iphone': pon('visual.js', "(() => { if (!/^https?:$/.test(location.protocol)) return;\n" + v + '\n})();')
 else: pon('visual.js', "(() => { if (!/^https?:$/.test(location.protocol)) return; const P = window.rusterPuente; try { delete window.rusterPuente } catch {} if (!P) return;\n" + v.replace(a, "{ postMessage: async x => P.pide(location.href, x) }") + '\n})();')
 e = lee('enlaces.js').replace('__PARAMETROS__', lee('parametros.json')).replace('__REBOTES__', lee('rebotes.json'))
-pon('comun.js', "(() => { if (!/^https?:$/.test(location.protocol)) return; try { Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true, configurable: true, enumerable: true }) } catch {}\n" + e + '\n})();')
+pon('comun.js', "(() => { if (!/^https?:$/.test(location.protocol)) return; try { Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true, configurable: true, enumerable: true }) } catch {}\n" + e + '\n})();\n' + lee('medios.js'))
 pon('youtube.js', lee('youtube.js'))
