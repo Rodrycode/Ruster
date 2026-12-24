@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="fondo">#ffffff</color><color name="barra">#ffffff</color><color name="campo">#eff1f4</color><color name="texto">#1f1f1f</color><color name="suave">#5f6368</color><color name="acento">#1a73e8</color><color name="raya">#e3e5e8</color><color name="icono_fondo">#1F63DB</color>
+  <bool name="claro">true</bool>
+  <style name="Ruster" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">@color/acento</item><item name="android:windowBackground">@color/fondo</item><item name="android:statusBarColor">@color/barra</item><item name="android:navigationBarColor">@color/barra</item><item name="android:windowLightStatusBar">true</item></style>
+  <style name="RusterPrivada" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#b79bff</item><item name="android:windowBackground">#17131f</item><item name="android:statusBarColor">#211b2c</item><item name="android:navigationBarColor">#211b2c</item></style>
+</resources>

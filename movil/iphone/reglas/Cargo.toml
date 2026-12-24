@@ -1,0 +1,11 @@
+[package]
+name = "reglas"
+version = "1.0.0"
+edition = "2021"
+description = "Pasa las listas del escudo a las reglas de bloqueo que entiende el iPhone"
+
+[dependencies]
+adblock = { version = "=0.10.1", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling", "content-blocking"] }
+serde_json = "1"
+
+[workspace]

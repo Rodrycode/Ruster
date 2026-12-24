@@ -1,0 +1,12 @@
+version: 1
+bundleID: com.yuanx.ruster
+infoPath: Info.plist
+iconPath: recursos/Icono.png
+resources:
+- recursos/visual.js
+- recursos/comun.js
+- recursos/youtube.js
+- recursos/escudo.motor
+- recursos/recursos.json
+- recursos/reglas.json
+- recursos/licencias.txt

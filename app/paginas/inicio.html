@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Nueva pestaña</title>
+<style>
+:root{color-scheme:light dark;--f:#fff;--t:#1f1f1f;--c:#fff;--b:#dfe1e5;--s:#5f6368}
+@media(prefers-color-scheme:dark){:root{--f:#202124;--t:#e8eaed;--c:#303134;--b:#5f6368;--s:#a7adb4}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--f);color:var(--t);font:15px "DM Sans","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:15vh 20px 32px}
+h1{font-size:clamp(46px,9vw,82px);line-height:1;letter-spacing:-.05em;margin:0 0 34px;position:relative}h1 i{color:#e5262b;font-style:normal}h1 small{display:block;font-size:17px;font-weight:500;letter-spacing:.01em;color:#c98a00;text-align:right;margin-top:2px}
+form{width:min(580px,100%)}input{width:100%;height:48px;padding:0 24px;font:inherit;font-size:16px;color:var(--t);background:var(--c);border:1px solid var(--b);border-radius:24px;outline:none}input:focus{box-shadow:0 1px 6px #20212447}
+nav{display:grid;grid-template-columns:repeat(auto-fit,112px);justify-content:center;gap:8px;margin-top:36px;width:min(580px,100%)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 6px 10px;border-radius:8px;color:inherit;text-decoration:none;font-size:13px}nav a:hover{background:#8883}nav b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:19px}nav b.i{background:#8882}nav img{width:24px;height:24px}
+nav span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#r{margin-top:32px;padding:12px 24px;border:1px solid var(--b);border-radius:24px;background:var(--c);color:var(--t);font:inherit;font-weight:500}#r:hover{border-color:#e5262b;color:#e5262b}
+.donar{margin-top:auto;padding-top:40px;color:#80868b;font-size:13px;text-decoration:none}.donar:hover{color:#e5262b;text-decoration:underline}
+</style><body><h1>R<i>u</i>ster<small>Chromium</small></h1><form><input name="q" autocomplete="off"></form><nav></nav><button id="r" hidden>Recuperar sesión anterior</button>
+<a class="donar" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;no_shipping=1&amp;business=yuanxvalencia%40gmail.com&amp;item_name=Ruster&amp;amount=5.00&amp;currency_code=EUR">♥ Apoya Ruster con un donativo de 5 €</a>
+<script>
+const q=document.querySelector('input');document.forms[0].onsubmit=e=>{e.preventDefault();if(q.value.trim())ruster.di('buscar',q.value)};
+ruster.di('inicio').then(d=>{q.placeholder='Busca en '+d.buscador;const r=document.getElementById('r');r.hidden=!d.anterior;r.onclick=()=>ruster.di('recuperar');
+document.querySelector('nav').append(...d.sitios.map(s=>{const a=document.createElement('a'),b=document.createElement('b'),t=document.createElement('span');a.href=s.url;t.textContent=s.nombre;if(s.icono){const i=new Image;i.src=s.icono;b.className='i';b.append(i)}else{b.textContent=(s.nombre[0]||'?').toUpperCase();b.style.background=`hsl(${[...s.nombre].reduce((n,c)=>n+c.charCodeAt(0),0)*47%360} 55% 45%)`}a.append(b,t);return a}))});
+</script></body></html>

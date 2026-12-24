@@ -1,0 +1,21 @@
+Ruster 1.3.4
+Código propio: Mozilla Public License 2.0.
+
+Incluye:
+- Electron (MIT) y Chromium (BSD y otras): LICENSE y LICENSES.chromium.html, en la carpeta del programa.
+- Edición de Electron con Widevine, de castLabs: https://github.com/castlabs/electron-releases
+  Widevine, de Google, no va dentro: se descarga de Google la primera vez.
+- adblock-rust, de Brave (MPL 2.0): https://github.com/brave/adblock-rust
+- Reglas de enlaces y listas de Brave (MPL 2.0): https://github.com/brave/adblock-lists
+- EasyList y EasyPrivacy (GPLv3 o CC BY-SA 3.0): https://easylist.to
+- uAssets, de uBlock Origin (GPLv3): https://github.com/uBlockOrigin/uAssets
+- En la carpeta «herramientas», programas aparte sin modificar (en Linux, FFmpeg lo pone el sistema):
+  yt-dlp (Unlicense; su ejecutable incluye piezas GPLv3): https://github.com/yt-dlp/yt-dlp
+  FFmpeg (GPLv3): https://ffmpeg.org — en Windows, de https://github.com/yt-dlp/FFmpeg-Builds; en Mac, de https://ffmpeg.martin-riedl.de
+  Deno (MIT): https://github.com/denoland/deno
+- Edición de Windows 7: Electron 22.3.27 (de castLabs), Python 3.11 (PSF, https://www.python.org), QuickJS-ng (MIT, https://github.com/quickjs-ng/quickjs),
+  certifi (MPL 2.0), biblioteca C de Microsoft (de .NET 6) y FFmpeg 9.1 (GPL) con LAME 3.100 (LGPL) y zlib, compilado con windows7/ffmpeg.sh
+- Piezas de recambio y retoques del escudo (app/recursos.json): uBlock Origin 1.78.0 (GPLv3), https://github.com/gorhill/uBlock,
+  y adblock-resources, de Brave (MPL 2.0), https://github.com/brave/adblock-resources
+- Android: androidx.webkit y androidx.annotation (Apache 2.0): https://developer.android.com/jetpack/androidx
+- Android y iPhone: biblioteca estándar de Rust (MIT o Apache 2.0): https://www.rust-lang.org

@@ -1,0 +1,10 @@
+[Unit]
+Description=Revisa las listas del escudo de Ruster
+
+[Timer]
+OnStartupSec=15min
+OnUnitActiveSec=6h
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

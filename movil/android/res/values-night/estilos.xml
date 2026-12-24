@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="fondo">#202124</color><color name="barra">#26272b</color><color name="campo">#35363a</color><color name="texto">#e8eaed</color><color name="suave">#a7adb4</color><color name="acento">#8ab4f8</color><color name="raya">#3c3e42</color>
+  <bool name="claro">false</bool>
+  <style name="Ruster" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">@color/acento</item><item name="android:windowBackground">@color/fondo</item><item name="android:statusBarColor">@color/barra</item><item name="android:navigationBarColor">@color/barra</item></style>
+</resources>

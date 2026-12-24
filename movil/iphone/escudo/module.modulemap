@@ -1,0 +1,4 @@
+module Escudo {
+    header "escudo.h"
+    export *
+}

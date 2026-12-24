@@ -1,0 +1,12 @@
+[Unit]
+Description=Listas del escudo de Ruster, con el navegador cerrado
+ConditionPathExists=%h/.config/Ruster/datos.json
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+Environment=ELECTRON_RUN_AS_NODE=1
+ExecStart=/opt/ruster/ruster /opt/ruster/resources/app/actualizar.js
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=10min

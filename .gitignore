@@ -1,0 +1,14 @@
+target/
+node_modules/
+pruebas/fotos/
+*.deb
+*.dmg
+*.exe
+__pycache__/
+pruebas/r-*
+/instaladores/
+*.apk
+*.ipa
+*.keystore
+*.xip
+clave.txt
