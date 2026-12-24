@@ -14,6 +14,7 @@ if (location.protocol === 'ruster:') {
   // Chromium sin Chrome no trae prompt(): se pone aquí, y espera la respuesta como el de siempre.
   mundo(p => { window.prompt = (t = '', v = '') => p(String(t), String(v)) }, [(t, v) => ipcRenderer.sendSync('prompt', t, v)]);
   if (/(^|\.)youtube(-nocookie)?\.com$/.test(huesped) && ipcRenderer.sendSync('con-escudo')) mundo(() => { __YOUTUBE__ });
+  if (/^(open\.spotify|(www\.)?netflix)\.com$/.test(huesped) && ipcRenderer.sendSync('con-escudo', 'medios')) mundo(() => { __MEDIOS__ });
   __VISUAL__
   __ENLACES__
   {

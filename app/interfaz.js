@@ -18,11 +18,11 @@ ruster.oye('estado', d => {
   $('titulo').textContent = d.web || ''; $('medio').classList.toggle('si', !!d.bajar);
   $('atras').disabled = !d.atras; $('adelante').disabled = !d.adelante; $('recarga').classList.toggle('para', !!d.cargando); $('recarga').title = d.cargando ? 'Parar' : 'Recargar';
   if (d.tor !== null) $('privada').textContent = d.tor === 'listo' ? 'Tor conectado' : d.tor === 'mal' || !d.tor ? 'Tor sin conexión' : d.tor === 'bajando' ? 'Preparando Tor…' : 'Conectando con Tor… ' + d.tor;
-  $('escudo').classList.toggle('si', d.escudo); $('n').textContent = d.escudo && d.quitados ? d.quitados > 999 ? '999+' : d.quitados : ''; $('listas').textContent = d.listas || ''; $('listas').className = d.listas === 'Al día' ? 'bien' : d.listas === 'Actualizando…' ? 'va' : ''; $('escudo').title = d.escudo ? 'Escudo encendido' : 'Escudo apagado en esta web';
-  $('estrella').classList.toggle('si', d.favorita); $('estrella').title = d.favorita ? 'Quitar de favoritos' : 'Añadir a favoritos'; $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : ''; $('claude').classList.toggle('si', d.claude); avance(d.avance);
+  $('escudo').classList.toggle('si', d.escudo); $('n').textContent = d.escudo && d.quitados ? d.quitados > 999 ? '999+' : d.quitados : ''; escudo(d);
+  $('estrella').classList.toggle('si', d.favorita); $('estrella').title = d.favorita ? 'Quitar de favoritos' : 'Añadir a favoritos'; $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : ''; $('claude').classList.toggle('si', d.claude); avance(d.avance); $('ya').textContent = d.hecho > 9 ? '9+' : d.hecho || ''; $('bajar').classList.toggle('hecho', d.hecho > 0); if (d.hecho && !(d.avance >= 0)) $('bajar').title = d.hecho === 1 ? 'Descarga terminada' : `${d.hecho} descargas terminadas`;
   const f = $('favoritos'); f.classList.toggle('si', !!d.barra);
   if (d.barra) { const k = JSON.stringify(d.barra); if (f.k !== k) { f.k = k; f.replaceChildren(...(d.barra.length ? d.barra.map((x, i) => {
-    const a = el('a', { title: x.titulo + '\n' + x.url }, x.icono ? el('img', { src: x.icono, alt: '' }) : el('i', { className: 'letra', textContent: (x.titulo || '?')[0].toUpperCase() }), el('span', { textContent: x.titulo }));
+    const a = el('a', { title: x.titulo + '\n' + x.url }, x.icono ? el('img', { src: x.icono, alt: '' }) : letra(x), el('span', { textContent: x.titulo }));
     a.onclick = v => di(v.ctrlKey || v.metaKey ? 'nueva-en' : 'ir', x.url); a.onauxclick = v => { if (v.button === 1) di('nueva-en', x.url) }; a.oncontextmenu = v => { v.preventDefault(); di('menu-favorito', { i }) }; return a;
   }) : [el('i', { className: 'vacia', textContent: 'Pulsa la estrella para tener aquí tus webs' })])) } }
 });
@@ -42,6 +42,15 @@ function ficha(id) {
   f.onpointerup = fin; f.onpointercancel = () => { if (arrastre) arrastre.fuera = false; fin() };
   return f;
 }
+/// Mientras las listas se actualizan, una luz recorre el escudo; al terminar, un destello. Si Ruster está detrás, espera a que se vea.
+let porLucir = false, antes = '';
+function escudo(d) {
+  const b = $('escudo'), va = d.listas === 'Actualizando…'; if (d.listas !== antes) { if (d.listas === 'Al día' && antes !== 'Al día') porLucir = true; antes = d.listas } b.classList.toggle('va', va);
+  if (porLucir && d.enfocada) { porLucir = false; b.classList.add('destello'); setTimeout(() => b.classList.remove('destello'), 1200) }
+  b.title = (d.escudo ? 'Escudo encendido' : 'Escudo apagado en esta web') + (va ? ' · poniendo al día las listas' : d.listas === 'Al día' ? ' · listas al día' : d.listas ? ' · no se han podido actualizar las listas' : '');
+}
+/// Sin icono propio, la inicial sobre un color, siempre el mismo para la misma web.
+const letra = x => { const i = el('i', { className: 'letra', textContent: (x.titulo || '?')[0].toUpperCase() }); let h = 0, s = x.url; try { s = new URL(x.url).hostname.replace(/^www\./, '') } catch {} for (const c of s) h = h * 31 + c.charCodeAt(0) >>> 0; i.style.background = `hsl(${h % 360} 58% 46%)`; return i };
 /// El botón de descargas enseña lo que llevan, aunque su panel esté cerrado.
 const avance = n => { const b = $('bajar'), va = n !== null && n !== undefined, pc = Math.floor(n * 100); b.classList.toggle('si', va); b.classList.toggle('busca', va && n < 0); $('pc').textContent = va && n >= 0 ? pc + ' %' : ''; $('raya').firstChild.style.width = va && n >= 0 ? pc + '%' : ''; b.title = !va ? 'Descargas' : n < 0 ? 'Descargando…' : `Descargando: ${pc} %` };
 const estrecha = () => { for (const f of fichas.values()) f.classList.toggle('estrecha', f.offsetWidth < 76) };

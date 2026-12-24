@@ -2,7 +2,7 @@ const di = ruster.di, c = document.getElementById('c');
 const el = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h.filter(Boolean)); return e };
 const bot = (t, f, si) => el('button', { textContent: t, className: si ? 'si' : '', onclick: f }), resp = x => di('responde', x), fuera = () => di('cierra_panel');
 const caja = (clase, ...h) => el('div', { className: 'k ' + clase }, ...h);
-const tam = n => n > 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB';
+const tam = n => (n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB').replace('.', ',');
 let ahora = null, busca;
 // Con la vista oculta no hay fotogramas: se mide al momento.
 const mide = x => { const r = c.getBoundingClientRect(); if (ahora) di('mide', { w: r.width, h: r.height, x }) };
@@ -38,6 +38,39 @@ function avanzada(d) {
     l.length ? el('div', { className: 'cal' }, el('label', {}, 'Vídeo', sel('Calidad del vídeo', [['La mejor', '0'], ['4K', '2160'], ['2K', '1440'], ['1080p', '1080'], ['720p', '720'], ['480p', '480']], M.v, v => { M.v = v })), el('label', {}, 'Sonido', sel('Calidad del sonido', [['320 kbps', '320'], ['256 kbps', '256'], ['192 kbps', '192'], ['128 kbps', '128']], M.s, v => { M.s = v }))) : '',
     el('div', { className: 'b' }, !d.buscando && bot('Buscar otra vez', () => { marca = null; di('avanzada') }), bot('Cerrar', fuera), l.length ? baja : ''));
 }
+/// Descargas. La vista se queda hecha y solo cambian las filas: así se puede pulsar mientras avanza.
+let vista = null;
+function verDescargas(d) {
+  const filas = Filas.lista((o, id) => di('bajada', { o, id })), todo = el('div', { className: 'todo' }), num = el('span'), raya = el('i'), vacio = el('div', { className: 'nada' }, Filas.svg('carpeta'), el('p', { textContent: 'Aquí verás lo que descargues' })), limpia = bot('Vaciar la lista', () => di('bajada', { o: 'limpia' })), caj = el('div', { className: 'des-c' }, filas);
+  todo.append(num, el('div', { className: 'ba' }, raya), el('button', { textContent: 'Cancelar todo', onclick: () => di('bajada', { o: 'cancela-todo' }) }));
+  const k = caja('des', el('div', { className: 'cb' }, el('h2', { textContent: 'Descargas' }), el('button', { className: 'mas', onclick: () => di('lista_enlaces') }, Filas.svg('pegar'), el('span', { textContent: 'Descargar lista' }))), todo, vacio, caj, el('div', { className: 'pi' }, bot('Abrir carpeta', () => di('carpeta-descargas')), bot('Ver todas', () => di('todas-descargas')), limpia));
+  k.pinta = d => { const t = d.tanda; filas.pinta(d.lista); vacio.hidden = !!d.lista.length; caj.hidden = !d.lista.length; todo.hidden = !t; if (t) { num.textContent = `${t.hechas} de ${t.total}` + (t.mal ? ` · ${t.mal} sin bajar` : ''); raya.style.width = t.lleva * 100 + '%' } limpia.hidden = !d.lista.some(b => b.estado !== 'progressing') };
+  k.pinta(d); return k;
+}
+/// Descargar lista: se pegan enlaces y se bajan todos de golpe. Lo escrito no se pierde aunque se cierre a medias.
+const borrador = { t: '', mp3: true, a: '320', v: '1080' }; let miraLista = null;
+function verLista(d) {
+  const B = borrador, caj = el('textarea', { value: B.t, spellcheck: false, ariaLabel: 'Enlaces', placeholder: 'Pega aquí los enlaces, uno debajo de otro.\nVídeos, música, listas de reproducción, archivos o torrents.' }), dice = el('p', { className: 'dice' }), baja = bot('Descargar', () => { const t = caj.value; B.t = ''; di('lista-baja', { texto: t, mp3: B.mp3, calidad: +(B.mp3 ? B.a : B.v) }) }, true), cal = el('span', { className: 'cali' }); let reloj;
+  const form = [['Audio MP3', true], ['Vídeo MP4', false]].map(([t, v]) => el('button', { textContent: t, onclick: () => { B.mp3 = v; pon() } }));
+  const pon = () => { form.forEach((b, i) => { b.ariaPressed = String(B.mp3 === !i) }); const l = B.mp3 ? [['320 kbps · la mejor', '320'], ['256 kbps', '256'], ['192 kbps', '192'], ['128 kbps', '128']] : [['La mejor que haya', '0'], ['4K', '2160'], ['2K', '1440'], ['1080p', '1080'], ['720p', '720'], ['480p', '480']], s = el('select', { ariaLabel: 'Calidad', onchange: () => { B[B.mp3 ? 'a' : 'v'] = s.value } }, ...l.map(([a, b]) => el('option', { textContent: a, value: b, selected: b === B[B.mp3 ? 'a' : 'v'] }))); cal.replaceChildren(s) };
+  const cambia = () => { B.t = caj.value; clearTimeout(reloj); reloj = setTimeout(() => di('lista-mira', B.t), 120) }; caj.oninput = cambia;
+  miraLista = m => { if (m.pega !== undefined) { caj.value = (caj.value.trim() ? caj.value.trimEnd() + '\n' : '') + m.pega; caj.focus(); return cambia() }
+    const x = m.mira, s = (n, a, b) => n ? `${n} ${n === 1 ? a : b}` : ''; baja.disabled = !x.n; baja.textContent = x.n > 1 ? `Descargar ${x.n}` : 'Descargar'; dice.textContent = x.n || x.malas ? [x.medios - x.listas && s(x.medios - x.listas, 'enlace', 'enlaces'), s(x.listas, 'lista de reproducción', 'listas de reproducción'), s(x.archivos, 'archivo', 'archivos'), s(x.torrents, 'torrent', 'torrents'), s(x.repes, 'repetido, fuera', 'repetidos, fuera'), s(x.malas, 'que no vale', 'que no valen')].filter(Boolean).join(' · ') : 'Tres a la vez, cada una con su progreso' };
+  pon(); baja.disabled = true; dice.textContent = 'Tres a la vez, cada una con su progreso'; if (B.t) cambia(); setTimeout(() => caj.focus(), 30);
+  return caja('des lista', el('div', { className: 'cb' }, el('button', { className: 'atr', title: 'Volver a las descargas', ariaLabel: 'Volver a las descargas', onclick: () => di('descargas') }, Filas.svg('atras')), el('h2', { textContent: 'Descargar lista' }), el('button', { className: 'mas', title: 'Pegar lo que hayas copiado', onclick: () => di('lista-pega') }, Filas.svg('pegar'), el('span', { textContent: 'Pegar' }))), caj, dice, el('div', { className: 'op' }, el('div', { className: 'fo' }, ...form), cal), el('div', { className: 'pi' }, bot('Abrir un .torrent…', () => di('lista-torrent')), el('span'), bot('Cancelar', fuera), baja));
+}
+/// Un torrent, antes de añadirlo: qué es, dónde se guarda y, si trae varios archivos, cuáles.
+function verTorrent(d) {
+  if (d.buscando) return caja('des tor', el('div', { className: 'cb' }, el('h2', { textContent: d.nombre, title: d.nombre })), el('div', { className: 'bsc' }, el('i'), el('span', { textContent: 'Preguntando qué lleva a quien lo comparte…' })), el('div', { className: 'pi' }, el('span'), bot('Cancelar', fuera)));
+  if (!ahora || ahora.tipo !== 'torrent' || !torr || torr.nombre !== d.nombre || torr.n !== d.archivos.length) torr = { nombre: d.nombre, n: d.archivos.length, si: new Set(d.archivos.keys()) };
+  const S = torr.si, uno = d.archivos.length === 1, tama = el('p', { className: 'dice' }), baja = bot('Descargar', () => di('baja-torrent', [...S]), true), todos = el('input', { type: 'checkbox', id: 'todos' }), cas = [];
+  const cuenta = () => { const t = d.archivos.reduce((n, x, i) => n + (S.has(i) ? x.tam : 0), 0); tama.textContent = uno ? tam(d.tam) : `${tam(t)} · ${S.size} de ${d.archivos.length} archivos`; baja.disabled = !S.size; todos.checked = S.size === d.archivos.length; todos.indeterminate = S.size > 0 && !todos.checked };
+  const corta = n => { const p = n.split(/[\\/]/); return p.length > 1 ? p.slice(1).join(' / ') : n };
+  const filas = uno ? [] : d.archivos.slice(0, 3000).map((x, i) => { const c = el('input', { type: 'checkbox', checked: S.has(i), onchange: () => { c.checked ? S.add(i) : S.delete(i); cuenta() } }); cas.push(c); return el('label', {}, c, el('span', { textContent: corta(x.nombre), title: x.nombre }), el('small', { textContent: tam(x.tam) })) });
+  todos.onchange = () => { d.archivos.forEach((_, i) => todos.checked ? S.add(i) : S.delete(i)); cas.forEach(c => { c.checked = todos.checked }); cuenta() }; cuenta();
+  return caja('des tor', el('div', { className: 'cb' }, el('span', { className: 'ic' }, Filas.svg('torrent')), el('div', { className: 'ti' }, el('h2', { textContent: d.nombre, title: d.nombre }), tama)), uno ? '' : el('label', { className: 'td' }, todos, el('span', { textContent: 'Todos los archivos' })), uno ? '' : el('div', { className: 'lis' }, ...filas), el('div', { className: 'dn' }, Filas.svg('carpeta'), el('span', { textContent: d.carpeta, title: d.carpeta }), el('button', { textContent: 'Cambiar…', onclick: () => di('torrent-carpeta') })), el('div', { className: 'pi' }, el('span'), bot('Cancelar', fuera), baja));
+}
+let torr = null;
 const P = {
   defecto: d => d.estado === 'feliz' ? caja('def', pollo(true), el('h2', { textContent: '¡Pío, pío! ¡Gracias!' }), el('p', { textContent: 'Ruster es tu navegador por defecto.' }), el('div', { className: 'b' }, bot('¡Genial!', fuera, true)))
     : d.estado === 'falta' ? caja('def', pollo(), el('h2', { textContent: 'Ya casi está' }), el('p', { textContent: 'Tu sistema quiere que lo confirmes: elige Ruster en sus ajustes.' }), el('div', { className: 'b' }, bot('Vale', fuera, true)))
@@ -55,9 +88,7 @@ const P = {
     ...(d.si && typeof d.patrocinados === 'boolean' ? [el('div', { className: 'int' }, el('b', { textContent: 'Mostrar resultados patrocinados' }), el('button', { className: 'pal' + (d.patrocinados ? ' si' : ''), title: 'Vale para todos los buscadores', onclick: () => di('cambia-patrocinados') }))] : []),
     d.si && el('div', { className: 'num', textContent: d.quitados }), el('p', { textContent: d.si ? 'anuncios y rastreadores bloqueados en esta página' : d.delicada ? '\nEn bancos, pagos, sitios oficiales, alojamiento web y reproductores empieza apagado para que nada falle.' : '\nLa página carga sin que Ruster quite nada.' }),
     el('p', { textContent: !d.listas ? '' : d.listas.ahora ? 'Actualizando las listas…' : d.listas.mirado ? `Listas al día: ${new Date(d.listas.mirado).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : 'Listas: las que venían con Ruster' })),
-  descargas: d => caja('des', el('h2', { textContent: 'Descargas' }), ...(d.lista.length ? d.lista.map(b => el('div', { className: 'd' }, el('b', { textContent: b.nombre, title: b.ruta || '' }), b.estado === 'progressing' && (b.total ? el('progress', { max: b.total, value: b.recibido }) : el('progress')),
-    el('small', { textContent: b.nota ? b.nota + '  ' : b.estado === 'progressing' ? `${tam(b.recibido)}${b.total ? ' de ' + tam(b.total) : ''}${b.pausada ? ' · en pausa' : b.ritmo ? ` · ${tam(b.ritmo)}/s` : ''}  ` : b.estado === 'completed' ? tam(b.recibido) + '  ' : b.estado === 'cancelled' ? 'Cancelada  ' : 'Interrumpida  ' }),
-    ...(b.estado === 'completed' ? [['Abrir', 'abrir'], ['Ver en la carpeta', 'carpeta']] : b.estado === 'progressing' ? [...(b.medio ? [] : [[b.pausada ? 'Seguir' : 'Pausa', 'pausa']]), ['Cancelar', 'cancelar']] : b.sigue ? [['Seguir', 'seguir']] : []).map(([t, o]) => el('a', { textContent: t, onclick: () => di('bajada', { o, id: b.id }) })))) : [el('p', { textContent: 'Todavía no has descargado nada.' })]), el('div', { className: 'b' }, bot('Histórico', () => di('todas-descargas')), bot('Abrir carpeta', () => di('carpeta-descargas')))),
+  descargas: d => verDescargas(d), lista: d => verLista(d), torrent: d => verTorrent(d),
   bajar: d => { const sel = (l, v) => el('select', {}, ...l.map(([t, n]) => el('option', { textContent: t, value: n, selected: n === v }))), a = sel([['320 kbps', 320], ['256 kbps', 256], ['192 kbps', 192], ['128 kbps', 128]], 320), b = sel([['La mejor que haya', 0], ['4K (2160p)', 2160], ['2K (1440p)', 1440], ['Full HD (1080p)', 1080], ['HD (720p)', 720], ['Normal (480p)', 480]], 1080); return caja('', el('h2', { textContent: 'Bajar' }), el('p', { textContent: d.titulo }), el('div', { className: 'med' }, el('b', { textContent: 'MP3 · solo el sonido' }), a, bot('Bajar', () => di('baja-medio', { mp3: true, calidad: +a.value }), true)), el('div', { className: 'med' }, el('b', { textContent: 'MP4 · vídeo' }), b, bot('Bajar', () => di('baja-medio', { mp3: false, calidad: +b.value }), true)), el('button', { className: 'ava', textContent: 'Descarga avanzada…', title: 'Busca todos los vídeos de esta página para elegir cuáles bajar', onclick: () => di('avanzada') })) },
   avanzada: d => avanzada(d),
   buscar: () => { const i = el('input', { placeholder: 'Buscar en la página', value: busca || '' }), n = el('span', { id: 'n' }), va = (atras, sigue) => { busca = i.value; di('busca', { t: i.value, atras, sigue }) }; i.oninput = () => va(false, false); i.onkeydown = e => { if (e.key === 'Enter') va(e.shiftKey, true) }; setTimeout(() => { i.focus(); i.select(); if (i.value) va(false, false) }, 30); return caja('bus', i, n, bot('↑', () => va(true, true)), bot('↓', () => va(false, true)), bot('✕', fuera)) },
@@ -69,12 +100,14 @@ const P = {
   pantalla: d => caja('pan', el('h2', { textContent: `¿Qué quieres compartir con ${d.origen}?` }), el('div', { className: 'lis' }, ...d.lista.map((s, i) => el('label', { onclick: () => resp(i) }, el('img', { src: s.foto }), el('small', { textContent: s.nombre })))), el('div', { className: 'b' }, bot('Cancelar', () => resp(null)))),
 };
 ruster.oye('panel', x => {
+  if (x?.mira || x?.pega !== undefined) { if (ahora?.tipo === 'lista') { miraLista(x); mide() } return }
+  if (x?.tipo === 'descargas' && ahora?.tipo === 'descargas' && vista) { ahora = x; if (x.ancho) { c.style.maxWidth = x.ancho + 'px'; c.style.setProperty('--alto', x.alto - 22 + 'px') } vista.pinta(x.datos); return mide() }
   if (x?.zoom) { const z = document.getElementById('z'); if (z) z.textContent = x.zoom; return }
   if (x?.encontrado) { const n = document.getElementById('n'); if (n) n.textContent = x.encontrado[1] ? x.encontrado.join(' de ') : busca ? 'Nada' : ''; return }
   const pon = (an, al) => { c.style.maxWidth = an + 'px'; c.style.setProperty('--alto', al - 22 + 'px') }; if (x?.medidas) { pon(...x.medidas); return mide(ahora?.datos?.x === undefined ? undefined : ahora.datos.x - 14) }
   if (x?.ancho) pon(x.ancho, x.alto);
   const mismo = ahora && x && ahora.tipo === x.tipo && JSON.stringify(ahora.datos) === JSON.stringify(x.datos); if (mismo && x.tipo !== 'buscar') return mide(x.datos?.x - 14);
-  ahora = x; c.replaceChildren(...(x && P[x.tipo] ? [P[x.tipo](x.datos)] : [])); if (x) mide(x.datos?.x === undefined ? undefined : x.datos.x - 14);
+  const nueva = x && P[x.tipo] ? P[x.tipo](x.datos) : null; ahora = x; vista = x?.tipo === 'descargas' ? nueva : null; c.replaceChildren(...(nueva ? [nueva] : [])); if (x) mide(x.datos?.x === undefined ? undefined : x.datos.x - 14);
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') fuera() }); addEventListener('contextmenu', e => e.preventDefault());
 di('panel-listo');

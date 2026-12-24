@@ -34,7 +34,7 @@ class Ventana {
     this.w.on('resize', () => { this.cierraPanel(['menu']); this.coloca(); if (this.enPanel) { const [an, al] = this.w.getContentSize(); this.alPanel({ medidas: [an, al - (this.completa ? 0 : this.web ? 40 : 82)] }) } });
     for (const e of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'focus', 'blur']) this.w.on(e, () => { this.coloca(); this.pinta() });
     this.w.on('close', e => this.alCerrar(e));
-    this.w.on('closed', () => { ventanas.delete(this); this.pestanas = []; if (!this.panel.webContents.isDestroyed()) this.panel.webContents.close(); if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) { this.ses.clearStorageData(); if (this.tor) T.suelta(this.ses) } alCerrarUltima(ventanas.size) });
+    this.w.on('closed', () => { ventanas.delete(this); this.pestanas = []; for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close(); if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) { this.ses.clearStorageData(); if (this.tor) T.suelta(this.ses) } alCerrarUltima(ventanas.size) });
     ventanas.add(this);
   }
   get wc() { const p = this.actual?.vista?.webContents; return p && !p.isDestroyed() ? p : null }
@@ -48,7 +48,13 @@ class Ventana {
     if (this.w.isDestroyed()) return;
     const z = this.zona(); this.actual?.vista?.setBounds(z);
     if (this.claude) { const [w, h] = this.w.getContentSize(); this.claude.setVisible(!this.completa); this.claude.setBounds({ x: z.width, y: z.y, width: w - z.width, height: h - z.y }) }
-    this.colocaPanel();
+    this.colocaPanel(); this.colocaBanda();
+  }
+  /// La banda de «puede que el escudo haya estropeado esta web», abajo y sin quitarle el sitio a la página.
+  colocaBanda() {
+    const si = !!this.actual?.rota && !this.completa; if (this.w.isDestroyed() || !si && !this.banda) return;
+    if (!this.banda) { this.banda = new WebContentsView({ webPreferences: PREF_UI }); this.banda.setBackgroundColor('#00000000'); const wc = this.banda.webContents; deWC.set(wc, { v: this }); this.teclas(wc); wc.on('will-navigate', e => e.preventDefault()); wc.setWindowOpenHandler(() => ({ action: 'deny' })); wc.loadFile(path.join(__dirname, 'banda.html')); this.w.contentView.addChildView(this.banda); this.w.contentView.addChildView(this.panel) }
+    if (si) { const z = this.zona(); this.banda.setBounds({ x: z.x, y: z.y + z.height - 44, width: z.width, height: 44 }) } this.banda.setVisible(si);
   }
 
   // --- pestañas ---
@@ -77,7 +83,7 @@ class Ventana {
     if (antes !== p) { this.cierraPanel(); if (antes?.vista) antes.vista.setVisible(false) }
     p.vista.setBounds(this.zona()); p.vista.setVisible(true);
     if (esInterna(p.url) && p.url === INICIO) this.enfocaBarra(); else p.vista.webContents.focus();
-    this.pinta(); this.muestra();
+    this.pinta(); this.muestra(); Ventana.alVer?.(this, p);
   }
   mueve(p, i) { const l = this.pestanas; l.splice(l.indexOf(p), 1); l.splice(Math.max(0, Math.min(i, l.length)), 0, p); this.pinta() }
   /// A otra ventana, con la página viva.
@@ -121,13 +127,13 @@ class Ventana {
     P.webrtc(wc);
     const cambia = (u, nueva) => {
       if (!u.startsWith('ruster://error/')) p.url = u; else p.url = new URL(u).searchParams.get('u') || u;
-      if (nueva) { if (mia().actual === p) mia().cierraPanel(['avanzada']); p.quitados = 0; p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]); p.icono = ''; p.titulo = ''; p.pedidos = p.pedidos.filter(x => x.sigue || (x.fin(null), false)); mia().muestra() }
+      if (nueva) { if (mia().actual === p) mia().cierraPanel(['avanzada']); p.quitados = p.cortados = 0; p.rota = ''; p.vuelta = (p.vuelta || 0) + 1; p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0; p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]); p.icono = ''; p.titulo = ''; p.pedidos = p.pedidos.filter(x => x.sigue || (x.fin(null), false)); mia().muestra() }
       if (!this.privada) D.visita(u, wc.getTitle()); guardaSesion(); pinta();
     };
     wc.on('did-navigate', (_, u) => cambia(u, true)); wc.on('did-navigate-in-page', (_, u, principal) => { if (principal) cambia(u, false) });
     wc.on('page-title-updated', (_, t) => { p.titulo = t; const h = D.datos().historial.at(-1); if (!this.privada && h?.url === p.url) { h.titulo = t; D.guardar() } pinta() });
     wc.on('page-favicon-updated', async (_, l) => { const i = await icono(l, this.ses, D.origen(p.url)); if (i && !wc.isDestroyed()) { p.icono = i; pinta() } });
-    wc.on('did-start-loading', () => { p.cargando = true; pinta() }); wc.on('did-stop-loading', () => { p.cargando = false; pinta() });
+    wc.on('did-start-loading', () => { p.cargando = true; pinta() }); wc.on('did-stop-loading', () => { p.cargando = false; pinta(); Ventana.alParar?.(mia(), p) });
     wc.on('audio-state-changed', e => { p.suena = e.audible; pinta() });
     wc.on('did-fail-load', (_, c, texto, u, principal) => {
       if (!principal || c === -3 || !/^https?:/.test(u)) return;
@@ -138,13 +144,13 @@ class Ventana {
     wc.on('render-process-gone', (_, d) => { if (d.reason !== 'clean-exit' && !wc.isDestroyed()) wc.loadURL(`ruster://error/?c=caida&u=${encodeURIComponent(p.url)}`).catch(() => {}) });
     wc.on('unresponsive', async () => { const v = mia(); const { response } = await dialog.showMessageBox(v.w, { message: 'Esta página no responde', detail: p.titulo, buttons: ['Esperar', 'Cerrar la página'], defaultId: 0 }); if (response && !wc.isDestroyed()) wc.forcefullyCrashRenderer() });
     // Una web no puede entrar en las páginas internas: tienen los ajustes y las contraseñas.
-    wc.on('will-frame-navigate', e => { if (esInterna(e.url) && !(e.frame?.url || '').startsWith('ruster://')) e.preventDefault() });
+    wc.on('will-frame-navigate', e => { if (/^magnet:/i.test(e.url)) { e.preventDefault(); if (Date.now() - p.gesto < 10000) Ventana.magnet?.(mia(), e.url); return } if (esInterna(e.url) && !(e.frame?.url || '').startsWith('ruster://')) e.preventDefault() });
     // En una web usada como aplicación, los enlaces de fuera van al navegador.
     wc.on('will-navigate', e => { const w = mia().web; if (w && /^https?:/.test(e.url) && !w.suya(e.url) && D.huesped(wc.getURL()) && w.suya(wc.getURL())) { e.preventDefault(); Ventana.fuera(e.url) } });
     wc.on('input-event', (_, i) => { if (/^(mouseDown|mouseUp|keyDown|rawKeyDown|gestureTap|touchEnd)$/.test(i.type)) p.gesto = Date.now() });
     wc.setWindowOpenHandler(d => {
       if (esInterna(d.url) && !esInterna(wc.getURL())) return { action: 'deny' };
-      const v = mia();
+      const v = mia(); if (/^magnet:/i.test(d.url)) { if (Date.now() - p.gesto < 10000) Ventana.magnet?.(v, d.url); return { action: 'deny' } }
       if (v.web) { if (!v.web.suya(d.url)) { if (/^https?:/.test(d.url)) Ventana.fuera(d.url); return { action: 'deny' } } if (v.web.ventanas) return { action: 'allow', createWindow: o => new Ventana({ web: v.web }).nueva(d.url, { opciones: o }).vista.webContents } }
       // Ventanas que nadie ha pedido con un clic: se avisa y se dejan elegir, como en Chrome.
       if (Date.now() - p.gesto > 5000) { v.avisa('Se ha bloqueado una ventana emergente', /^https?:/.test(d.url) ? { texto: 'Abrirla', hacer: () => v.nueva(d.url, { tras: p }) } : null); return { action: 'deny' } }
@@ -190,7 +196,7 @@ class Ventana {
       pestanas: this.pestanas.map(x => ({ id: x.id, titulo: x.titulo || (x.url === INICIO ? 'Nueva pestaña' : x.url.replace(/^https?:\/\/(www\.)?/, '')), icono: x.icono, cargando: x.cargando, suena: x.suena, mudo: x.mudo })),
       tor: this.tor ? T.texto() : null, actual: p?.id, url: !p || p.url === INICIO ? '' : p.url, atras: h?.canGoBack(), adelante: h?.canGoForward(), cargando: p?.cargando, interna: !!p && !o,
       segura: p?.url.startsWith('https:') && !this.avisada(p), web: this.web && (p?.titulo || this.web.nombre), bajar: !this.emergente && Ventana.bajable(p?.url || '', false, p), escudo: E.encendido(p?.url || ''), quitados: p?.quitados || 0, listas: E.avisoListas(), favorita: d.favoritos.some(f => f.url === p?.url),
-      barra: this.verBarra() ? d.favoritos.map(f => ({ ...f, icono: iconoDe(f.url) })) : null, claude: !!this.claude, maximizada: this.w.isMaximized(), completa: this.completa, enfocada: this.w.isFocused(), bajando: abrirDescargas(this).filter(x => x.estado === 'progressing').length, avance,
+      barra: this.verBarra() ? d.favoritos.map(f => ({ ...f, icono: iconoDe(f.url) })) : null, claude: !!this.claude, maximizada: this.w.isMaximized(), completa: this.completa, enfocada: this.w.isFocused(), bajando: abrirDescargas(this).filter(x => x.estado === 'progressing').length, avance, hecho: this.hecho || 0,
     });
   }
   avisada(p) { return Ventana.confiadas.has(D.huesped(p.url)) }
@@ -201,6 +207,7 @@ class Ventana {
     const n = abreComo(u, x.modo); n.avisa(x.modo === 'tor' ? 'Se abre con Tor: está en tu lista' : 'Se abre de incógnito: está en tu lista'); return n;
   }
   ir(t) {
+    if (/^magnet:/i.test(t.trim())) { this.cierraPanel(); return Ventana.magnet?.(this, t.trim()) }
     const u = D.direccion(t, this.tor); if (!u || !this.actual) return;
     const supuesta = u.startsWith('https:') && !/^https:/i.test(t.trim()) && !u.includes('?q=') ? u : null;
     this.cierraPanel(); const otra = this.porLista(u); if (otra) { otra.actual.supuesta = supuesta; return this.pinta() }
@@ -208,7 +215,7 @@ class Ventana {
     this.carga(this.actual, u); this.wc.focus(); this.pinta();
   }
   atras() { const h = this.wc?.navigationHistory; if (!h?.canGoBack()) return; const i = h.getActiveIndex(), e = h.getEntryAtIndex(i)?.url.startsWith('ruster://error/'); if (e && i > 1) h.goToIndex(i - 2); else h.goBack() }
-  recarga(todo) { const wc = this.wc; if (!wc) return; if (wc.getURL().startsWith('ruster://error/')) this.carga(this.actual, this.actual.url); else todo ? wc.reloadIgnoringCache() : wc.reload() }
+  recarga(todo) { const wc = this.wc; if (!wc) return; { const p = this.actual, r = p.recargada, t = Date.now(); p.recargada = { url: p.url, t, n: r?.url === p.url && t - r.t < 60e3 ? r.n + 1 : 1 } } if (wc.getURL().startsWith('ruster://error/')) this.carga(this.actual, this.actual.url); else todo ? wc.reloadIgnoringCache() : wc.reload() }
   favorito() { const d = D.datos(), p = this.actual; if (!p || !D.origen(p.url)) return; const i = d.favoritos.findIndex(f => f.url === p.url); if (i >= 0) d.favoritos.splice(i, 1); else d.favoritos.push({ url: p.url, titulo: p.titulo || p.url }); D.guardar(); todas() }
   abreInterna(u) { const y = this.pestanas.find(p => p.url.startsWith(u)); if (y) this.elige(y); else if (this.actual?.url === INICIO) this.carga(this.actual, u); else this.nueva(u) }
   panelClaude() {
@@ -222,8 +229,8 @@ class Ventana {
   }
 
   // --- panel: sugerencias, escudo, descargas, buscar y preguntas de las webs ---
-  abre(tipo, datos = {}) { this.abierto = { tipo, datos }; this.muestra(); if (!['sugerencias', 'aviso', 'defecto'].includes(tipo)) this.panel.webContents.focus() }
-  cierraPanel(tipos) { if (this.abierto && (!tipos || tipos.includes(this.abierto.tipo))) { if (this.abierto.tipo === 'buscar') this.wc?.stopFindInPage('keepSelection'); this.abierto = null; this.muestra() } }
+  abre(tipo, datos = {}) { if (this.abierto?.tipo === 'torrent' && tipo !== 'torrent') this.mirando?.cancela(); this.abierto = { tipo, datos }; this.muestra(); if (!['sugerencias', 'aviso', 'defecto'].includes(tipo)) this.panel.webContents.focus() }
+  cierraPanel(tipos) { if (this.abierto && (!tipos || tipos.includes(this.abierto.tipo))) { if (this.abierto.tipo === 'buscar') this.wc?.stopFindInPage('keepSelection'); if (this.abierto.tipo === 'torrent') this.mirando?.cancela(); this.abierto = null; this.muestra() } }
   avisa(texto, boton) { if (this.w.isDestroyed()) return; const a = { tipo: 'aviso', datos: { texto, boton: boton?.texto }, hacer: boton?.hacer }; if (this.abierto && this.abierto.tipo !== 'aviso') return; this.abierto = a; this.muestra(); setTimeout(() => { if (this.abierto === a) { this.abierto = null; this.muestra() } }, boton ? 12000 : 2500) }
   /// Pregunta de una web; responde `null` si se cierra o se cambia de página.
   pide(p, tipo, datos, sigue) {
@@ -235,7 +242,7 @@ class Ventana {
   }
   muestra() {
     if (this.w.isDestroyed()) return;
-    const x = this.abierto || this.actual?.pedidos[0]; this.enPanel = x;
+    this.colocaBanda(); const x = this.abierto || this.actual?.pedidos[0]; this.enPanel = x;
     if (!x) { if (this.panel.webContents.isFocused()) this.wc?.focus(); this.medida = null; this.panel.setVisible(false); return this.alPanel(null) }
     const [an, al] = this.w.getContentSize(); this.alPanel({ tipo: x.tipo, datos: x.datos, ancho: an, alto: al - (this.completa ? 0 : this.web ? 40 : 82) });
   }
@@ -243,7 +250,7 @@ class Ventana {
   colocaPanel() {
     const m = this.medida, x = this.enPanel; if (!m || !x) return;
     const [w, h] = this.w.getContentSize(), a = this.completa ? 0 : this.web ? 40 : 82, an = Math.min(m.w, w), al = Math.min(m.h, h - a);
-    const izq = { sugerencias: Math.min(m.x ?? 120, w - an), aviso: (w - an) >> 1, permiso: 90, escudo: w - an - 90, menu: w - an, descargas: w - an - 40, bajar: w - an - 80, avanzada: w - an - 40, buscar: w - an - 60, 'guardar-clave': w - an - 60 }[x.tipo] ?? (w - an) >> 1;
+    const izq = { sugerencias: Math.min(m.x ?? 120, w - an), aviso: (w - an) >> 1, permiso: 90, escudo: w - an - 90, menu: w - an, descargas: w - an - 40, bajar: w - an - 80, avanzada: w - an - 40, lista: w - an - 40, torrent: w - an - 40, buscar: w - an - 60, 'guardar-clave': w - an - 60 }[x.tipo] ?? (w - an) >> 1;
     this.panel.setBounds({ x: Math.max(0, izq), y: x.tipo === 'aviso' ? h - al - 16 : a, width: an, height: al }); this.panel.setVisible(true);
   }
 
@@ -261,7 +268,7 @@ class Ventana {
       m.push({ label: 'Deshacer', role: 'undo' }, { label: 'Rehacer', role: 'redo' }, { type: 'separator' }, { label: 'Cortar', role: 'cut', enabled: c.editFlags.canCut }, { label: 'Copiar', role: 'copy', enabled: c.editFlags.canCopy }, { label: 'Pegar', role: 'paste' }, { label: 'Pegar sin formato', role: 'pasteAndMatchStyle' }, { label: 'Seleccionar todo', role: 'selectAll' }); sep();
     } else if (c.selectionText.trim()) {
       const s = c.selectionText.trim(), corto = s.length > 24 ? s.slice(0, 24) + '…' : s;
-      m.push({ label: 'Copiar', role: 'copy' }, { label: `Buscar «${corto.replace(/&/g, '&&')}»`, click: () => this.nueva(D.BUSCADORES[D.datos().buscador] + encodeURIComponent(s), { tras: p }) }); sep();
+      m.push({ label: 'Copiar', role: 'copy' }, { label: `Buscar «${corto.replace(/&/g, '&&')}»`, click: () => this.nueva(D.busca(s, this.tor), { tras: p }) }); sep();
     }
     if (p && !c.linkURL && c.mediaType === 'none' && !c.isEditable && !c.selectionText) { m.push({ label: 'Atrás', enabled: wc.navigationHistory.canGoBack(), click: () => this.atras() }, { label: 'Adelante', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() }, { label: 'Recargar', click: () => this.recarga() }, { type: 'separator' }, { label: 'Guardar como…', click: () => this.guardaPagina() }, { label: 'Imprimir…', click: () => wc.print() }, { label: 'Ver código fuente', enabled: /^https?:/.test(wc.getURL()), click: () => this.nueva('view-source:' + wc.getURL(), { tras: p }) }); sep() }
     m.push({ label: 'Inspeccionar', click: () => wc.inspectElement(c.x, c.y) });
@@ -347,14 +354,20 @@ function guardaIconos() {
 }
 /// Al borrar el historial solo quedan los de los favoritos.
 function olvidaIconos() { const s = new Set(D.datos().favoritos.map(f => D.huesped(f.url))); for (const h in guardados) if (!s.has(h)) delete guardados[h]; iconos.clear(); guardaIconos() }
+const pidiendo = new Set();
+/// El que venía en el archivo de favoritos.
+const ponIcono = (u, d) => { const o = D.origen(u); if (o && !iconoDe(o)) recuerda(o, d) };
 /// Al arrancar se leen los guardados, y a los favoritos que no tengan se les pide el suyo una vez al día como mucho.
-async function traeIconos() {
-  try { Object.assign(guardados, JSON.parse(fs.readFileSync(archivoIconos(), 'utf8'))) } catch {}
+/// Recién importados se piden todos en el momento y varios a la vez, para que salgan con su color sin tener que entrar en cada web.
+async function traeIconos(ya) {
+  if (!ya) try { Object.assign(guardados, JSON.parse(fs.readFileSync(archivoIconos(), 'utf8'))) } catch {}
   if (Object.keys(guardados).some(h => D.reservada('https://' + h))) guardaIconos();
   todas(); const s = session.defaultSession;
-  for (const o of new Set(D.datos().favoritos.map(f => D.origen(f.url)).filter(Boolean))) {
-    const h = D.huesped(o); if (iconoDe(o) || Date.now() - (guardados[h]?.t || 0) < 864e5) continue;
-    let l = []; try { const r = await s.fetch(o + '/', { signal: AbortSignal.timeout(8000) }), t = (await r.text()).slice(0, 300000); l = [...t.matchAll(/<link\b[^>]*>/gi)].map(x => x[0]).filter(x => /rel\s*=\s*["']?[^"'>]*\bicon\b/i.test(x)).map(x => (/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(x) || []).slice(1).find(Boolean)).filter(Boolean).map(x => new URL(x.replace(/&amp;/g, '&'), r.url || o).href) } catch {}
+  const cola = [...new Set(D.datos().favoritos.map(f => D.origen(f.url)).filter(Boolean))].filter(o => !iconoDe(o) && !pidiendo.has(o) && (ya || Date.now() - (guardados[D.huesped(o)]?.t || 0) > 864e5)); cola.forEach(o => pidiendo.add(o));
+  await Promise.all(Array.from({ length: 6 }, async () => { for (let o; (o = cola.shift());) await uno(o).catch(() => {}).finally(() => pidiendo.delete(o)) }));
+  async function uno(o) {
+    const h = D.huesped(o);
+    let l = []; try { const r = await s.fetch(o + '/', { signal: AbortSignal.timeout(8000), credentials: 'omit' }), t = (await r.text()).slice(0, 300000); l = [...t.matchAll(/<link\b[^>]*>/gi)].map(x => x[0]).filter(x => /rel\s*=\s*["']?[^"'>]*\bicon\b/i.test(x)).map(x => (/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(x) || []).slice(1).find(Boolean)).filter(Boolean).map(x => new URL(x.replace(/&amp;/g, '&'), r.url || o).href) } catch {}
     if (await icono([...l.slice(0, 2), o + '/favicon.ico'], s, o)) todas(); else { guardados[h] = { d: '', t: Date.now() }; relojIconos ||= setTimeout(guardaIconos, 3000) }
   }
 }
@@ -381,4 +394,4 @@ function guardaSesion() {
   const l = [...ventanas].filter(v => !v.privada && !v.emergente && !v.cerrando).flatMap(v => v.pestanas.filter(p => D.origen(p.url) && !D.reservada(p.url)).map(p => ({ url: p.url, titulo: p.titulo })));
   if (l.length || [...ventanas].some(v => !v.privada && !v.cerrando)) { D.datos().sesion = l; D.guardar() }
 }
-module.exports = { Ventana, ventanas, deWC, iconoDe, traeIconos, olvidaIconos, todas, privada, conTor, abreComo, INICIO, conecta: o => ({ preparaSesion, abrirDescargas, alCerrarUltima } = o) };
+module.exports = { Ventana, ventanas, deWC, iconoDe, traeIconos, ponIcono, olvidaIconos, todas, privada, conTor, abreComo, INICIO, conecta: o => ({ preparaSesion, abrirDescargas, alCerrarUltima } = o) };

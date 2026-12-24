@@ -27,7 +27,7 @@ if (web) {
 }
 /// Lo que no es de la aplicación se abre en el navegador.
 Ventana.fuera = u => { const e = { ...process.env }; delete e.ELECTRON_RUN_AS_NODE; require('child_process').spawn(process.execPath, [...(app.isPackaged ? [] : [app.getAppPath()]), u], { detached: true, stdio: 'ignore', env: e }).unref() };
-const B = require('./bajar'), AV = require('./avanzada'), C = require('./claude'); Ventana.bajable = (u, todas, p) => todas ? B.posible() && !!D.origen(u) : B.conocida(u) || B.posible() && AV.lleva(p);
+const B = require('./bajar'), AV = require('./avanzada'), C = require('./claude'), G = require('./descargas'), O = require('./torrent'), X = require('./rota'); Ventana.bajable = (u, todas, p) => todas ? B.posible() && !!D.origen(u) : B.conocida(u) || B.posible() && AV.lleva(p);
 protocol.registerSchemesAsPrivileged([{ scheme: 'ruster', privileges: { standard: true, secure: true, supportFetchAPI: true } },
   { scheme: 'ruster-pieza', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, bypassCSP: true } }]);
 // Lo que el escudo pone en lugar de lo bloqueado. Una dirección data: la frenaría la política de seguridad de la web, y con ella la web se rompe.
@@ -46,61 +46,7 @@ const SUYA = { tor: 'carpetaTor', incognito: 'carpetaIncognito' };
 Ventana.carpetaDescargas = de => de && D.datos()[SUYA[require('./tor').es(de) ? 'tor' : 'incognito']] || D.datos().carpeta || app.getPath('downloads');
 const enfocada = () => { const w = BrowserWindow.getFocusedWindow(); return [...ventanas].find(v => v.w === w) || [...ventanas].filter(v => !v.privada && !v.emergente).at(-1) };
 
-// --- descargas ---
-const bajadas = []; let numBajada = 1;
-const libre = f => { const { dir, name, ext } = path.parse(f); let r = f; for (let n = 1; fs.existsSync(r) || bajadas.some(b => b.ruta === r && b.estado === 'progressing'); n++) r = path.join(dir, `${name} (${n})${ext}`); return r };
-const deBajada = b => ({ id: b.id, nombre: path.basename(b.ruta || b.nombre), url: b.url, ruta: b.ruta, estado: b.estado, recibido: b.recibido, total: b.total, pausada: b.pausada, ritmo: b.ritmo, nota: b.nota, medio: b.medio, sigue: b.item && b.estado === 'interrupted' && b.item.canResume() });
-/// Cada ventana ve lo suyo: lo bajado en una privada o con Tor no sale en las normales, y se olvida al cerrarla.
-const susBajadas = v => bajadas.filter(b => b.de === (v?.privada || null)).map(deBajada).reverse();
-let relojBajadas;
-/// Lo que llevan entre todas las que están en marcha, para el botón de la barra: de 0 a 1, -1 si aún no se sabe, o null si no hay ninguna.
-/// Cuentan también las ya terminadas de la misma tanda, para que no vaya hacia atrás al acabar una.
-Ventana.avance = v => {
-  const l = bajadas.filter(b => b.de === (v.privada || null)), va = l.filter(b => b.estado === 'progressing'); if (!va.length) return null;
-  const t = l.filter(b => b.tanda === va[0].tanda && ['progressing', 'completed'].includes(b.estado)), faltan = Math.max(0, (v.enCola || 0) - va.filter(b => b.deCola).length);
-  if (va.length === t.length && va.every(b => !(b.total > 0) || b.medio && !b.recibido)) return -1;
-  return Math.min(1, t.reduce((n, b) => n + (b.estado === 'completed' ? 1 : b.lleva ?? (b.total > 0 ? Math.min(1, b.recibido / b.total) : 0)), 0) / (t.length + faltan));
-};
-const tanda = de => bajadas.find(b => b.de === de && b.estado === 'progressing')?.tanda || numBajada;
-const avisaBajadas = () => { relojBajadas ||= setTimeout(() => {
-  relojBajadas = null; todas();
-  for (const v of ventanas) { const l = susBajadas(v); if (v.abierto?.tipo === 'descargas') v.alPanel({ tipo: 'descargas', datos: { lista: l.slice(0, 8) } }); for (const p of v.pestanas) if (p.url.startsWith('ruster://descargas/')) p.vista?.webContents.send('pagina', { descargas: l }) }
-}, 250) };
-function alBajar(_, item, wc) {
-  const ses = item.getSession?.() || wc?.session, nombre = item.getFilename().replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_') || 'descarga';
-  const suya = [...ventanas].find(x => x.ses === ses), de = !ses || ses === session.defaultSession ? null : suya?.privada || 'privada';
-  const b = { tanda: tanda(de), id: numBajada++, de, nombre, url: item.getURL(), item, estado: 'progressing', recibido: 0, total: item.getTotalBytes(), ritmo: 0 }; bajadas.push(b);
-  const destino = path.join(Ventana.carpetaDescargas(de), nombre), pregunta = D.datos().preguntar || wc?.session.rusterPreguntar;
-  if (wc) wc.session.rusterPreguntar = null;
-  if (pregunta) item.setSaveDialogOptions({ defaultPath: destino, title: 'Guardar como' }); else { try { D.crea(path.dirname(destino)) } catch {} b.ruta = libre(destino); item.setSavePath(b.ruta) }
-  const v = deWC.get(wc)?.v || suya || (de ? null : enfocada()); const p = deWC.get(wc)?.p;
-  item.on('updated', (_, s) => { b.estado = s; b.recibido = item.getReceivedBytes(); b.total = item.getTotalBytes(); b.pausada = item.isPaused(); b.ritmo = item.getCurrentBytesPerSecond?.() || 0; b.ruta ||= item.getSavePath(); avisaBajadas() });
-  item.once('done', (_, s) => {
-    b.estado = s; b.ruta = item.getSavePath() || b.ruta; b.recibido = item.getReceivedBytes(); b.ritmo = 0; if (s !== 'interrupted') b.item = null; avisaBajadas();
-    if (s === 'completed' && v?.abierto?.tipo !== 'descargas') v?.avisa('Descargado: ' + path.basename(b.ruta), { texto: 'Abrir', hacer: () => shell.openPath(b.ruta) });
-    if (s === 'interrupted') v?.avisa('No se ha podido descargar ' + nombre);
-  });
-  if (!pregunta && v && !v.abierto) v.abre('descargas', { lista: susBajadas(v).slice(0, 8) });
-  // La pestaña que solo se abrió para bajar algo se quita.
-  if (p && !wc.getURL() && v.pestanas.length > 1) setTimeout(() => v.cierra(p), 300);
-  avisaBajadas();
-}
-/// Música o vídeo de la página, en la misma lista que las demás descargas.
-async function bajaMedio(v, p, que, calla) {
-  const t = B.bajar(p.url, que, v.tor ? require('./tor').direccion() : !!v.privada, x => { if (b.estado !== 'progressing') return; b.lleva = x.n; b.recibido = Math.round(x.n * 1000); b.total = x.sin ? 0 : 1000; b.nota = x.nota; avisaBajadas() });
-  const b = { tanda: tanda(v.privada || null), deCola: !!calla, id: numBajada++, de: v.privada || null, nombre: `${p.titulo || 'Descarga'}.${que.mp3 ? 'mp3' : 'mp4'}`, url: p.url, estado: 'progressing', recibido: 0, total: 0, medio: true, nota: 'Buscando el archivo…', item: { cancel: t.cancela, isPaused: () => false, canResume: () => false } }; bajadas.push(b); if (calla) avisaBajadas(); else v.abre('descargas', { lista: susBajadas(v).slice(0, 8) });
-  try {
-    const f = await t.promesa, d = libre(path.join(Ventana.carpetaDescargas(v.privada), path.basename(f))); D.crea(path.dirname(d)); fs.copyFileSync(f, d, fs.constants.COPYFILE_EXCL); if (calla) calla.bien++;
-    Object.assign(b, { ruta: d, estado: 'completed', recibido: fs.statSync(d).size, nota: '', item: null }); if (!calla && v.abierto?.tipo !== 'descargas') v.avisa('Descargado: ' + path.basename(d), { texto: 'Abrir', hacer: () => shell.openPath(d) });
-  } catch (e) { Object.assign(b, { estado: e.message === 'Cancelada' ? 'cancelled' : 'interrupted', nota: e.message === 'Cancelada' ? '' : e.message, item: null }); if (!calla && e.message !== 'Cancelada') v.avisa(e.message) }
-  t.limpia(); avisaBajadas();
-}
-/// Varias a la vez: de dos en dos, para no ahogar la conexión ni que la web lo tome por un ataque.
-async function bajaVarias(v, l) {
-  const c = { bien: 0 }, cola = [...l]; v.abre('descargas', { lista: susBajadas(v).slice(0, 8) }); v.enCola = (v.enCola || 0) + l.length;
-  const uno = async () => { for (let x; !v.w.isDestroyed() && (x = cola.shift());) { await bajaMedio(v, { url: x.url, titulo: x.nombre }, { mp3: x.mp3, calidad: x.calidad, referer: x.referer, nombre: x.propio ? x.nombre : '' }, c).catch(() => {}); v.enCola-- } };
-  await Promise.all([uno(), uno()]); if (!v.w.isDestroyed() && v.abierto?.tipo !== 'descargas') v.avisa(l.length === 1 ? c.bien ? 'Descarga terminada' : 'No se ha podido bajar' : `Descargas terminadas: ${c.bien} de ${l.length}`);
-}
+// --- descargas: todo está en descargas.js; aquí, la descarga avanzada ---
 /// Busca en la página y va enseñando lo que encuentra: primero lo que se ve en ella y luego lo que saque yt-dlp.
 async function avanzada(v) {
   const p = v.actual; if (!p || !B.posible() || !D.origen(p.url)) return; const u = p.url, l = [], x = { lista: l, u, p }; v.busqueda?.corta?.(); v.busqueda = x; v.abre('avanzada', { lista: [], buscando: true });
@@ -114,16 +60,8 @@ async function avanzada(v) {
 function bajaElegidos(v, x) {
   const b = v.busqueda, m = Math.max(0, x?.calidad | 0), k = [128, 192, 256, 320].includes(x?.sonido) ? x.sonido : 320; if (!b || !B.posible() || !Array.isArray(x?.filas)) return; const ya = new Set(), l = [];
   for (const f of x.filas) { const z = b.lista[f?.i], mp3 = !!f?.mp3, id = f?.i + (mp3 ? 'a' : 'v'); if (z && !ya.has(id)) { ya.add(id); l.push({ ...z, nombre: z.nombre || AV.paraVer([z])[0].nombre, propio: !!z.nombre && !B.conocida(z.url), mp3, calidad: mp3 ? k : m }) } }
-  b.corta?.(); v.busqueda = null; v.cierraPanel(); if (l.length) bajaVarias(v, l);
+  b.corta?.(); v.busqueda = null; v.cierraPanel(); if (l.length) G.bajaVarias(v, l);
 }
-function ordenBajada(o, id) {
-  const b = bajadas.find(x => x.id === id); if (!b) return;
-  if (o === 'abrir') shell.openPath(b.ruta); if (o === 'carpeta') D.datos().gestor && GESTORES().some(g => g.id === D.datos().gestor) ? abreCarpeta(path.dirname(b.ruta)) : shell.showItemInFolder(b.ruta);
-  if (o === 'pausa' && !b.medio) b.item?.isPaused() ? b.item.resume() : b.item?.pause(); if (o === 'cancelar') b.item?.cancel(); if (o === 'seguir') b.item?.resume();
-  if (o === 'quitar') { b.item?.cancel(); bajadas.splice(bajadas.indexOf(b), 1) }
-  avisaBajadas();
-}
-
 /// Los gestores de archivos instalados, para quien no quiera el del sistema.
 let gestores;
 const GESTORES = () => gestores ||= !LINUX ? [] : [...new Map([path.join(app.getPath('home'), '.local/share/applications'), '/usr/local/share/applications', '/usr/share/applications', '/var/lib/flatpak/exports/share/applications'].flatMap(c => {
@@ -133,9 +71,9 @@ const GESTORES = () => gestores ||= !LINUX ? [] : [...new Map([path.join(app.get
     return /inode\/directory/.test(de('MimeType')) && (/FileManager/.test(de('Categories')) || /^(nemo|caja|thunar|pcmanfm)/i.test(f)) && de('NoDisplay') !== 'true' && de('Hidden') !== 'true' ? [f, { id: f, nombre: de('Name\\[es\\]') || de('Name'), ruta: path.join(c, f) }] : null } catch { return null } }).filter(Boolean)
 }).reverse()).values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
 /// La carpeta de descargas, con el gestor elegido en Ajustes o, si no, con el del sistema.
-function abreCarpeta(c = Ventana.carpetaDescargas()) {
+function abreCarpeta(c = Ventana.carpetaDescargas(), archivo) {
   try { D.crea(c) } catch {}
-  const g = GESTORES().find(x => x.id === D.datos().gestor); if (!g) return shell.openPath(c);
+  const g = GESTORES().find(x => x.id === D.datos().gestor); if (!g) return archivo ? shell.showItemInFolder(archivo) : shell.openPath(c);
   const h = require('child_process').spawn('gio', ['launch', g.ruta, c], { detached: true, stdio: 'ignore' }); h.on('error', () => shell.openPath(c)); h.on('exit', n => { if (n) shell.openPath(c) }); h.unref();
 }
 
@@ -187,7 +125,7 @@ function prepara(ses, esPrivada, tor) {
     const y = d.webContents && deWC.get(d.webContents);
     let pagina = ''; try { pagina = d.webContents?.getURL() || d.frame?.top?.url || '' } catch {} pagina = D.origen(pagina) ? pagina : d.referrer || '';
     const q = pagina && E.decide(d.url, pagina, d.resourceType); if (!q) { if (y?.p && AV.apunta(y.p, d, pagina || y.p.url)) (deWC.get(d.webContents)?.v || y.v).pinta(); return sigue({}) }
-    if (y?.p) { y.p.quitados++; clearTimeout(y.p.relojQ); y.p.relojQ = setTimeout(() => (deWC.get(d.webContents)?.v || y.v).pinta(), 200) }
+    if (y?.p) { y.p.quitados++; if (['script', 'xhr', 'stylesheet', 'subFrame'].includes(d.resourceType)) y.p.cortados = (y.p.cortados || 0) + 1; clearTimeout(y.p.relojQ); y.p.relojQ = setTimeout(() => (deWC.get(d.webContents)?.v || y.v).pinta(), 200) }
     sigue(q === '-' ? { cancel: true } : { redirectURL: pieza(q) });
   });
   ses.webRequest.onBeforeSendHeaders((d, sigue) => { d.requestHeaders['Sec-GPC'] = '1';
@@ -206,7 +144,7 @@ function prepara(ses, esPrivada, tor) {
       sigue({ video: l[i], ...(r.audioRequested && process.platform === 'win32' ? { audio: 'loopback' } : {}) });
     } catch { try { sigue({}) } catch {} }
   }, { useSystemPicker: true });
-  ses.on('will-download', alBajar);
+  ses.on('will-download', G.alBajar);
   ses.protocol.handle('ruster', interna); ses.protocol.handle('ruster-pieza', daPieza);
 }
 
@@ -215,13 +153,14 @@ const PAGINAS = ['historial', 'favoritos', 'descargas', 'claves', 'ajustes'];
 function interna(r) {
   const h = new URL(r.url).hostname, f = h === 'inicio' ? 'inicio.html' : h === 'error' ? 'error.html' : PAGINAS.includes(h) ? 'pagina.html' : null;
   if (!f || new URL(r.url).pathname !== '/') return new Response('No existe', { status: 404 });
-  return new Response(fs.readFileSync(path.join(__dirname, 'paginas', f)), { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'" } });
+  let t = fs.readFileSync(path.join(__dirname, 'paginas', f), 'utf8'); for (const [k, x] of [['CSS', 'css'], ['JS', 'js']]) t = t.replace(`/*__FILAS_${k}__*/`, () => fs.readFileSync(path.join(__dirname, 'descargas-filas.' + x), 'utf8'));
+  return new Response(t, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'" } });
 }
 const interno = e => { const f = e.senderFrame; return f && f === e.sender.mainFrame && f.url.startsWith('ruster://') ? deWC.get(e.sender) : null };
 function leeFavoritos(t) {
   if (t.trimStart().startsWith('{')) return (JSON.parse(t).favoritos || []).map(x => ({ url: x.url, titulo: x.titulo }));
   const des = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]);
-  return [...t.matchAll(/<A [^>]*HREF="([^"]+)"[^>]*>(.*?)<\/A>/gi)].map(m => ({ url: des(m[1]), titulo: des(m[2].replace(/<[^>]+>/g, '')) }));
+  return [...t.matchAll(/<A [^>]*HREF="([^"]+)"[^>]*>(.*?)<\/A>/gi)].map(m => ({ url: des(m[1]), titulo: des(m[2].replace(/<[^>]+>/g, '')), icono: (/\sICON="(data:image\/[^"]{20,60000})"/i.exec(m[0]) || [])[1] }));
 }
 /// CSV de contraseñas de Chrome, Firefox o Ruster.
 function leeCSV(t) {
@@ -242,7 +181,7 @@ const ORDENES = {
   'historial-quita': x => { const d = D.datos(); d.historial = d.historial.filter(h => !(x.url ? h.url === x.url && h.t === x.t : h.t >= x.desde && h.t < x.hasta)); D.guardar() },
   favoritos: () => D.datos().favoritos.map(f => ({ ...f, icono: V.iconoDe(f.url) })),
   'favoritos-pon': l => { D.datos().favoritos = l.filter(f => /^(https?|ruster):/.test(f.url)).map(f => ({ url: String(f.url), titulo: String(f.titulo) })); D.guardar(); todas() },
-  descargas: (x, { v }) => susBajadas(v), bajada: x => ordenBajada(x.o, x.id),
+  descargas: (x, { v }) => G.lista(v), bajada: (x, { v }) => G.haceCon(v, x.o, x.id), 'carpeta-descargas': (x, { v }) => abreCarpeta(Ventana.carpetaDescargas(v.privada)), 'pega-lista': (x, { v }) => v.abre('lista', { posible: B.posible() }),
   claves: () => ({ posible: D.claves.posible(), lista: D.claves.todas().map(({ o, u }) => ({ o, u })), nunca: D.datos().sinClaves }),
   'clave-copia': async (x, { v }) => {
     const { response } = await dialog.showMessageBox(v.w, { message: '¿Copiar la contraseña?', detail: `${x.o}\n${x.u}\n\nSe borrará del portapapeles en 40 segundos.`, buttons: ['Copiar', 'Cancelar'], cancelId: 1 }); if (response) return false;
@@ -250,8 +189,8 @@ const ORDENES = {
   },
   'clave-quita': x => D.claves.quita(x.o, x.u), 'nunca-quita': x => { const d = D.datos(); d.sinClaves = d.sinClaves.filter(o => o !== x); D.guardar() },
   'claves-trae': async (_, { v }) => { if (!D.claves.posible()) return 'No hay llavero en este equipo'; const f = await elige(v, 'Archivo de contraseñas', ['csv']); if (!f) return; const l = leeCSV(fs.readFileSync(f, 'utf8').replace(/^\ufeff/, '')); for (const x of l) D.claves.guarda(x.o, x.u, x.p); return `Contraseñas añadidas: ${l.length}. Borra ahora ese archivo: cualquiera puede leerlo.` },
-  ajustes: () => { const { barra, buscador, restaurar, inicio, carpeta, carpetaTor, carpetaIncognito, preguntar, sinEscudo, conEscudo, permisos, claudeManda, listasSolas, sinCookies, patrocinados, gestor, proxy } = D.datos(); return { carpetaTor, carpetaIncognito, proxy, tiposProxy: P.TIPOS, gestor, gestores: GESTORES().map(({ id, nombre }) => ({ id, nombre })), claudeManda, listasSolas, sinCookies, patrocinados, listas: E.estadoListas(), barra, buscador, restaurar, inicio, preguntar, sinEscudo, conEscudo, permisos, carpeta: carpeta || app.getPath('downloads'), buscadores: Object.keys(D.BUSCADORES), predeterminado: app.isDefaultProtocolClient('https'), linux: LINUX, ruster: fs.existsSync(rutaRuster()), version: app.getVersion(), chromium: process.versions.chrome, nombres: PERMISOS } },
-  ajuste: x => { const d = D.datos(); if (x.k in { barra: 1, restaurar: 1, preguntar: 1, claudeManda: 1, listasSolas: 1, sinCookies: 1, patrocinados: 1 }) d[x.k] = !!x.v; if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message)); if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v; if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : ''; if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : ''; D.guardar(); for (const v of ventanas) v.coloca(); todas() },
+  ajustes: () => { const { barra, buscador, restaurar, inicio, carpeta, carpetaTor, carpetaIncognito, preguntar, sinEscudo, conEscudo, permisos, claudeManda, listasSolas, sinCookies, patrocinados, sinAnunciosMedios, gestor, proxy } = D.datos(); return { sinAnunciosMedios, carpetaTor, carpetaIncognito, proxy, tiposProxy: P.TIPOS, gestor, gestores: GESTORES().map(({ id, nombre }) => ({ id, nombre })), claudeManda, listasSolas, sinCookies, patrocinados, listas: E.estadoListas(), barra, buscador, restaurar, inicio, preguntar, sinEscudo, conEscudo, permisos, carpeta: carpeta || app.getPath('downloads'), buscadores: Object.keys(D.BUSCADORES), predeterminado: app.isDefaultProtocolClient('https'), linux: LINUX, ruster: fs.existsSync(rutaRuster()), version: app.getVersion(), chromium: process.versions.chrome, nombres: PERMISOS } },
+  ajuste: x => { const d = D.datos(); if (x.k in { barra: 1, restaurar: 1, preguntar: 1, claudeManda: 1, listasSolas: 1, sinCookies: 1, patrocinados: 1, sinAnunciosMedios: 1 }) d[x.k] = !!x.v; if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message)); if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v; if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : ''; if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : ''; D.guardar(); for (const v of ventanas) v.coloca(); todas() },
   'permiso-quita': k => { delete D.datos().permisos[k]; D.guardar() }, 'escudo-quita': o => { const d = D.datos(); d.sinEscudo = d.sinEscudo.filter(x => x !== o); d.conEscudo = d.conEscudo.filter(x => x !== o); D.guardar() },
   proxy: x => P.cambia(x || {}),
   // La lista solo se entrega si el usuario ha dicho que es mayor de edad, y sus webs se abren aparte: sin historial y con Tor.
@@ -281,21 +220,21 @@ const ORDENES = {
   'favoritos-ruster': () => anade(leeFavoritos(fs.readFileSync(rutaRuster(), 'utf8'))),
   'favoritos-saca': async (_, { v }) => { const r = await dialog.showSaveDialog(v.w, { defaultPath: 'favoritos-ruster.html' }); if (!r.filePath) return; const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); fs.writeFileSync(r.filePath, '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Favoritos</TITLE>\n<DL><p>\n' + D.datos().favoritos.map(f => `<DT><A HREF="${h(f.url)}">${h(f.titulo)}</A>`).join('\n') + '\n</DL><p>\n'); return 'Favoritos guardados' },
   certificado: async (_, { v, p }) => { const f = await elige(v, 'Certificado digital', ['p12', 'pfx']); if (!f) return; const clave = await v.pide(p, 'prompt', { origen: 'Certificado digital', texto: 'Contraseña del certificado', clave: true }); if (clave === null) return; return new Promise(s => app.importCertificate({ certificate: f, password: clave }, r => s(r ? 'No se ha podido instalar. Revisa la contraseña.' : 'Certificado instalado'))) },
-  borrar: async (x, { v }) => { const ses = session.defaultSession; if (x.historial) { D.datos().historial = []; anterior = []; for (const y of ventanas) if (!y.privada) y.cerradas = []; D.guardar(); V.olvidaIconos() } if (x.cookies) { await ses.clearStorageData(); await ses.clearAuthCache() } if (x.cache) { await ses.clearCache(); await ses.clearHostResolverCache() } if (x.permisos) { D.datos().permisos = {}; D.guardar() } v.avisa('Datos borrados') },
+  borrar: async (x, { v }) => { const ses = session.defaultSession; if (x.historial) { G.borra(); D.datos().historial = []; anterior = []; for (const y of ventanas) if (!y.privada) y.cerradas = []; D.guardar(); V.olvidaIconos() } if (x.cookies) { await ses.clearStorageData(); await ses.clearAuthCache() } if (x.cache) { await ses.clearCache(); await ses.clearHostResolverCache() } if (x.permisos) { D.datos().permisos = {}; D.guardar() } v.avisa('Datos borrados') },
   reintenta: (_, { v }) => v.recarga(), volver: (_, { v }) => v.atras(),
   'confiar': (u, { v, p }) => { const h = D.huesped(u); if (p.malCertificado === h) { Ventana.confiadas.add(h); v.carga(p, u) } },
 };
 const rutaRuster = () => path.join(app.getPath('home'), '.local/share/ruster/datos.json');
-const anade = l => { const f = D.datos().favoritos, n = l.filter(x => D.origen(x.url) && !f.some(y => y.url === x.url)); f.push(...n); D.guardar(); todas(); return n.length ? `Favoritos añadidos: ${n.length}` : 'No hay favoritos nuevos en ese archivo' };
+const anade = l => { const f = D.datos().favoritos, n = l.filter(x => D.origen(x.url) && !f.some(y => y.url === x.url)); f.push(...n.map(({ url, titulo }) => ({ url, titulo }))); D.guardar(); for (const x of l) if (x.icono) V.ponIcono(x.url, x.icono); todas(); V.traeIconos(true); return n.length ? `Favoritos añadidos: ${n.length}` : 'No hay favoritos nuevos en ese archivo' };
 ipcMain.handle('pagina', (e, o, x) => { const y = interno(e); if (y?.p && Object.hasOwn(ORDENES, o)) return ORDENES[o](x, y) });
 
 // --- lo que piden las webs a través del preload ---
 const arriba = e => { try { return e.sender.getURL() } catch { return '' } };
-ipcMain.handle('visual', (e, x) => E.visual(String(x), arriba(e), e.senderFrame?.url || ''));
+ipcMain.handle('visual', (e, x) => X.esEnsayo(e.sender) === 'limpio' ? '{"fijos":[],"criba":[],"genericas":false}' : E.visual(String(x), arriba(e), e.senderFrame?.url || ''));
 /// Como en Chrome: una web solo puede cerrar lo que abrió otra web.
 ipcMain.on('cierrate', e => { const y = deWC.get(e.sender); if (y?.p && e.senderFrame === e.sender.mainFrame && (y.p.madre || y.v.emergente && !y.v.web)) y.v.cierra(y.p) });
 // Con «guion», los retoques para ese marco. Va por aquí porque a un canal sin nadie detrás la página lo esperaría para siempre.
-ipcMain.on('con-escudo', (e, x) => { let r = false; try { r = x === 'guion' ? E.guion(arriba(e), e.senderFrame?.url || '') : E.encendido(arriba(e)) } catch (f) { console.error(f) } e.returnValue = r });
+ipcMain.on('con-escudo', (e, x) => { let r = false; try { r = X.esEnsayo(e.sender) ? false : x === 'medios' ? D.datos().sinAnunciosMedios !== false : x === 'guion' ? E.guion(arriba(e), e.senderFrame?.url || '') : E.encendido(arriba(e)) } catch (f) { console.error(f) } e.returnValue = r });
 ipcMain.on('prompt', async (e, t, v) => { const y = deWC.get(e.sender); const r = y?.p ? await y.v.pide(y.p, 'prompt', { origen: D.huesped(e.senderFrame?.url || ''), texto: String(t).slice(0, 2000), valor: String(v).slice(0, 2000) }) : null; try { e.returnValue = r } catch {} });
 ipcMain.handle('clave-pide', (e, u) => { const f = e.senderFrame; return f && f === e.sender.mainFrame && deWC.get(e.sender)?.p && D.claves.posible() ? D.claves.pide(D.origen(f.url), String(u)) : null });
 ipcMain.on('clave-usada', async (e, x) => {
@@ -308,7 +247,7 @@ ipcMain.on('clave-usada', async (e, x) => {
 
 // --- órdenes de la barra y del panel ---
 ipcMain.on('interfaz', (e, o, x) => {
-  const v = [...ventanas].find(v => e.sender === v.w.webContents || e.sender === v.panel.webContents); if (!v || e.senderFrame !== e.sender.mainFrame) return;
+  const v = [...ventanas].find(v => e.sender === v.w.webContents || e.sender === v.panel.webContents || e.sender === v.banda?.webContents); if (!v || e.senderFrame !== e.sender.mainFrame) return;
   const p = v.pestanas.find(p => p.id === (x?.id ?? x)), b = v.enPanel;
   ({
     lista: () => v.pintaYa(), 'panel-listo': () => v.muestra(), elige: () => v.elige(p), cierra: () => p && v.cierra(p), nueva: () => v.nueva(), mueve: () => p && v.mueve(p, x.i),
@@ -319,8 +258,10 @@ ipcMain.on('interfaz', (e, o, x) => {
     escudo: () => v.abierto?.tipo === 'escudo' ? v.cierraPanel() : v.abre('escudo', { host: D.huesped(v.actual?.url || ''), si: E.encendido(v.actual?.url || ''), quitados: v.actual?.quitados || 0, delicada: E.delicada(v.actual?.url || ''), vale: !!D.origen(v.actual?.url || ''), patrocinados: E.buscador(v.actual?.url || '') ? D.datos().patrocinados === true : null, listas: E.estadoListas() }),
     'cambia-escudo': () => { if (v.actual) { E.cambiar(v.actual.url, !!v.privada); v.cierraPanel(); v.recarga() } },
     'cambia-patrocinados': () => { const d = D.datos(); d.patrocinados = !d.patrocinados; D.guardar(); v.cierraPanel(); v.recarga() },
-    descargas: () => v.abierto?.tipo === 'descargas' ? v.cierraPanel() : v.abre('descargas', { lista: susBajadas(v).slice(0, 8) }), 'todas-descargas': () => { v.cierraPanel(); v.abreInterna('ruster://descargas/') }, 'carpeta-descargas': () => { v.cierraPanel(); abreCarpeta(Ventana.carpetaDescargas(v.privada)) }, bajada: () => ordenBajada(x.o, x.id),
-    bajar: () => v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' }), avanzada: () => { avanzada(v) }, 'baja-elegidos': () => bajaElegidos(v, x), 'baja-medio': () => { const a = v.actual; v.cierraPanel(); if (a && B.posible() && D.origen(a.url)) bajaMedio(v, a, { mp3: !!x.mp3, calidad: Math.max(0, x.calidad | 0) }) },
+    descargas: () => v.abierto?.tipo === 'descargas' ? v.cierraPanel() : G.ensena(v), 'todas-descargas': () => { v.cierraPanel(); v.abreInterna('ruster://descargas/') }, 'carpeta-descargas': () => { v.cierraPanel(); abreCarpeta(Ventana.carpetaDescargas(v.privada)) }, bajada: () => G.haceCon(v, x.o, x.id),
+    lista_enlaces: () => v.abre('lista', { posible: B.posible() }), 'lista-mira': () => v.alPanel({ mira: G.cuenta(x) }), 'lista-pega': () => v.alPanel({ pega: G.pega() }), 'lista-baja': () => { v.cierraPanel(); G.bajaLista(v, x) }, 'lista-torrent': () => { G.eligeTorrent(v) }, 'torrent-carpeta': () => { G.carpetaTorrent(v) }, 'baja-torrent': () => G.bajaTorrent(v, x),
+    'rota-recarga': () => X.arregla(v), 'rota-no': () => X.deja(v),
+    bajar: () => v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' }), avanzada: () => { avanzada(v) }, 'baja-elegidos': () => bajaElegidos(v, x), 'baja-medio': () => { const a = v.actual; v.cierraPanel(); if (a && B.posible() && D.origen(a.url)) G.bajaMedio(v, a, { mp3: !!x.mp3, calidad: Math.max(0, x.calidad | 0) }) },
     favorito: () => v.favorito(), claude: () => v.panelClaude(), menu: () => v.menuPrincipal(), 'menu-hace': () => v.menuHace(x), 'menu-favorito': () => v.menuFavorito(x.i), 'nueva-en': () => v.porLista(String(x)) || v.nueva(String(x), { delante: false, tras: v.actual }),
     busca: () => { if (x.t) v.wc?.findInPage(x.t, { forward: !x.atras, findNext: !x.sigue }); else { v.wc?.stopFindInPage('clearSelection'); v.alPanel({ encontrado: [0, 0] }) } },
     defecto: () => { if (x === 'si') return ponDefecto(v); D.datos().defecto = x === 'nunca' ? -1 : Date.now() + 14 * 864e5; D.guardar(); v.cierraPanel() },
@@ -345,22 +286,32 @@ app.on('select-client-certificate', async (e, wc, url, l, sigue) => {
 app.on('certificate-error', (e, wc, url, error, c, sigue, principal) => { const h = D.huesped(url), y = deWC.get(wc); if (Ventana.confiadas.has(h)) { e.preventDefault(); return sigue(true) } if (principal && y?.p) y.p.malCertificado = h; sigue(false) });
 
 // --- arranque ---
-const direcciones = a => a.slice(1).filter(x => /^(https?|file):/i.test(x) || /\.(html?|pdf|svg)$/i.test(x) && fs.existsSync(x)).map(x => /^\w{2,}:/.test(x) ? x : pathToFileURL(path.resolve(x)).href);
+const direcciones = a => a.slice(1).filter(x => /^(https?|file):/i.test(x) || O.esMagnet(x) || /\.(html?|pdf|svg|torrent)$/i.test(x) && fs.existsSync(x)).map(x => /^\w{2,}:|^magnet:/.test(x) ? x : pathToFileURL(path.resolve(x)).href);
+/// Cómo se pide que se abra: `ruster`, `ruster --incognito` o `ruster --tor`, con una dirección detrás si se quiere.
+const modo = a => a.includes('--tor') ? 'tor' : a.some(x => x === '--incognito' || x === '--privada') ? 'incognito' : '';
+const abreModo = (m, l) => { const v = V.abreComo(l.find(u => !torrente(u)), m); for (const u of l.filter(u => !torrente(u)).slice(1)) v.nueva(u); for (const u of l.filter(torrente)) dejaTorrent(v, u); v.w.focus(); return v };
+const torrente = u => O.esMagnet(u) || /^file:.*\.torrent$/i.test(u), dejaTorrent = (v, u) => setTimeout(() => O.esMagnet(u) ? G.torrent(v, u) : G.abreTorrent(v, require('url').fileURLToPath(u)), 700);
 function abre(l) {
+  const tt = l.filter(torrente); l = l.filter(u => !torrente(u));
   if (web) { const y = [...ventanas][0]; if (y) { if (y.w.isMinimized()) y.w.restore(); y.w.focus(); return y } const n = new Ventana({ web }); n.nueva(web.url); return n }
   let v = enfocada(); if (!v || v.privada || v.emergente) v = [...ventanas].find(x => !x.privada && !x.emergente) || new Ventana();
-  if (!l.length && !v.pestanas.length) v.nueva(D.datos().inicio || INICIO); for (const u of l) v.nueva(u);
+  if (!l.length && !v.pestanas.length) v.nueva(D.datos().inicio || INICIO); for (const u of l) v.nueva(u); for (const u of tt) dejaTorrent(v, u);
   if (v.w.isMinimized()) v.w.restore(); v.w.focus(); return v;
 }
+/// Los modos, también al pulsar con el botón derecho en el icono: en Linux van en el lanzador, y en Windows y Mac se ponen aquí.
+function atajosDelSistema() {
+  if (MAC) app.dock?.setMenu(Menu.buildFromTemplate([{ label: 'Nueva ventana', click: () => new Ventana().nueva() }, { label: 'Nueva ventana de incógnito', click: () => privada() }, { label: 'Nueva ventana con Tor', click: () => V.conTor() }]));
+  if (process.platform === 'win32' && app.isPackaged) app.setUserTasks([['', 'Nueva ventana'], ['--incognito', 'Nueva ventana de incógnito'], ['--tor', 'Nueva ventana con Tor']].map(([a, title]) => ({ program: process.execPath, arguments: a, iconPath: process.execPath, iconIndex: 0, title, description: title })));
+}
 if (!app.requestSingleInstanceLock()) app.quit(); else {
-  app.on('second-instance', (_, a, dir) => { if (a.includes('--privada')) return privada(); const l = direcciones(a.map(x => /^[\w-]+:|^--/.test(x) ? x : path.resolve(dir, x))); if (!l.length && !web) new Ventana().nueva(); else abre(l) });
+  app.on('second-instance', (_, a, dir) => { const l = direcciones(a.map(x => /^[\w-]+:|^--/.test(x) ? x : path.resolve(dir, x))); if (!web && modo(a)) return abreModo(modo(a), l); if (!l.length && !web) new Ventana().nueva(); else abre(l) });
   const pendientes = []; let listo = false;
-  app.on('open-url', (e, u) => { e.preventDefault(); if (/^https?:/.test(u)) listo ? abre([u]) : pendientes.push(u) }); app.on('open-file', (e, f) => { e.preventDefault(); const u = pathToFileURL(f).href; listo ? abre([u]) : pendientes.push(u) });
+  app.on('open-url', (e, u) => { e.preventDefault(); if (/^(https?|magnet):/.test(u)) listo ? abre([u]) : pendientes.push(u) }); app.on('open-file', (e, f) => { e.preventDefault(); const u = pathToFileURL(f).href; listo ? abre([u]) : pendientes.push(u) });
   app.on('activate', () => { if (!ventanas.size) abre([]) });
   app.on('window-all-closed', () => { if (!MAC || saliendo) app.quit() });
-  app.on('before-quit', () => { saliendo = true; D.ya(); require('./tor').para() });
+  app.on('before-quit', () => { saliendo = true; D.ya(); require('./tor').para(); O.para() });
   app.whenReady().then(() => {
-    V.conecta({ preparaSesion: prepara, abrirDescargas: v => bajadas.filter(b => b.de === (v?.privada || null)), alCerrarUltima: n => { const q = new Set([...ventanas].map(v => v.privada)); for (let i = bajadas.length; i--;) if (bajadas[i].de && !q.has(bajadas[i].de) && bajadas[i].estado !== 'progressing') bajadas.splice(i, 1); if (![...q].some(Boolean)) E.olvida(); if (!n && saliendo) app.quit() } });
+    V.conecta({ preparaSesion: prepara, abrirDescargas: v => G.bajadas.filter(b => b.de === (v?.privada || null)), alCerrarUltima: n => { G.alCerrar(); if (![...ventanas].some(v => v.privada)) E.olvida(); if (!n && saliendo) app.quit() } });
     A.aplica(); E.alAvisar(todas); require('./tor').alAvisar(todas); E.iniciar(); prepara(session.defaultSession, false); if (!web) { C.escuchar(); setTimeout(V.traeIconos, 50); if (app.isPackaged) setTimeout(preguntaDefecto, 2500) }
     require('electron').components?.whenReady().then(() => process.env.RUSTER_DEPURA && console.log('Widevine BIEN'), e => console.error('Widevine:', e.message, (e.errors || []).map(x => `${x.message} ${x.code ?? ''} ${JSON.stringify(x)}`).join('; ')));
     Menu.setApplicationMenu(MAC ? Menu.buildFromTemplate([
@@ -370,8 +321,8 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
     if (web) return abre([]);
     anterior = D.datos().sesion.filter(p => D.origen(p.url));
     const l = [...pendientes, ...direcciones(process.argv)]; listo = true;
-    if (process.argv.includes('--privada')) return privada();
+    G.inicia({ abreCarpeta, enfocada }); X.inicia({ ua: CHROME, pieza, piezas: s => s.protocol.handle('ruster-pieza', daPieza) }); atajosDelSistema(); if (modo(process.argv)) return abreModo(modo(process.argv), l);
     if (D.datos().restaurar && anterior.length && !l.length) { const v = new Ventana(), s = anterior; anterior = []; s.forEach((p, i) => v.nueva(p.url, { delante: !i, dormida: !!i, titulo: p.titulo })) } else abre(l);
   });
 }
-module.exports = { bajadas, preguntaDefecto };
+module.exports = { bajadas: G.bajadas, preguntaDefecto };

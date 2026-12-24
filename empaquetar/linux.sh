@@ -23,15 +23,23 @@ Exec=/usr/bin/ruster %U
 Icon=com.yuanx.Ruster13
 Terminal=false
 Categories=Network;WebBrowser;
-MimeType=text/html;application/xhtml+xml;application/pdf;x-scheme-handler/http;x-scheme-handler/https;
+MimeType=text/html;application/xhtml+xml;application/pdf;application/x-bittorrent;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/magnet;
 StartupNotify=true
 StartupWMClass=com.yuanx.Ruster13
 Keywords=navegador;internet;web;
-Actions=privada;
+Actions=normal;incognito;tor;
 
-[Desktop Action privada]
-Name=Nueva ventana privada
-Exec=/usr/bin/ruster --privada
+[Desktop Action normal]
+Name=Nueva ventana
+Exec=/usr/bin/ruster --nueva
+
+[Desktop Action incognito]
+Name=Nueva ventana de incógnito
+Exec=/usr/bin/ruster --incognito
+
+[Desktop Action tor]
+Name=Nueva ventana con Tor
+Exec=/usr/bin/ruster --tor
 X
 cp empaquetar/icono.svg $T/usr/share/icons/hicolor/scalable/apps/com.yuanx.Ruster13.svg
 cp empaquetar/com.yuanx.Ruster13.WhatsApp.svg $T/usr/share/icons/hicolor/scalable/apps/; cp empaquetar/com.yuanx.Ruster13.WhatsApp.desktop $T/usr/share/applications/

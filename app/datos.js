@@ -6,7 +6,7 @@ const carpeta = () => app.getPath('userData');
 function crea(d, mode = 0o777) { if (fs.existsSync(d)) return; const p = path.dirname(d); if (p !== d) crea(p, mode); try { fs.mkdirSync(d, { mode }) } catch (e) { if (e.code !== 'EEXIST') throw e } }
 const PORDEFECTO = {
   historial: [], favoritos: [], sesion: [], barra: true, buscador: 'Google', restaurar: false, inicio: '', carpeta: '', carpetaTor: '', carpetaIncognito: '', preguntar: false,
-  sinEscudo: [], conEscudo: [], permisos: {}, sinClaves: [], ventana: null, claudeManda: true, listasSolas: true, sinCookies: true, patrocinados: false, gestor: '', icono: '2', mayores: false, listaMayores: null, ordenMayores: 'categoria', defecto: 0, proxy: { modo: 'sistema' },
+  sinEscudo: [], conEscudo: [], permisos: {}, sinClaves: [], ventana: null, claudeManda: true, listasSolas: true, sinCookies: true, patrocinados: false, gestor: '', icono: '2', mayores: false, listaMayores: null, ordenMayores: 'categoria', defecto: 0, proxy: { modo: 'sistema' }, descargas: [], torrents: [], sinAnunciosMedios: true,
 };
 const BUSCADORES = { Google: 'https://www.google.com/search?q=', DuckDuckGo: 'https://duckduckgo.com/?q=', Brave: 'https://search.brave.com/search?q=', Bing: 'https://www.bing.com/search?q=', Ecosia: 'https://www.ecosia.org/search?q=' };
 
@@ -85,7 +85,7 @@ function direccion(t, tor) {
     if (/^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(:\d+)?([/?#].*)?$/i.test(t)) return 'http://' + t;
     if (/^[^/?#@:]+\.[^/?#@:.\d][^/?#@:.]+\.?(:\d+)?([/?#].*)?$/u.test(t)) { try { return new URL('https://' + t).href } catch {} }
   }
-  return (tor ? BUSCA_TOR : BUSCADORES[datos().buscador] || BUSCADORES.Google) + encodeURIComponent(t);
+  return busca(t, tor);
 }
 
 const claves = {
@@ -100,4 +100,5 @@ const claves = {
   guarda(o, u, p) { this.quita(o, u); this.todas().push({ o, u, p: safeStorage.encryptString(p).toString('base64') }); escribir(this.f(), JSON.stringify(this.l)) },
   quita(o, u) { this.l = this.todas().filter(x => x.o !== o || x.u !== u); escribir(this.f(), JSON.stringify(this.l)) },
 };
-module.exports = { datos, guardar, ya, origen, huesped, visita, mayores, deLista, reservada, olvidaReservadas, frecuentes, sugerencias, direccion, claves, BUSCADORES, PORDEFECTO, carpeta, crea };
+const busca = (t, tor) => (tor ? BUSCA_TOR : BUSCADORES[datos().buscador] || BUSCADORES.Google) + encodeURIComponent(t);
+module.exports = { busca, datos, guardar, ya, origen, huesped, visita, mayores, deLista, reservada, olvidaReservadas, frecuentes, sugerencias, direccion, claves, BUSCADORES, PORDEFECTO, carpeta, crea };
