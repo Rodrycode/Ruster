@@ -1,8 +1,10 @@
-# Lo que tiene que pasar cada cambio antes de unirse a develop o main. Solo en las PR hacia ellas: ni al subir una rama ni al fusionar.
+# Lo que tiene que pasar develop antes de unirse a main. En las PR a develop no se pasa nada, para no gastar minutos.
+# Para pasarlo en cualquier rama: Actions > Pruebas > Run workflow.
 name: Pruebas
 on:
+  workflow_dispatch:
   pull_request:
-    branches: [develop, main]
+    branches: [main]
 concurrency:
   group: pruebas-${{ github.ref }}
   cancel-in-progress: true

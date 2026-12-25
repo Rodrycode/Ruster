@@ -323,8 +323,9 @@ Para publicar, sube una etiqueta con esa misma versión (`v0.5.0`). GitHub crea 
 
 - `main` es siempre la versión que funciona; en `develop` se junta lo nuevo.
 - Cada cambio va en su rama, que sale de `develop` y vuelve a ella con un *pull request*.
-- GitHub comprueba en cada *pull request* el formato, los tests, que Ruster se abra en Linux, Mac y Windows, y las pruebas E2E. No lo unas si algo está en rojo.
-- Antes de subir nada: `npm run formato`, `npm run lint` y `npm test`.
+- En los *pull request* a `develop`, GitHub no comprueba nada: hazlo tú antes, con `npm run formato`, `npm run lint` y `npm test`, y con `npm run test:e2e` si tocas la aplicación.
+- En los de `develop` a `main` se pasa todo: formato, tests, que Ruster se abra en Linux, Mac y Windows, y las pruebas E2E. No lo unas si algo está en rojo.
+- Para pasarlo todo en GitHub en cualquier rama: *Actions* > *Pruebas* > *Run workflow*.
 - No hay una rama por sistema: el código es el mismo para todos.
 - Nunca subas perfiles, contraseñas ni claves de firma. Los instaladores van en *Releases*.
 
