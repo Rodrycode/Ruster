@@ -62,7 +62,15 @@ try {
   const p = await va(U);
   ok('abre una web', p && (await p.innerText('h1')) === 'Hola');
   await p.click('#baja');
-  ok('baja un archivo', await hasta(() => fs.existsSync(path.join(DATOS, 'bajadas', 'archivo.zip'))));
+  const bajado = await hasta(() => fs.existsSync(path.join(DATOS, 'bajadas', 'archivo.zip')));
+  ok(
+    'baja un archivo',
+    bajado,
+    await a.evaluate(({ app }) => {
+      const { bajadas } = process.mainModule.require(process.env.APP + '/main.js');
+      return [app.getPath('downloads'), bajadas.map(b => [b.estado, b.ruta, b.nota, b.error])];
+    }),
+  );
   const e = await a.evaluate(() => {
     const E = process.mainModule.require(process.env.APP + '/escudo.js'),
       B = process.mainModule.require(process.env.APP + '/bajar.js'),

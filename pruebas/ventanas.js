@@ -130,6 +130,8 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     v.elige(v.pestanas[0]);
     for (const p of v.pestanas.slice(1)) v.cierra(p);
   });
+  // Si no, en un equipo lento se cogería una de las que aún se están cerrando.
+  await hasta(() => a.windows().filter(p => !p.isClosed() && p.url().startsWith(U)).length <= 1);
   await dor(400);
   await tam(1200, 860);
   w = await va(U + '/');
