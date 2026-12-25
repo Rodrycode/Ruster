@@ -1,0 +1,15 @@
+# Generados
+app/preload.js
+app/webtorrent.js
+app/recursos.json
+app/escudo.motor
+**/package-lock.json
+**/target/
+instaladores/
+pruebas/fotos/
+# La redacción se cuida a mano
+*.md
+# Se leen mejor en una línea por elemento
+fuente/parametros.json
+fuente/rebotes.json
+pruebas/medios/

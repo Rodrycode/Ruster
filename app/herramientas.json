@@ -1,10 +1,88 @@
 [
-{"name":"pestanas","description":"Lista las pestañas abiertas en Ruster (nunca las de incógnito) con su identificador, título y dirección.","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true}},
-{"name":"abrir","description":"Abre una dirección web. Sin «pestana», en una pestaña nueva; con ella, en esa pestaña. Espera a que cargue.","inputSchema":{"type":"object","properties":{"direccion":{"type":"string"},"pestana":{"type":"integer"}},"required":["direccion"]}},
-{"name":"leer","description":"Lee una pestaña: su texto y los elementos que se pueden usar, cada uno con una referencia como e12 para clic y escribir.","inputSchema":{"type":"object","properties":{"pestana":{"type":"integer"},"desde":{"type":"integer","description":"Carácter desde el que seguir leyendo un texto largo"}},"required":["pestana"]},"annotations":{"readOnlyHint":true}},
-{"name":"captura","description":"Imagen de lo que se ve ahora en la pestaña.","inputSchema":{"type":"object","properties":{"pestana":{"type":"integer"}},"required":["pestana"]},"annotations":{"readOnlyHint":true}},
-{"name":"clic","description":"Mueve el puntero y pulsa. Indica «ref» (preferible, viene de leer) o «x» e «y» en píxeles de la última captura de esa pestaña. Antes de comprar, pagar, publicar, enviar o borrar algo, pide confirmación al usuario.","inputSchema":{"type":"object","properties":{"pestana":{"type":"integer"},"ref":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"}},"required":["pestana"]}},
-{"name":"escribir","description":"Sustituye el contenido de un campo por el texto, o elige una opción de una lista. Con «intro», pulsa Intro después. No admite contraseñas, códigos ni tarjetas: eso lo escribe el usuario.","inputSchema":{"type":"object","properties":{"pestana":{"type":"integer"},"ref":{"type":"string"},"texto":{"type":"string"},"intro":{"type":"boolean"}},"required":["pestana","ref","texto"]}},
-{"name":"desplazar","description":"Desplaza la página.","inputSchema":{"type":"object","properties":{"pestana":{"type":"integer"},"hacia":{"type":"string","enum":["arriba","abajo","inicio","fin"]}},"required":["pestana","hacia"]}},
-{"name":"navegar","description":"Va atrás o adelante, recarga, muestra o cierra una pestaña.","inputSchema":{"type":"object","properties":{"pestana":{"type":"integer"},"accion":{"type":"string","enum":["atras","adelante","recargar","mostrar","cerrar"]}},"required":["pestana","accion"]}}
+  {
+    "name": "pestanas",
+    "description": "Lista las pestañas abiertas en Ruster (nunca las de incógnito) con su identificador, título y dirección.",
+    "inputSchema": { "type": "object", "properties": {} },
+    "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "abrir",
+    "description": "Abre una dirección web. Sin «pestana», en una pestaña nueva; con ella, en esa pestaña. Espera a que cargue.",
+    "inputSchema": {
+      "type": "object",
+      "properties": { "direccion": { "type": "string" }, "pestana": { "type": "integer" } },
+      "required": ["direccion"]
+    }
+  },
+  {
+    "name": "leer",
+    "description": "Lee una pestaña: su texto y los elementos que se pueden usar, cada uno con una referencia como e12 para clic y escribir.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pestana": { "type": "integer" },
+        "desde": { "type": "integer", "description": "Carácter desde el que seguir leyendo un texto largo" }
+      },
+      "required": ["pestana"]
+    },
+    "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "captura",
+    "description": "Imagen de lo que se ve ahora en la pestaña.",
+    "inputSchema": { "type": "object", "properties": { "pestana": { "type": "integer" } }, "required": ["pestana"] },
+    "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "clic",
+    "description": "Mueve el puntero y pulsa. Indica «ref» (preferible, viene de leer) o «x» e «y» en píxeles de la última captura de esa pestaña. Antes de comprar, pagar, publicar, enviar o borrar algo, pide confirmación al usuario.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pestana": { "type": "integer" },
+        "ref": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "required": ["pestana"]
+    }
+  },
+  {
+    "name": "escribir",
+    "description": "Sustituye el contenido de un campo por el texto, o elige una opción de una lista. Con «intro», pulsa Intro después. No admite contraseñas, códigos ni tarjetas: eso lo escribe el usuario.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pestana": { "type": "integer" },
+        "ref": { "type": "string" },
+        "texto": { "type": "string" },
+        "intro": { "type": "boolean" }
+      },
+      "required": ["pestana", "ref", "texto"]
+    }
+  },
+  {
+    "name": "desplazar",
+    "description": "Desplaza la página.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pestana": { "type": "integer" },
+        "hacia": { "type": "string", "enum": ["arriba", "abajo", "inicio", "fin"] }
+      },
+      "required": ["pestana", "hacia"]
+    }
+  },
+  {
+    "name": "navegar",
+    "description": "Va atrás o adelante, recarga, muestra o cierra una pestaña.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pestana": { "type": "integer" },
+        "accion": { "type": "string", "enum": ["atras", "adelante", "recargar", "mostrar", "cerrar"] }
+      },
+      "required": ["pestana", "accion"]
+    }
+  }
 ]

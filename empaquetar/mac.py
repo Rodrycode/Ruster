@@ -7,9 +7,9 @@ shutil.copytree(ORI+'/Electron.app',R,symlinks=True)
 for d in (C+'/Resources',C+'/Frameworks/Electron Framework.framework/Versions/A/Resources'):
     for n in os.listdir(d):
         if n.endswith('.lproj') and n[:-6] not in ('es','es_419','en','en_GB','ca'): shutil.rmtree(d+'/'+n)
-os.remove(C+'/Resources/default_app.asar'); os.remove(C+'/Resources/electron.icns'); shutil.copytree(A+'/app',C+'/Resources/app'); shutil.copy(A+'/LICENCIAS.txt',C+'/Resources/'); subprocess.run([A+'/empaquetar/piezas.sh','mac-arm64' if 'arm64' in ORI else 'mac-x64',C+'/Resources/herramientas'],check=True)
+os.remove(C+'/Resources/default_app.asar'); os.remove(C+'/Resources/electron.icns'); shutil.copytree(A+'/app',C+'/Resources/app'); shutil.copy(A+'/LICENCIAS.txt',C+'/Resources/'); shutil.rmtree(C+'/Resources/herramientas',ignore_errors=True); subprocess.run(['node',A+'/tareas/piezas.mjs','darwin-arm64' if 'arm64' in ORI else 'darwin-x64',C+'/Resources/herramientas'],check=True)
 for n in ('LICENSE','LICENSES.chromium.html'): shutil.copy(ORI+'/'+n,C+'/Resources/')
-os.rename(C+'/MacOS/Electron',C+'/MacOS/Ruster'); subprocess.run([A+'/empaquetar/seguros.py',C+'/Frameworks/Electron Framework.framework/Versions/A/Electron Framework'],check=True)
+os.rename(C+'/MacOS/Electron',C+'/MacOS/Ruster'); subprocess.run([sys.executable,'-I',A+'/empaquetar/seguros.py',C+'/Frameworks/Electron Framework.framework/Versions/A/Electron Framework'],check=True)
 ic=b''
 for t,n in (('icp4',16),('icp5',32),('ic11',32),('ic12',64),('ic07',128),('ic13',256),('ic08',256),('ic14',512),('ic09',512),('ic10',1024)):
     p=subprocess.run(['convert',A+'/empaquetar/icono.png','-resize',f'{n}x{n}','-strip','-define','png:exclude-chunks=date,time','PNG32:-'],capture_output=True,check=True).stdout; ic+=t.encode()+struct.pack('>I',len(p)+8)+p
@@ -80,6 +80,7 @@ def paquete(d,ejec,info):
     anda(d); s=plistlib.dumps({'files':f1,'files2':f2,'rules':R1,'rules2':R2}); os.makedirs(d+'/_CodeSignature',exist_ok=True); open(d+'/_CodeSignature/CodeResources','wb').write(s)
     x=lee(info); return firma(principal,plistlib.loads(x)['CFBundleIdentifier'],x,s)
 paquete(C,'MacOS/Ruster',C+'/Info.plist')
+subprocess.run([sys.executable,'-I',A+'/empaquetar/verifica-mac.py',R],check=True) # Una firma mal hecha no se nota hasta abrirla en un Mac.
 
 os.symlink('/Applications',T+'/Applications'); shutil.copy(A+'/empaquetar/LEEME-Mac.txt',T+'/LEEME.txt'); iso=SAL+'.iso'
 subprocess.run(['genisoimage','-quiet','-D','-l','-V','Ruster','-no-pad','-R','-uid','0','-gid','0','-publisher','','-p','','-A','Ruster','-o',iso,T],check=True)

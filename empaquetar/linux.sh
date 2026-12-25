@@ -1,11 +1,10 @@
 #!/bin/bash
 # Crea el .deb: linux.sh carpeta-de-electron salida.deb
 set -e; E=$(realpath "$1"); S=$(realpath -m "$2"); cd "$(dirname "$0")/.."; V=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' app/package.json); T=$(mktemp -d); chmod 755 "$T"
-python3 -I montar.py
 mkdir -p $T/{DEBIAN,opt/ruster,usr/bin,usr/share/applications,usr/share/doc/ruster,usr/share/icons/hicolor/scalable/apps}
-cp -a "$E"/. $T/opt/ruster/; mv $T/opt/ruster/electron $T/opt/ruster/ruster; rm -f $T/opt/ruster/resources/default_app.asar $T/opt/ruster/version
+cp -a "$E"/. $T/opt/ruster/; mv $T/opt/ruster/electron $T/opt/ruster/ruster; rm -rf $T/opt/ruster/resources/{default_app.asar,herramientas} $T/opt/ruster/version $T/opt/ruster/ruster-version
 find $T/opt/ruster/locales -type f ! -name 'es*' ! -name 'en-US*' ! -name 'ca*' -delete
-cp -r app $T/opt/ruster/resources/app; empaquetar/piezas.sh linux $T/opt/ruster/resources/herramientas
+cp -r app $T/opt/ruster/resources/app; node tareas/piezas.mjs linux-x64 $T/opt/ruster/resources/herramientas
 cat > $T/usr/bin/ruster <<'X'
 #!/bin/sh
 # «ruster --mcp» es el puente para que Claude maneje el navegador; lo demás abre el navegador.

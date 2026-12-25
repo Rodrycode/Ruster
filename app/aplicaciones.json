@@ -1,1 +1,9 @@
-[{ "clave": "whatsapp", "nombre": "WhatsApp Web", "url": "https://web.whatsapp.com/", "web": ["whatsapp.com", "whatsapp.net"], "ventanas": false }]
+[
+  {
+    "clave": "whatsapp",
+    "nombre": "WhatsApp Web",
+    "url": "https://web.whatsapp.com/",
+    "web": ["whatsapp.com", "whatsapp.net"],
+    "ventanas": false
+  }
+]
