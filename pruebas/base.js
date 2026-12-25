@@ -2,7 +2,9 @@ const { _electron } = require('playwright-core'),
   http = require('http'),
   fs = require('fs'),
   cp = require('child_process'),
-  dor = ms => new Promise(r => setTimeout(r, ms));
+  // En un equipo lento se espera más: LENTO=2, el doble.
+  LENTO = +process.env.LENTO || 1,
+  dor = ms => new Promise(r => setTimeout(r, ms * LENTO));
 /// El motor de Windows 7 no le da a Playwright el módulo de Electron, y sin proceso gráfico aparte no abre.
 const VIEJO = !!process.env.VIEJO,
   LINUX = process.platform === 'linux',
@@ -140,7 +142,7 @@ module.exports = async cuerpo => {
           if (r) return r;
         } catch {}
         await dor(80);
-      } while (Date.now() - t < ms);
+      } while (Date.now() - t < ms * LENTO);
       return r;
     };
   const pag = (q, ms) =>

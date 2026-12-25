@@ -9,7 +9,7 @@ import { RAIZ, programaMotor } from '../tareas/comun.mjs';
 import { montar } from '../tareas/montar.mjs';
 
 montar();
-const DATOS = fs.mkdtempSync(path.join(os.tmpdir(), 'ruster-humo-')),
+const DATOS = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'ruster-humo-')),
   dor = ms => new Promise(s => setTimeout(s, ms));
 let mal = 0;
 const ok = (n, c, x = '') => {
@@ -27,8 +27,8 @@ const hasta = async (f, ms = 15000) => {
   return r;
 };
 const web = http.createServer((q, r) => {
-  if (q.url === '/archivo.zip') {
-    r.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment' });
+  if (/^\/archivo/.test(q.url)) {
+    r.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment' });
     return r.end(Buffer.alloc(5000));
   }
   r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -71,6 +71,25 @@ try {
       return [app.getPath('downloads'), bajadas.map(b => [b.estado, b.ruta, b.nota, b.error])];
     }),
   );
+  if (!bajado) {
+    for (const n of ['archivo.txt', 'archivo.bin']) {
+      await p.evaluate(n => {
+        location.href = '/' + n;
+      }, n);
+      await dor(4000);
+    }
+    console.log(
+      'PRUEBA',
+      JSON.stringify(
+        await a.evaluate(() =>
+          process.mainModule
+            .require(process.env.APP + '/main.js')
+            .bajadas.map(b => [b.estado, b.nombre, b.recibido, b.total]),
+        ),
+      ),
+      fs.readdirSync(path.join(DATOS, 'bajadas')),
+    );
+  }
   const e = await a.evaluate(() => {
     const E = process.mainModule.require(process.env.APP + '/escudo.js'),
       B = process.mainModule.require(process.env.APP + '/bajar.js'),
@@ -94,7 +113,12 @@ try {
   web.closeAllConnections();
   web.close();
   await dor(300);
-  fs.rmSync(DATOS, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  // Windows tarda en soltar los archivos de un programa recién cerrado, y no es motivo para darlo por malo.
+  try {
+    fs.rmSync(DATOS, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  } catch (e) {
+    console.log('aviso:', e.message);
+  }
 }
 console.log(mal ? `\n${mal} cosas mal` : '\nTodo bien');
 process.exit(mal ? 1 : 0);

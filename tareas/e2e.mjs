@@ -29,7 +29,12 @@ if (!aqui && !EN_CONTENEDOR && !(LINUX && ['Xvfb', 'dbus-run-session', 'gnome-ke
   try {
     contenedor(['bash', '-c', 'node tareas/preparar.mjs && exec node tareas/e2e.mjs "$@"', 'e2e', ...args], {
       etapa: 'pruebas',
-      env: { TOPE: process.env.TOPE, A_LA_VEZ: process.env.A_LA_VEZ, RASTRO: process.env.RASTRO },
+      env: {
+        TOPE: process.env.TOPE,
+        A_LA_VEZ: process.env.A_LA_VEZ,
+        RASTRO: process.env.RASTRO,
+        LENTO: process.env.LENTO,
+      },
     });
     process.exit(0);
   } catch {
@@ -39,7 +44,7 @@ if (!aqui && !EN_CONTENEDOR && !(LINUX && ['Xvfb', 'dbus-run-session', 'gnome-ke
 
 const ELECTRON = process.env.ELECTRON || programaMotor(),
   APP = path.resolve(process.env.APP || path.join(RAIZ, 'app')),
-  TOPE = +(process.env.TOPE || 200),
+  TOPE = +(process.env.TOPE || 200 * (+process.env.LENTO || 1)),
   FOTOS = path.join(RAIZ, 'pruebas', 'fotos'),
   DATOS = path.join(K, 'pruebas');
 if (!fs.existsSync(ELECTRON)) sal(`No está el motor para ${AQUI}. Ejecuta antes: npm run preparar`);
