@@ -1,11 +1,42 @@
 // Arranca Ruster con datos aparte para Playwright. Nunca toca el llavero, el navegador por defecto ni las descargas del usuario.
-const { app, shell, dialog } = require('electron'), D = process.env.DATOS; app.setPath('userData', D); app.setPath('downloads', D + '/bajadas');
-const R = globalThis.R = { fuera: [], dialogos: [], consola: [], caidas: [], defecto: true };
-app.isDefaultProtocolClient = () => R.defecto; app.setAsDefaultProtocolClient = () => { R.puesto = true; return true };
-for (const k of ['openExternal', 'openPath', 'showItemInFolder']) shell[k] = async x => { R.fuera.push([k, x]); return '' };
-for (const k of ['showOpenDialog', 'showSaveDialog', 'showMessageBox']) dialog[k] = async (...a) => { R.dialogos.push([k, a.at(-1)?.title || a.at(-1)?.message || '']); return { canceled: true, filePaths: [], response: 0 } };
-for (const k of ['showMessageBoxSync', 'showOpenDialogSync', 'showSaveDialogSync']) dialog[k] = (...a) => { R.dialogos.push([k, a.at(-1)?.message || '']); return k === 'showMessageBoxSync' ? 0 : undefined };
-app.commandLine.appendSwitch('host-resolver-rules', 'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND');
-process.on('unhandledRejection', e => R.caidas.push('rechazo ' + (e?.stack || e))); process.on('uncaughtException', e => R.caidas.push('excepción ' + (e?.stack || e)));
-app.on('web-contents-created', (_, wc) => { wc.on('console-message', e => { if (/^(file|ruster):/.test(wc.getURL()) && e.level !== 'info') R.consola.push(`${e.level} ${e.message.slice(0, 200)} ${e.sourceId}:${e.lineNumber}`) }); wc.on('render-process-gone', (_, d) => R.caidas.push('proceso ' + d.reason + ' ' + wc.getURL())) });
-require(process.env.APP + '/main.js'); R.V = require(process.env.APP + '/ventana.js'); R.D = require(process.env.APP + '/datos.js');
+const { app, shell, dialog } = require('electron'),
+  D = process.env.DATOS;
+app.setPath('userData', D);
+app.setPath('downloads', D + '/bajadas');
+const R = (globalThis.R = { fuera: [], dialogos: [], consola: [], caidas: [], defecto: true });
+app.isDefaultProtocolClient = () => R.defecto;
+app.setAsDefaultProtocolClient = () => {
+  R.puesto = true;
+  return true;
+};
+for (const k of ['openExternal', 'openPath', 'showItemInFolder'])
+  shell[k] = async x => {
+    R.fuera.push([k, x]);
+    return '';
+  };
+for (const k of ['showOpenDialog', 'showSaveDialog', 'showMessageBox'])
+  dialog[k] = async (...a) => {
+    R.dialogos.push([k, a.at(-1)?.title || a.at(-1)?.message || '']);
+    return { canceled: true, filePaths: [], response: 0 };
+  };
+for (const k of ['showMessageBoxSync', 'showOpenDialogSync', 'showSaveDialogSync'])
+  dialog[k] = (...a) => {
+    R.dialogos.push([k, a.at(-1)?.message || '']);
+    return k === 'showMessageBoxSync' ? 0 : undefined;
+  };
+app.commandLine.appendSwitch(
+  'host-resolver-rules',
+  'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND',
+);
+process.on('unhandledRejection', e => R.caidas.push('rechazo ' + (e?.stack || e)));
+process.on('uncaughtException', e => R.caidas.push('excepción ' + (e?.stack || e)));
+app.on('web-contents-created', (_, wc) => {
+  wc.on('console-message', e => {
+    if (/^(file|ruster):/.test(wc.getURL()) && e.level !== 'info')
+      R.consola.push(`${e.level} ${e.message.slice(0, 200)} ${e.sourceId}:${e.lineNumber}`);
+  });
+  wc.on('render-process-gone', (_, d) => R.caidas.push('proceso ' + d.reason + ' ' + wc.getURL()));
+});
+require(process.env.APP + '/main.js');
+R.V = require(process.env.APP + '/ventana.js');
+R.D = require(process.env.APP + '/datos.js');

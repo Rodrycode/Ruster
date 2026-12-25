@@ -1,1 +1,8 @@
-{ "name": "ruster", "productName": "Ruster", "version": "0.5.0", "main": "main.js", "desktopName": "com.yuanx.Ruster13.desktop", "license": "MPL-2.0" }
+{
+  "name": "ruster",
+  "productName": "Ruster",
+  "version": "0.5.0",
+  "main": "main.js",
+  "desktopName": "com.yuanx.Ruster13.desktop",
+  "license": "MPL-2.0"
+}

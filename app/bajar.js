@@ -1,79 +1,360 @@
 'use strict';
 // Bajar el vídeo o la música de la página abierta, con yt-dlp y ffmpeg.
-const { app } = require('electron'), fs = require('fs'), path = require('path'), { spawn, spawnSync } = require('child_process');
+const { app } = require('electron'),
+  fs = require('fs'),
+  path = require('path'),
+  { spawn, spawnSync } = require('child_process');
 const D = require('./datos');
-const WEBS = ['youtube.com', 'youtu.be', 'vimeo.com', 'dailymotion.com', 'soundcloud.com', 'tiktok.com', 'instagram.com', 'facebook.com', 'x.com', 'twitter.com', 'twitch.tv', 'rtve.es', 'bandcamp.com', 'mixcloud.com', 'odysee.com', 'streamable.com', 'ted.com', 'archive.org', 'bilibili.com'];
+const WEBS = [
+  'youtube.com',
+  'youtu.be',
+  'vimeo.com',
+  'dailymotion.com',
+  'soundcloud.com',
+  'tiktok.com',
+  'instagram.com',
+  'facebook.com',
+  'x.com',
+  'twitter.com',
+  'twitch.tv',
+  'rtve.es',
+  'bandcamp.com',
+  'mixcloud.com',
+  'odysee.com',
+  'streamable.com',
+  'ted.com',
+  'archive.org',
+  'bilibili.com',
+];
 /// En estas, el botón solo sale en la página de un vídeo.
-const SOLO = { 'youtube.com': /^\/(watch$|(shorts|live)\/)/, 'vimeo.com': /\/\d{5,}(\/|$)/, 'ted.com': /^\/talks\/./, 'archive.org': /^\/details\/./, 'bilibili.com': /^\/(video|bangumi)\//, 'streamable.com': /^\/\w{3,}/ };
+const SOLO = {
+  'youtube.com': /^\/(watch$|(shorts|live)\/)/,
+  'vimeo.com': /\/\d{5,}(\/|$)/,
+  'ted.com': /^\/talks\/./,
+  'archive.org': /^\/details\/./,
+  'bilibili.com': /^\/(video|bangumi)\//,
+  'streamable.com': /^\/\w{3,}/,
+};
 /// Vimeo pide cuenta en su página, pero no en su reproductor. El código de los vídeos ocultos va detrás del número.
-const deVimeo = u => { const m = /^https?:\/\/(?:www\.)?vimeo\.com\/(?!ondemand)(?:[^?#]*\/)?(\d{5,})(?:\/([0-9a-f]{8,}))?\/?(?:[?#]|$)/.exec(u); return m ? `https://player.vimeo.com/video/${m[1]}${m[2] ? '?h=' + m[2] : ''}` : u };
+const deVimeo = u => {
+  const m =
+    /^https?:\/\/(?:www\.)?vimeo\.com\/(?!ondemand)(?:[^?#]*\/)?(\d{5,})(?:\/([0-9a-f]{8,}))?\/?(?:[?#]|$)/.exec(u);
+  return m ? `https://player.vimeo.com/video/${m[1]}${m[2] ? '?h=' + m[2] : ''}` : u;
+};
 // yt-dlp y Deno vienen dentro del instalador (empaquetar/piezas.sh). FFmpeg también, salvo en Linux, donde lo instala el propio paquete.
 // Sin instalar, al desarrollar en Linux, se usan los de ~/.local/share/ruster/herramientas.
 // En la edición de Windows 7, yt-dlp va con su Python, y QuickJS hace el papel de Deno: los otros piden Windows 10.
-const WIN = process.platform === 'win32', DENTRO = path.join(process.resourcesPath, 'herramientas'), PYTHON = path.join(DENTRO, 'python', 'python.exe'), W7 = WIN && fs.existsSync(PYTHON), EXE = WIN && !W7 ? '.exe' : '', PROPIAS = fs.existsSync(path.join(DENTRO, 'yt-dlp' + EXE));
-const carpeta = () => PROPIAS ? path.join(app.getPath('userData'), 'herramientas') : path.join(app.getPath('home'), '.local/share/ruster/herramientas'), programa = () => path.join(carpeta(), 'yt-dlp' + EXE);
+const WIN = process.platform === 'win32',
+  DENTRO = path.join(process.resourcesPath, 'herramientas'),
+  PYTHON = path.join(DENTRO, 'python', 'python.exe'),
+  W7 = WIN && fs.existsSync(PYTHON),
+  EXE = WIN && !W7 ? '.exe' : '',
+  PROPIAS = fs.existsSync(path.join(DENTRO, 'yt-dlp' + EXE));
+const carpeta = () =>
+    PROPIAS
+      ? path.join(app.getPath('userData'), 'herramientas')
+      : path.join(app.getPath('home'), '.local/share/ruster/herramientas'),
+  programa = () => path.join(carpeta(), 'yt-dlp' + EXE);
 /// yt-dlp se pone al día solo, así que trabaja una copia en los datos del usuario: dentro del programa rompería la firma del Mac.
 /// Se escribe de nuevo en vez de copiarla, para que no herede la marca de «bajado de internet» con la que el Mac la bloquearía.
 function prepara() {
-  const de = path.join(DENTRO, 'version.txt'), marca = path.join(carpeta(), 'version.txt'), v = fs.readFileSync(de, 'utf8'); let y = ''; try { y = fs.readFileSync(marca, 'utf8') } catch {}
-  const esta = fs.existsSync(programa()); if (esta && y === v) return;
-  try { fs.mkdirSync(carpeta(), { recursive: true }); const t = programa() + '.nuevo'; fs.writeFileSync(t, fs.readFileSync(path.join(DENTRO, 'yt-dlp' + EXE)), { mode: 0o755 }); fs.renameSync(t, programa()); fs.writeFileSync(marca, v); fs.rmSync(programa() + '.fecha', { force: true }) } catch (e) { if (!esta) throw e }
+  const de = path.join(DENTRO, 'version.txt'),
+    marca = path.join(carpeta(), 'version.txt'),
+    v = fs.readFileSync(de, 'utf8');
+  let y = '';
+  try {
+    y = fs.readFileSync(marca, 'utf8');
+  } catch {}
+  const esta = fs.existsSync(programa());
+  if (esta && y === v) return;
+  try {
+    fs.mkdirSync(carpeta(), { recursive: true });
+    const t = programa() + '.nuevo';
+    fs.writeFileSync(t, fs.readFileSync(path.join(DENTRO, 'yt-dlp' + EXE)), { mode: 0o755 });
+    fs.renameSync(t, programa());
+    fs.writeFileSync(marca, v);
+    fs.rmSync(programa() + '.fecha', { force: true });
+  } catch (e) {
+    if (!esta) throw e;
+  }
 }
 let hay;
-const posible = () => hay ??= PROPIAS || process.platform === 'linux' && fs.existsSync(programa()) && spawnSync('sh', ['-c', 'command -v ffmpeg python3']).status === 0;
-const conocida = u => { if (!posible() || !D.origen(u)) return false; const { hostname: h, pathname: p } = new URL(u); const w = WEBS.find(w => h === w || h.endsWith('.' + w)); return !!w && (!SOLO[w] || SOLO[w].test(p)) };
+const posible = () =>
+  (hay ??=
+    PROPIAS ||
+    (process.platform === 'linux' &&
+      fs.existsSync(programa()) &&
+      spawnSync('sh', ['-c', 'command -v ffmpeg python3']).status === 0));
+const conocida = u => {
+  if (!posible() || !D.origen(u)) return false;
+  const { hostname: h, pathname: p } = new URL(u);
+  const w = WEBS.find(w => h === w || h.endsWith('.' + w));
+  return !!w && (!SOLO[w] || SOLO[w].test(p));
+};
 function lanza(a) {
-  const px = require('./proxy').descargas(), l = [...(px ? ['--proxy', px] : []), ...a], op = { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true };
+  const px = require('./proxy').descargas(),
+    l = [...(px ? ['--proxy', px] : []), ...a],
+    op = { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true };
   if (!PROPIAS) return spawn('python3', [programa(), ...l], op);
   prepara(); // Se descomprime en una carpeta temporal suya, que se borra aunque se corte a medias.
-  const tmp = fs.mkdtempSync(path.join(app.getPath('temp'), 'ruster-yt-')); Object.assign(op.env, { TEMP: tmp, TMP: tmp, TMPDIR: tmp });
-  const p = W7 ? spawn(PYTHON, ['-X', 'utf8', programa(), '--encoding', 'utf-8', ...l], op) : spawn(programa(), ['--encoding', 'utf-8', ...l], op), quita = () => fs.rm(tmp, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }, () => {}); p.on('close', quita); p.on('error', quita); return p;
+  const tmp = fs.mkdtempSync(path.join(app.getPath('temp'), 'ruster-yt-'));
+  Object.assign(op.env, { TEMP: tmp, TMP: tmp, TMPDIR: tmp });
+  const p = W7
+      ? spawn(PYTHON, ['-X', 'utf8', programa(), '--encoding', 'utf-8', ...l], op)
+      : spawn(programa(), ['--encoding', 'utf-8', ...l], op),
+    quita = () => fs.rm(tmp, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }, () => {});
+  p.on('close', quita);
+  p.on('error', quita);
+  return p;
 }
 /// En Windows, yt-dlp abre otros procesos y hay que cerrarlos todos.
-const mata = p => { if (!p || p.exitCode !== null || p.signalCode) return; if (WIN) spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/pid', String(p.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => p.kill()); else p.kill('SIGINT') };
+const mata = p => {
+  if (!p || p.exitCode !== null || p.signalCode) return;
+  if (WIN)
+    spawn(
+      path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'),
+      ['/pid', String(p.pid), '/T', '/F'],
+      { windowsHide: true, stdio: 'ignore' },
+    ).on('error', () => p.kill());
+  else p.kill('SIGINT');
+};
 let poniendo; // Una sola actualización a la vez, aunque se bajen varias cosas.
-const alDia = forzar => poniendo ||= actualiza(forzar).finally(() => { poniendo = null });
-const actualiza = forzar => new Promise(s => {
-  const marca = programa() + '.fecha'; try { if (!forzar && Date.now() - fs.statSync(marca).mtimeMs < 7 * 86400e3) return s() } catch {}
-  const p = lanza(['--ignore-config', '-U']); p.on('error', s); p.on('close', c => { if (!c) fs.writeFileSync(marca, ''); s() });
-});
-const claro = e => { const m = e.toLowerCase(), t = (...l) => l.some(x => m.includes(x));
-  return t('does not pass filter') ? 'Es un directo: solo se puede bajar cuando termine' : t('drm') ? 'Está protegido y no se puede bajar' : t('unsupported url', 'no video', 'no media') ? 'En esta página no hay ningún vídeo ni música que se pueda bajar' : t('not a bot') ? 'YouTube no se fía ahora de esta conexión y pide comprobar que no eres un robot. Prueba más tarde' : t('sign in', 'log in', 'login', 'private', 'cookies') ? 'Esa web pide iniciar sesión, y así no se puede bajar' : t('http error 404', 'http error 410') ? 'Esa dirección ya no existe' : t('http error 403', 'http error 401') ? 'Esa web no deja bajarlo' : t('http error 5') ? 'Esa web falla ahora mismo. Prueba más tarde' : t('resolve', 'connection', 'timed out', 'unreachable') ? 'No hay conexión con esa web' : t('no space') ? 'No queda sitio en el disco' : e.replace(/^ERROR:/, '').trim().replace(/^\[[\w:]+\] ([^\s:]+: )?/, '').slice(0, 140) || 'No se ha podido bajar' };
-const entorno = privada => ['--js-runtimes', W7 ? 'quickjs:' + path.join(DENTRO, 'qjs.exe') : 'deno:' + path.join(PROPIAS ? DENTRO : carpeta(), 'deno' + EXE), ...(PROPIAS && process.platform !== 'linux' ? ['--ffmpeg-location', DENTRO] : []), ...(privada ? ['--no-cache-dir'] : []), ...(typeof privada === 'string' ? ['--proxy', privada] : [])];
+const alDia = forzar =>
+  (poniendo ||= actualiza(forzar).finally(() => {
+    poniendo = null;
+  }));
+const actualiza = forzar =>
+  new Promise(s => {
+    const marca = programa() + '.fecha';
+    try {
+      if (!forzar && Date.now() - fs.statSync(marca).mtimeMs < 7 * 86400e3) return s();
+    } catch {}
+    const p = lanza(['--ignore-config', '-U']);
+    p.on('error', s);
+    p.on('close', c => {
+      if (!c) fs.writeFileSync(marca, '');
+      s();
+    });
+  });
+const claro = e => {
+  const m = e.toLowerCase(),
+    t = (...l) => l.some(x => m.includes(x));
+  return t('does not pass filter')
+    ? 'Es un directo: solo se puede bajar cuando termine'
+    : t('drm')
+      ? 'Está protegido y no se puede bajar'
+      : t('unsupported url', 'no video', 'no media')
+        ? 'En esta página no hay ningún vídeo ni música que se pueda bajar'
+        : t('not a bot')
+          ? 'YouTube no se fía ahora de esta conexión y pide comprobar que no eres un robot. Prueba más tarde'
+          : t('sign in', 'log in', 'login', 'private', 'cookies')
+            ? 'Esa web pide iniciar sesión, y así no se puede bajar'
+            : t('http error 404', 'http error 410')
+              ? 'Esa dirección ya no existe'
+              : t('http error 403', 'http error 401')
+                ? 'Esa web no deja bajarlo'
+                : t('http error 5')
+                  ? 'Esa web falla ahora mismo. Prueba más tarde'
+                  : t('resolve', 'connection', 'timed out', 'unreachable')
+                    ? 'No hay conexión con esa web'
+                    : t('no space')
+                      ? 'No queda sitio en el disco'
+                      : e
+                          .replace(/^ERROR:/, '')
+                          .trim()
+                          .replace(/^\[[\w:]+\] ([^\s:]+: )?/, '')
+                          .slice(0, 140) || 'No se ha podido bajar';
+};
+const entorno = privada => [
+  '--js-runtimes',
+  W7 ? 'quickjs:' + path.join(DENTRO, 'qjs.exe') : 'deno:' + path.join(PROPIAS ? DENTRO : carpeta(), 'deno' + EXE),
+  ...(PROPIAS && process.platform !== 'linux' ? ['--ffmpeg-location', DENTRO] : []),
+  ...(privada ? ['--no-cache-dir'] : []),
+  ...(typeof privada === 'string' ? ['--proxy', privada] : []),
+];
 /// El nombre que se le da al archivo cuando la web no trae uno bueno; el % va doblado para que no sea una orden.
-const limpio = n => n.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+/, '').slice(0, 110).trim().replace(/%/g, '%%');
+const limpio = n =>
+  n
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[. ]+/, '')
+    .slice(0, 110)
+    .trim()
+    .replace(/%/g, '%%');
 function argumentos(url, { mp3, calidad, referer, nombre }, dir, privada) {
-  const a = ['--ignore-config', '--no-playlist', '--newline', '--no-colors', '--no-mtime', '--match-filter', '!is_live', '--no-quiet', '--progress', '--print', 'before_dl:RUSTERN|%(title)s', '--print', 'before_dl:RUSTERT|%(requested_formats.:.{format_id,vcodec,filesize,filesize_approx,tbr})j', '--progress-template', 'RUSTER|%(info.format_id)s|%(info.vcodec)s|%(progress.downloaded_bytes)s|%(progress.total_bytes,progress.total_bytes_estimate)s|%(progress.fragment_index)s|%(progress.fragment_count)s|%(progress.speed)s|%(progress.eta)s', '-o', (nombre && limpio(nombre) || '%(title).150B') + '.%(ext)s', '-P', dir, ...(privada ? [] : ['--embed-metadata']), ...entorno(privada)];
-  if (mp3) a.push('-f', 'ba/b', '-x', '--audio-format', 'mp3', '--audio-quality', calidad + 'K', '--embed-thumbnail', '--convert-thumbnails', 'jpg');
-  else a.push('-f', 'bv*+ba/b', '-S', (calidad ? `res:${calidad}` : 'res') + ',vcodec:h264,acodec:aac', '--merge-output-format', 'mp4', '--remux-video', 'mp4');
-  const v = deVimeo(url); if (referer || v !== url) a.push('--referer', referer || 'https://vimeo.com/');
+  const a = [
+    '--ignore-config',
+    '--no-playlist',
+    '--newline',
+    '--no-colors',
+    '--no-mtime',
+    '--match-filter',
+    '!is_live',
+    '--no-quiet',
+    '--progress',
+    '--print',
+    'before_dl:RUSTERN|%(title)s',
+    '--print',
+    'before_dl:RUSTERT|%(requested_formats.:.{format_id,vcodec,filesize,filesize_approx,tbr})j',
+    '--progress-template',
+    'RUSTER|%(info.format_id)s|%(info.vcodec)s|%(progress.downloaded_bytes)s|%(progress.total_bytes,progress.total_bytes_estimate)s|%(progress.fragment_index)s|%(progress.fragment_count)s|%(progress.speed)s|%(progress.eta)s',
+    '-o',
+    ((nombre && limpio(nombre)) || '%(title).150B') + '.%(ext)s',
+    '-P',
+    dir,
+    ...(privada ? [] : ['--embed-metadata']),
+    ...entorno(privada),
+  ];
+  if (mp3)
+    a.push(
+      '-f',
+      'ba/b',
+      '-x',
+      '--audio-format',
+      'mp3',
+      '--audio-quality',
+      calidad + 'K',
+      '--embed-thumbnail',
+      '--convert-thumbnails',
+      'jpg',
+    );
+  else
+    a.push(
+      '-f',
+      'bv*+ba/b',
+      '-S',
+      (calidad ? `res:${calidad}` : 'res') + ',vcodec:h264,acodec:aac',
+      '--merge-output-format',
+      'mp4',
+      '--remux-video',
+      'mp4',
+    );
+  const v = deVimeo(url);
+  if (referer || v !== url) a.push('--referer', referer || 'https://vimeo.com/');
   return [...a, '--', v]; // La dirección va detrás de «--»: nunca se toma por una opción.
 }
-const tam = n => (n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB').replace('.', ',');
-const queda = s => s < 60 ? `quedan ${Math.max(1, Math.round(s))} s` : s < 3600 ? `quedan ${Math.round(s / 60)} min` : `quedan ${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
+const tam = n =>
+  (n >= 1e9
+    ? (n / 1e9).toFixed(2) + ' GB'
+    : n >= 1e6
+      ? (n / 1e6).toFixed(1) + ' MB'
+      : Math.max(1, Math.round(n / 1e3)) + ' kB'
+  ).replace('.', ',');
+const queda = s =>
+  s < 60
+    ? `quedan ${Math.max(1, Math.round(s))} s`
+    : s < 3600
+      ? `quedan ${Math.round(s / 60)} min`
+      : `quedan ${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
 /// Lo que cuenta yt-dlp, en una sola barra que nunca va hacia atrás: el vídeo y el sonido se bajan por separado y cada uno pesa lo suyo.
 function cuenta(avisa) {
-  let partes = [], n = 0, hechas = {}; const num = x => { const y = parseFloat(x); return y >= 0 ? y : 0 };
+  let partes = [],
+    n = 0,
+    hechas = {};
+  const num = x => {
+    const y = parseFloat(x);
+    return y >= 0 ? y : 0;
+  };
   return x => {
-    if (x.startsWith('RUSTERT|')) { let l = null; try { l = JSON.parse(x.slice(8)) } catch {} hechas = {}; n = 0; partes = Array.isArray(l) ? l.filter(f => f?.format_id) : []; const peso = k => partes.every(f => f[k] > 0) && (f => f[k]), p = peso('filesize') || partes.every(f => f.filesize > 0 || f.filesize_approx > 0) && (f => f.filesize || f.filesize_approx) || peso('tbr') || (() => 1), s = partes.reduce((a, f) => a + p(f), 0); partes = partes.map(f => ({ id: f.format_id, peso: p(f) / s })); return true }
+    if (x.startsWith('RUSTERT|')) {
+      let l = null;
+      try {
+        l = JSON.parse(x.slice(8));
+      } catch {}
+      hechas = {};
+      n = 0;
+      partes = Array.isArray(l) ? l.filter(f => f?.format_id) : [];
+      const peso = k => partes.every(f => f[k] > 0) && (f => f[k]),
+        p =
+          peso('filesize') ||
+          (partes.every(f => f.filesize > 0 || f.filesize_approx > 0) && (f => f.filesize || f.filesize_approx)) ||
+          peso('tbr') ||
+          (() => 1),
+        s = partes.reduce((a, f) => a + p(f), 0);
+      partes = partes.map(f => ({ id: f.format_id, peso: p(f) / s }));
+      return true;
+    }
     if (!x.startsWith('RUSTER|')) return false;
-    const [, id, vc, b, t, fi, fc, v, eta] = x.split('|'), total = num(t), k = num(fc) > 1 ? num(fi) / num(fc) : total ? num(b) / total : 0; hechas[id] = Math.min(1, Math.max(hechas[id] || 0, k));
+    const [, id, vc, b, t, fi, fc, v, eta] = x.split('|'),
+      total = num(t),
+      k = num(fc) > 1 ? num(fi) / num(fc) : total ? num(b) / total : 0;
+    hechas[id] = Math.min(1, Math.max(hechas[id] || 0, k));
     n = Math.max(n, partes.length > 1 ? partes.reduce((a, f) => a + f.peso * (hechas[f.id] || 0), 0) : hechas[id]);
-    const sin = !total && !(num(fc) > 1), que = partes.length > 1 ? vc === 'none' ? 'sonido' : 'vídeo' : '';
-    avisa({ n, sin, nota: [sin ? '' : Math.floor(n * 100) + ' %', que, total ? `${tam(num(b))} de ${tam(total)}` : num(b) ? tam(num(b)) : '', num(v) ? tam(num(v)) + '/s' : '', num(eta) >= 1 ? queda(num(eta)) : ''].filter(Boolean).join(' · ') }); return true;
+    const sin = !total && !(num(fc) > 1),
+      que = partes.length > 1 ? (vc === 'none' ? 'sonido' : 'vídeo') : '';
+    avisa({
+      n,
+      sin,
+      nota: [
+        sin ? '' : Math.floor(n * 100) + ' %',
+        que,
+        total ? `${tam(num(b))} de ${tam(total)}` : num(b) ? tam(num(b)) : '',
+        num(v) ? tam(num(v)) + '/s' : '',
+        num(eta) >= 1 ? queda(num(eta)) : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    });
+    return true;
   };
 }
 /// Devuelve `{ promesa, cancela }`; la promesa da el archivo ya terminado, en una carpeta temporal.
 function bajar(url, que, privada, avisa) {
-  const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'ruster-')); let p, parada = false;
-  const intento = () => new Promise((s, n) => {
-    if (parada) return n(Error('Cancelada'));
-    p = lanza(argumentos(url, que, dir, privada)); let error = '', resto = ''; const lleva = cuenta(avisa);
-    const lee = b => { const l = (resto + b).split('\n'); resto = l.pop(); for (const x of l) if (x.startsWith('RUSTERN|')) avisa({ titulo: x.slice(8).trim() }); else if (lleva(x)) continue; else if (/^\[(ExtractAudio|Merger|VideoRemuxer)\]/.test(x)) avisa({ n: 1, sin: true, nota: x.startsWith('[Ex') ? 'Descargado. Convirtiendo a MP3…' : x.startsWith('[M') ? 'Descargado. Uniendo vídeo y sonido…' : 'Descargado. Preparando el archivo…' }); else if (x.startsWith('ERROR:') || x.includes('does not pass filter')) error = x };
-    p.stdout.on('data', lee); p.stderr.on('data', lee); p.on('error', n);
-    p.on('close', c => { const f = fs.readdirSync(dir).find(x => x.endsWith(que.mp3 ? '.mp3' : '.mp4')); !c && f ? s(path.join(dir, f)) : n(Error(parada ? 'Cancelada' : error)) });
-  });
-  const promesa = alDia().then(intento).catch(async e => { if (!parada && /HTTP Error 403|Unable to extract|nsig|not available/.test(e.message)) { await alDia(true); return intento() } throw e }).catch(e => { throw Error(claro(e.message)) });
-  return { promesa, cancela: () => { parada = true; mata(p) }, limpia: () => fs.rm(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }, () => {}) };
+  const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'ruster-'));
+  let p,
+    parada = false;
+  const intento = () =>
+    new Promise((s, n) => {
+      if (parada) return n(Error('Cancelada'));
+      p = lanza(argumentos(url, que, dir, privada));
+      let error = '',
+        resto = '';
+      const lleva = cuenta(avisa);
+      const lee = b => {
+        const l = (resto + b).split('\n');
+        resto = l.pop();
+        for (const x of l)
+          if (x.startsWith('RUSTERN|')) avisa({ titulo: x.slice(8).trim() });
+          else if (lleva(x)) continue;
+          else if (/^\[(ExtractAudio|Merger|VideoRemuxer)\]/.test(x))
+            avisa({
+              n: 1,
+              sin: true,
+              nota: x.startsWith('[Ex')
+                ? 'Descargado. Convirtiendo a MP3…'
+                : x.startsWith('[M')
+                  ? 'Descargado. Uniendo vídeo y sonido…'
+                  : 'Descargado. Preparando el archivo…',
+            });
+          else if (x.startsWith('ERROR:') || x.includes('does not pass filter')) error = x;
+      };
+      p.stdout.on('data', lee);
+      p.stderr.on('data', lee);
+      p.on('error', n);
+      p.on('close', c => {
+        const f = fs.readdirSync(dir).find(x => x.endsWith(que.mp3 ? '.mp3' : '.mp4'));
+        !c && f ? s(path.join(dir, f)) : n(Error(parada ? 'Cancelada' : error));
+      });
+    });
+  const promesa = alDia()
+    .then(intento)
+    .catch(async e => {
+      if (!parada && /HTTP Error 403|Unable to extract|nsig|not available/.test(e.message)) {
+        await alDia(true);
+        return intento();
+      }
+      throw e;
+    })
+    .catch(e => {
+      throw Error(claro(e.message));
+    });
+  return {
+    promesa,
+    cancela: () => {
+      parada = true;
+      mata(p);
+    },
+    limpia: () => fs.rm(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }, () => {}),
+  };
 }
 module.exports = { cuenta, conocida, bajar, posible, deVimeo, lanza, mata, entorno, PROPIAS };
