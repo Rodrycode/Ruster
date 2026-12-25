@@ -350,7 +350,9 @@ class Ventana {
       else p.url = new URL(u).searchParams.get('u') || u;
       if (nueva) {
         if (mia().actual === p) mia().cierraPanel(['avanzada']);
-        p.quitados = p.cortados = 0;
+        p.quitados = p.yendo?.quitados || 0;
+        p.cortados = p.yendo?.cortados || 0;
+        p.yendo = null;
         p.rota = '';
         p.vuelta = (p.vuelta || 0) + 1;
         p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
@@ -364,6 +366,13 @@ class Ventana {
       guardaSesion();
       pinta();
     };
+    // El motor de Windows 7 da los datos sueltos; los nuevos, dentro del aviso.
+    const va = (e, u, dentro, principal) => {
+      if ((e.isMainFrame ?? principal) && !(e.isSameDocument ?? dentro))
+        p.yendo = { url: e.url ?? u, quitados: 0, cortados: 0 };
+    };
+    wc.on('did-start-navigation', va);
+    wc.on('did-redirect-navigation', va);
     wc.on('did-navigate', (_, u) => cambia(u, true));
     wc.on('did-navigate-in-page', (_, u, principal) => {
       if (principal) cambia(u, false);
@@ -567,7 +576,12 @@ class Ventana {
       this.pendiente = true;
       setImmediate(() => {
         this.pendiente = false;
-        this.pintaYa();
+        try {
+          this.pintaYa();
+        } catch (e) {
+          // Se puede cerrar mientras se pinta, y entonces ya no hay nada que pintar.
+          if (!this.w.isDestroyed()) throw e;
+        }
       });
     }
   }

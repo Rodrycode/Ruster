@@ -84,7 +84,8 @@ const B = require('./bajar'),
   C = require('./claude'),
   G = require('./descargas'),
   O = require('./torrent'),
-  X = require('./rota');
+  X = require('./rota'),
+  { paginaDe } = require('./peticion');
 Ventana.bajable = (u, todas, p) =>
   todas ? B.posible() && !!D.origen(u) : B.conocida(u) || (B.posible() && AV.lleva(p));
 protocol.registerSchemesAsPrivileged([
@@ -381,15 +382,22 @@ function prepara(ses, esPrivada, tor) {
     try {
       pagina = d.webContents?.getURL() || d.frame?.top?.url || '';
     } catch {}
-    pagina = D.origen(pagina) ? pagina : d.referrer || '';
+    const yendo = y?.p?.yendo;
+    pagina = paginaDe(pagina, yendo?.url, d.referrer);
     const q = pagina && E.decide(d.url, pagina, d.resourceType);
     if (!q) {
       if (y?.p && AV.apunta(y.p, d, pagina || y.p.url)) (deWC.get(d.webContents)?.v || y.v).pinta();
       return sigue({});
     }
     if (y?.p) {
+      const corta = ['script', 'xhr', 'stylesheet', 'subFrame'].includes(d.resourceType) ? 1 : 0;
       y.p.quitados++;
-      if (['script', 'xhr', 'stylesheet', 'subFrame'].includes(d.resourceType)) y.p.cortados = (y.p.cortados || 0) + 1;
+      y.p.cortados = (y.p.cortados || 0) + corta;
+      // Lo de una página que aún no ha llegado se le guarda para cuando llegue.
+      if (yendo && D.origen(pagina) === D.origen(yendo.url)) {
+        yendo.quitados++;
+        yendo.cortados += corta;
+      }
       clearTimeout(y.p.relojQ);
       y.p.relojQ = setTimeout(() => (deWC.get(d.webContents)?.v || y.v).pinta(), 200);
     }
