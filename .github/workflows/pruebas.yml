@@ -1,8 +1,7 @@
-# Lo que tiene que pasar cada cambio antes de unirse a develop o main.
+# Lo que tiene que pasar cada cambio antes de unirse a develop o main. Solo en las PR hacia ellas: ni al subir una rama ni al fusionar.
 name: Pruebas
 on:
   pull_request:
-  push:
     branches: [develop, main]
 concurrency:
   group: pruebas-${{ github.ref }}
@@ -16,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run montar
@@ -29,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install
       - run: cargo fmt --check --manifest-path escudo/Cargo.toml
       - run: cargo fmt --check --manifest-path movil/iphone/reglas/Cargo.toml
@@ -44,8 +43,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run preparar
@@ -69,8 +68,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Las que bajan vídeos de verdad no van aquí: fallan cuando la web no se fía de la conexión.
@@ -78,5 +77,5 @@ jobs:
         # Estos equipos son lentos: menos grupos a la vez y esperas más largas.
         env: { A_LA_VEZ: 2, LENTO: 2 }
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: 'fotos-${{ matrix.tema }}-${{ matrix.parte }}', path: pruebas/fotos, retention-days: 7 }
