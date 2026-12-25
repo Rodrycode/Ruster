@@ -1,6 +1,5 @@
 // Prepara app/recursos.json: node recursos.mjs CARPETA SALIDA. CARPETA lleva «ub» (gorhill/uBlock, etiqueta 1.78.0) y «adblock-resources-master» (brave/adblock-resources).
 import fs from 'fs';
-import path from 'path';
 const R = process.argv[2],
   salida = process.argv[3];
 const { builtinScriptlets } = await import(R + '/ub/src/js/resources/scriptlets.js');

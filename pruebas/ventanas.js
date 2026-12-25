@@ -1,6 +1,5 @@
 require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, mira, va, U, TAMS }) => {
   const nv = () => R(() => R.V.ventanas.size),
-    ult = f => R(`(() => { const v = [...R.V.ventanas].at(-1); return (${f})(v) })()`),
     cierraUlt = async () => {
       await R(() => {
         if (R.V.ventanas.size > 1) [...R.V.ventanas].at(-1).w.destroy();
@@ -38,7 +37,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     ok('error real: ' + n, p);
   }
   console.log('· errores hechos');
-  let w = await va(U + '/');
+  await va(U + '/');
   await dor(300);
   await R(() => [...R.V.ventanas][0].wc.forcefullyCrashRenderer());
   ok('proceso caído enseña su página', await hasta(() => R(() => /c=caida/.test([...R.V.ventanas][0].wc.getURL()))));
@@ -56,7 +55,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   }, U + '/');
   await dor(900);
   // Pestañas y ventanas.
-  w = await pag(U + '/');
+  let w = await pag(U + '/');
   await w.click('#pes');
   ok('enlace a pestaña nueva', await hasta(() => R(() => [...R.V.ventanas][0].pestanas.length === 2)));
   await barra.click('#nueva');

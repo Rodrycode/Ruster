@@ -4,7 +4,8 @@ const { _electron } = require('playwright-core'),
   cp = require('child_process'),
   dor = ms => new Promise(r => setTimeout(r, ms));
 /// El motor de Windows 7 no le da a Playwright el módulo de Electron, y sin proceso gráfico aparte no abre.
-const VIEJO = process.env.ELECTRON !== process.env.NODO,
+const VIEJO = !!process.env.VIEJO,
+  LINUX = process.platform === 'linux',
   TEMA = process.env.TEMA || 'light',
   F = `${__dirname}/fotos/${process.env.NOMBRE}`;
 fs.rmSync(F, { recursive: true, force: true });
@@ -104,8 +105,7 @@ module.exports = async cuerpo => {
   const a = await _electron.launch({
     executablePath: process.env.ELECTRON,
     args: [
-      '--ozone-platform=x11',
-      VIEJO ? '--in-process-gpu' : '--disable-gpu',
+      ...(LINUX ? ['--ozone-platform=x11', VIEJO ? '--in-process-gpu' : '--disable-gpu'] : ['--use-mock-keychain']),
       '--use-fake-device-for-media-stream',
       __dirname + '/arranca.js',
     ],
@@ -159,7 +159,7 @@ module.exports = async cuerpo => {
       },
       [w, h],
     ).then(() => dor(350));
-  const foto = n => cp.spawnSync('import', ['-window', 'root', `${F}/${n}.png`]);
+  const foto = n => LINUX && cp.spawnSync('import', ['-window', 'root', `${F}/${n}.png`]);
   const mira = async (n, p) => {
     const m = await p.evaluate(MIRA).catch(e => ['no responde: ' + e.message.slice(0, 120)]);
     ok('vista ' + n, !m.length, m.join(' · '));

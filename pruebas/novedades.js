@@ -1,7 +1,6 @@
 // Iconos en color al importar, el escudo al ponerse al día, incógnito sin sugerencias ni de favoritos, modos de arranque y anuncios de Spotify y Netflix.
 const http = require('http'),
-  fs = require('fs'),
-  cp = require('child_process');
+  fs = require('fs');
 require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U }) => {
   // 1. Favoritos importados: con el icono del archivo, con el de la web y sin ninguno.
   const PNG = Buffer.from(
@@ -90,7 +89,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
   let d = false;
   await barra.evaluate(() => {
     window.vistas = [];
-    new MutationObserver(() => vistas.push(document.getElementById('escudo').className)).observe(
+    new MutationObserver(() => window.vistas.push(document.getElementById('escudo').className)).observe(
       document.getElementById('escudo'),
       { attributes: true, attributeFilter: ['class'] },
     );
@@ -101,7 +100,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
     foto('escudo-destello');
   }
   await dor(1500);
-  const vi = await barra.evaluate(() => vistas);
+  const vi = await barra.evaluate(() => window.vistas);
   ok(
     'un destello al acabar',
     vi.some(x => /destello/.test(x)),
@@ -259,8 +258,8 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
     await sp.evaluate(() => getComputedStyle(document.getElementById('vis')).display === 'none'),
   );
   const au = await sp.evaluate(async () => {
-    const b = new AudioContext({ sampleRate: 8000 }),
-      n = 8000 * 20,
+    new AudioContext({ sampleRate: 8000 });
+    const n = 8000 * 20,
       v = new DataView(new ArrayBuffer(44 + n));
     [
       [0, 'RIFF'],

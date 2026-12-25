@@ -178,16 +178,46 @@ Ruster quita sus anuncios y deja las promociones de sus propias series. **Las co
 
 ## Empezar
 
-El desarrollo se hace en Linux (Debian o Ubuntu). `preparar.sh` y `arrancar.sh` no funcionan en Mac ni en Windows.
+Se puede desarrollar desde **Linux, Mac o Windows** (x64 y ARM), con las mismas órdenes. Hace falta [Git](https://git-scm.com) y [Node](https://nodejs.org) 22.12 o posterior; en Linux, además, `unzip` y `ffmpeg`.
 
 ```sh
-sudo apt install curl unzip openssl ffmpeg python3 git
-git clone https://github.com/Rodrycode/Ruster.git && cd Ruster
-./preparar.sh      # baja el motor y las herramientas, y comprueba sus huellas (una vez)
-./arrancar.sh      # abre Ruster desde el código, con un perfil de desarrollo aparte
+git clone https://github.com/Rodrycode/Ruster.git
+cd Ruster
+npm ci
+npm run preparar      # baja el motor y las herramientas, comprueba sus huellas y crea lo que falta
+npm start             # abre Ruster desde el código, con un perfil de desarrollo aparte
 ```
 
-Lo que se baja queda en `~/.cache/ruster-chromium`; se puede cambiar con la variable `K`.
+Lo que se baja queda en `~/.cache/ruster-chromium`; se puede cambiar con la variable `K`. Para pasarle algo a Ruster: `npm start -- --incognito`.
+
+Según lo que vayas a hacer, puede que necesites algo más:
+
+| Para… | Hace falta | Linux | Mac | Windows |
+|---|---|:-:|:-:|:-:|
+| Cambiar la aplicación y abrirla | Node | ✅ | ✅ | ✅ |
+| Tests unitarios y de humo | Node | ✅ | ✅ | ✅ |
+| Pruebas E2E | [Docker](https://docs.docker.com/get-docker/) | ✅ | ✅ | ✅ |
+| Cambiar el escudo | [Rust](https://rustup.rs), o Docker | ✅ | ✅ | ✅ |
+| Instaladores de ordenador y Android | Docker | ✅ | ✅ | ✅ |
+| Aplicación de iPhone | Mac: Xcode y Rust. En los demás: Docker y el archivo de Xcode | ✅ | ✅ | ✅ |
+
+### Todas las órdenes
+
+| Orden | Qué hace |
+|---|---|
+| `npm run preparar` | Deja listo el equipo. Con `-- --todo` vuelve a crear también las listas y el motor de torrents |
+| `npm start` | Abre Ruster desde el código |
+| `npm run formato` | Da formato a todo el código |
+| `npm run lint` | Comprueba el formato y busca errores |
+| `npm test` | Tests unitarios |
+| `npm run test:humo` | Abre Ruster en este equipo y comprueba lo básico |
+| `npm run test:e2e` | Pruebas E2E |
+| `npm run test:rust` | Tests del escudo |
+| `npm run escudo` | Compila el escudo |
+| `npm run listas` | Pone al día las listas de serie del escudo |
+| `npm run instaladores` | Crea los instaladores |
+| `npm run contenedor -- ORDEN` | Ejecuta algo dentro del contenedor |
+| `npm run versiones` | Apunta las huellas de las versiones de `versiones.json` |
 
 ## Cómo está hecho
 
@@ -205,6 +235,8 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/claude.js`, `app/mcp.js` | El control del navegador desde Claude, por MCP |
 | `fuente/` | Lo que se mete en cada página |
 | `escudo/` | El motor del escudo, en Rust, compilado a WebAssembly |
+| `tareas/` | Lo que hay detrás de cada `npm run` |
+| `contenedor/` | La imagen de Docker para las pruebas E2E y los instaladores |
 | `empaquetar/` | Los instaladores |
 | `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapta.py` lo aplica a una copia de `app/` |
 | `movil/` | Las aplicaciones de Android y iPhone, con [su propio README](movil/README.md) |
@@ -212,11 +244,19 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 
 **Archivos generados, que no se editan a mano:**
 
-| Archivo | Sale de |
-|---|---|
-| `app/preload.js` | `fuente/`, con `python3 -I montar.py` |
-| `app/webtorrent.js` | `fuente/torrent/` |
-| `app/escudo.wasm` | `escudo/` |
+| Archivo | Sale de | Con | ¿En Git? |
+|---|---|---|---|
+| `app/preload.js` | `fuente/` | `npm run montar`; `npm start` ya lo hace | No |
+| `app/webtorrent.js` | `fuente/torrent/` | `npm run torrent` | No |
+| `app/escudo.motor` | Las listas públicas de ese día | `npm run listas` | No |
+| `app/escudo.wasm` | `escudo/` | `npm run escudo` | Sí, para que no todos necesiten Rust |
+| `app/recursos.json` | uBlock Origin y Brave | `empaquetar/recursos.mjs` | Sí |
+
+### Versiones
+
+Electron, yt-dlp y Deno están fijados con su huella en `versiones.json`; Node, en `.nvmrc`; Rust, en `rust-toolchain.toml`; y lo de npm, en `package-lock.json`. Para actualizar algo de `versiones.json`, cambia su `version`, ejecuta `npm run versiones` y revisa el cambio.
+
+No están fijadas las listas del escudo ni el FFmpeg de Windows y Mac, que se bajan en su última versión: las listas viejas bloquean peor, y el de Windows solo se conserva unos días en su web. Siempre se comprueba la huella o la firma de FFmpeg.
 
 ### Cómo se decide que una web está rota
 
@@ -227,27 +267,35 @@ Si una web parece rota, se abre a escondidas en una sesión limpia, sin cookies,
 Solo si cambias algo de `escudo/`:
 
 ```sh
-cd escudo && cargo build --release --target wasm32-unknown-unknown
-cp target/wasm32-unknown-unknown/release/ruster_escudo.wasm ../app/escudo.wasm
+npm run test:rust
+npm run escudo        # deja app/escudo.wasm, que sí va en Git
 ```
+
+Sin Rust instalado: `npm run contenedor -- npm run escudo`.
 
 ## Probar
 
 ```sh
-sudo apt install xvfb imagemagick dbus gnome-keyring
-pruebas/todo.sh light     # y también: pruebas/todo.sh dark
+npm run lint && npm test                          # segundos
+npm run test:humo                                 # abre Ruster en tu sistema
+npm run test:e2e                                  # todas; necesita Docker
+npm run test:e2e -- dark                          # con el tema oscuro
+npm run test:e2e -- ventanas atajos               # solo esos grupos
+npm run test:e2e -- --sin-internet                # sin las que bajan vídeos de verdad
 ```
 
-Cada grupo acaba en `OK` o `MAL`. Las capturas quedan en `pruebas/fotos`: conviene mirarlas. Algunas pruebas bajan un vídeo de verdad y necesitan conexión.
+Las E2E abren Ruster en una pantalla invisible, dentro de un contenedor de Linux, y lo manejan con Playwright. Cada grupo acaba en `OK` o `MAL`. Lo que ha dicho y sus capturas quedan en `pruebas/fotos`: conviene mirarlas. En Linux, si tienes `xvfb imagemagick dbus gnome-keyring`, van sin Docker.
+
+`medios` y `avance` bajan un vídeo de Vimeo: con una conexión lenta, `avance` falla.
 
 <details>
-<summary>Probar la edición de Windows 7 en Linux</summary>
+<summary>Probar la edición de Windows 7 en Linux x64</summary>
 
 Con su motor de Linux (`electron-v22.3.27+wvcus-linux-x64.zip`, de castLabs) descomprimido en `MOTOR`:
 
 ```sh
 python3 -I windows7/adapta.py /tmp/ruster7
-ELECTRON=MOTOR/electron APP=/tmp/ruster7 pruebas/todo.sh dark
+VIEJO=1 ELECTRON=MOTOR/electron APP=/tmp/ruster7 npm run test:e2e -- dark
 ```
 
 Con ese motor, Playwright a veces pierde de vista la pestaña y `paginas` falla entero: repítelo.
@@ -257,21 +305,26 @@ Con ese motor, Playwright a veces pierde de vista la pestaña y `paginas` falla 
 ## Crear los instaladores
 
 ```sh
-sudo apt install wine xvfb nsis gcc-mingw-w64-x86-64 genisoimage imagemagick make
-./preparar.sh todo
-empaquetar/todo.sh        # los cinco de ordenador, en instaladores/ (Git no los guarda)
+npm run instaladores                              # los cinco de ordenador
+npm run instaladores -- windows mac-arm64         # solo esos
+npm run instaladores -- android
+npm run instaladores -- iphone
 ```
 
-Todo se hace desde Linux, también los de Mac. yt-dlp, FFmpeg y Deno van dentro del instalador (en Linux, FFmpeg lo instala el paquete). Los de Android y iPhone se crean aparte: [`movil/README.md`](movil/README.md#crearlas-desde-debian).
+Quedan en `instaladores/`, que Git no guarda. Están `linux`, `windows`, `windows7`, `mac-arm64`, `mac-x64`, `android` e `iphone`. Se crean dentro del contenedor desde cualquier sistema, salvo el de iPhone en un Mac, que usa su Xcode. La primera vez tarda bastante, porque baja los motores y compila un FFmpeg para Windows 7. Lo propio de los móviles, como la clave de firma, está en [`movil/README.md`](movil/README.md).
 
 La versión se cambia en `app/package.json`, y tiene que ser de tres números (`X.Y.Z`), sin añadidos como `-beta`: el instalador de Windows no los admite.
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
+Para publicar, sube una etiqueta con esa misma versión (`v0.5.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
+
 ## Contribuir
 
 - `main` es siempre la versión que funciona; en `develop` se junta lo nuevo.
-- Cada cambio va en su rama, que sale de `develop` y vuelve a ella con un *pull request* cuando pasan las pruebas.
+- Cada cambio va en su rama, que sale de `develop` y vuelve a ella con un *pull request*.
+- GitHub comprueba en cada *pull request* el formato, los tests, que Ruster se abra en Linux, Mac y Windows, y las pruebas E2E. No lo unas si algo está en rojo.
+- Antes de subir nada: `npm run formato`, `npm run lint` y `npm test`.
 - No hay una rama por sistema: el código es el mismo para todos.
 - Nunca subas perfiles, contraseñas ni claves de firma. Los instaladores van en *Releases*.
 

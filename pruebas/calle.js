@@ -1,4 +1,4 @@
-// Con internet de verdad (no va en todo.sh): webs conocidas donde el aviso no debe salir, y un torrent oficial de Debian. PARTE=0..2
+// Con internet de verdad (no va con las demás): webs conocidas donde el aviso no debe salir, y un torrent oficial de Debian. PARTE=0..2
 const l = [
   'elpais.com',
   'www.marca.com',

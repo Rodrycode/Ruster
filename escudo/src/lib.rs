@@ -21,7 +21,14 @@ thread_local! {
 
 fn responde(general: &Engine, propias: &Engine, pregunta: &str) -> Option<String> {
     #[derive(serde::Deserialize)]
-    struct Pregunta { t: String, u: String, #[serde(default)] c: Vec<String>, #[serde(default)] i: Vec<String> }
+    struct Pregunta {
+        t: String,
+        u: String,
+        #[serde(default)]
+        c: Vec<String>,
+        #[serde(default)]
+        i: Vec<String>,
+    }
     let p: Pregunta = serde_json::from_str(pregunta).ok()?;
     let (g, s) = (general.url_cosmetic_resources(&p.u), propias.url_cosmetic_resources(&p.u));
     if p.t == "web" {
@@ -31,7 +38,11 @@ fn responde(general: &Engine, propias: &Engine, pregunta: &str) -> Option<String
     }
     if p.t == "guion" {
         // Cada motor lleva sus propias funciones: van por separado para que no se pisen.
-        let t: String = [g.injected_script, s.injected_script].iter().filter(|x| !x.is_empty()).map(|x| format!("(function(){{const scriptletGlobals={{}};\n{x}}})();\n")).collect();
+        let t: String = [g.injected_script, s.injected_script]
+            .iter()
+            .filter(|x| !x.is_empty())
+            .map(|x| format!("(function(){{const scriptletGlobals={{}};\n{x}}})();\n"))
+            .collect();
         return Some(t);
     }
     let mut l = vec![];
@@ -46,14 +57,30 @@ fn responde(general: &Engine, propias: &Engine, pregunta: &str) -> Option<String
 /// Quita de una lista lo que es solo para otros programas (`!#if`) y las reglas que aquí se entenderían al revés.
 fn util(t: &str) -> Vec<&str> {
     fn vale(c: &str) -> bool {
-        c.split("||").any(|o| o.split("&&").all(|x| {
-            let x = x.trim();
-            let si = |y: &str| ["ext_ublock", "env_chromium", "cap_user_stylesheet"].contains(&y);
-            x.strip_prefix('!').map_or(si(x), |y| !si(y.trim()))
-        }))
+        c.split("||").any(|o| {
+            o.split("&&").all(|x| {
+                let x = x.trim();
+                let si = |y: &str| ["ext_ublock", "env_chromium", "cap_user_stylesheet"].contains(&y);
+                x.strip_prefix('!').map_or(si(x), |y| !si(y.trim()))
+            })
+        })
     }
-    const NO: [&str; 14] = ["removeparam", "csp", "permissions", "replace", "header", "to", "denyallow", "method", "popunder",
-        "ipaddress", "uritransform", "urlskip", "requestheader", "reason"];
+    const NO: [&str; 14] = [
+        "removeparam",
+        "csp",
+        "permissions",
+        "replace",
+        "header",
+        "to",
+        "denyallow",
+        "method",
+        "popunder",
+        "ipaddress",
+        "uritransform",
+        "urlskip",
+        "requestheader",
+        "reason",
+    ];
     let mut pila: Vec<bool> = vec![];
     let mut v = vec![];
     for l in t.lines().map(str::trim) {
@@ -67,7 +94,10 @@ fn util(t: &str) -> Vec<&str> {
             pila.pop();
         } else if pila.iter().all(|x| *x) && !l.is_empty() && !l.starts_with(['!', '[']) {
             let red = !l.contains("##") && !l.contains("#@");
-            if !(red && l.rsplit_once('$').is_some_and(|(_, o)| o.split(',').any(|x| NO.contains(&x.split('=').next().unwrap_or(""))))) {
+            if !(red
+                && l.rsplit_once('$')
+                    .is_some_and(|(_, o)| o.split(',').any(|x| NO.contains(&x.split('=').next().unwrap_or("")))))
+            {
                 v.push(l);
             }
         }
@@ -80,7 +110,9 @@ fn es_visual(l: &str) -> bool {
 }
 
 fn sin_genericas(l: &str) -> bool {
-    l.starts_with("@@") && l.rsplit_once('$').is_some_and(|(_, o)| o.split(',').any(|x| ["generichide", "ghide", "elemhide", "ehide"].contains(&x)))
+    l.starts_with("@@")
+        && l.rsplit_once('$')
+            .is_some_and(|(_, o)| o.split(',').any(|x| ["generichide", "ghide", "elemhide", "ehide"].contains(&x)))
 }
 
 /// Un fondo o un vídeo servido desde otra dirección de la misma marca (marca.net en marca.com) es de la propia web.
@@ -91,13 +123,20 @@ fn misma_marca(linea: &str) -> Option<String> {
     }
     let h = r.split(['/', '^', '*', ':']).next()?;
     let marca = h.rsplit('.').nth(1).filter(|m| m.len() > 3)?;
-    let webs: Vec<String> = ["com", "es", "net", "org", "io", "co", "eu", "tv", "app"].iter().map(|t| format!("~{marca}.{t}")).collect();
+    let webs: Vec<String> =
+        ["com", "es", "net", "org", "io", "co", "eu", "tv", "app"].iter().map(|t| format!("~{marca}.{t}")).collect();
     Some(format!("{linea},domain={}", webs.join("|")))
 }
 
 /// De la lista que arregla webs: las excepciones y los retoques, no los bloqueos. Se conservan los `!#if`.
 fn solo_excepciones(t: &str) -> String {
-    t.lines().filter(|l| l.starts_with("@@") || l.starts_with("!#") || !l.starts_with('!') && (l.contains("#@#") || l.contains("##+js(") || l.contains("redirect-rule="))).fold(String::new(), |s, l| s + l + "\n")
+    t.lines()
+        .filter(|l| {
+            l.starts_with("@@")
+                || l.starts_with("!#")
+                || !l.starts_with('!') && (l.contains("#@#") || l.contains("##+js(") || l.contains("redirect-rule="))
+        })
+        .fold(String::new(), |s, l| s + l + "\n")
 }
 
 /// Los cuatro motores ya preparados, uno detrás de otro y con su tamaño delante.
@@ -106,24 +145,60 @@ pub fn construir(listas: &[String], propias: &[String], desbloqueos: &[String]) 
     let generales: Vec<&str> = listas.iter().chain(&des).flat_map(|l| util(l)).collect();
     let suyas: Vec<&str> = propias.iter().flat_map(|l| util(l)).collect();
     let red = |l: &&str| !es_visual(l) && !sin_genericas(l);
-    let para_una = |l: &str| l.rsplit_once('$').is_some_and(|(_, o)| o.split(',').any(|x| x.strip_prefix("domain=").or(x.strip_prefix("from=")).is_some_and(|d| d.split('|').any(|y| !y.starts_with('~')))));
+    let para_una = |l: &str| {
+        l.rsplit_once('$').is_some_and(|(_, o)| {
+            o.split(',').any(|x| {
+                x.strip_prefix("domain=")
+                    .or(x.strip_prefix("from="))
+                    .is_some_and(|d| d.split('|').any(|y| !y.starts_with('~')))
+            })
+        })
+    };
     let libre = |l: &str| l.starts_with("@@") || l.contains("badfilter");
     let hacer = |r: Vec<String>| {
         let mut f = FilterSet::new(false);
         f.add_filters(r, Default::default());
         Engine::from_filter_set(f, true).serialize().unwrap_or_default()
     };
-    let visual = |l: &[&str], mas: &[&str]| hacer(l.iter().chain(mas.iter().filter(|x| x.contains("#@#") || sin_genericas(x)))
-        .filter(|x| es_visual(x) || sin_genericas(x))
-        .map(|x| if sin_genericas(x) { x.rsplit_once('$').map_or(x.to_string(), |(a, o)| {
-            // Todas se tratan igual, sin perder para qué webs valen.
-            let o: Vec<&str> = o.split(',').map(|y| if ["ghide", "elemhide", "ehide"].contains(&y) { "generichide" } else { y }).collect();
-            format!("{a}${}", o.join(","))
-        }) } else { x.to_string() }).collect());
+    let visual = |l: &[&str], mas: &[&str]| {
+        hacer(
+            l.iter()
+                .chain(mas.iter().filter(|x| x.contains("#@#") || sin_genericas(x)))
+                .filter(|x| es_visual(x) || sin_genericas(x))
+                .map(|x| {
+                    if sin_genericas(x) {
+                        x.rsplit_once('$').map_or(x.to_string(), |(a, o)| {
+                            // Todas se tratan igual, sin perder para qué webs valen.
+                            let o: Vec<&str> = o
+                                .split(',')
+                                .map(|y| if ["ghide", "elemhide", "ehide"].contains(&y) { "generichide" } else { y })
+                                .collect();
+                            format!("{a}${}", o.join(","))
+                        })
+                    } else {
+                        x.to_string()
+                    }
+                })
+                .collect(),
+        )
+    };
     let partes = [
-        hacer(generales.iter().filter(|l| red(l)).map(|l| misma_marca(l).unwrap_or_else(|| l.to_string()))
-            .chain(suyas.iter().filter(|l| red(l) && libre(l)).map(|l| l.to_string())).collect()),
-        hacer(suyas.iter().filter(|l| red(l)).chain(generales.iter().filter(|l| red(l) && (libre(l) || para_una(l)))).map(|l| l.to_string()).collect()),
+        hacer(
+            generales
+                .iter()
+                .filter(|l| red(l))
+                .map(|l| misma_marca(l).unwrap_or_else(|| l.to_string()))
+                .chain(suyas.iter().filter(|l| red(l) && libre(l)).map(|l| l.to_string()))
+                .collect(),
+        ),
+        hacer(
+            suyas
+                .iter()
+                .filter(|l| red(l))
+                .chain(generales.iter().filter(|l| red(l) && (libre(l) || para_una(l))))
+                .map(|l| l.to_string())
+                .collect(),
+        ),
         visual(&generales, &suyas),
         visual(&suyas, &generales),
     ];
@@ -190,11 +265,15 @@ pub fn recursos(json: &str) -> bool {
 }
 
 pub fn visual(pregunta: &str) -> String {
-    M.with(|m| m.borrow().as_ref().and_then(|m| responde(&m.visual, &m.visual_propia, pregunta))).unwrap_or_else(|| r#"{"fijos":[],"criba":[],"genericas":false}"#.into())
+    M.with(|m| m.borrow().as_ref().and_then(|m| responde(&m.visual, &m.visual_propia, pregunta)))
+        .unwrap_or_else(|| r#"{"fijos":[],"criba":[],"genericas":false}"#.into())
 }
 
 fn dejar(v: Vec<u8>) -> *const u8 {
-    SALIDA.with(|s| { *s.borrow_mut() = v; s.borrow().as_ptr() })
+    SALIDA.with(|s| {
+        *s.borrow_mut() = v;
+        s.borrow().as_ptr()
+    })
 }
 
 fn leer<'a>(p: *const u8, n: usize) -> &'a [u8] {
@@ -244,7 +323,11 @@ pub extern "C" fn w_bloquea(p: *const u8, n: usize) -> bool {
 #[no_mangle]
 pub extern "C" fn w_decide(p: *const u8, n: usize) -> *const u8 {
     dejar(match partes(p, n)[..] {
-        [u, g, t] => match decide(u, g, t) { Que::Pasa => vec![], Que::Corta => b"-".to_vec(), Que::Cambia(d) => d.into_bytes() },
+        [u, g, t] => match decide(u, g, t) {
+            Que::Pasa => vec![],
+            Que::Corta => b"-".to_vec(),
+            Que::Cambia(d) => d.into_bytes(),
+        },
         _ => vec![],
     })
 }
@@ -273,20 +356,37 @@ mod pruebas {
     #[test]
     fn criterio_de_brave() {
         let g = "||anuncios.com^\n||fondos.marcas.net$image\n||marcas.net^$image\n/publi.js$domain=web.com\n||fuera.com^\n||fuera.com^$badfilter\n##.ads\na.com##.solo\n||paypal.com^$third-party\n";
-        assert!(abrir(&construir(&[g.into()], &["/propio-ads.js\nweb.com##.suyo\n".into()], &["||nada.com^\n@@||anuncios.com/bueno.js\n".into()])));
+        assert!(abrir(&construir(
+            &[g.into()],
+            &["/propio-ads.js\nweb.com##.suyo\n".into()],
+            &["||nada.com^\n@@||anuncios.com/bueno.js\n".into()]
+        )));
         let b = |u: &str, p: &str, t: &str| bloquea(u, p, t);
         assert!(b("https://anuncios.com/a.js", "https://web.com/", "script"));
         assert!(!b("https://anuncios.com/bueno.js", "https://web.com/", "script"));
         assert!(!b("https://anuncios.com/a.js", "https://anuncios.com/", "script"));
         assert!(!b("https://fondos.marcas.net/a.jpg", "https://marcas.com/", "image"));
         assert!(b("https://fondos.marcas.net/a.jpg", "https://otra.com/", "image"));
-        assert!(b("https://web.com/publi.js", "https://web.com/", "script") && !b("https://otra.com/publi.js", "https://otra.com/", "script"));
+        assert!(
+            b("https://web.com/publi.js", "https://web.com/", "script")
+                && !b("https://otra.com/publi.js", "https://otra.com/", "script")
+        );
         assert!(b("https://otra.com/propio-ads.js", "https://otra.com/", "script"));
-        assert!(!b("https://fuera.com/x.js", "https://web.com/", "script") && !b("https://nada.com/x.js", "https://web.com/", "script"));
+        assert!(
+            !b("https://fuera.com/x.js", "https://web.com/", "script")
+                && !b("https://nada.com/x.js", "https://web.com/", "script")
+        );
         assert!(!b("https://www.paypal.com/sdk/js", "https://web.com/", "script"));
         assert!(visual(r#"{"t":"nombres","u":"https://x.com/","c":["ads","nada"]}"#).contains(".ads"));
-        assert!(visual(r#"{"t":"web","u":"https://a.com/"}"#).contains(".solo") && visual(r#"{"t":"web","u":"https://web.com/"}"#).contains(".suyo"));
-        assert!(abrir(&construir(&["||a.com^\n##.ads\n@@*$ghide,domain=libre.com\n".into()], &["/x-ads.js\n".into()], &[])));
+        assert!(
+            visual(r#"{"t":"web","u":"https://a.com/"}"#).contains(".solo")
+                && visual(r#"{"t":"web","u":"https://web.com/"}"#).contains(".suyo")
+        );
+        assert!(abrir(&construir(
+            &["||a.com^\n##.ads\n@@*$ghide,domain=libre.com\n".into()],
+            &["/x-ads.js\n".into()],
+            &[]
+        )));
         let g = |u: &str| visual(&format!(r#"{{"t":"nombres","u":"{u}","c":["ads"]}}"#)).contains(".ads");
         assert!(g("https://otra.com/") && !g("https://libre.com/"));
     }
@@ -295,14 +395,26 @@ mod pruebas {
     fn piezas_y_retoques() {
         assert!(recursos(include_str!("../../app/recursos.json")));
         let g = "||googletagmanager.com^\n*$script,redirect-rule=googletagmanager_gtm.js,domain=~nada.com\n||ads.com/a.js$script,redirect=noop.js\nweb.com##+js(set-constant, conAnuncios, false)\nlibre.com##+js(set-constant, x, false)\nweb.com##+js(trusted-set-constant, y, 1)\n!#if env_chromium\n||chromium.com^\n!#endif\n!#if env_firefox\n||firefox.com^\n!#endif\n";
-        assert!(abrir(&construir(&[g.into()], &[], &["libre.com#@#+js(set-constant, x, false)\n||corta.com^\n!#if env_firefox\n@@||chromium.com^\n!#endif\n".into()])));
-        let d = |u: &str| match decide(u, "https://web.com/", "script") { Que::Pasa => String::new(), Que::Corta => "-".into(), Que::Cambia(x) => x };
+        assert!(abrir(&construir(
+            &[g.into()],
+            &[],
+            &["libre.com#@#+js(set-constant, x, false)\n||corta.com^\n!#if env_firefox\n@@||chromium.com^\n!#endif\n"
+                .into()]
+        )));
+        let d = |u: &str| match decide(u, "https://web.com/", "script") {
+            Que::Pasa => String::new(),
+            Que::Corta => "-".into(),
+            Que::Cambia(x) => x,
+        };
         assert!(d("https://www.googletagmanager.com/gtm.js?id=1").starts_with("data:application/javascript;base64,"));
         assert!(d("https://ads.com/a.js").starts_with("data:application/javascript"));
-        assert_eq!(d("https://normal.com/a.js"), ""); assert_eq!(d("https://corta.com/a.js"), "");
-        assert_ne!(d("https://chromium.com/a.js"), ""); assert_eq!(d("https://firefox.com/a.js"), "");
+        assert_eq!(d("https://normal.com/a.js"), "");
+        assert_eq!(d("https://corta.com/a.js"), "");
+        assert_ne!(d("https://chromium.com/a.js"), "");
+        assert_eq!(d("https://firefox.com/a.js"), "");
         let v = |h: &str| visual(&format!(r#"{{"t":"guion","u":"https://{h}/"}}"#));
         assert!(v("web.com").contains("conAnuncios") && v("web.com").contains("trustedSetConstant"));
-        assert_eq!(v("libre.com"), ""); assert_eq!(v("otra.com"), "");
+        assert_eq!(v("libre.com"), "");
+        assert_eq!(v("otra.com"), "");
     }
 }

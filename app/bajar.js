@@ -41,7 +41,7 @@ const deVimeo = u => {
     /^https?:\/\/(?:www\.)?vimeo\.com\/(?!ondemand)(?:[^?#]*\/)?(\d{5,})(?:\/([0-9a-f]{8,}))?\/?(?:[?#]|$)/.exec(u);
   return m ? `https://player.vimeo.com/video/${m[1]}${m[2] ? '?h=' + m[2] : ''}` : u;
 };
-// yt-dlp y Deno vienen dentro del instalador (empaquetar/piezas.sh). FFmpeg también, salvo en Linux, donde lo instala el propio paquete.
+// yt-dlp y Deno vienen dentro del instalador (tareas/piezas.mjs). FFmpeg también, salvo en Linux, donde lo instala el propio paquete.
 // Sin instalar, al desarrollar en Linux, se usan los de ~/.local/share/ruster/herramientas.
 // En la edición de Windows 7, yt-dlp va con su Python, y QuickJS hace el papel de Deno: los otros piden Windows 10.
 const WIN = process.platform === 'win32',

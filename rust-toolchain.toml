@@ -1,0 +1,6 @@
+# La misma versión para todos: rustup la baja sola al usar cargo dentro del repositorio.
+[toolchain]
+channel = "1.85.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]

@@ -1,5 +1,4 @@
 // El botón de bajar: dónde sale y dónde no, y una bajada de verdad de Vimeo.
-const fs = require('fs');
 require('./base')(async ({ R, ok, dor, hasta }) => {
   const B = f =>
     R(`(() => { const B = process.mainModule.require(process.env.APP + '/bajar.js'); return (${f})(B) })()`);

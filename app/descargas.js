@@ -12,7 +12,7 @@ const D = require('./datos'),
   { Ventana, ventanas, deWC } = V;
 const bajadas = [],
   cola = [];
-let ultimo,
+let _ultimo, // Solo para que la notificación siga viva mientras se ve.
   siguiente = 1,
   enCurso = 0,
   abreCarpeta = () => {},
@@ -243,7 +243,7 @@ function acaba(b, x) {
       v.avisa(t, donde && { texto: uno ? 'Abrir' : 'Ver', hacer: () => (uno ? shell.openPath(b.ruta) : ensena(v)) });
     // Con Ruster detrás de otra ventana, lo dice el sistema. De lo privado no se dice nada fuera de Ruster.
     if (!b.de && donde && !BrowserWindow.getFocusedWindow() && Notification.isSupported()) {
-      const n = (ultimo = new Notification({
+      const n = (_ultimo = new Notification({
         title: uno ? 'Descarga terminada' : 'Descargas terminadas',
         body: uno ? path.basename(donde.ruta) : t,
       }));

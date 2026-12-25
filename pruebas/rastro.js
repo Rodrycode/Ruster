@@ -1,7 +1,10 @@
-// Entrar en una web de la lista con Tor y buscar después su nombre en todo lo que guarda Ruster. Tor se sustituye por la red local; el resto es lo de verdad.
+// Entrar en una web de la lista con Tor, o de incógnito con MODO=incognito, y buscar después su nombre en todo lo que guarda Ruster. Tor se sustituye por la red local; el resto es lo de verdad.
 const fs = require('fs'),
   cp = require('child_process'),
   path = require('path');
+const MODO = process.env.MODO || 'tor',
+  CON = MODO === 'tor' ? 'con Tor' : 'de incógnito',
+  CARPETA = MODO === 'tor' ? 'carpetaTor' : 'carpetaIncognito';
 require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, U }) => {
   const S = 'sitio-secreto',
     X = U.replace('localhost', S + '.test'),
@@ -10,7 +13,11 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, U }
       const p = await va('ruster://ajustes/');
       await dor(500);
       await p.locator('.tor .f').filter({ hasText: S }).locator('button:has-text("Abrir")').click();
-      ok('abre ventana de Tor', await hasta(() => R(() => R.V.ventanas.size === 2 && [...R.V.ventanas].at(-1).tor)));
+      ok(
+        'abre ventana ' + CON,
+        (await hasta(() => R(() => R.V.ventanas.size === 2 && !![...R.V.ventanas].at(-1).privada))) &&
+          (await R(() => !![...R.V.ventanas].at(-1).tor)) === (MODO === 'tor'),
+      );
       return hasta(() => a.windows().findLast(p => !p.isClosed() && p.url().startsWith(X)));
     };
   await R(({ app }) => {
@@ -30,27 +37,33 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, U }
       const { listaMayores, ...d } = R.D.datos();
       return JSON.stringify(d);
     });
-  await R((_, x) => {
-    const d = R.D.datos();
-    d.mayores = true;
-    d.listaMayores = [{ url: x + '/', cat: 'Adultos', modo: 'tor' }];
-    d.restaurar = true;
-    R.D.guardar();
-  }, X);
+  await R(
+    (_, [x, modo]) => {
+      const d = R.D.datos();
+      d.mayores = true;
+      d.listaMayores = [{ url: x + '/', cat: 'Adultos', modo }];
+      d.restaurar = true;
+      R.D.guardar();
+    },
+    [X, MODO],
+  );
   await va(U + '/dos');
   await dor(400);
   ok('la normal sí queda en el historial', /localhost/.test(await todoTexto()));
   {
     const p = await va('ruster://ajustes/');
     await dor(500);
-    const c = p.getByLabel('Carpeta de descargas con Tor'),
+    const c = p.getByLabel('Carpeta de descargas ' + CON),
       g = async t => {
         await c.fill(t);
         await c.press('Enter');
         await dor(450);
         return p.innerText('#av');
       };
-    ok('ruta a medias, no', /ruta entera/.test(await g('privado')) && (await R(() => R.D.datos().carpetaTor === '')));
+    ok(
+      'ruta a medias, no',
+      /ruta entera/.test(await g('privado')) && (await R((_, k) => R.D.datos()[k] === '', CARPETA)),
+    );
     ok('donde no se puede, no', /no se puede guardar/.test(await g('/proc/nada')));
     ok('oculta, con ~', /Carpeta guardada/.test(await g('~/.oculta/tor')));
     ok('creada solo para su dueño', (fs.statSync(process.env.HOME + '/.oculta/tor').mode & 0o777) === 0o700);
@@ -168,7 +181,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, U }
   p = await va('ruster://inicio/');
   await dor(400);
   ok('no sale en la página de inicio', !(await p.innerText('body')).includes(S));
-  p = await va('ruster://ajustes/');
+  await va('ruster://ajustes/');
   await dor(500);
   await R(() => {
     R.D.datos().listaMayores = null;

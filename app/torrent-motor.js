@@ -2,7 +2,6 @@
 // El motor de torrents, en un proceso aparte: comprobar cada trozo cuesta y así la ventana no se entera.
 // Recibe órdenes de torrent.js y cuenta cómo va. No decide nada: ni dónde se guarda ni qué se baja.
 const fs = require('fs'),
-  path = require('path'),
   { WebTorrent, parseTorrent } = require('./webtorrent');
 const di = m => process.parentPort.postMessage(m),
   vivos = new Map();

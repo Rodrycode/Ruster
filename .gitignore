@@ -5,7 +5,6 @@ pruebas/fotos/
 *.dmg
 *.exe
 __pycache__/
-pruebas/r-*
 /instaladores/
 *.apk
 *.ipa
@@ -13,3 +12,8 @@ pruebas/r-*
 *.xip
 clave.txt
 .idea/
+
+# Generados: los crea «npm run preparar»
+/app/preload.js
+/app/webtorrent.js
+/app/escudo.motor

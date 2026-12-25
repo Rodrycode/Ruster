@@ -2,8 +2,6 @@
 const fs = require('fs'),
   http = require('http');
 require('./base')(async ({ R, ok, dor, hasta, panel, tam, foto, mira, caja, va, TAMS }) => {
-  const Q = f =>
-    R(`(() => { const A = process.mainModule.require(process.env.APP + '/avanzada.js'); return (${f})(A) })()`);
   // 2. Una página con de todo.
   const M = __dirname + '/medios/',
     pag = {

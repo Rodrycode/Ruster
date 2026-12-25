@@ -1,4 +1,4 @@
-// Lo que Ruster añade a cada página, en un mundo aparte que la página no puede tocar. Lo monta `montar.py`.
+// Lo que Ruster añade a cada página, en un mundo aparte que la página no puede tocar. Lo monta tareas/montar.mjs.
 const { ipcRenderer, contextBridge, webFrame } = require('electron');
 const mundo = (func, args = []) => {
   try {

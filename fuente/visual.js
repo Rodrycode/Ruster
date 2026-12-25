@@ -73,7 +73,7 @@
           mal = e === document.body || e === document.documentElement;
         // Trae muchas fotos o titulares con enlace: es la web, no un anuncio.
         if (!mal && n >= 1500)
-          for (const x of e.querySelectorAll('a[href] img, article, h2 a[href], h3 a[href]'))
+          for (const _ of e.querySelectorAll('a[href] img, article, h2 a[href], h3 a[href]'))
             if (++q >= 12) {
               mal = true;
               break;

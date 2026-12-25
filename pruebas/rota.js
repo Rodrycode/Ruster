@@ -260,6 +260,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, foto, tam, mira, TEMA })
       `http://incog.test:${puerto}/r/${encodeURIComponent(n)}`,
     );
     ok('en incógnito avisa', await hasta(() => rota(-1), 22000));
+    await hasta(() => a.windows().filter(p => !p.isClosed() && /banda\.html/.test(p.url())).length === 2);
     foto('banda-incognito');
     await banda().click('#si');
     await dor(1500);

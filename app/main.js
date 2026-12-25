@@ -8,7 +8,6 @@ const {
   desktopCapturer,
   dialog,
   ipcMain,
-  net,
   protocol,
   session,
   shell,

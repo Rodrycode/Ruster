@@ -34,7 +34,6 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va }) => {
   await panel.evaluate(() => ruster.di('baja-medio', { mp3: false, calidad: 720 }));
   const v = [];
   let fotos = 0,
-    cerrado = false,
     bar = [];
   const t0 = Date.now();
   while (Date.now() - t0 < 50000) {
@@ -65,7 +64,6 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va }) => {
       await R(() => [...R.V.ventanas][0].cierraPanel());
       await dor(300);
       foto('panel-cerrado');
-      cerrado = true;
     }
     if (bar.length && x.a === null) break;
     await dor(200);

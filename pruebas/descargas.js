@@ -1,8 +1,7 @@
 // Las descargas: el panel, archivos, listas de enlaces, torrents (con quien lo comparte y su tracker aquí mismo) y lo que queda al volver a abrir.
 const fs = require('fs'),
   http = require('http'),
-  path = require('path'),
-  { WebTorrent, createTorrent } = require(process.env.APP + '/webtorrent.js');
+  { WebTorrent } = require(process.env.APP + '/webtorrent.js');
 require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, mira, caja, va, TAMS }) => {
   const M = __dirname + '/medios/',
     N = process.env.DATOS + '/bajadas/',
@@ -277,7 +276,6 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
         .evaluateAll(e => e.map(x => x.textContent).filter(Boolean))
         .then(e => e.join())) === 'Torrent',
     );
-    const an = visto.length;
     await panel.click('.de.mal button[title="Probar otra vez"]');
     await dor(300);
     ok(
@@ -286,7 +284,6 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     );
     await hasta(async () => (await lis()).every(x => x.estado !== 'progressing'), 30000);
     {
-      const f = process.env.HOME + '/k';
       const p = await R(() => {
         const B = process.mainModule.require(process.env.APP + '/bajar.js');
         return !!B;
@@ -356,7 +353,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     );
   } else {
     // 3. Torrents: desde un .torrent, eligiendo archivos y carpeta.
-    w = await va(S + '/web');
+    let w = await va(S + '/web');
     await dor(300);
     await w.click('#t');
     ok('pregunta antes de bajar', await hasta(async () => (await tipo()) === 'torrent'));
@@ -525,7 +522,6 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await hasta(async () => (await el())?.recibido > 2e6, 15000);
     const medio = await R(() => {
       const G = process.mainModule.require(process.env.APP + '/descargas.js'),
-        T = process.mainModule.require(process.env.APP + '/torrent.js'),
         b = G.bajadas.find(b => b.hash && b.estado === 'progressing'),
         n = b.recibido;
       b.item.pause();
