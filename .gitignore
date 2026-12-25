@@ -12,3 +12,4 @@ pruebas/r-*
 *.keystore
 *.xip
 clave.txt
+.idea/
