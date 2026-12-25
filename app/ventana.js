@@ -54,6 +54,7 @@ class Ventana {
     this.abierto = null;
     this.completa = false;
     this.claude = null;
+    this.abriendo = new WeakSet(); // Páginas cuyas herramientas de desarrollador se están abriendo.
     this.ses = privada ? session.fromPartition(privada) : session.defaultSession;
     preparaSesion(this.ses, !!privada, this.tor);
     this.w = new BrowserWindow({
@@ -574,11 +575,19 @@ class Ventana {
   herramientas() {
     const wc = this.wc;
     if (!wc) return;
-    const d = wc.isDevToolsOpened() && wc.devToolsWebContents;
-    if (!d || !d.isLoading()) return wc.toggleDevTools();
-    d.once('did-stop-loading', () => {
+    if (!wc.isDevToolsOpened()) {
+      this.abriendo.add(wc);
+      // El aviso llega desde dentro de su apertura: se espera un poco a que acabe del todo.
+      wc.once('devtools-opened', () => setTimeout(() => this.abriendo.delete(wc), 300));
+      return wc.openDevTools();
+    }
+    if (!this.abriendo.has(wc)) return wc.closeDevTools();
+    // Pedido mientras se abren: se cierran en cuanto se pueda.
+    const reloj = setInterval(() => {
+      if (!wc.isDestroyed() && this.abriendo.has(wc)) return;
+      clearInterval(reloj);
       if (!wc.isDestroyed()) wc.closeDevTools();
-    });
+    }, 100);
   }
 
   // --- barra ---
