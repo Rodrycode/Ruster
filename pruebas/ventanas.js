@@ -6,6 +6,16 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       });
       await dor(300);
     };
+  // Los botones de la ventana, a la altura de las pestañas y sin pegarse a la primera.
+  const m = await barra.evaluate(() => {
+    const c = e => document.querySelector(e).getBoundingClientRect(),
+      verde = c('#semaforo button:nth-child(3)'),
+      titulo = c('.p span'),
+      medio = r => r.top + r.height / 2;
+    return { hueco: c('.p').left - verde.right, desvio: medio(verde) - medio(titulo) };
+  });
+  ok('botones separados de la primera pestaña', m.hueco === 16, m);
+  ok('botones a la altura de las pestañas', Math.abs(m.desvio) <= 0.5, m);
   // Las páginas de error.
   for (const c of ['-106', '-105', '-118', '-102', '-201', '-324', 'caida']) {
     const p = await va(`ruster://error/?c=${c}&t=ERR&u=${encodeURIComponent('https://una-web-de-pruebas.test/ruta')}`);
