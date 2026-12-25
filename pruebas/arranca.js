@@ -2,7 +2,8 @@
 const { app, shell, dialog } = require('electron'),
   D = process.env.DATOS;
 app.setPath('userData', D);
-app.setPath('downloads', D + '/bajadas');
+// Con «/» en Windows, Chromium corta todas las descargas.
+app.setPath('downloads', require('path').join(D, 'bajadas'));
 const R = (globalThis.R = { fuera: [], dialogos: [], consola: [], caidas: [], defecto: true });
 app.isDefaultProtocolClient = () => R.defecto;
 app.setAsDefaultProtocolClient = () => {
