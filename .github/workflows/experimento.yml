@@ -11,8 +11,8 @@ jobs:
         with: { node-version-file: .nvmrc, cache: npm }
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: |
-          for v in 1 2 3 4; do
-            RASTRO=1 LENTO=2 A_LA_VEZ=2 npm run -s test:e2e -- atajos modos cierre light > s.txt 2>&1 || true
+          for v in 1 2 3; do
+            RASTRO=1 LENTO=2 A_LA_VEZ=2 npm run -s test:e2e -- atajos modos ventanas light > s.txt 2>&1 || true
             for f in pruebas/fotos/*.txt; do if grep -q "· sale null SIG[ST][ER]" $f; then echo "CAIDA $f"; grep "^·" $f | grep -v "· err" | tail -6; fi; done
             echo "vuelta $v hecha"
           done

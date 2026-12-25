@@ -3,22 +3,23 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   await tam(1200, 860);
   const nv = () => R(() => R.V.ventanas.size),
     limpia = async () => {
-      await R(() => {
+      await R(async () => {
         const l = [...R.V.ventanas];
-        for (const v of l.slice(1)) v.w.destroy();
+        await R.cierra(...l.slice(1));
         const v = l[0];
         v.cierraPanel();
         if (v.claude) v.panelClaude();
         if (v.w.isFullScreen()) v.w.setFullScreen(false);
+        if (v.wc?.isDevToolsOpened()) v.herramientas();
         v.elige(v.pestanas[0]);
         for (const p of v.pestanas.slice(1)) v.cierra(p);
         v.wc.setZoomLevel(0);
-        v.wc.closeDevTools();
         v.wc.print = () => {
           R.imprime = (R.imprime || 0) + 1;
         };
         v.wc.focus();
       });
+      await hasta(() => R(() => ![...R.V.ventanas][0].wc.isDevToolsOpened()));
       await dor(250);
     };
   const tecla = (k, m = []) =>

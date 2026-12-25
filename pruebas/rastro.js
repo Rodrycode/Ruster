@@ -168,9 +168,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, U }
   p = await va('ruster://historial/');
   await dor(400);
   ok('no sale en Historial', !(await p.innerText('main')).includes(S));
-  await R(() => {
-    [...R.V.ventanas].at(-1).w.destroy();
-  });
+  await R(() => R.cierra([...R.V.ventanas].at(-1)));
   await dor(700);
   ok('cerrada, se olvida el escudo', (await R((_, x) => R.E.encendido(x), X + '/')) === (await R(() => R.antes)));
   ok(

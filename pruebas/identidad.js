@@ -55,7 +55,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U }) =>
   await R(() => [...R.V.ventanas][0].cierraPanel());
   const cierra = async () => {
       await R(() => {
-        for (const v of [...R.V.ventanas].slice(1)) v.w.destroy();
+        return R.cierra(...[...R.V.ventanas].slice(1));
       });
       await dor(400);
     },

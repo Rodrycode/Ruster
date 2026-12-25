@@ -570,6 +570,17 @@ class Ventana {
     this.pinta();
   }
 
+  /// Las herramientas para desarrolladores. Cerradas cuando aún se están abriendo, a veces se caía el motor entero.
+  herramientas() {
+    const wc = this.wc;
+    if (!wc) return;
+    const d = wc.isDevToolsOpened() && wc.devToolsWebContents;
+    if (!d || !d.isLoading()) return wc.toggleDevTools();
+    d.once('did-stop-loading', () => {
+      if (!wc.isDestroyed()) wc.closeDevTools();
+    });
+  }
+
   // --- barra ---
   pinta() {
     if (!this.pendiente) {
@@ -1035,7 +1046,7 @@ class Ventana {
           ]
         : []),
       a('Panel de Claude', undefined, () => this.panelClaude(), { si: !!this.claude }),
-      a('Herramientas para desarrolladores', MAC ? 'Alt+Cmd+I' : 'F12', () => this.wc?.toggleDevTools()),
+      a('Herramientas para desarrolladores', MAC ? 'Alt+Cmd+I' : 'F12', () => this.herramientas()),
       sep,
       a('Ajustes', 'CmdOrCtrl+,', () => this.abreInterna('ruster://ajustes/')),
       a('Salir', MAC ? 'Cmd+Q' : undefined, () => Ventana.salir()),
@@ -1137,7 +1148,7 @@ class Ventana {
           f = {
             b: () => v.cambiaBarra(),
             o: () => v.abreInterna('ruster://favoritos/'),
-            i: () => v.wc?.toggleDevTools(),
+            i: () => v.herramientas(),
           }[k];
         if (!f && !s)
           f = MAC
@@ -1162,12 +1173,12 @@ class Ventana {
           d: () => v.enfocaBarra(),
         }[k];
       else if (MAC && i.meta && i.alt)
-        f = { i: () => v.wc?.toggleDevTools(), l: () => v.abreInterna('ruster://descargas/') }[k];
+        f = { i: () => v.herramientas(), l: () => v.abreInterna('ruster://descargas/') }[k];
       else if (!i.alt && !i.control && !i.meta)
         f = {
           F5: () => v.recarga(s),
           F11: () => v.w.setFullScreen(!v.w.isFullScreen()),
-          F12: () => v.wc?.toggleDevTools(),
+          F12: () => v.herramientas(),
           F6: () => v.enfocaBarra(),
           F3: () => v.abre('buscar'),
         }[k];

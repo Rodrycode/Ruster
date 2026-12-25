@@ -152,9 +152,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
         m === 'conTor' ? /\.onion\//.test(u) : /google/.test(u),
       ),
     );
-    await R(() => {
-      [...R.V.ventanas].at(-1).w.destroy();
-    });
+    await R(() => R.cierra([...R.V.ventanas].at(-1)));
     await dor(400);
   }
   // 4. Con Ruster ya abierto: --incognito, --tor, --privada, con y sin dirección.
@@ -179,9 +177,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
     await dor(900);
     const x = await ult();
     ok('ruster ' + l.join(' '), x.n === 2 && x.tor === !!tor && x.privada === !!priv && x.l.join() === u, x);
-    await R(() => {
-      [...R.V.ventanas].at(-1).w.destroy();
-    });
+    await R(() => R.cierra([...R.V.ventanas].at(-1)));
     await dor(300);
   }
   // 5. Spotify y Netflix, con unas de mentira que mandan los datos como las de verdad.

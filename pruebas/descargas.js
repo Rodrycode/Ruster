@@ -343,9 +343,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
         return G.bajadas.length === 1 && !R.D.datos().descargas.length;
       }),
     );
-    await R(() => {
-      [...R.V.ventanas].at(-1).w.destroy();
-    });
+    await R(() => R.cierra([...R.V.ventanas].at(-1)));
     await dor(500);
     ok(
       'y al cerrarla se olvida',

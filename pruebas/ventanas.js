@@ -2,7 +2,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   const nv = () => R(() => R.V.ventanas.size),
     cierraUlt = async () => {
       await R(() => {
-        if (R.V.ventanas.size > 1) [...R.V.ventanas].at(-1).w.destroy();
+        if (R.V.ventanas.size > 1) return R.cierra([...R.V.ventanas].at(-1));
       });
       await dor(300);
     };
@@ -161,9 +161,10 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   );
   await R(() => [...R.V.ventanas][0].panelClaude());
   ok('y se cierra', await hasta(() => R(() => ![...R.V.ventanas][0].claude)));
-  await R(() => [...R.V.ventanas][0].wc.toggleDevTools());
+  await R(() => [...R.V.ventanas][0].herramientas());
   ok('herramientas de desarrollador', await hasta(() => R(() => [...R.V.ventanas][0].wc.isDevToolsOpened())));
-  await R(() => [...R.V.ventanas][0].wc.closeDevTools());
+  await R(() => [...R.V.ventanas][0].herramientas());
+  ok('y se cierran', await hasta(() => R(() => ![...R.V.ventanas][0].wc.isDevToolsOpened())));
   for (const [n, u] of [
     ['código fuente', 'view-source:' + U + '/'],
     ['PDF', U + '/doc.pdf'],
