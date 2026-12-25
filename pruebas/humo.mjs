@@ -71,25 +71,6 @@ try {
       return [app.getPath('downloads'), bajadas.map(b => [b.estado, b.ruta, b.nota, b.error])];
     }),
   );
-  if (!bajado) {
-    for (const n of ['archivo.txt', 'archivo.bin']) {
-      await p.evaluate(n => {
-        window.location.href = '/' + n;
-      }, n);
-      await dor(4000);
-    }
-    console.log(
-      'PRUEBA',
-      JSON.stringify(
-        await a.evaluate(() =>
-          process.mainModule
-            .require(process.env.APP + '/main.js')
-            .bajadas.map(b => [b.estado, b.nombre, b.recibido, b.total]),
-        ),
-      ),
-      fs.readdirSync(path.join(DATOS, 'bajadas')),
-    );
-  }
   const e = await a.evaluate(() => {
     const E = process.mainModule.require(process.env.APP + '/escudo.js'),
       B = process.mainModule.require(process.env.APP + '/bajar.js'),
