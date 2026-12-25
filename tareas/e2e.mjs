@@ -24,6 +24,13 @@ for (const g of grupos)
   if (!fs.existsSync(path.join(RAIZ, 'pruebas', `${g}.js`)))
     sal(`No hay ningún grupo «${g}». Están: ${GRUPOS.join(', ')}`);
 if (!grupos.length) grupos = GRUPOS.filter(g => !sinInternet || !CON_INTERNET.includes(g));
+// --parte=1/3 hace solo ese tercio, para repartirlas entre varios equipos.
+const parte = args.find(a => a.startsWith('--parte='));
+if (parte) {
+  const [n, de] = parte.slice(8).split('/').map(Number);
+  if (!(n >= 1 && n <= de)) sal(`«${parte}» no se entiende. Es así: --parte=1/3`);
+  grupos = grupos.filter((_, i) => i % de === n - 1);
+}
 
 if (!aqui && !EN_CONTENEDOR && !(LINUX && ['Xvfb', 'dbus-run-session', 'gnome-keyring-daemon', 'import'].every(hay))) {
   try {

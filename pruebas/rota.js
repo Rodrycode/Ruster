@@ -238,8 +238,19 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, foto, tam, mira, TEMA })
       (await R(async () => (await R.X.mide([...R.V.ventanas][0].wc)).pelada)) === false && !(await rota(0)),
     );
     foto('arreglada');
-    // Cerrarla: no insiste, ni al volver.
     const n = 'el contenido lo pone lo cortado';
+    // Si la página vuelve a acabar de cargar a mitad del ensayo, se empieza otro: no vale darla por mirada.
+    await abre(0, 'doble', 'r', n);
+    ok(
+      'empieza el ensayo',
+      await hasta(() => R(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => !w.isVisible())), 22000),
+    );
+    await R(() => {
+      const v = [...R.V.ventanas][0];
+      R.X.mira(v, v.actual);
+    });
+    ok('avisa aunque cargue dos veces', await hasta(() => rota(0), 22000));
+    // Cerrarla: no insiste, ni al volver.
     await abre(0, 'otra', 'r', n);
     ok('sale en otra web', await hasta(() => rota(0), 22000));
     await banda().click('#no');

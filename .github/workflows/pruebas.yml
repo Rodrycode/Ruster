@@ -59,12 +59,13 @@ jobs:
         run: npm run test:humo
 
   e2e:
-    name: E2E (${{ matrix.tema }})
+    name: E2E (${{ matrix.tema }}, ${{ matrix.parte }} de 3)
     needs: codigo
     strategy:
       fail-fast: false
       matrix:
         tema: [light, dark]
+        parte: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -73,9 +74,9 @@ jobs:
         with: { node-version-file: .nvmrc, cache: npm }
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Las que bajan vídeos de verdad no van aquí: fallan cuando la web no se fía de la conexión.
-      - run: npm run test:e2e -- ${{ matrix.tema }} --sin-internet
+      - run: npm run test:e2e -- ${{ matrix.tema }} --sin-internet --parte=${{ matrix.parte }}/3
         # Estos equipos son lentos: menos grupos a la vez y esperas más largas.
         env: { A_LA_VEZ: 2, LENTO: 2 }
       - if: failure()
         uses: actions/upload-artifact@v4
-        with: { name: 'fotos-${{ matrix.tema }}', path: pruebas/fotos, retention-days: 7 }
+        with: { name: 'fotos-${{ matrix.tema }}-${{ matrix.parte }}', path: pruebas/fotos, retention-days: 7 }

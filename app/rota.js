@@ -186,22 +186,23 @@ function mira(v, p) {
     await new Promise(s => setTimeout(s, mandos.espera ?? 5000));
     const m = await mide(wc);
     if (fuera() || sospecha(m, p) !== q) return;
-    const k = o + new URL(url).pathname,
-      t = hechos.get(k);
-    if (t && Date.now() - t < 600e3 && q !== 'insiste') return;
-    hechos.set(k, Date.now());
-    if (hechos.size > 300) hechos.delete(hechos.keys().next().value);
+    const k = o + new URL(url).pathname;
     cadena = cadena
       .then(async () => {
-        if (fuera()) return;
+        const t = hechos.get(k);
+        if (fuera() || (t && Date.now() - t < 600e3 && q !== 'insiste')) return;
         const tam = [Math.max(400, v.zona().width), Math.max(400, v.zona().height)],
           modo = q === 'muro' || !p.cortados ? 'limpio' : 'sin';
         const sin = await ensaya(url, modo, tam, fuera);
-        if (!peor(q, m, sin) || fuera()) return;
-        const con = await ensaya(url, 'con', tam, fuera);
-        if (!peor(q, con, sin) || fuera()) return;
-        const ya = await mide(wc);
-        if (fuera() || !peor(q, ya, sin) || !vale()) return;
+        // Solo cuenta como mirada si el ensayo ha llegado al final: a medias, le toca al siguiente.
+        if (fuera()) return;
+        hechos.set(k, Date.now());
+        if (hechos.size > 300) hechos.delete(hechos.keys().next().value);
+        if (!peor(q, m, sin)) return;
+        const con = await ensaya(url, 'con', tam, fuera),
+          ya = fuera() ? null : await mide(wc);
+        if (fuera()) return void hechos.delete(k);
+        if (!peor(q, con, sin) || !peor(q, ya, sin) || !vale()) return;
         p.rota = q;
         v.colocaBanda();
       })
