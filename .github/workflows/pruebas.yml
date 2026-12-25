@@ -74,6 +74,8 @@ jobs:
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Las que bajan vídeos de verdad no van aquí: fallan cuando la web no se fía de la conexión.
       - run: npm run test:e2e -- ${{ matrix.tema }} --sin-internet
+        # Con cuatro a la vez, a estos equipos no les da tiempo y fallan las que esperan algo.
+        env: { A_LA_VEZ: 2 }
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: 'fotos-${{ matrix.tema }}', path: pruebas/fotos, retention-days: 7 }

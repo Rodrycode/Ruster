@@ -10,10 +10,23 @@ const pide = createRequire(import.meta.url);
 const NOMBRE = { g: 'lista', p: 'firstparty', d: 'unbreak' };
 export const IPHONE = path.join(K, 'listas-iphone');
 export const MOTOR = path.join(RAIZ, 'app', 'escudo.motor');
+/// GitHub corta un rato a quien le pide mucho seguido, y desde sus propios equipos pasa a menudo.
+async function trae(url, op) {
+  for (let intento = 1; ; intento++) {
+    const r = await fetch(url, op).catch(e => e);
+    if (!(r instanceof Error) && r.status !== 429 && r.status < 500) return r;
+    if (intento === 5 || op.signal?.aborted) {
+      if (r instanceof Error) throw r;
+      return r;
+    }
+    const pide = Number(r.headers?.get('retry-after')) || 0;
+    await new Promise(s => setTimeout(s, Math.min(Math.max(pide, 2 ** intento), 20) * 1000));
+  }
+}
 export async function listas() {
   const L = pide('../app/listas.js'),
     { preparar, version } = pide('../app/motor.js');
-  const { listas: l, estado } = await L.bajar(fetch, K, { version: version() });
+  const { listas: l, estado } = await L.bajar(trae, K, { version: version() });
   if (estado.fallos) throw Error(`${estado.fallos} listas no se han podido bajar`);
   preparar(MOTOR, l);
   fs.rmSync(IPHONE, { recursive: true, force: true });

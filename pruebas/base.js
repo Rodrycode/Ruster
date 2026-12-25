@@ -114,6 +114,12 @@ module.exports = async cuerpo => {
     colorScheme: TEMA,
   });
   a.process().on('exit', (c, s) => console.log('· sale', c, s));
+  // Si se cae el motor, lo que dijo antes de caerse. Se cambia el «:» para que no lo quite el filtro de errores normales.
+  a.process().stderr.on('data', b => {
+    for (const l of String(b).split('\n'))
+      if (/FATAL|Check failed|Received signal/.test(l))
+        console.log('· motor', l.slice(0, 600).replaceAll('ERROR:', 'ERROR '));
+  });
   if (process.env.RASTRO)
     a.process().stderr.on('data', b => {
       if (!/dbus|portal|DevTools|ebugger/.test(b)) console.log('· err', String(b).slice(0, 500));
