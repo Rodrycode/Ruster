@@ -74,7 +74,7 @@ try {
   if (!bajado) {
     for (const n of ['archivo.txt', 'archivo.bin']) {
       await p.evaluate(n => {
-        location.href = '/' + n;
+        window.location.href = '/' + n;
       }, n);
       await dor(4000);
     }

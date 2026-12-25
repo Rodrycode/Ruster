@@ -109,13 +109,19 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U }) =>
     ok(n + ': buscador', n !== 'tor' || t[1] === 'Busca en DuckDuckGo', t);
     await b.fill('#u', 'gatos con botas');
     await b.press('#u', 'Enter');
-    await dor(500);
-    const u = await R(() => [...R.V.ventanas].at(-1).actual.url);
+    // Google cambia la dirección enseguida, o pide un captcha: vale la que tuvo primero.
+    const u = await hasta(() =>
+      R(() => {
+        const { url } = [...R.V.ventanas].at(-1).actual;
+        return /gatos/.test(url) && url;
+      }),
+    );
     ok(
       n + ': dónde busca',
       n === 'tor'
         ? /^https:\/\/duckduckgo\w+\.onion\/\?q=gatos%20con%20botas$/.test(u)
-        : u.startsWith('https://www.google.com/search?q='),
+        : u.startsWith('https://www.google.com/search?q=') ||
+            u.startsWith('https://www.google.com/sorry/index?continue=https://www.google.com/search'),
       u,
     );
     ok(
