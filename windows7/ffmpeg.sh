@@ -1,6 +1,6 @@
 #!/bin/bash
 # FFmpeg para Windows 7: solo lo que usa Ruster (unir, pasar a MP3 y convertir la carátula), sin red ni funciones nuevas de Windows.
-# ffmpeg.sh carpeta: ahí tienen que estar ya lame.tar.gz, ffmpeg-9.1.tar.xz y zz/ (zlib). Los pone preparar.sh.
+# ffmpeg.sh carpeta: ahí tienen que estar ya lame.tar.gz, ffmpeg-9.1.tar.xz y zz/ (zlib). Los pone tareas/windows7.mjs.
 set -e; cd "$1"; T=$PWD/ff-w7; mkdir -p src $T; [ -d src/lame ] || { mkdir src/lame; tar xf lame.tar.gz -C src/lame --strip-components=1; }; [ -d src/ff ] || { mkdir src/ff; tar xf ffmpeg-9.1.tar.xz -C src/ff --strip-components=1; }
 export CFLAGS="-O2 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601"
 [ -f $T/lib/libmp3lame.a ] || (cd src/lame; cp /usr/share/misc/config.{guess,sub} . 2>/dev/null || true; ./configure --host=x86_64-w64-mingw32 --prefix=$T --disable-shared --enable-static --disable-frontend --disable-decoder && make -j5 && make install)

@@ -1,6 +1,10 @@
 {
   "private": true,
-  "description": "El motor de torrents de Ruster en un solo archivo. npm ci --ignore-scripts --omit=optional && node monta.mjs",
-  "dependencies": { "@esbuild/linux-x64": "0.28.2", "esbuild": "0.28.2", "webtorrent": "2.8.5" },
-  "overrides": { "uint8-util": "2.2.5" }
+  "description": "El motor de torrents de Ruster en un solo archivo. Se monta con «npm run torrent» desde la raíz.",
+  "dependencies": {
+    "webtorrent": "2.8.5"
+  },
+  "overrides": {
+    "uint8-util": "2.2.5"
+  }
 }

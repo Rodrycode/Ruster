@@ -1,5 +1,5 @@
 #!/bin/bash
-# crear.sh [salida.apk] — crea la aplicación de Android desde Linux, sin Android Studio ni el SDK de Google. Con PRUEBA=1 se puede mirar por dentro (solo para probar). Antes: ./preparar.sh
+# crear.sh [salida.apk] — crea la aplicación de Android sin Android Studio ni el SDK de Google. Con PRUEBA=1 se puede mirar por dentro (solo para probar). Se usa desde tareas/instaladores.mjs.
 set -e; A=$(cd "$(dirname "$0")" && pwd); R=$(realpath "$A/../.."); K=${K:-$HOME/.cache/ruster-chromium}/movil; B=$K/baja; T=$K/obra/apk; V=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' "$R/app/package.json"); S=$(realpath -m "${1:-$R/instaladores/Ruster-$V-Android.apk}")
 # Se suman 20000 porque la numeración bajó de 1.3.5 (10305) a 0.5.0, y Android no actualiza a un número menor. No se puede quitar.
 C=${CLAVE:-$HOME/.config/ruster-firma}; N=$(echo $V | awk -F. '{print 20000+$1*10000+$2*100+$3}')
@@ -7,7 +7,7 @@ rm -rf $T; mkdir -p $T/{res,gen,clases,dex,assets,lib,web} "$(dirname "$S")"
 # El escudo, solo si ha cambiado.
 if [ ! -s $K/obra/lib/x86_64/libescudo.so ] || [ -n "$(find $R/escudo/src $R/escudo/Cargo.toml $A/*.c $A/escudo.sh -newer $K/obra/lib/x86_64/libescudo.so)" ]; then $A/escudo.sh $K/obra/lib; fi; cp -r $K/obra/lib/. $T/lib/
 # Lo que se mete en las páginas, de los mismos archivos que usa el ordenador.
-python3 -I $R/movil/guiones.py $R $T/assets android; cp $R/app/escudo.motor $R/app/recursos.json $T/assets/; cp $R/LICENCIAS.txt $T/assets/licencias.txt
+node $R/tareas/montar.mjs android $T/assets; cp $R/app/escudo.motor $R/app/recursos.json $T/assets/; cp $R/LICENCIAS.txt $T/assets/licencias.txt
 unzip -oq $B/webkit.aar classes.jar -d $T/web
 aapt2 compile --dir $A/res -o $T/res.zip
 aapt2 link ${PRUEBA:+--debug-mode} -I $B/android-all.jar --manifest $A/AndroidManifest.xml --java $T/gen --min-sdk-version 26 --target-sdk-version 34 --version-code $N --version-name $V -A $T/assets -0 .motor -o $T/base.apk $T/res.zip
@@ -16,6 +16,8 @@ java -cp $B/r8.jar com.android.tools.r8.D8 --release --min-api 26 --lib $B/andro
 cp $T/base.apk $T/junto.apk; (cd $T/dex; zip -qj $T/junto.apk classes*.dex); (cd $T; zip -q0r $T/junto.apk lib)
 python3 -I $A/alinea.py $T/junto.apk $T/alineado.apk
 # La clave tiene que ser siempre la misma o Android no dejará actualizar. No va en el repositorio.
-if [ ! -s $C/ruster.keystore ]; then mkdir -p -m700 $C; (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > $C/clave.txt); keytool -genkeypair -keystore $C/ruster.keystore -storetype PKCS12 -alias ruster -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=Ruster" -storepass "$(cat $C/clave.txt)"; chmod 600 $C/*; fi
+if [ ! -s $C/ruster.keystore ]; then
+  [ -n "$CLAVE_NUEVA" ] || { echo "No está la clave de firma. Pídesela a quien publica Ruster: con otra, Android no deja actualizar. Para probar con una nueva: CLAVE_NUEVA=1"; exit 1; }
+  mkdir -p -m700 $C; (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > $C/clave.txt); keytool -genkeypair -keystore $C/ruster.keystore -storetype PKCS12 -alias ruster -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=Ruster" -storepass "$(cat $C/clave.txt)"; chmod 600 $C/*; fi
 apksigner sign --ks $C/ruster.keystore --ks-pass file:$C/clave.txt --ks-key-alias ruster --min-sdk-version 26 --out "$S" $T/alineado.apk; rm -f "$S.idsig"
 apksigner verify --min-sdk-version 26 "$S"; ls -la "$S"

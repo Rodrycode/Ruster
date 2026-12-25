@@ -1,6 +1,6 @@
 #!/bin/bash
 # escudo.sh carpeta: compila el escudo para cada procesador de Android, sin el NDK. Las funciones del sistema las pone el propio móvil al cargarlo.
-set -e; A=$(cd "$(dirname "$0")/../.." && pwd); K=${K:-$HOME/.cache/ruster-chromium}/movil; S=$(realpath -m "$1"); T=$K/obra; mkdir -p $T/inc; J=$(dirname "$(find $K/jdk -name jni.h | head -1)")
+set -e; A=$(cd "$(dirname "$0")/../.." && pwd); K=${K:-$HOME/.cache/ruster-chromium}/movil; S=$(realpath -m "$1"); T=$K/obra; mkdir -p $T/inc; J=$(dirname "$(find -L ${JAVA_HOME:-/usr/lib/jvm} -name jni.h 2>/dev/null | head -1)")
 echo 'typedef struct RUSTER_FILE FILE;' > $T/inc/stdio.h
 printf '#include <stddef.h>\n' > $T/vacio.c
 for x in "aarch64-linux-android arm64-v8a" "armv7-linux-androideabi armeabi-v7a" "x86_64-linux-android x86_64"; do set -- $x; t=$1; O=$T/$t; mkdir -p $O "$S/$2"
@@ -10,7 +10,7 @@ for x in "aarch64-linux-android arm64-v8a" "armv7-linux-androideabi armeabi-v7a"
   # Sin rastreo de pila: el escudo se compila con panic=abort y no lo necesita.
   $CC -c $A/movil/android/pila.c -o $O/pila.o; rm -f $O/libunwind.a; llvm-ar-19 rc $O/libunwind.a $O/pila.o; llvm-ar-19 rc $O/libgcc.a
   $CC -c $A/movil/android/puente.c -o $O/puente.o
-  (cd $A/escudo; PATH=$K/rust/bin:$PATH CARGO_TARGET_DIR=$K/objetos CARGO_ENCODED_RUSTFLAGS="" cargo rustc --release --locked --target $t --lib --crate-type staticlib) 2>&1 | tail -2
+  (cd $A/escudo; CARGO_TARGET_DIR=$K/objetos CARGO_ENCODED_RUSTFLAGS="" cargo rustc --release --locked --target $t --lib --crate-type staticlib) 2>&1 | tail -2
   clang-19 --target=$c -nostdlib -shared -fuse-ld=lld -Wl,-soname,libescudo.so -Wl,-z,max-page-size=16384 -Wl,--gc-sections -Wl,-s -Wl,--exclude-libs,ALL -Wl,-u,Java_com_yuanx_ruster_Escudo_llama $O/puente.o $K/objetos/$t/release/libruster_escudo.a $O/libunwind.a -L $O -lc -lm -ldl -llog -o "$S/$2/libescudo.so"
   # Todo lo que quede sin resolver tiene que darlo Android.
   llvm-nm-19 -D --undefined-only "$S/$2/libescudo.so" | awk '{print $2}' | sed 's/@.*//' | sort -u > $O/pide.txt; echo "$2: $(stat -c %s "$S/$2/libescudo.so") bytes, pide $(wc -l < $O/pide.txt) funciones"

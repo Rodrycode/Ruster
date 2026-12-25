@@ -1,125 +1,238 @@
 // Qué huecos se esconden, con el criterio de Brave: nunca algo que lleve contenido de la propia web.
 {
-const M = window.webkit?.messageHandlers?.rusterEscudo, YO = location.hostname;
-const pide = o => M.postMessage(JSON.stringify({ u: location.href, ...o })).then(JSON.parse);
-const sitio = h => h.split('.').slice(-2).join('.'), marca = h => { const m = h.split('.').slice(-2)[0] || ''; return m.length > 3 ? m : '' };
-const suya = h => sitio(h) === sitio(YO) || marca(h) && marca(h) === marca(YO);
-const deQuien = u => { try { u = new URL(u, location.href); return /^http/.test(u.protocol) ? suya(u.hostname) : null } catch { return null } };
-// En los buscadores los anuncios son contenido propio: ahí no hay indulto y se quita el bloque entero.
-let entera = false;
-const propio = e => {
+  const M = window.webkit?.messageHandlers?.rusterEscudo,
+    YO = location.hostname;
+  const pide = o => M.postMessage(JSON.stringify({ u: location.href, ...o })).then(JSON.parse);
+  const sitio = h => h.split('.').slice(-2).join('.'),
+    marca = h => {
+      const m = h.split('.').slice(-2)[0] || '';
+      return m.length > 3 ? m : '';
+    };
+  const suya = h => sitio(h) === sitio(YO) || (marca(h) && marca(h) === marca(YO));
+  const deQuien = u => {
+    try {
+      u = new URL(u, location.href);
+      return /^http/.test(u.protocol) ? suya(u.hostname) : null;
+    } catch {
+      return null;
+    }
+  };
+  // En los buscadores los anuncios son contenido propio: ahí no hay indulto y se quita el bloque entero.
+  let entera = false;
+  const propio = e => {
     if (entera) return false;
     if (/^(google_ads_iframe_|div-gpt-ad|adfox_)/.test(e.id)) return false;
-    let ajeno = false, n = 0;
+    let ajeno = false,
+      n = 0;
     for (const x of [e, ...e.querySelectorAll('[src]')]) {
-        const s = x.currentSrc || x.getAttribute?.('src');
-        if (!s || x.tagName === 'SCRIPT') continue;
-        const q = deQuien(s);
-        if (q) return true;
-        if (q === false) ajeno = true;
-        if (++n > 60) break;
+      const s = x.currentSrc || x.getAttribute?.('src');
+      if (!s || x.tagName === 'SCRIPT') continue;
+      const q = deQuien(s);
+      if (q) return true;
+      if (q === false) ajeno = true;
+      if (++n > 60) break;
     }
     if (ajeno) return false;
     let palabras = 0;
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     while (w.nextNode() && palabras < 6)
-        if (!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(w.currentNode.parentNode?.tagName)) palabras += (w.currentNode.data.match(/\S+/g) || []).length;
+      if (!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(w.currentNode.parentNode?.tagName))
+        palabras += (w.currentNode.data.match(/\S+/g) || []).length;
     return palabras > 5;
-};
-// Una regla que se lleva media web no está quitando un anuncio. Vale para todas, también las que van con nombre y apellidos:
-// o el bloque trae muchas fotos o enlaces de la propia web, o sin él la página se queda vacía (los avisos que son la página entera).
-const texto = e => { let n = 0; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (w.nextNode() && n < 60000) if (!/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(w.currentNode.parentNode?.tagName)) n += w.currentNode.data.trim().length; return n };
-const perdonados = new Set();
-let miradas = 0, ultima = 0;
-const perdona = () => {
+  };
+  // Una regla que se lleva media web no está quitando un anuncio. Vale para todas, también las que van con nombre y apellidos:
+  // o el bloque trae muchas fotos o enlaces de la propia web, o sin él la página se queda vacía (los avisos que son la página entera).
+  const texto = e => {
+    let n = 0;
+    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    while (w.nextNode() && n < 60000)
+      if (!/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(w.currentNode.parentNode?.tagName))
+        n += w.currentNode.data.trim().length;
+    return n;
+  };
+  const perdonados = new Set();
+  let miradas = 0,
+    ultima = 0;
+  const perdona = () => {
     // Pocas veces y espaciadas: en una web que cambia sin parar esto no puede costar nada.
-    const ya = performance.now(), completa = document.readyState === 'complete';
+    const ya = performance.now(),
+      completa = document.readyState === 'complete';
     if (entera || !document.body || miradas > 12 || ya - ultima < 1000) return false;
-    ultima = ya; miradas++;
-    const reglas = [...new Set([...fijos, ...activos])].filter(s => !perdonados.has(s)), total = texto(document.body), grandes = [];
+    ultima = ya;
+    miradas++;
+    const reglas = [...new Set([...fijos, ...activos])].filter(s => !perdonados.has(s)),
+      total = texto(document.body),
+      grandes = [];
     for (let i = 0; i < reglas.length; i += 200) {
-        const g = reglas.slice(i, i + 200);
-        for (const e of busca(g)) {
-            if (e.childElementCount < 1 || (e.textContent || '').length < 200) continue;
-            const n = texto(e); if (n < 200 || n < total * .4) continue;
-            let q = 0, mal = e === document.body || e === document.documentElement;
-            // Trae muchas fotos o titulares con enlace: es la web, no un anuncio.
-            if (!mal && n >= 1500) for (const x of e.querySelectorAll('a[href] img, article, h2 a[href], h3 a[href]')) if (++q >= 12) { mal = true; break }
-            // Sin él no queda nada: el aviso es la página entera.
-            if (!mal && completa && window === top && total - n <= 80) mal = ![...document.querySelectorAll('input,textarea,select,img,video,canvas,iframe,svg')].slice(0, 200).some(x => !e.contains(x) && x.checkVisibility?.() && x.getBoundingClientRect().width > 40);
-            if (mal) grandes.push([e, g]);
-        }
+      const g = reglas.slice(i, i + 200);
+      for (const e of busca(g)) {
+        if (e.childElementCount < 1 || (e.textContent || '').length < 200) continue;
+        const n = texto(e);
+        if (n < 200 || n < total * 0.4) continue;
+        let q = 0,
+          mal = e === document.body || e === document.documentElement;
+        // Trae muchas fotos o titulares con enlace: es la web, no un anuncio.
+        if (!mal && n >= 1500)
+          for (const _ of e.querySelectorAll('a[href] img, article, h2 a[href], h3 a[href]'))
+            if (++q >= 12) {
+              mal = true;
+              break;
+            }
+        // Sin él no queda nada: el aviso es la página entera.
+        if (!mal && completa && window === top && total - n <= 80)
+          mal = ![...document.querySelectorAll('input,textarea,select,img,video,canvas,iframe,svg')]
+            .slice(0, 200)
+            .some(x => !e.contains(x) && x.checkVisibility?.() && x.getBoundingClientRect().width > 40);
+        if (mal) grandes.push([e, g]);
+      }
     }
     let cambia = false;
-    for (const [e, g] of grandes) for (const s of g) try { if (e.matches(s)) { perdonados.add(s); cambia = true } } catch {}
+    for (const [e, g] of grandes)
+      for (const s of g)
+        try {
+          if (e.matches(s)) {
+            perdonados.add(s);
+            cambia = true;
+          }
+        } catch {}
     return cambia;
-};
-// Un aviso que se quita puede dejar la página sin poder bajar. Si está bloqueada, hay más abajo y nada encima que lo explique, se suelta.
-const suelta = () => {
-    const h = document.documentElement, b = document.body; if (window !== top || !b || document.readyState !== 'complete') return;
-    const fija = e => /hidden|clip/.test(getComputedStyle(e).overflowY); if (!fija(h) && !fija(b)) return;
+  };
+  // Un aviso que se quita puede dejar la página sin poder bajar. Si está bloqueada, hay más abajo y nada encima que lo explique, se suelta.
+  const suelta = () => {
+    const h = document.documentElement,
+      b = document.body;
+    if (window !== top || !b || document.readyState !== 'complete') return;
+    const fija = e => /hidden|clip/.test(getComputedStyle(e).overflowY);
+    if (!fija(h) && !fija(b)) return;
     if (Math.max(h.scrollHeight, b.scrollHeight) < innerHeight + 400) return;
     if (document.querySelector('dialog[open]')) return;
-    for (const x of [.2, .5, .8]) for (const y of [.25, .5, .75]) for (let e = document.elementFromPoint(innerWidth * x, innerHeight * y); e && e !== b && e !== h; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return;
+    for (const x of [0.2, 0.5, 0.8])
+      for (const y of [0.25, 0.5, 0.75])
+        for (
+          let e = document.elementFromPoint(innerWidth * x, innerHeight * y);
+          e && e !== b && e !== h;
+          e = e.parentElement
+        )
+          if (getComputedStyle(e).position === 'fixed') return;
     for (const e of [h, b]) if (fija(e)) e.style.setProperty('overflow-y', 'auto', 'important');
-};
-let hoja = null;
-try { hoja = new CSSStyleSheet(); if (!document.adoptedStyleSheets) hoja = null } catch {}
-const estilo = hoja ? null : document.createElement('style'); // Safari anterior a 16.4
-const fijos = [], activos = new Set(), vistos = new Set();
-let puesta = false;
-const pinta = () => {
-    const css = [...new Set([...fijos, ...activos])].filter(s => !perdonados.has(s)).map(s => s + '{display:none!important}').join('\n');
-    if (estilo) { estilo.textContent = css; if (!estilo.isConnected) (document.head || document.documentElement)?.append(estilo); return }
+  };
+  let hoja = null;
+  try {
+    hoja = new CSSStyleSheet();
+    if (!document.adoptedStyleSheets) hoja = null;
+  } catch {}
+  const estilo = hoja ? null : document.createElement('style'); // Safari anterior a 16.4
+  const fijos = [],
+    activos = new Set(),
+    vistos = new Set();
+  let puesta = false;
+  const pinta = () => {
+    const css = [...new Set([...fijos, ...activos])]
+      .filter(s => !perdonados.has(s))
+      .map(s => s + '{display:none!important}')
+      .join('\n');
+    if (estilo) {
+      estilo.textContent = css;
+      if (!estilo.isConnected) (document.head || document.documentElement)?.append(estilo);
+      return;
+    }
     hoja.replaceSync(css);
-    if (!puesta || !document.adoptedStyleSheets.includes(hoja)) { document.adoptedStyleSheets = [...document.adoptedStyleSheets, hoja]; puesta = true }
-};
-const busca = l => { try { return document.querySelectorAll(l.join(',')) } catch { return l.length < 2 ? [] : [...busca(l.slice(0, l.length >> 1)), ...busca(l.slice(l.length >> 1))] } };
-const repasa = l => {
+    if (!puesta || !document.adoptedStyleSheets.includes(hoja)) {
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, hoja];
+      puesta = true;
+    }
+  };
+  const busca = l => {
+    try {
+      return document.querySelectorAll(l.join(','));
+    } catch {
+      return l.length < 2 ? [] : [...busca(l.slice(0, l.length >> 1)), ...busca(l.slice(l.length >> 1))];
+    }
+  };
+  const repasa = l => {
     let cambia = false;
     for (let i = 0; i < l.length; i += 200) {
-        const g = l.slice(i, i + 200);
-        for (const e of busca(g)) if (propio(e)) for (const s of g) try { if (activos.has(s) && e.matches(s)) cambia = activos.delete(s) } catch {}
+      const g = l.slice(i, i + 200);
+      for (const e of busca(g))
+        if (propio(e))
+          for (const s of g)
+            try {
+              if (activos.has(s) && e.matches(s)) cambia = activos.delete(s);
+            } catch {}
     }
     return cambia;
-};
-const pon = l => {
+  };
+  const pon = l => {
     l = l.filter(s => !vistos.has(s));
     if (!l.length) return;
-    l.forEach(s => { vistos.add(s); activos.add(s) });
-    repasa(l); pinta();
-};
-if (M) pide({ t: 'web' }).then(r => {
-    entera = !!r.entera;
-    fijos.push(...r.fijos);
-    if (fijos.length) pinta();
-    // En un marco de otra web no hay nada propio que mirar.
-    if (window !== top && !(document.referrer && deQuien(document.referrer))) return;
-    pon(r.criba);
-    let reloj = 0, repaso = 0;
-    const nombres = new Set(), nuevos = { c: [], i: [] };
-    const apunta = e => {
-        if (e.id && typeof e.id === 'string' && !nombres.has('#' + e.id)) { nombres.add('#' + e.id); nuevos.i.push(e.id) }
-        for (const c of e.classList || []) if (!nombres.has(c)) { nombres.add(c); nuevos.c.push(c) }
-    };
-    const envia = () => {
-        reloj = 0;
-        if (!r.genericas || !nuevos.c.length && !nuevos.i.length) return;
-        const p = { t: 'nombres', c: nuevos.c.splice(0), i: nuevos.i.splice(0) };
-        pide(p).then(x => pon(x.criba));
-    };
-    // Un hueco puede llenarse después con algo de la web: se vuelve a mirar.
-    const luego = () => { repaso = 0; const a = activos.size && repasa([...activos]), b = perdona(); if (a || b) pinta() };
-    const todo = () => { document.querySelectorAll('[class],[id]').forEach(apunta); envia() };
-    new MutationObserver(l => {
-        for (const m of l) {
+    l.forEach(s => {
+      vistos.add(s);
+      activos.add(s);
+    });
+    repasa(l);
+    pinta();
+  };
+  if (M)
+    pide({ t: 'web' })
+      .then(r => {
+        entera = !!r.entera;
+        fijos.push(...r.fijos);
+        if (fijos.length) pinta();
+        // En un marco de otra web no hay nada propio que mirar.
+        if (window !== top && !(document.referrer && deQuien(document.referrer))) return;
+        pon(r.criba);
+        let reloj = 0,
+          repaso = 0;
+        const nombres = new Set(),
+          nuevos = { c: [], i: [] };
+        const apunta = e => {
+          if (e.id && typeof e.id === 'string' && !nombres.has('#' + e.id)) {
+            nombres.add('#' + e.id);
+            nuevos.i.push(e.id);
+          }
+          for (const c of e.classList || [])
+            if (!nombres.has(c)) {
+              nombres.add(c);
+              nuevos.c.push(c);
+            }
+        };
+        const envia = () => {
+          reloj = 0;
+          if (!r.genericas || (!nuevos.c.length && !nuevos.i.length)) return;
+          const p = { t: 'nombres', c: nuevos.c.splice(0), i: nuevos.i.splice(0) };
+          pide(p).then(x => pon(x.criba));
+        };
+        // Un hueco puede llenarse después con algo de la web: se vuelve a mirar.
+        const luego = () => {
+          repaso = 0;
+          const a = activos.size && repasa([...activos]),
+            b = perdona();
+          if (a || b) pinta();
+        };
+        const todo = () => {
+          document.querySelectorAll('[class],[id]').forEach(apunta);
+          envia();
+        };
+        new MutationObserver(l => {
+          for (const m of l) {
             if (m.type === 'attributes') apunta(m.target);
-            else for (const n of m.addedNodes) if (n.nodeType === 1) { apunta(n); if (n.firstElementChild) n.querySelectorAll('[class],[id]').forEach(apunta) }
-        }
-        reloj ||= setTimeout(envia, 60);
-        repaso ||= setTimeout(luego, 1500);
-    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
-    todo();
-    addEventListener('DOMContentLoaded', luego); addEventListener('load', () => { luego(); setTimeout(luego, 1200); if (!entera) for (const t of [2500, 5000]) setTimeout(suelta, t) });
-}).catch(() => {});
+            else
+              for (const n of m.addedNodes)
+                if (n.nodeType === 1) {
+                  apunta(n);
+                  if (n.firstElementChild) n.querySelectorAll('[class],[id]').forEach(apunta);
+                }
+          }
+          reloj ||= setTimeout(envia, 60);
+          repaso ||= setTimeout(luego, 1500);
+        }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
+        todo();
+        addEventListener('DOMContentLoaded', luego);
+        addEventListener('load', () => {
+          luego();
+          setTimeout(luego, 1200);
+          if (!entera) for (const t of [2500, 5000]) setTimeout(suelta, t);
+        });
+      })
+      .catch(() => {});
 }

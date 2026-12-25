@@ -1,0 +1,9 @@
+# Los finales de línea son siempre los de Linux, también al clonar en Windows: los scripts van dentro de un contenedor.
+* text=auto eol=lf
+*.wasm binary
+*.ts binary
+*.mp3 binary
+*.mp4 binary
+*.png binary
+*.ico binary
+app/recursos.json -diff linguist-generated
