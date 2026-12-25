@@ -70,7 +70,8 @@ class Ventana {
       titleBarStyle: MAC ? 'hidden' : LINUX ? undefined : 'hidden',
       frame: !LINUX,
       ...(MAC
-        ? { trafficLightPosition: { x: 14, y: 13 } }
+        ? // A la altura de las pestañas, que van pegadas abajo. Sin ellas, en el centro de la barra.
+          { trafficLightPosition: { x: 14, y: this.emergente ? 13 : 16 } }
         : LINUX
           ? {}
           : { titleBarOverlay: { color: '#00000000', symbolColor: '#5f6368', height: 40 } }),
@@ -358,8 +359,13 @@ class Ventana {
         p.vuelta = (p.vuelta || 0) + 1;
         p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
         p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]);
-        p.icono = '';
-        p.titulo = '';
+        // Dentro de la misma web se deja: si es el mismo, Chromium no vuelve a avisar.
+        const o = D.origen(p.url);
+        if (!o || o !== p.deQuien) p.icono = '';
+        p.deQuien = o; // «p.url» no sirve para comparar: cambia nada más pedir otra dirección.
+        // Al recargar tampoco avisa del título si no cambia.
+        if (u !== p.yaEra) p.titulo = '';
+        p.yaEra = u;
         p.pedidos = p.pedidos.filter(x => x.sigue || (x.fin(null), false));
         mia().muestra();
       }
@@ -388,11 +394,14 @@ class Ventana {
       pinta();
     });
     wc.on('page-favicon-updated', async (_, l) => {
+      const turno = (p.turnoIcono = (p.turnoIcono || 0) + 1);
+      p.ultimoIcono = '';
       const i = await icono(l, this.ses, D.origen(p.url));
-      if (i && !wc.isDestroyed()) {
-        p.icono = i;
-        pinta();
-      }
+      // Si mientras tanto ha llegado otro aviso, vale el último.
+      if (wc.isDestroyed() || p.turnoIcono !== turno) return;
+      p.ultimoIcono = i;
+      p.icono = D.origen(wc.getURL()) ? i : '';
+      pinta();
     });
     wc.on('did-start-loading', () => {
       p.cargando = true;
@@ -400,6 +409,9 @@ class Ventana {
     });
     wc.on('did-stop-loading', () => {
       p.cargando = false;
+      // Otra web con el mismo icono: tampoco avisa.
+      if (!p.icono && D.origen(wc.getURL())) p.icono = p.ultimoIcono || '';
+      p.titulo ||= wc.getTitle();
       pinta();
       Ventana.alParar?.(mia(), p);
     });
