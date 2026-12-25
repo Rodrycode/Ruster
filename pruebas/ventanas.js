@@ -16,6 +16,49 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   });
   ok('botones separados de la primera pestaña', m.hueco === 16, m);
   ok('botones a la altura de las pestañas', Math.abs(m.desvio) <= 0.5, m);
+  // El icono de la pestaña. Chromium solo avisa cuando cambia: si es el mismo, hay que conservarlo.
+  const icono = () =>
+      barra.evaluate(() => {
+        const i = document.querySelector('.p.si img');
+        return i.style.display !== 'none' && i.naturalWidth > 0;
+      }),
+    parada = () => hasta(() => R(() => ![...R.V.ventanas][0].actual.cargando)),
+    recarga = async todo => {
+      await R((_, t) => [...R.V.ventanas][0].recarga(t), todo);
+      await dor(400);
+      await parada();
+      await dor(300);
+    };
+  await va(U + '/icono');
+  ok('sale el icono', await hasta(icono));
+  const titulo = () => barra.evaluate(() => document.querySelector('.p.si span').textContent);
+  await recarga(false);
+  ok('sigue al recargar', await icono());
+  ok('y el título también', (await titulo()) === 'Icono', await titulo());
+  await recarga(true);
+  ok('y al recargar sin caché', (await icono()) && (await titulo()) === 'Icono', await titulo());
+  await va(U + '/icono2');
+  await parada();
+  await dor(300);
+  ok('y en otra página de la misma web', (await icono()) && (await titulo()) === 'Icono 2', await titulo());
+  await va(U + '/dos');
+  ok('en una sin icono, se quita', await hasta(async () => !(await icono())));
+  await va(U + '/icono');
+  ok('y vuelve', await hasta(icono));
+  const L = U.replace('localhost', 'lenta.test') + '/lentita';
+  await R((_, u) => {
+    const v = [...R.V.ventanas][0];
+    v.carga(v.actual, u);
+  }, L);
+  await hasta(() => R((_, u) => [...R.V.ventanas][0].wc.getURL() === u, L));
+  ok('el de una web no se queda en otra', (await R(() => [...R.V.ventanas][0].actual.icono)) === '');
+  await va(U + '/icono');
+  await hasta(icono);
+  await va('ruster://ajustes/');
+  await dor(500);
+  ok('el de una web no se queda en Ajustes', !(await icono()));
+  await va(U + '/icono');
+  ok('y al volver a la web, sale', await hasta(icono));
   // Las páginas de error.
   for (const c of ['-106', '-105', '-118', '-102', '-201', '-324', 'caida']) {
     const p = await va(`ruster://error/?c=${c}&t=ERR&u=${encodeURIComponent('https://una-web-de-pruebas.test/ruta')}`);
