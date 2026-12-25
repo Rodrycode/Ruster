@@ -15,6 +15,8 @@ fs.mkdirSync(F, { recursive: true });
 const PAG = {
   '/': '<title>Prueba</title><h1>Hola</h1><a id=otra href=/dos>dos</a> <a id=pop href=# onclick="open(\'/dos\',\'x\',\'width=500,height=400\');return false">emergente</a> <a id=pes href=/dos target=_blank>pestaña</a> <a id=baja href=/archivo.zip>bajar</a> <a id=lenta href=/lenta.bin>lenta</a> <video id=vid></video><div id=full style="background:#cde;height:60px" onclick="this.requestFullscreen()">pantalla</div>',
   '/dos': '<title>Dos</title><h1>Página dos</h1>',
+  '/icono': '<title>Icono</title><link rel=icon href=/foto.svg><h1>Con icono</h1>',
+  '/icono2': '<title>Icono 2</title><link rel=icon href=/foto.svg><h1>Con el mismo icono</h1>',
   '/entrar':
     '<title>Entrar</title><form action=/dos><input name=u id=u autocomplete=username><input name=p id=p type=password><button id=b>Entrar</button></form>',
   '/salir':
@@ -41,6 +43,12 @@ const web = () =>
           });
           r.write(Buffer.alloc(1e6));
           return;
+        }
+        // Llega la página, pero tarda en acabar.
+        if (u === '/lentita') {
+          r.writeHead(200, { 'content-type': 'text/html' });
+          r.write('<title>Lentita</title><h1>Poco a poco</h1>' + ' '.repeat(2000));
+          return setTimeout(() => r.end(), 2500);
         }
         if (u === '/corta') return q.socket.destroy();
         if (u === '/doc.pdf') {
