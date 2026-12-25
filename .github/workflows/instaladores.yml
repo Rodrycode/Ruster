@@ -3,7 +3,6 @@
 name: Instaladores
 on:
   workflow_dispatch:
-  pull_request: # Temporal
   push:
     tags: ['v*.*.*']
 permissions:

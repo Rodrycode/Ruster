@@ -20,7 +20,8 @@ const todo = process.argv.includes('--todo'),
 // Nada de esto depende de lo demás, salvo las herramientas, que van dentro del motor.
 await Promise.all([
   motor(AQUI).then(() => piezas(AQUI, path.join(recursosMotor(), 'herramientas'))),
-  falta(MOTOR) && listas(),
+  // Los instaladores las bajan ellos, siempre nuevas y completas.
+  !process.argv.includes('--sin-listas') && falta(MOTOR) && listas({ todas: false }),
   falta(path.join(RAIZ, 'app', 'webtorrent.js')) && torrent(),
 ]);
 console.log(`\nListo. Para abrir Ruster: npm start\nLo bajado está en ${K}`);

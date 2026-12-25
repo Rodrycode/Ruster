@@ -16,6 +16,7 @@ async function trae(url, op) {
     const r = await fetch(url, op).catch(e => e);
     if (!(r instanceof Error) && r.status !== 429 && r.status < 500) return r;
     if (intento === 5 || op.signal?.aborted) {
+      di(`no se ha podido bajar ${url}: ${r.status ?? r.message}`);
       if (r instanceof Error) throw r;
       return r;
     }
@@ -23,11 +24,14 @@ async function trae(url, op) {
     await new Promise(s => setTimeout(s, Math.min(Math.max(pide, 2 ** intento), 20) * 1000));
   }
 }
-export async function listas() {
+/// Para un instalador tienen que estar todas. Para desarrollar basta con las imprescindibles, y de esas ya se encarga L.bajar.
+export async function listas({ todas = true } = {}) {
   const L = pide('../app/listas.js'),
     { preparar, version } = pide('../app/motor.js');
   const { listas: l, estado } = await L.bajar(trae, K, { version: version() });
-  if (estado.fallos) throw Error(`${estado.fallos} listas no se han podido bajar`);
+  if (estado.fallos && todas)
+    throw Error(`${estado.fallos} listas no se han podido bajar. Prueba otra vez en un rato.`);
+  if (estado.fallos) di(`aviso: faltan ${estado.fallos} listas o son de otro día. Para completarlas: npm run listas`);
   preparar(MOTOR, l);
   fs.rmSync(IPHONE, { recursive: true, force: true });
   fs.mkdirSync(IPHONE, { recursive: true });

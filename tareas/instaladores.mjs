@@ -21,8 +21,7 @@ const sh = (f, ...a) => lanza('bash', [path.join(RAIZ, f), ...a]),
 
 /// En un Mac, el de iPhone se hace con su propio Xcode.
 if (process.platform === 'darwin' && cuales.includes('iphone')) {
-  const { IPHONE, MOTOR, listas } = await import('./listas.mjs');
-  if (!fs.existsSync(IPHONE) || !fs.existsSync(MOTOR)) await listas();
+  await (await import('./listas.mjs')).listas();
   const { xtoolMac } = await import('./iphone.mjs');
   haz('bash', [path.join(RAIZ, 'movil/iphone/crear.sh'), archivo('iPhone-sin-firmar.ipa')], {
     env: { ...process.env, XTOOL: await xtoolMac(), K },
@@ -56,7 +55,8 @@ if (cuales.length && !EN_CONTENEDOR && !args.includes('--aqui')) {
 }
 
 if (cuales.length) {
-  haz(process.execPath, [path.join(RAIZ, 'tareas/preparar.mjs')]);
+  haz(process.execPath, [path.join(RAIZ, 'tareas/preparar.mjs'), '--sin-listas']);
+  await (await import('./listas.mjs')).listas();
   fs.mkdirSync(SALIDA, { recursive: true });
   const { motor } = await import('./motores.mjs');
   const HACE = {
@@ -85,8 +85,6 @@ if (cuales.length) {
       await sh('movil/android/crear.sh', archivo('Android.apk'));
     },
     iphone: async () => {
-      const { IPHONE, listas } = await import('./listas.mjs');
-      if (!fs.existsSync(IPHONE)) await listas();
       await sh('movil/preparar.sh', 'iphone');
       await sh('movil/iphone/crear.sh', archivo('iPhone-sin-firmar.ipa'));
     },
