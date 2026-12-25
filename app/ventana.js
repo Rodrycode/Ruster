@@ -70,7 +70,8 @@ class Ventana {
       titleBarStyle: MAC ? 'hidden' : LINUX ? undefined : 'hidden',
       frame: !LINUX,
       ...(MAC
-        ? { trafficLightPosition: { x: 14, y: 13 } }
+        ? // A la altura de las pestañas, que van pegadas abajo. Sin ellas, en el centro de la barra.
+          { trafficLightPosition: { x: 14, y: this.emergente ? 13 : 16 } }
         : LINUX
           ? {}
           : { titleBarOverlay: { color: '#00000000', symbolColor: '#5f6368', height: 40 } }),

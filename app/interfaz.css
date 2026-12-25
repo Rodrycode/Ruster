@@ -96,7 +96,7 @@ body.lejos #tira {
   padding-right: calc(100vw - env(titlebar-area-width, calc(100vw - 140px)) + 8px);
 }
 .darwin #tira {
-  padding-left: 80px;
+  padding-left: 90px;
 }
 .darwin.completa #tira {
   padding-left: 8px;
@@ -105,11 +105,15 @@ body.lejos #tira {
   display: none;
   gap: 8px;
   align-self: center;
-  padding: 0 10px 0 6px;
+  padding: 0 16px 0 6px;
   -webkit-app-region: no-drag;
 }
 .linux #semaforo {
   display: flex;
+}
+/* Las pestañas van pegadas abajo y dejan 6 px encima: los botones, a su misma altura. */
+body:not(.emergente) #semaforo {
+  margin-top: 6px;
 }
 #semaforo button {
   width: 13px;
