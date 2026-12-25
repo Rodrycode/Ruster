@@ -1,7 +1,8 @@
 #!/bin/bash
 # crear.sh [salida.apk] — crea la aplicación de Android desde Linux, sin Android Studio ni el SDK de Google. Con PRUEBA=1 se puede mirar por dentro (solo para probar). Antes: ./preparar.sh
 set -e; A=$(cd "$(dirname "$0")" && pwd); R=$(realpath "$A/../.."); K=${K:-$HOME/.cache/ruster-chromium}/movil; B=$K/baja; T=$K/obra/apk; V=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' "$R/app/package.json"); S=$(realpath -m "${1:-$R/instaladores/Ruster-$V-Android.apk}")
-C=${CLAVE:-$HOME/.config/ruster-firma}; N=$(echo $V | awk -F. '{print $1*10000+$2*100+$3}')
+# Se suman 20000 porque la numeración bajó de 1.3.5 (10305) a 0.5.0, y Android no actualiza a un número menor. No se puede quitar.
+C=${CLAVE:-$HOME/.config/ruster-firma}; N=$(echo $V | awk -F. '{print 20000+$1*10000+$2*100+$3}')
 rm -rf $T; mkdir -p $T/{res,gen,clases,dex,assets,lib,web} "$(dirname "$S")"
 # El escudo, solo si ha cambiado.
 if [ ! -s $K/obra/lib/x86_64/libescudo.so ] || [ -n "$(find $R/escudo/src $R/escudo/Cargo.toml $A/*.c $A/escudo.sh -newer $K/obra/lib/x86_64/libescudo.so)" ]; then $A/escudo.sh $K/obra/lib; fi; cp -r $K/obra/lib/. $T/lib/
