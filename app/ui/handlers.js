@@ -42,6 +42,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     suelta: () => {
       if (p && v.pestanas.length > 1) v.lleva(p, new Ventana({ privada: v.privada }));
     },
+    'menu-casilla': () => v.menuCasilla(e.sender, x),
     'menu-pestana': () => p && v.menuPestana(p),
     mudo: () => {
       if (p?.vista) {

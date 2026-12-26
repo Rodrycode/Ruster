@@ -408,10 +408,11 @@ const alarga = () => {
 let vuelve = false;
 u.onfocus = () =>
   setTimeout(() => {
-    if (!vuelve) u.select();
+    if (!vuelve && !Casilla.conMenu()) u.select();
     vuelve = false;
   });
 u.onblur = () => {
+  if (Casilla.conMenu()) return; // Con su menú abierto se sigue escribiendo.
   suelta();
   di('cierra-sugerencias');
 };
@@ -452,6 +453,12 @@ u.onkeydown = v => {
     sugiere();
   }
 };
+// Se ha elegido en su menú algo que lleva a otra página: ya no se está escribiendo.
+ruster.oye('menu-cerrado', seVa => {
+  if (!seVa) return;
+  suelta();
+  u.value = e.url || '';
+});
 // El panel devuelve la lista que ha pintado, para poder recorrerla con las flechas.
 ruster.oye('panel', d => {
   if (d.sigue) {
@@ -469,9 +476,6 @@ ruster.oye('panel', d => {
   if (!movida) entera = d.completa;
   alarga();
   emblema();
-});
-addEventListener('contextmenu', v => {
-  if (v.target !== u) v.preventDefault();
 });
 addEventListener('dragover', v => v.preventDefault());
 addEventListener('drop', v => {

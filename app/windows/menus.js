@@ -1,11 +1,12 @@
 'use strict';
 // Los menús: el de los tres puntos, el de la página, el de la pestaña y el de los marcadores. Y guardar la página.
-const { Menu, dialog, shell } = require('electron'),
+const { Menu, app, dialog, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
-  S = require('./shared');
+  S = require('./shared'),
+  { limpia } = require('../network/clean-url');
 const { MAC, ventanas } = S;
 /// Las teclas, como las escribe cada sistema.
 const atajo = t =>
@@ -16,6 +17,34 @@ const atajo = t =>
         .sort((a, b) => (('⌃⌥⇧⌘'.indexOf(a) + 5) % 5) - (('⌃⌥⇧⌘'.indexOf(b) + 5) % 5))
         .join('')
     : t.replace('CmdOrCtrl', 'Ctrl').replace('Shift', 'Mayús');
+/// Lo de editar un texto, igual en las páginas, en la barra y en el panel. La tecla solo se enseña: ya la atiende la casilla.
+const editar = (wc, puede, formato) => {
+  const x = (label, accelerator, hace, enabled = true) => ({
+    label,
+    accelerator,
+    registerAccelerator: false,
+    enabled: !!enabled,
+    click: () => {
+      wc.focus();
+      wc[hace]();
+    },
+  });
+  return {
+    deshacer: x('Deshacer', 'CmdOrCtrl+Z', 'undo', puede.deshacer),
+    rehacer: x('Rehacer', MAC ? 'Shift+Cmd+Z' : 'Ctrl+Y', 'redo', puede.rehacer),
+    cortar: x('Cortar', 'CmdOrCtrl+X', 'cut', puede.cortar),
+    copiar: x('Copiar', 'CmdOrCtrl+C', 'copy', puede.copiar),
+    pegar: x('Pegar', 'CmdOrCtrl+V', 'paste', puede.pegar),
+    sinFormato: x('Pegar sin formato', 'CmdOrCtrl+Shift+V', 'pasteAndMatchStyle', puede.pegar),
+    eliminar: x('Eliminar', undefined, 'delete', puede.cortar),
+    todo: x('Seleccionar todo', 'CmdOrCtrl+A', 'selectAll', puede.todo),
+  };
+};
+const corto = t => {
+  const s = t.trim().replace(/\s+/g, ' ');
+  return (s.length > 24 ? s.slice(0, 24) + '…' : s).replace(/&/g, '&&');
+};
+const SEP = { type: 'separator' };
 
 module.exports = Base =>
   class Menus extends Base {
@@ -86,24 +115,22 @@ module.exports = Base =>
           });
           sep();
         }
-        m.push(
-          { label: 'Deshacer', role: 'undo' },
-          { label: 'Rehacer', role: 'redo' },
-          { type: 'separator' },
-          { label: 'Cortar', role: 'cut', enabled: c.editFlags.canCut },
-          { label: 'Copiar', role: 'copy', enabled: c.editFlags.canCopy },
-          { label: 'Pegar', role: 'paste' },
-          { label: 'Pegar sin formato', role: 'pasteAndMatchStyle' },
-          { label: 'Seleccionar todo', role: 'selectAll' },
-        );
+        const e = editar(wc, {
+          deshacer: c.editFlags.canUndo,
+          rehacer: c.editFlags.canRedo,
+          cortar: c.editFlags.canCut,
+          copiar: c.editFlags.canCopy,
+          pegar: true,
+          todo: true,
+        });
+        m.push(e.deshacer, e.rehacer, SEP, e.cortar, e.copiar, e.pegar, e.sinFormato, e.todo);
         sep();
       } else if (c.selectionText.trim()) {
-        const s = c.selectionText.trim(),
-          corto = s.length > 24 ? s.slice(0, 24) + '…' : s;
+        const s = c.selectionText.trim();
         m.push(
           { label: 'Copiar', role: 'copy' },
           {
-            label: `Buscar «${corto.replace(/&/g, '&&')}»`,
+            label: `Buscar «${corto(s)}»`,
             click: () => this.nueva(D.busca(s, this.tor), { tras: p }),
           },
         );
@@ -131,6 +158,71 @@ module.exports = Base =>
       }
       m.push({ label: 'Inspeccionar', click: () => wc.inspectElement(c.x, c.y) });
       Menu.buildFromTemplate(m).popup({ window: this.w });
+    }
+    /// El de una casilla: la de la dirección (`wc` es la barra) o una del panel. `x` es lo que cuenta ui/field-menu.js.
+    async menuCasilla(wc, x) {
+      const barra = wc === this.w.webContents,
+        texto = String(x.texto),
+        sel = texto.slice(x.a, x.b);
+      // Antes de esperar: mientras está el menú, el panel no se cierra aunque pierda el foco.
+      this.enCasilla = true;
+      // En el motor nuevo contesta con una promesa, y si no hay texto o falla, vacío.
+      const una = t => t.replace(/\s*[\r\n]+\s*/g, ' ').trim(),
+        copiado = una(await K.lee());
+      if (this.w.isDestroyed()) return;
+      const e = editar(wc, {
+          deshacer: x.deshacer,
+          rehacer: x.rehacer,
+          cortar: sel && !x.clave && !x.fija,
+          copiar: sel && !x.clave,
+          pegar: copiado && !x.fija,
+          todo: texto && sel !== texto,
+        }),
+        m = [e.deshacer, e.rehacer, SEP, e.cortar, e.copiar];
+      if (x.clave) e.eliminar.enabled = !!sel;
+      let seVa = false;
+      const va = t => {
+        seVa = true;
+        this.ir(t);
+      };
+      if (barra) {
+        const buscador = this.tor ? 'DuckDuckGo' : D.datos().buscador,
+          web = /^https?:/i.test(texto) && D.origen(texto);
+        m.unshift(
+          {
+            label: sel.trim() ? `Buscar «${corto(sel)}» en ${buscador}` : `Buscar en ${buscador}`,
+            enabled: !!sel.trim(),
+            click: () => va(D.busca(sel.trim(), this.tor)),
+          },
+          SEP,
+        );
+        m.push({ label: 'Copiar enlace limpio', enabled: !!web, click: () => K.escribe(limpia(texto)) });
+      }
+      m.push(e.pegar);
+      if (barra)
+        m.push({
+          label: copiado && !D.esDireccion(copiado) ? 'Pegar y buscar' : 'Pegar e ir',
+          enabled: !!copiado,
+          // Lo que haya en ese momento, no lo de cuando se abrió el menú.
+          click: () => {
+            seVa = true;
+            return K.lee().then(t => una(t) && this.ir(una(t)));
+          },
+        });
+      m.push(e.eliminar, SEP, e.todo);
+      if (app.isEmojiPanelSupported() && !x.fija)
+        m.push(SEP, { label: 'Emojis y símbolos', click: () => app.showEmojiPanel() });
+      const callback = () =>
+        // En algunos sistemas avisa de que se ha cerrado antes que de lo elegido.
+        setTimeout(() => {
+          this.enCasilla = false;
+          if (this.w.isDestroyed() || wc.isDestroyed()) return;
+          if (!seVa) {
+            wc.focus();
+            wc.send('menu-cerrado');
+          } else if (barra) wc.send('menu-cerrado', true);
+        }, 60);
+      Menu.buildFromTemplate(m).popup({ window: this.w, callback });
     }
     menuPestana(p) {
       const otras = [...ventanas].filter(v => v !== this && v.privada === this.privada && !v.emergente);
