@@ -77,7 +77,8 @@ jobs:
       # Las que bajan vídeos de verdad no van aquí: fallan cuando la web no se fía de la conexión.
       - run: npm run test:e2e -- ${{ matrix.theme }} --offline --shard=${{ matrix.shard }}/3
         # Estos equipos son lentos: menos grupos a la vez y esperas más largas.
-        env: { A_LA_VEZ: 2, LENTO: 2 }
+        env: { CONCURRENCY: 2, SLOW: 2 }
       - if: failure()
         uses: actions/upload-artifact@v7
-        with: { name: 'screenshots-${{ matrix.theme }}-${{ matrix.shard }}', path: tests/fotos, retention-days: 7 }
+        with:
+          { name: 'screenshots-${{ matrix.theme }}-${{ matrix.shard }}', path: tests/screenshots, retention-days: 7 }

@@ -1,5 +1,5 @@
 # Comprueba la firma de un Mach-O: cada página contra su huella y la huella contra la firma del autor (CMS).
-"""RAIZ=raiz-de-apple.pem check-signature.py ID archivo...: falla si alguno no lo firmó ese desarrollador."""
+"""APPLE_ROOT=raiz-de-apple.pem check-signature.py ID archivo...: falla si alguno no lo firmó ese desarrollador."""
 import struct,sys,hashlib,subprocess,os,tempfile
 QUIEN=sys.argv[1]
 for f in sys.argv[2:]:
@@ -14,7 +14,7 @@ for f in sys.argv[2:]:
             z=ix[q]; h=struct.unpack('>9I',sb[z:z+36]); cd=sb[z:z+h[1]]; hs,ht,_,pg=cd[36:40]; assert ht==2; lim=h[8]; P=1<<pg
             assert all(cd[h[4]+hs*j:h[4]+hs*j+hs]==hashlib.sha256(b[j*P:min((j+1)*P,lim)]).digest() for j in range(h[7])); cds[q]=cd; assert h[7]*P>=lim>=i-16
     z=ix[0x10000]; cms=sb[z+8:z+struct.unpack('>I',sb[z+4:z+8])[0]]; d=tempfile.mkdtemp(); open(d+'/c','wb').write(cms); open(d+'/d','wb').write(cds[0])
-    r=subprocess.run(['openssl','cms','-verify','-inform','DER','-in',d+'/c','-content',d+'/d','-binary','-CAfile',os.environ['RAIZ'],'-purpose','any','-ignore_critical','-out','/dev/null','-signer',d+'/s'],capture_output=True,text=True)
+    r=subprocess.run(['openssl','cms','-verify','-inform','DER','-in',d+'/c','-content',d+'/d','-binary','-CAfile',os.environ['APPLE_ROOT'],'-purpose','any','-ignore_critical','-out','/dev/null','-signer',d+'/s'],capture_output=True,text=True)
     s=subprocess.run(['openssl','x509','-in',d+'/s','-noout','-subject'],capture_output=True,text=True).stdout if r.returncode==0 else ''
     if 'OU='+QUIEN not in s.replace(' ',''): sys.exit('FIRMA MALA: '+f+' '+r.stderr[:300])
     print('firma correcta:',f)

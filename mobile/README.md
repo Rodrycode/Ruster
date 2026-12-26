@@ -34,7 +34,7 @@ Salen en `dist/`.
 
 ## Firma
 
-- **Android**: la clave está en `~/.config/ruster-firma` y no va en Git. Tiene que ser siempre la misma: con otra, Android no deja actualizar la aplicación instalada y hay que desinstalarla antes. Pídesela en privado a quien publica Ruster y guárdala bien. Para hacer pruebas con una clave nueva, `CLAVE_NUEVA=1 CLAVE=/otra/carpeta npm run build:installers -- android`.
+- **Android**: la clave está en `~/.config/ruster-firma` y no va en Git. Tiene que ser siempre la misma: con otra, Android no deja actualizar la aplicación instalada y hay que desinstalarla antes. Pídesela en privado a quien publica Ruster y guárdala bien. Para hacer pruebas con una clave nueva, `NEW_SIGNING_KEY=1 SIGNING_KEY_DIR=/otra/carpeta npm run build:installers -- android`.
 - **iPhone**: el `.ipa` sale sin firmar y así no se instala. Con el iPhone conectado, `xtool install archivo.ipa` lo firma con la cuenta de Apple de cada uno (primero, `xtool auth login`).
 
 ## Qué está probado

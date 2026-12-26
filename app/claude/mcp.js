@@ -25,7 +25,7 @@ async function conecta() {
     x = await intenta();
   } catch {
     // No está abierto: se abre en el escritorio del usuario.
-    spawnSync('systemd-run', ['--user', '--collect', '--quiet', process.env.RUSTER_ORDEN || 'ruster'], {
+    spawnSync('systemd-run', ['--user', '--collect', '--quiet', process.env.RUSTER_COMMAND || 'ruster'], {
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: undefined,

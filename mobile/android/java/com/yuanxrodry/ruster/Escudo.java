@@ -11,7 +11,7 @@ import java.util.concurrent.*;
 import java.util.regex.Pattern;
 import org.json.*;
 
-/** El escudo: el mismo motor y las mismas listas que en el ordenador. Hace lo que app/escudo.js. */
+/** El escudo: el mismo motor y las mismas listas que en el ordenador. Hace lo que app/shield/shield.js. */
 final class Escudo {
 
     private static native byte[] llama(int que, byte[] b);

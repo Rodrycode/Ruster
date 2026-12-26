@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
-/** Las listas al día, como app/listas.js: el catálogo de Brave dice cuáles. Una vez al día, con wifi y cargando. */
+/** Las listas al día, como app/shield/lists.js: el catálogo de Brave dice cuáles. Una vez al día, con wifi y cargando. */
 public class Listas extends JobService {
 
     private static final String RAIZ = "https://raw.githubusercontent.com/",

@@ -20,7 +20,7 @@ export default [
       '**/node_modules/',
       '**/target/',
       'dist/',
-      'tests/fotos/',
+      'tests/screenshots/',
     ],
   },
   {
@@ -47,7 +47,7 @@ export default [
     rules: reglas,
   },
   {
-    files: ['tests/*.js'],
+    files: ['tests/e2e/*.js'],
     languageOptions: { globals: { ...globals.browser, ruster: 'readonly', R: 'readonly', lista: 'readonly' } },
   },
   { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.

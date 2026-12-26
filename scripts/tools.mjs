@@ -93,7 +93,7 @@ async function ffmpegMac(cual) {
       );
       haz('openssl', ['x509', '-inform', 'DER', '-in', cer, '-out', path.join(PIEZAS, 'apple.pem')]);
       haz('python3', ['-I', path.join(RAIZ, 'packaging', 'check-signature.py'), 'KU3N25YGLU', ...l], {
-        env: { ...process.env, RAIZ: path.join(PIEZAS, 'apple.pem') },
+        env: { ...process.env, APPLE_ROOT: path.join(PIEZAS, 'apple.pem') },
       });
     }
     fs.writeFileSync(path.join(d, 'listo'), '');
