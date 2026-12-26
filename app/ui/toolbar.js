@@ -39,6 +39,8 @@ ruster.oye('estado', d => {
   const c = document.body.classList;
   c.toggle('lejos', !d.enfocada);
   c.toggle('completa', d.completa);
+  c.toggle('entera', d.entera);
+  columna(d.columna);
   // Se reaprovechan las fichas para no cortar un clic ni un arrastre a medias.
   const ids = new Set(d.pestanas.map(p => p.id));
   for (const [i, f] of fichas)
@@ -80,6 +82,7 @@ ruster.oye('estado', d => {
   $('estrella').title = d.favorita ? 'Guardada: cambiar dónde' : 'Guardar esta página';
   $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : '';
   $('claude').classList.toggle('si', d.claude);
+  pintaExtensiones(d.extensiones);
   avance(d.avance);
   $('ya').textContent = d.hecho > 9 ? '9+' : d.hecho || '';
   $('bajar').classList.toggle('hecho', d.hecho > 0);
@@ -212,6 +215,109 @@ bar.addEventListener('drop', v => {
   marcaSitio();
   if (mueve || url) di('suelta-marcador', { mueve, url, titulo, antes, carpeta });
 });
+/// Las extensiones fijadas y la pieza de puzle, que abre la lista de todas. Sin ninguna, no hay nada.
+const PIEZA = el('button', { id: 'puzle', title: 'Extensiones' }, Dibujos.svg('extensiones'));
+let extsVistas = '';
+const sitio = e => {
+  const r = e.getBoundingClientRect();
+  return { x: Math.round(r.left), der: Math.round(r.right), y: Math.round(r.bottom) };
+};
+PIEZA.onclick = () => di('extensiones', sitio(PIEZA));
+function pintaExtensiones(l) {
+  const k = JSON.stringify(l);
+  if (k === extsVistas) return;
+  extsVistas = k;
+  const caja = $('exts');
+  if (!l) return caja.replaceChildren();
+  const botones = l
+    .filter(x => x.fijada)
+    .map(x => {
+      const b = el(
+        'button',
+        { className: 'ext', title: x.titulo, ariaLabel: x.nombre, draggable: true },
+        x.icono ? el('img', { src: x.icono, alt: '', draggable: false }) : letra({ titulo: x.nombre, url: x.id }),
+      );
+      if (x.texto) {
+        const n = el('b', { textContent: x.texto });
+        if (x.color) n.style.background = x.color;
+        b.append(n);
+      }
+      b.id = 'ext-' + x.id;
+      b.onclick = () => di('extension-pulsa', { id: x.id, ...sitio(b) });
+      b.oncontextmenu = v => {
+        v.preventDefault();
+        di('extension-menu', x.id);
+      };
+      b.ondragstart = v => v.dataTransfer.setData('ruster/extension', x.id);
+      b.ondragover = v => {
+        if (v.dataTransfer.types.includes('ruster/extension')) b.classList.add('antes');
+      };
+      b.ondragleave = () => b.classList.remove('antes');
+      b.ondrop = v => {
+        b.classList.remove('antes');
+        const id = v.dataTransfer.getData('ruster/extension');
+        if (!id) return;
+        v.preventDefault();
+        v.stopPropagation();
+        di('extension-ordena', { id, antes: x.id });
+      };
+      return b;
+    });
+  PIEZA.ondragover = v => v.preventDefault();
+  PIEZA.ondrop = v => {
+    const id = v.dataTransfer.getData('ruster/extension');
+    if (!id) return;
+    v.preventDefault();
+    v.stopPropagation();
+    di('extension-ordena', { id });
+  };
+  caja.replaceChildren(...botones, PIEZA);
+}
+/// Las pestañas a la izquierda: son las mismas, en vertical. Los botones de la ventana y el rótulo de privada pasan a la fila de la dirección.
+let col = null;
+function columna(d) {
+  const c = document.body.classList,
+    cambia = !!d !== !!col,
+    antes = col;
+  col = d;
+  if (cambia) {
+    c.toggle('lado', !!d);
+    if (d) {
+      $('nav').prepend($('semaforo'));
+      $('medio').before($('privada'));
+    } else {
+      $('tira').prepend($('semaforo'));
+      $('tira').append($('privada'));
+    }
+  }
+  if (d?.ancho && !estira) document.body.style.setProperty('--col', d.ancho + 'px');
+  c.toggle('contraida', !!d?.contraida);
+  $('contrae').hidden = !d || !!d.sola;
+  $('contrae').title = d?.contraida ? 'Ensanchar las pestañas' : 'Contraer las pestañas';
+  if (cambia || antes?.contraida !== d?.contraida) setTimeout(aLaVista);
+}
+$('contrae').onclick = () => di('columna', { contrae: true });
+let estira = null;
+$('borde').onpointerdown = v => {
+  if (v.button) return;
+  estira = { x: v.clientX - col.ancho, ancho: col.ancho };
+  $('borde').setPointerCapture(v.pointerId);
+};
+$('borde').onpointermove = v => {
+  if (!estira) return;
+  // Sin llegar a lo que haría que se contrajera sola.
+  const ancho = Math.max(180, Math.min(400, innerWidth - 380, v.clientX - estira.x));
+  if (ancho === estira.ancho) return;
+  estira.ancho = ancho;
+  document.body.style.setProperty('--col', ancho + 'px');
+  di('columna', { ancho });
+};
+$('borde').onpointerup = $('borde').onpointercancel = () => {
+  if (!estira) return;
+  const { ancho } = estira;
+  estira = null;
+  di('columna', { ancho, fin: true });
+};
 function ficha(id) {
   const ic = el('img', { alt: '' }),
     dib = el('i', { className: 'dib' }),
@@ -259,26 +365,27 @@ function ficha(id) {
   };
   f.onpointermove = v => {
     if (!arrastre || arrastre.f !== f) return;
-    const dx = v.clientX - arrastre.x;
-    if (!arrastre.dentro && Math.abs(dx) < 6 && Math.abs(v.clientY - arrastre.y) < 25) return;
+    // `c` es donde está el ratón a lo largo de la fila de pestañas, y `t`, a lo ancho.
+    const [c, t, eje] = col ? [v.clientY, v.clientX, 'y'] : [v.clientX, v.clientY, 'x'],
+      mueve = () => (f.style.transform = `translate${eje.toUpperCase()}(${c - arrastre[eje]}px)`);
+    if (!arrastre.dentro && Math.abs(c - arrastre[eje]) < 6 && Math.abs(t - arrastre[col ? 'x' : 'y']) < 25) return;
     arrastre.dentro = true;
     f.classList.add('lleva');
-    f.style.transform = `translateX(${dx}px)`;
-    arrastre.fuera = v.clientY > 95 || v.clientY < -30;
+    mueve();
+    arrastre.fuera = t > (col ? col.ancho + 40 : 95) || t < -30;
     f.style.opacity = arrastre.fuera ? 0.35 : '';
-    const c = v.clientX,
-      h = [...$('pestanas').children],
+    const h = [...$('pestanas').children],
       i = h.indexOf(f),
       n = h.findIndex(y => {
         if (y === f) return false;
         const r = y.getBoundingClientRect();
-        return c > r.left && c < r.right;
+        return col ? c > r.top && c < r.bottom : c > r.left && c < r.right;
       });
     if (n >= 0) {
-      const w = f.offsetWidth * (n > i ? 1 : -1) * Math.abs(n - i);
+      const w = (col ? f.offsetHeight + 2 : f.offsetWidth) * (n - i);
       $('pestanas').insertBefore(f, n > i ? h[n].nextSibling : h[n]);
-      arrastre.x += w;
-      f.style.transform = `translateX(${v.clientX - arrastre.x}px)`;
+      arrastre[eje] += w;
+      mueve();
     }
   };
   const fin = () => {
@@ -356,7 +463,7 @@ const aLaVista = () => {
 $('pestanas').addEventListener(
   'wheel',
   v => {
-    $('pestanas').scrollLeft += v.deltaX || v.deltaY;
+    if (!col) $('pestanas').scrollLeft += v.deltaX || v.deltaY; // En la columna ya lo hace sola.
   },
   { passive: true },
 );
@@ -408,10 +515,11 @@ const alarga = () => {
 let vuelve = false;
 u.onfocus = () =>
   setTimeout(() => {
-    if (!vuelve) u.select();
+    if (!vuelve && !Casilla.conMenu()) u.select();
     vuelve = false;
   });
 u.onblur = () => {
+  if (Casilla.conMenu()) return; // Con su menú abierto se sigue escribiendo.
   suelta();
   di('cierra-sugerencias');
 };
@@ -452,6 +560,12 @@ u.onkeydown = v => {
     sugiere();
   }
 };
+// Se ha elegido en su menú algo que lleva a otra página: ya no se está escribiendo.
+ruster.oye('menu-cerrado', seVa => {
+  if (!seVa) return;
+  suelta();
+  u.value = e.url || '';
+});
 // El panel devuelve la lista que ha pintado, para poder recorrerla con las flechas.
 ruster.oye('panel', d => {
   if (d.sigue) {
@@ -469,9 +583,6 @@ ruster.oye('panel', d => {
   if (!movida) entera = d.completa;
   alarga();
   emblema();
-});
-addEventListener('contextmenu', v => {
-  if (v.target !== u) v.preventDefault();
 });
 addEventListener('dragover', v => v.preventDefault());
 addEventListener('drop', v => {

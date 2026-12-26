@@ -44,6 +44,9 @@ const PORDEFECTO = {
   icono: '2',
   tema: 'sistema', // O «claro», u «oscuro».
   tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
+  ladoPestanas: 'arriba', // O «izquierda», en una columna.
+  anchoPestanas: 220,
+  pestanasContraidas: false,
   mayores: false,
   listaMayores: null,
   ordenMayores: 'categoria',
@@ -51,6 +54,7 @@ const PORDEFECTO = {
   proxy: { modo: 'sistema' },
   descargas: [],
   torrents: [],
+  extensiones: [], // Las lleva extensions.js: identificador, versión, si está encendida y si está fijada, en su orden.
   sinAnunciosMedios: true,
 };
 const BUSCADORES = {
@@ -259,6 +263,8 @@ function sugerencias(t) {
 }
 /// Con Tor se busca siempre en DuckDuckGo, como hace el navegador de Tor, y en su dirección .onion: así la búsqueda no sale de la red Tor.
 const BUSCA_TOR = 'https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/?q=';
+/// ¿Es una dirección, o se buscará?
+const esDireccion = t => /^magnet:/i.test(t.trim()) || direccion(t) !== busca(t.trim());
 /// De lo escrito en la barra a una dirección; si no lo es, se busca.
 function direccion(t, tor) {
   t = t.trim();
@@ -334,6 +340,7 @@ module.exports = {
   deBusqueda,
   ultimasWebs,
   direccion,
+  esDireccion,
   claves,
   BUSCADORES,
   PORDEFECTO,

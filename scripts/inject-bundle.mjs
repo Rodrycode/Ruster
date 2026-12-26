@@ -13,8 +13,18 @@ const cambia = (t, a, b) => {
 const PUENTE = 'window.webkit?.messageHandlers?.rusterEscudo';
 /// Lo que esconde los anuncios, con lo que quita los carteles dentro.
 const visual = () => cambia(lee('cosmetic.js'), '__CARTELES__', lee('notices.js'));
-const enlaces = () =>
-  cambia(cambia(lee('links.js'), '__PARAMETROS__', lee('params.json')), '__REBOTES__', lee('redirects.json'));
+const red = n => fs.readFileSync(path.join(RAIZ, 'app', 'network', n), 'utf8');
+/// La limpieza de direcciones, sin lo de Node.
+const limpiador = () => {
+  const m = /^const limpiador = [^]*?^};$/m.exec(red('clean-url.js'));
+  if (!m) throw Error('clean-url.js ha cambiado');
+  return m[0].slice(0, -1);
+};
+const enlaces = () => {
+  let s = cambia(lee('links.js'), '__LIMPIADOR__', limpiador());
+  s = cambia(s, '__PARAMETROS__', red('tracking-params.json'));
+  return cambia(s, '__REBOTES__', lee('redirects.json'));
+};
 
 /// app/preload.js, para el ordenador.
 export function ordenador() {

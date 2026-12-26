@@ -17,10 +17,10 @@ module.exports = {
   /// Las webs, siempre en blanco: muchas no ponen fondo y cuentan con él.
   fondoPagina: url => (url.startsWith('ruster://') && oscuro() ? FONDO.oscuro : FONDO.claro),
   /// Los botones de la ventana en Windows, del color de los demás iconos de la barra.
-  botones: privada => ({
+  botones: (privada, height = 40) => ({
     color: '#00000000',
     symbolColor: privada ? '#b3aac6' : oscuro() ? '#a7adb4' : '#5f6368',
-    height: 40,
+    height,
   }),
   alCambiar: f => nativeTheme.on('updated', f),
 };

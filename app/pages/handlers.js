@@ -35,6 +35,7 @@ const elige = async (v, title, ext) => {
 };
 const ORDENES = {
   ...require('./home-handlers'),
+  ...require('./extension-handlers'),
   ...require('../updates/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
@@ -126,10 +127,12 @@ const ORDENES = {
       proxy,
       tema,
       tipoInicio,
+      ladoPestanas,
     } = D.datos();
     return {
       tema,
       tipoInicio,
+      ladoPestanas,
       sinAnunciosMedios,
       carpetaTor,
       carpetaIncognito,
@@ -193,6 +196,10 @@ const ORDENES = {
       for (const v of ventanas)
         for (const { url, vista } of v.pestanas)
           if (url === V.INICIO && vista && !vista.webContents.isDestroyed()) vista.webContents.reload();
+    }
+    if (x.k === 'ladoPestanas' && ['arriba', 'izquierda'].includes(x.v)) {
+      d.ladoPestanas = x.v;
+      for (const v of ventanas) v.ponBotones();
     }
     D.guardar();
     for (const v of ventanas) v.coloca();

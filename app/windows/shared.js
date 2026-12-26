@@ -43,6 +43,8 @@ const S = {
   privada: null,
   conTor: null,
   abreComo: null,
+  /// Una página de una extensión, como sus opciones.
+  esExtension: u => u.startsWith('chrome-extension://'),
   /// Lo pone main.js con `conecta`.
   preparaSesion: () => {},
   abrirDescargas: () => [],

@@ -8,6 +8,7 @@ const B = require('../downloads/media-download'),
   G = require('../downloads/downloads'),
   N = require('../updates/updates'),
   X = require('../shield/broken-site'),
+  Z = require('../extensions/extensions'),
   { INICIO, Ventana, iconoDe, ventanas } = require('../windows/window'),
   { abreCarpeta } = require('../downloads/folders'),
   { avanzada, bajaElegidos } = require('../downloads/media-picker'),
@@ -44,6 +45,8 @@ ipcMain.on('interfaz', (e, o, x) => {
     suelta: () => {
       if (p && v.pestanas.length > 1) v.lleva(p, new Ventana({ privada: v.privada }));
     },
+    'menu-casilla': () => v.menuCasilla(e.sender, x),
+    columna: () => v.cambiaColumna(x),
     'menu-pestana': () => p && v.menuPestana(p),
     mudo: () => {
       if (p?.vista) {
@@ -145,6 +148,15 @@ ipcMain.on('interfaz', (e, o, x) => {
     'guarda-en': () => v.guardaEn(x),
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
+    extensiones: () => v.listaExtensiones(x),
+    'extension-pulsa': () => v.pulsaExtension(String(x.id), x),
+    'extension-menu': () => v.menuExtension(String(x)),
+    'extension-fija': () => v.fijaExtension(String(x.id), x.si),
+    'extension-ordena': () => Z.ordena(String(x.id), x.antes && String(x.antes)),
+    'extension-gestiona': () => {
+      v.cierraPanel();
+      v.abreInterna('ruster://extensiones/');
+    },
     'menu-hace': () => v.menuHace(x),
     'menu-favorito': () => v.menuFavorito(String(x)),
     'menu-barra': () => v.menuBarra(),
