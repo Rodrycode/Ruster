@@ -184,8 +184,11 @@ const RESTOS = {
   'startpage.com': ['iframe[name*="/sp/acl?"]'],
 };
 const muestra = pagina => D.datos().patrocinados === true && buscador(pagina);
+/// El aviso de cookies de Google no guarda lo que eliges si no puede mandar su registro, y sin eso no se pasa a la web que hay detrás.
+const AVISO_GOOGLE = /^https:\/\/consent\.(google(\.[a-z]{2,3}){1,2}|youtube\.com)\//;
 /// Vacío, pasa; «-», se corta; otra cosa, la dirección de la pieza inofensiva que va en su lugar.
 const decide = (url, pagina, tipo) => {
+  if (url.startsWith('https://play.google.com/log?') && AVISO_GOOGLE.test(pagina)) return '';
   if (tipo === 'mainFrame' || !encendido(pagina)) return '';
   if (tipo !== 'ping' && muestra(pagina)) {
     const h = D.huesped(url);
