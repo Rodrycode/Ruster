@@ -35,7 +35,7 @@ module.exports = Base =>
       if (this.abierto?.tipo === 'torrent' && tipo !== 'torrent') this.mirando?.cancela();
       this.abierto = { tipo, datos };
       this.muestra();
-      if (!['sugerencias', 'aviso', 'defecto'].includes(tipo)) this.panel.webContents.focus();
+      if (!['sugerencias', 'aviso', 'defecto', 'version'].includes(tipo)) this.panel.webContents.focus();
     }
     cierraPanel(tipos) {
       if (this.abierto && (!tipos || tipos.includes(this.abierto.tipo))) {

@@ -30,6 +30,7 @@ const AV = require('./downloads/media-finder'),
   B = require('./downloads/media-download'),
   C = require('./claude/browser-control'),
   G = require('./downloads/downloads'),
+  N = require('./updates/updates'),
   O = require('./downloads/torrent'),
   T = require('./network/tor'),
   X = require('./shield/broken-site'),
@@ -66,6 +67,7 @@ Ventana.salir = () => {
 };
 Ventana.alQuedarse = () => {
   saliendo = false;
+  N.seQueda();
 };
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -137,9 +139,10 @@ else {
     listo = true;
     G.inicia({ abreCarpeta, enfocada });
     X.inicia({ ua: CHROME, nombra, pieza, piezas: s => s.protocol.handle('ruster-pieza', daPieza) });
+    if (app.isPackaged) N.inicia();
     atajosDelSistema();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
-    if (D.datos().restaurar && previa.pestanas.length && !l.length) {
+    if ((N.vuelve() || D.datos().restaurar) && previa.pestanas.length && !l.length) {
       const v = new Ventana(),
         s = previa.pestanas;
       previa.pestanas = [];
