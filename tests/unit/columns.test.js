@@ -183,15 +183,18 @@ test('sacarlas y traerlas a otro equipo junta sin perder ni repetir', () => {
     assert.ok(!C.trae(x), x);
 });
 
-test('las recientes: ocho, la última primero, sin repetir y sin las ocultas', () => {
-  for (let i = 0; i < 12; i++) D.visita(u('p' + i), 'Página ' + i);
-  D.visita(u('p5'), 'Página 5');
-  C.quita(u('p11'), 'historial');
-  C.titula(u('p10'), 'La mía');
-  const l = C.recientes();
+test('las webs más visitadas: ocho, juntando sus páginas y sin las ocultas', () => {
+  for (let i = 0; i < 10; i++) for (let v = 0; v <= i; v++) D.visita(`https://web${i}.test/${v}`, 'Página');
+  D.visita('http://www.otra.test/vieja', 'Vieja');
+  for (let i = 0; i < 20; i++) D.visita('https://otra.test/' + i, 'Nueva');
+  D.visita('http://localhost:3000/', 'Uno');
+  D.visita('https://web9.test/oculta', 'Oculta');
+  for (let i = 0; i < 10; i++) C.quita(`https://web9.test/${i}`, 'frecuentes');
+  const l = C.webs();
   assert.deepEqual(
-    l.map(p => p.url),
-    ['p5', 'p10', 'p9', 'p8', 'p7', 'p6', 'p4', 'p3'].map(u),
+    l.map(p => p.titulo),
+    ['otra.test', 'web8.test', 'web7.test', 'web6.test', 'web5.test', 'web4.test', 'web3.test', 'web2.test'],
   );
-  assert.equal(l[1].titulo, 'La mía');
+  assert.equal(l[0].url, 'https://otra.test/');
+  assert.ok(C.webs(99).some(p => p.titulo === 'localhost:3000'));
 });

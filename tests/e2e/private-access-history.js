@@ -85,7 +85,7 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, va, U }) => {
   await dor(500);
   ok('no queda en el historial ni en la sesión', !(await h()).includes(S), await h());
   ok('no se sugiere', !(await R(() => JSON.stringify(R.D.sugerencias('sitio')))).includes(S));
-  ok('no sale en las recientes', !(await R(() => JSON.stringify(R.C.recientes(1e4)))).includes(S));
+  ok('no sale en las más visitadas', !(await R(() => JSON.stringify(R.C.webs(1e4)))).includes(S));
   p = await va('ruster://historial/');
   await dor(400);
   ok('no sale en Historial', !(await p.innerText('main')).includes(S) && /periodico/.test(await p.innerText('main')));

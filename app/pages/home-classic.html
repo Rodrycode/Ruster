@@ -159,7 +159,7 @@
   <body>
     <h1>R<i>u</i>ster<small>Chromium</small></h1>
     <form><input name="q" autocomplete="off" aria-label="Buscar" /></form>
-    <nav aria-label="Páginas recientes"></nav>
+    <nav aria-label="Webs más visitadas"></nav>
     <button id="r" hidden>Recuperar sesión anterior</button>
     <a
       class="donar"
@@ -195,11 +195,11 @@
         r.hidden = !d.anterior;
         r.onclick = () => ruster.di('recuperar');
         document.querySelector('nav').replaceChildren(
-          ...d.recientes.map(p => {
+          ...d.webs.map(p => {
             const a = document.createElement('a'),
               t = document.createElement('span');
             a.href = p.url;
-            a.title = p.titulo + '\n' + p.url;
+            a.title = p.url;
             t.textContent = p.titulo;
             a.append(redondo(p), t);
             return a;

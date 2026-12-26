@@ -1,7 +1,7 @@
-// La página de inicio tradicional: se elige en Ajustes, cambia al momento y enseña las ocho últimas páginas.
+// La página de inicio original: es la de serie, se cambia en Ajustes al momento y enseña las ocho webs más visitadas.
 require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, tam, foto, mira, va, U, TAMS }) => {
   await tam(1200, 860);
-  ok('de serie, la avanzada', (await R(() => R.D.datos().tipoInicio)) === 'avanzada');
+  ok('de serie, la original', (await R(() => R.D.datos().tipoInicio)) === 'tradicional');
   await R(() => {
     R.C.crea({ nombre: 'Lecturas' });
     R.C.pon({ url: 'https://guardada.test/', titulo: 'Guardada', a: R.C.propias().at(-1).id });
@@ -29,10 +29,13 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, tam, foto, mira,
   let p = await va('ruster://ajustes/');
   const sel = p.locator('select[aria-label="Página de nueva pestaña"]');
   await sel.waitFor();
-  ok('sale la que está puesta', (await sel.inputValue()) === 'avanzada');
+  ok('sale la que está puesta', (await sel.inputValue()) === 'tradicional');
+  ok('primero, la original', (await sel.innerText()).trim() === 'Original\nColumnas', await sel.innerText());
   await mira('ajustes', p);
+  await sel.selectOption('avanzada');
+  ok('cambian las abiertas, también la privada', await hasta(() => son('avanzada')));
   await sel.selectOption('tradicional');
-  ok('cambian las abiertas, también la privada', await hasta(() => son('tradicional')));
+  ok('y vuelven', await hasta(() => son('tradicional')));
   ok('la web no se recarga', await web.evaluate(() => window.sigue === true));
   await p.evaluate(() => ruster.di('ajuste', { k: 'tipoInicio', v: 'otra' }));
   ok('otro valor no se acepta', (await R(() => R.D.datos().tipoInicio)) === 'tradicional');
@@ -46,21 +49,21 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, tam, foto, mira,
   await dor(400);
   ok('sin historial, nada bajo el buscador', !(await p.locator('nav').isVisible()));
 
-  // Doce visitas, una repetida: salen ocho, la última primero.
+  // Doce webs, unas más visitadas que otras: salen las ocho con más visitas.
   await R(() => {
     const punto = c =>
       'data:image/svg+xml;base64,' +
       Buffer.from(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${c}"/></svg>`,
       ).toString('base64');
-    for (let i = 0; i < 12; i++) R.D.visita(`https://web${i}.test/ruta`, 'Página número ' + i + ' con título largo');
-    R.D.visita('https://web5.test/ruta', 'Página número 5 con título largo');
+    for (let i = 0; i < 12; i++)
+      for (let v = 0; v < (i === 5 ? 20 : i + 1); v++) R.D.visita(`https://web${i}.test/ruta${v}`, 'Página ' + v);
     for (const i of [5, 11, 9]) R.V.ponIcono(`https://web${i}.test/`, punto(i === 5 ? '#e5262b' : '#1a73e8'));
   });
   p = await va('ruster://historial/');
   p = await va('ruster://inicio/');
   const urls = () => p.locator('nav a').evaluateAll(l => l.map(x => +/web(\d+)/.exec(x.href)?.[1]));
-  ok('las ocho últimas', await hasta(async () => (await urls()).join() === '5,11,10,9,8,7,6,4'), await urls());
+  ok('las ocho más visitadas', await hasta(async () => (await urls()).join() === '5,11,10,9,8,7,6,4'), await urls());
   const forma = () =>
     p.locator('nav a').evaluateAll(l => {
       const filas = new Map();
@@ -70,6 +73,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, tam, foto, mira,
       }
       return [...filas.values()].join();
     });
+  ok('con el nombre de la web', (await p.locator('nav a').first().innerText()).trim() === 'web5.test');
   ok('cuatro y cuatro', (await forma()) === '4,4', await forma());
   ok(
     'en un círculo, con el favicon centrado',
@@ -90,15 +94,15 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, tam, foto, mira,
   ok('tres con su favicon', (await p.locator('nav img').count()) === 3);
   for (const [w, h] of [...TAMS, [390, 640]]) {
     await tam(w, h);
-    await mira('tradicional ' + w, p);
-    foto('tradicional-' + w);
+    await mira('original ' + w, p);
+    foto('original-' + w);
   }
   ok('estrecha, de dos en dos', (await forma()) === '2,2,2,2', await forma());
   await tam(1200, 860);
 
-  // Se pone al día sola, y una oculta en Historial no sale.
+  // Se pone al día sola, y una oculta en Más visitado no sale.
   await R(() => {
-    R.C.quita('https://web11.test/ruta', 'historial');
+    for (let v = 0; v < 12; v++) R.C.quita(`https://web11.test/ruta${v}`, 'frecuentes');
   });
   ok('sin las ocultas', await hasta(async () => (await urls()).join() === '5,10,9,8,7,6,4,3'), await urls());
   await R(() => {
@@ -110,23 +114,25 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, tam, foto, mira,
     'privada: solo el buscador',
     (await q.locator('.donar').count()) === 1 &&
       (await q.locator('nav a').count()) === 0 &&
-      (await q.evaluate(async () => (await ruster.di('inicio')).recientes.length)) === 0,
+      (await q.evaluate(async () => (await ruster.di('inicio')).webs.length)) === 0,
   );
   foto('privada');
   await R(() => R.cierra([...R.V.ventanas].at(-1)));
 
   // Se abre lo que se pulsa, y se busca desde ella.
-  await R((_, u) => R.D.visita(u + '/dos', 'Dos'), U);
+  await R((_, u) => {
+    for (let i = 0; i < 30; i++) R.D.visita(u + '/dos?' + i, 'Dos');
+  }, U);
   p = await va('ruster://historial/');
   p = await va('ruster://inicio/');
   await p.locator('nav a').first().click();
-  ok('al pulsarla se abre', await pag(U + '/dos'));
+  ok('al pulsarla se abre', await pag(U + '/'));
   p = await va('ruster://inicio/');
   await p.fill('input', U + '/entrar');
   await p.press('input', 'Enter');
   ok('el buscador', await pag(U + '/entrar'));
 
-  // Al borrar el historial desaparecen, y al volver a la avanzada todo está como estaba.
+  // Al borrar el historial desaparecen, y al pasar a la de columnas todo está como estaba.
   p = await va('ruster://ajustes/#privacidad');
   await p.locator('button.b').filter({ hasText: 'Borrar' }).click();
   await dor(500);
@@ -138,7 +144,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, tam, foto, mira,
   foto('ajustes');
   await p.locator('select[aria-label="Página de nueva pestaña"]').selectOption('avanzada');
   p = await va('ruster://inicio/');
-  ok('de vuelta, las columnas siguen', await hasta(async () => /Lecturas/.test(await p.innerText('#cols'))));
+  ok('las columnas siguen', await hasta(async () => /Lecturas/.test(await p.innerText('#cols'))));
   ok('y nada ha cambiado en ellas', (await columnas()) === antes, await columnas());
   ok('la barra sigue viva', await barra.evaluate(() => !!document.getElementById('u')));
 });

@@ -236,14 +236,20 @@ function todas(n = 200) {
     };
   });
 }
-/// Las últimas páginas visitadas, para la página de inicio tradicional. Las ocultas en Historial, aquí tampoco.
-function recientes(n = 8) {
-  const no = new Set(columna('historial').ocultas);
-  return [...visitas().values()]
-    .reverse()
-    .filter(v => !no.has(v.url))
+/// Las webs más visitadas, para la página de inicio original: una vez cada una, juntando sus páginas. Las ocultas en Más visitado, aquí tampoco.
+function webs(n = 8) {
+  const no = new Set(columna('frecuentes').ocultas),
+    m = new Map();
+  for (const v of visitas().values()) {
+    const o = !no.has(v.url) && D.origen(v.url),
+      nombre = o && o.replace(/^https?:\/\/(www\.)?/, '');
+    // Van de la más antigua a la última: se queda la dirección de la última, por si pasó de http a https.
+    if (nombre) m.set(nombre, { url: o + '/', titulo: nombre, n: v.n + (m.get(nombre)?.n || 0), t: v.t });
+  }
+  return [...m.values()]
+    .sort((a, b) => b.n - a.n || b.t - a.t)
     .slice(0, n)
-    .map(v => ({ url: v.url, titulo: mostrado(pagina(v.url), v) }));
+    .map(({ url, titulo }) => ({ url, titulo }));
 }
 /// Los marcadores, para la barra y para sacarlos a un archivo.
 const marcadores = () => {
@@ -547,7 +553,7 @@ module.exports = {
   COLORES,
   vale,
   todas,
-  recientes,
+  webs,
   marcadores,
   guardadas,
   donde,

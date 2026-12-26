@@ -3,6 +3,7 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, tam, foto, mira, va, U, 
   const X = n => `https://${n}.test/`;
   await tam(1360, 900);
   await R(() => {
+    R.D.datos().tipoInicio = 'avanzada';
     const h = R.D.datos().historial,
       t = Date.now() - 1e8;
     for (let i = 0; i < 700; i++)

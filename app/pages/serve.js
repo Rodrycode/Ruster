@@ -36,7 +36,7 @@ const lee = f => fs.readFileSync(path.join(__dirname, f), 'utf8'),
 
 function monta(h) {
   if (h === 'error') return lee('error.html');
-  // Hay dos de inicio, y se elige en Ajustes. La tradicional va entera en su archivo.
+  // Hay dos de inicio, y se elige en Ajustes. La original va entera en su archivo.
   if (h === 'inicio' && D.datos().tipoInicio === 'tradicional') return lee('home-classic.html');
   if (h !== 'inicio' && !Object.hasOwn(PAGINAS, h)) return null;
   const { base = 'internal.html', guiones, hojas = HOJAS } = h === 'inicio' ? INICIO : PAGINAS[h];

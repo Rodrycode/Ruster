@@ -3,6 +3,9 @@ const fs = require('fs'),
   path = require('path');
 require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, tam, foto, mira, caja, va, U }) => {
   await tam(1200, 860);
+  await R(() => {
+    R.D.datos().tipoInicio = 'avanzada';
+  });
   await va(U + '/dos');
   await dor(400);
   const abre = async () => {

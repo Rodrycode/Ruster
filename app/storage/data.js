@@ -41,7 +41,7 @@ const PORDEFECTO = {
   gestor: '',
   icono: '2',
   tema: 'sistema', // O «claro», u «oscuro».
-  tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
+  tipoInicio: 'tradicional', // La original: el buscador y las webs más visitadas. O «avanzada»: la de columnas.
   mayores: false,
   listaMayores: null,
   ordenMayores: 'categoria',

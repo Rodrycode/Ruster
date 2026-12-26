@@ -30,15 +30,15 @@ seccion('general', 'General', d => {
     fila(
       txt(
         'Página de nueva pestaña',
-        'Avanzada: tus columnas de historial, marcadores y lo que añadas. Tradicional: el buscador y las últimas páginas',
+        'Original: el buscador y tus webs más visitadas. Columnas: tu historial, tus marcadores y lo que añadas',
         1,
       ),
       el(
         'select',
         { ariaLabel: 'Página de nueva pestaña', onchange: e => aj('tipoInicio', e.target.value) },
         [
-          ['avanzada', 'Avanzada'],
-          ['tradicional', 'Tradicional'],
+          ['tradicional', 'Original'],
+          ['avanzada', 'Columnas'],
         ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.tipoInicio })),
       ),
     ),

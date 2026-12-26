@@ -40,7 +40,7 @@ Baja solo aquello para lo que tengas permiso.
 
 **Día a día**
 
-- **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra. Si prefieres algo más simple, hay uno tradicional.
+- **Página de inicio**: el buscador y tus webs más visitadas. O, si lo prefieres, **por columnas**: historial, más visitado, marcadores y las que tú crees, con páginas que se arrastran de una a otra.
 - Pestañas, marcadores, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
@@ -146,14 +146,14 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 
 Hay dos, y se elige en *Ajustes* > *General* > *Página de nueva pestaña*:
 
-- **Avanzada**, la de serie: tus páginas en columnas.
-- **Tradicional**: el buscador y las ocho últimas páginas que has visitado.
+- **Original**, la de serie: el buscador y las ocho webs que más visitas.
+- **Columnas**: tu historial, tus marcadores y las columnas que crees.
 
 Cambiar de una a otra no toca las columnas ni lo guardado. En las ventanas privadas, las dos enseñan solo el buscador.
 
-![La página de inicio tradicional](docs/inicio-tradicional.png)
+![La página de inicio original](docs/inicio-tradicional.png)
 
-En la avanzada, *Historial* y *Más visitado* se llenan solas. *Marcadores* y las columnas que crees las ordenas tú, y una página puede estar en varias.
+En la de columnas, *Historial* y *Más visitado* se llenan solas. *Marcadores* y las columnas que crees las ordenas tú, y una página puede estar en varias.
 
 - **Guardar**: la estrella de la barra abre un menú para elegir en qué columnas.
 - **Arrastrar**: dentro de una columna, a otra, o un enlace desde cualquier web. Entre dos columnas tuyas pregunta si moverla o añadirla; con `Ctrl` (`⌥` en Mac) la añade sin preguntar, y con `Mayús` la mueve. De las automáticas nunca sale nada.
@@ -257,7 +257,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/` | El navegador. `main.js` lo arranca |
 | `app/windows/` | Ventanas, pestañas, menús, atajos y permisos. `window.js` crea la ventana y suma las demás partes |
 | `app/ui/` | La barra, los menús y los avisos |
-| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
+| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la original, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor y proxy |
