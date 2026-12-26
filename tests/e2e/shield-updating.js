@@ -1,6 +1,14 @@
 // El escudo mientras se pone al día: luz al empezar, destello al acabar y nada de texto.
 require('./harness')(async ({ R, ok, dor, hasta, barra, foto, tam }) => {
   await tam(1200, 860);
+  // Se mira desde antes de empezar: en un equipo lento, la captura puede acabar cuando el destello ya ha pasado.
+  await barra.evaluate(() => {
+    window.vistas = [];
+    new MutationObserver(() => window.vistas.push(document.getElementById('escudo').className)).observe(
+      document.getElementById('escudo'),
+      { attributes: true, attributeFilter: ['class'] },
+    );
+  });
   await R(() => {
     const E = process.mainModule.require(process.env.APP + '/shield/shield.js');
     R.aviso = E.avisoListas;
@@ -22,13 +30,6 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, foto, tam }) => {
   foto('escudo-luz');
   ok('sin texto', !/Actualizando/.test(await barra.innerText('#nav')));
   let d = false;
-  await barra.evaluate(() => {
-    window.vistas = [];
-    new MutationObserver(() => window.vistas.push(document.getElementById('escudo').className)).observe(
-      document.getElementById('escudo'),
-      { attributes: true, attributeFilter: ['class'] },
-    );
-  });
   await hasta(async () => (d = /destello/.test(await cl())), 5000);
   if (d) {
     await dor(250);
