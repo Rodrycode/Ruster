@@ -7,6 +7,7 @@ const path = require('path'),
   D = require('../storage/data'),
   T = require('../network/tor'),
   S = require('./shared'),
+  tema = require('./theme'),
   { iconoDe, olvidaIconos, ponIcono, traeIconos } = require('./favicons'),
   { guardaSesion } = require('./saved-session');
 const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
@@ -16,6 +17,7 @@ const PARTES = [
   require('./toolbar'),
   require('./panel'),
   require('./menus'),
+  require('./bookmarks-bar'),
   require('./shortcuts'),
 ];
 class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
@@ -44,7 +46,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       show: false,
       title: 'Ruster',
       icon: MAC ? undefined : require('./appearance').archivo(),
-      backgroundColor: '#ffffff',
+      backgroundColor: tema.fondoVentana(privada),
       titleBarStyle: MAC ? 'hidden' : LINUX ? undefined : 'hidden',
       frame: !LINUX,
       ...(MAC
@@ -52,7 +54,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
           { trafficLightPosition: { x: 14, y: this.emergente ? 13 : 16 } }
         : LINUX
           ? {}
-          : { titleBarOverlay: { color: '#00000000', symbolColor: '#5f6368', height: 40 } }),
+          : { titleBarOverlay: tema.botones(privada) }),
       webPreferences: PREF_UI,
     });
     this.w.webContents.loadFile(path.join(__dirname, '../ui/toolbar.html'), {
@@ -111,6 +113,13 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     });
     ventanas.add(this);
   }
+  /// Lo que no es de ninguna hoja de estilo: los fondos y, en Windows, los botones de la ventana.
+  ponTema() {
+    if (this.w.isDestroyed()) return;
+    this.w.setBackgroundColor(tema.fondoVentana(this.privada));
+    if (!MAC && !LINUX) this.w.setTitleBarOverlay(tema.botones(this.privada));
+    for (const p of this.pestanas) this.ponFondo(p);
+  }
   get wc() {
     const p = this.actual?.vista?.webContents;
     return p && !p.isDestroyed() ? p : null;
@@ -118,8 +127,9 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   get altoBarra() {
     return this.completa ? 0 : this.web ? 40 : this.emergente ? 84 : 84 + (this.verBarra() ? 34 : 0);
   }
+  /// La de marcadores: si se quiere y hay algo que enseñar.
   verBarra() {
-    return !this.emergente && D.datos().barra;
+    return !this.emergente && !!D.datos().barra && C.hayMarcadores();
   }
   zona() {
     const [w, h] = this.w.getContentSize(),
@@ -212,7 +222,11 @@ const conTor = u => {
 };
 const abreComo = (u, modo) => (modo === 'tor' ? conTor(u) : privada(u));
 Object.assign(S, { Ventana, privada, conTor, abreComo });
+tema.alCambiar(() => {
+  for (const v of ventanas) v.ponTema();
+});
 C.alCambiar(() => {
+  for (const v of ventanas) v.coloca(); // Con el primer marcador sale la barra, y con el último se va.
   todas();
   S.inicios();
 });

@@ -1,6 +1,6 @@
 /* La página va sobre un degradado; las columnas flotan encima como listas y cada página es una tarjeta. */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --f: #fff;
   --t: #1d2433;
   --c: #fff;
@@ -23,24 +23,25 @@
   --letra: 13.5px;
   --ico: 16px;
 }
-:root.oscuro {
-  color-scheme: dark;
-  --f: #1a1c22;
-  --t: #e4e7ee;
-  --c: #282b33;
-  --b: #4b505c;
-  --r: #3a3e49;
-  --s: #a3aab8;
-  --h: #343842;
-  --lista: #11131b73;
-  --canto: #ffffff24;
-  --brillo: #ffffff3d;
-  --tarjeta: #1f222bbf;
-  --sombra: 0 1px 2px #0006;
-  --paso: #ffffff17;
-  --ac: #8ab4f8;
-  --mal: #f28b82;
-  --velo: #0007;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --f: #1a1c22;
+    --t: #e4e7ee;
+    --c: #282b33;
+    --b: #4b505c;
+    --r: #3a3e49;
+    --s: #a3aab8;
+    --h: #343842;
+    --lista: #11131b73;
+    --canto: #ffffff24;
+    --brillo: #ffffff3d;
+    --tarjeta: #1f222bbf;
+    --sombra: 0 1px 2px #0006;
+    --paso: #ffffff17;
+    --ac: #8ab4f8;
+    --mal: #f28b82;
+    --velo: #0007;
+  }
 }
 :root,
 [data-fondo='violeta'] {
@@ -396,8 +397,10 @@ body:not(.lista-ya) #cols {
   width: 13px;
   height: 13px;
 }
-.oscuro .caja {
-  --s: #bcc3d0;
+@media (prefers-color-scheme: dark) {
+  .caja {
+    --s: #bcc3d0;
+  }
 }
 @container (max-width: 340px) {
   .fila a > small {

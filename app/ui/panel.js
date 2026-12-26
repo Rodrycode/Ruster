@@ -539,6 +539,20 @@ function verTorrent(d) {
   );
 }
 let torr = null;
+/// El texto en trozos, con lo escrito en negrita. Lo ponen las webs: nunca se trata como HTML.
+function resalta(t, q) {
+  const l = q
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return l.length
+    ? t
+        .split(new RegExp(`(${l.join('|')})`, 'i'))
+        .map((x, i) => (i % 2 ? el('b', { textContent: x }) : x))
+        .filter(Boolean)
+    : [t];
+}
 const P = {
   defecto: d =>
     d.estado === 'feliz'
@@ -577,20 +591,29 @@ const P = {
   sugerencias: d => {
     const k = caja(
       'sug',
-      ...d.lista.map(s =>
-        el(
+      ...d.lista.map((s, i) => {
+        const web = s.tipo === 'web',
+          x =
+            s.quitar &&
+            el('button', { title: 'Quitar del historial', ariaLabel: 'Quitar del historial' }, Dibujos.svg('equis'));
+        if (x)
+          x.onmousedown = e => {
+            e.stopPropagation();
+            di('olvida-sugerencia', i);
+          };
+        return el(
           'div',
-          { onmousedown: () => di('elige-sugerencia', s.url) },
-          el('span', { textContent: s.titulo }),
-          el('i', { textContent: s.url.replace(/^https?:\/\/(www\.)?/, '') }),
-        ),
-      ),
-      el(
-        'div',
-        { onmousedown: () => di('elige-sugerencia', d.texto) },
-        el('span', { textContent: d.texto }),
-        el('i', { textContent: `Buscar en ${d.buscador}` }),
-      ),
+          { onmousedown: () => di('elige-sugerencia', i) },
+          s.icono
+            ? el('img', { src: s.icono, alt: '' })
+            : Dibujos.svg({ web: 'globo', ir: 'globo', antes: 'historial' }[s.tipo] || 'lupa'),
+          el('span', {}, ...resalta(web ? s.titulo : s.texto, d.texto)),
+          web && el('i', {}, ...resalta(s.url.replace(/^https?:\/\/(www\.)?/, ''), d.texto)),
+          s.tipo === 'busca' && el('small', { textContent: `Buscar en ${d.buscador}` }),
+          s.tipo === 'ir' && el('small', { textContent: 'Ir a esta dirección' }),
+          x,
+        );
+      }),
     );
     k.style.width = Math.max(260, d.w) + 'px';
     k.children[d.i]?.classList.add('m');
@@ -789,6 +812,71 @@ const P = {
       antes = document.activeElement?.id;
     setTimeout(() => (document.getElementById(antes) || k.querySelector('input')).focus(), 30);
     return k;
+  },
+  marcador: d => {
+    const n = el('input', { value: d.titulo, maxLength: 500 }),
+      u = el('input', { value: d.url, spellcheck: false, placeholder: 'ejemplo.com' }),
+      s = el(
+        'select',
+        {},
+        el('option', { value: '', textContent: 'La barra' }),
+        ...d.carpetas.map(k => el('option', { value: k.id, textContent: k.nombre, selected: k.id === d.carpeta })),
+      ),
+      campo = (t, i) => el('label', {}, el('span', { textContent: t }), i);
+    setTimeout(() => {
+      (d.mal ? u : n).focus();
+      (d.mal ? u : n).select();
+    }, 30);
+    return caja(
+      'mar',
+      el(
+        'form',
+        {
+          onsubmit: e => {
+            e.preventDefault();
+            di('guarda-marcador', { titulo: n.value, url: u.value, carpeta: s.value });
+          },
+        },
+        el('h2', { textContent: d.de ? 'Editar marcador' : 'Añadir marcador' }),
+        campo('Nombre', n),
+        campo('Dirección', u),
+        d.mal && el('p', { className: 'mal', textContent: d.mal }),
+        d.carpetas.length > 0 && campo('Guardar en', s),
+        el(
+          'div',
+          { className: 'b' },
+          el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
+          el('button', { textContent: 'Guardar', className: 'si' }),
+        ),
+      ),
+    );
+  },
+  carpeta: d => {
+    const n = el('input', { value: d.nombre, maxLength: 60, ariaLabel: 'Nombre de la carpeta' });
+    setTimeout(() => {
+      n.focus();
+      n.select();
+    }, 30);
+    return caja(
+      'mar',
+      el(
+        'form',
+        {
+          onsubmit: e => {
+            e.preventDefault();
+            di('guarda-carpeta', n.value);
+          },
+        },
+        el('h2', { textContent: d.id ? 'Cambiar el nombre de la carpeta' : 'Carpeta nueva' }),
+        n,
+        el(
+          'div',
+          { className: 'b' },
+          el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
+          el('button', { textContent: d.id ? 'Guardar' : 'Crear', className: 'si' }),
+        ),
+      ),
+    );
   },
   buscar: () => {
     const i = el('input', { placeholder: 'Buscar en la página', value: busca || '' }),

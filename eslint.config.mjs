@@ -42,7 +42,7 @@ export default [
   },
   // Lo que corre dentro de una ventana.
   {
-    files: ['app/ui/{broken-site-bar,toolbar,panel,download-rows}.js', 'app/claude/page-control.js'],
+    files: ['app/ui/{broken-site-bar,toolbar,panel,download-rows,drawings}.js', 'app/claude/page-control.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, ruster: 'readonly', Filas: 'off' } },
     rules: reglas,
   },
@@ -51,7 +51,9 @@ export default [
     languageOptions: { globals: { ...globals.browser, ruster: 'readonly', R: 'readonly', lista: 'readonly' } },
   },
   { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
-  { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly' } } },
+  { files: ['app/ui/drawings.js'], rules: { 'no-unused-vars': 'off' } }, // «Dibujos», desde la barra y el panel.
+  { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly', Dibujos: 'readonly' } } },
+  { files: ['app/ui/toolbar.js'], languageOptions: { globals: { Dibujos: 'readonly' } } },
   // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.
   {
     files: ['app/pages/**/*.js'],
@@ -136,6 +138,8 @@ export default [
         __YOUTUBE__: 'readonly',
         __MEDIOS__: 'readonly',
         __VISUAL__: 'readonly',
+        __CARTELES__: 'readonly',
+        __DISIMULO__: 'readonly',
         __ENLACES__: 'readonly',
         __PARAMETROS__: 'readonly',
         __REBOTES__: 'readonly',
@@ -143,4 +147,12 @@ export default [
     },
     rules: reglas,
   },
+  // Lo que unas piezas toman de otras.
+  { files: ['inject/cosmetic.js'], languageOptions: { globals: { hojaPropia: 'readonly', descuelga: 'readonly' } } },
+  {
+    files: ['inject/notices.js'],
+    languageOptions: { globals: { M: 'readonly', suelta: 'readonly' } },
+    rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^descuelga$', caughtErrors: 'none' }] },
+  },
+  { files: ['inject/unnoticed.js'], languageOptions: { globals: { sin: 'readonly' } } },
 ];

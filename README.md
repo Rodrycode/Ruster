@@ -40,8 +40,8 @@ Baja solo aquello para lo que tengas permiso.
 
 **Día a día**
 
-- **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra.
-- Pestañas, marcadores, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
+- **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra. Si prefieres algo más simple, hay uno tradicional.
+- Pestañas, marcadores con carpetas, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
@@ -142,9 +142,27 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Ajustes | `Ctrl+,` | `⌘,` |
 | Herramientas para desarrolladores | `F12` | `⌥⌘I` |
 
+### La barra de direcciones
+
+Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hayas buscado antes. Si una empieza igual, se completa sola: *Intro* va a ella y al borrar se quita. La `×` de una fila la borra del historial. Todo sale de tu equipo: mientras escribes no se pregunta nada a ninguna web. En las ventanas privadas no sale nada.
+
+### Los marcadores
+
+- **Barra**: sale cuando hay algún marcador o alguna carpeta. Clic derecho en un marcador, en una carpeta o en un hueco para añadir, editar, mover, cortar, pegar o abrirlos todos. También se arrastran, y los que no caben salen en el botón `»`.
+- **Carpetas**: se crean desde ese menú o en la página de *Marcadores*, y son de un solo nivel. Al importar de otro navegador, las subcarpetas se juntan en la de fuera.
+
 ### La página de inicio
 
-*Historial* y *Más visitado* se llenan solas. *Marcadores* y las columnas que crees las ordenas tú, y una página puede estar en varias.
+Hay dos, y se elige en *Ajustes* > *General* > *Página de nueva pestaña*:
+
+- **Avanzada**, la de serie: tus páginas en columnas.
+- **Tradicional**: el buscador y las ocho últimas páginas que has visitado.
+
+Cambiar de una a otra no toca las columnas ni lo guardado. En las ventanas privadas, las dos enseñan solo el buscador.
+
+![La página de inicio tradicional](docs/inicio-tradicional.png)
+
+En la avanzada, *Historial* y *Más visitado* se llenan solas. *Marcadores* y las columnas que crees las ordenas tú, y una página puede estar en varias.
 
 - **Guardar**: la estrella de la barra abre un menú para elegir en qué columnas.
 - **Arrastrar**: dentro de una columna, a otra, o un enlace desde cualquier web. Entre dos columnas tuyas pregunta si moverla o añadirla; con `Ctrl` (`⌥` en Mac) la añade sin preguntar, y con `Mayús` la mueve. De las automáticas nunca sale nada.
@@ -154,7 +172,11 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 - **Deshacer**: `Ctrl+Z` o `⌘Z`, mientras Ruster siga abierto.
 - **Llevarlo a otro equipo**: en *Personalizar el inicio* se guarda en un archivo y se trae en el otro. Junta las columnas de los dos sin repetir páginas. El historial no va en él.
 
-Ocultar una página de una columna automática no la borra del historial. En las ventanas privadas solo sale el buscador.
+Ocultar una página de una columna automática no la borra del historial.
+
+### El tema
+
+En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
 
 ## Privacidad
 
@@ -244,10 +266,10 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/` | El navegador. `main.js` lo arranca |
 | `app/windows/` | Ventanas, pestañas, menús, atajos y permisos. `window.js` crea la ventana y suma las demás partes |
 | `app/ui/` | La barra, los menús y los avisos |
-| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/`, y cada sección de Ajustes va en su archivo dentro de `settings/` |
+| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
-| `app/network/` | Tor y proxy |
+| `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
@@ -334,7 +356,7 @@ La versión se cambia en `app/package.json`, y tiene que ser de tres números (`
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
-Para publicar, sube una etiqueta con esa misma versión (`v0.6.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
+Para publicar, sube una etiqueta con esa misma versión (`v0.7.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
 
 ## Contribuir
 
@@ -352,7 +374,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.6.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.7.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 

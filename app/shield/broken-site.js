@@ -7,6 +7,7 @@ const { BrowserWindow, session } = require('electron'),
   D = require('../storage/data'),
   E = require('./shield'),
   P = require('../network/proxy'),
+  { sincera } = require('../network/honest-sites'),
   V = require('../windows/window'),
   { Ventana } = V;
 const ensayos = new Map(),
@@ -105,6 +106,10 @@ async function ensaya(url, modo, [width, height], para) {
   s.setPermissionCheckHandler(() => false);
   s.on('will-download', e => e.preventDefault());
   mandos.piezas?.(s);
+  s.webRequest.onBeforeSendHeaders((d, sigue) => {
+    mandos.nombra?.(d.url, d.requestHeaders);
+    sigue({ requestHeaders: d.requestHeaders });
+  });
   s.webRequest.onBeforeRequest((d, sigue) => {
     if (d.resourceType === 'mainFrame' || !/^(https?|wss?):/.test(d.url)) return sigue({});
     if (d.resourceType === 'ping' || d.resourceType === 'cspReport' || d.resourceType === 'media')
@@ -170,7 +175,8 @@ function mira(v, p) {
     o = D.origen(url),
     n = (p.vuelta = (p.vuelta || 0) + 1);
   clearTimeout(p.relojRota);
-  if (!o || !wc || v.tor || v.web || v.emergente || p.rota) return;
+  // Las páginas de acceso no se prueban: abrirlas otra vez a escondidas parecería un intento de entrar.
+  if (!o || !wc || v.tor || v.web || v.emergente || p.rota || sincera(url)) return;
   const fuera = () => wc.isDestroyed() || p.vuelta !== n || p.url !== url || !E.encendido(url),
     vale = () => !E.buscador(url) && !callados.has(o) && !(D.datos().sinAvisoRota || []).includes(o) && !intocable(url);
   if (!E.encendido(url) || !vale()) return;

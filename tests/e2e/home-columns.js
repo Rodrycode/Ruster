@@ -257,14 +257,7 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, tam, foto, mira, va, U, 
   await p.click('#vista');
   await mira('cuadro del aspecto', p);
   foto('cuadro-aspecto');
-  for (const [t, clase] of [
-    ['Oscuro', true],
-    ['Claro', false],
-  ]) {
-    await p.locator('dialog button').filter({ hasText: t }).click();
-    ok('tema ' + t, (await p.evaluate(() => document.documentElement.classList.contains('oscuro'))) === clase);
-    if (clase) foto('tema-oscuro');
-  }
+  ok('el tema se elige en Ajustes, no aquí', !(await p.locator('dialog button').filter({ hasText: 'Oscuro' }).count()));
   await p.click('dialog .fondos button >> nth=1');
   ok(
     'fondo',

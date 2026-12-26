@@ -10,7 +10,7 @@ const MAC = process.platform === 'darwin',
 
 // El orden importa: el nombre, cómo se presenta ante las webs y la carpeta de datos, antes de que nadie los use.
 app.setName('Ruster');
-const { CHROME } = require('./network/user-agent');
+const { CHROME, nombra } = require('./network/user-agent');
 if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster');
 app.commandLine.appendSwitch('lang', 'es');
 // Los nombres que las webs piden por adelantado se consultan por la conexión normal aunque haya proxy o Tor: medido, y con esto no se piden.
@@ -23,7 +23,8 @@ const web = require('./windows/web-app');
 const D = require('./storage/data'),
   E = require('./shield/shield'),
   A = require('./windows/appearance'),
-  V = require('./windows/window');
+  V = require('./windows/window'),
+  tema = require('./windows/theme');
 const { Ventana, ventanas, todas } = V;
 const AV = require('./downloads/media-finder'),
   B = require('./downloads/media-download'),
@@ -107,6 +108,7 @@ else {
         if (!n && saliendo) app.quit();
       },
     });
+    tema.aplica(); // Antes de la primera ventana, para que no se abra en uno y cambie al otro.
     A.aplica();
     E.alAvisar(todas);
     T.alAvisar(todas);
@@ -134,7 +136,7 @@ else {
     const l = [...pendientes, ...direcciones(process.argv)];
     listo = true;
     G.inicia({ abreCarpeta, enfocada });
-    X.inicia({ ua: CHROME, pieza, piezas: s => s.protocol.handle('ruster-pieza', daPieza) });
+    X.inicia({ ua: CHROME, nombra, pieza, piezas: s => s.protocol.handle('ruster-pieza', daPieza) });
     atajosDelSistema();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
     if (D.datos().restaurar && previa.pestanas.length && !l.length) {

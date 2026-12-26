@@ -40,6 +40,8 @@ const PORDEFECTO = {
   patrocinados: false,
   gestor: '',
   icono: '2',
+  tema: 'sistema', // O «claro», u «oscuro».
+  tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
   mayores: false,
   listaMayores: null,
   ordenMayores: 'categoria',
@@ -101,11 +103,20 @@ function anterior() {
     return {};
   }
 }
+/// El tema se elegía en la página de inicio y solo para ella: el que hubiera pasa a ser el de todo Ruster.
+function temaDelInicio(g) {
+  if (!g?.vistaInicio?.tema) return false;
+  const { tema, ...vista } = g.vistaInicio;
+  g.vistaInicio = vista;
+  if (!g.tema && ['claro', 'oscuro'].includes(tema)) g.tema = tema;
+  return true;
+}
 const datos = () => {
   if (!d) {
-    const g = leer(path.join(carpeta(), 'datos.json'));
+    const g = leer(path.join(carpeta(), 'datos.json')),
+      pasado = temaDelInicio(g);
     d = { ...PORDEFECTO, ...(g || anterior()) };
-    if (olvidaReservadas() || !g) guardar();
+    if (olvidaReservadas() || pasado || !g) guardar();
   }
   return d;
 };
@@ -206,35 +217,42 @@ function visita(url, titulo) {
   if (h.length > 10000) h.splice(0, h.length - 10000);
   guardar();
 }
-function frecuentes() {
-  const m = new Map();
-  for (const x of datos().historial.slice(-3000)) {
-    const o = origen(x.url);
-    if (o) m.set(o, (m.get(o) || 0) + 1);
-  }
-  return [...m]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
-    .map(x => x[0]);
+/// Lo buscado, si la dirección es la de resultados de uno de los buscadores.
+function deBusqueda(url) {
+  try {
+    const u = new URL(url);
+    for (const b of Object.values(BUSCADORES)) {
+      const x = new URL(b);
+      if (u.hostname === x.hostname && u.pathname === x.pathname) return (u.searchParams.get('q') || '').trim();
+    }
+  } catch {}
+  return '';
 }
-/// Lo que se ofrece mientras se escribe, primero lo que empieza igual.
+/// Las últimas `n` webs distintas del historial.
+function ultimasWebs(n) {
+  const s = new Set(),
+    h = datos().historial;
+  for (let i = h.length - 1; i >= 0 && s.size < n; i--) s.add(huesped(h[i].url));
+  return s;
+}
+/// Las páginas que se ofrecen mientras se escribe, primero las que empiezan igual. Las de resultados no: van aparte.
 function sugerencias(t) {
   const q = t.trim().toLowerCase(),
     v = new Map();
   if (!q) return [];
   const trozos = q.split(/\s+/);
-  const mira = (x, peso) => {
+  const mira = (x, peso, guardada) => {
     const u = x.url.toLowerCase(),
       c = (x.titulo + ' ' + u).toLowerCase();
     if (!trozos.every(p => c.includes(p))) return;
     const k = x.url,
-      y = v.get(k) || { url: x.url, titulo: x.titulo, n: 0 };
+      y = v.get(k) || { url: x.url, titulo: x.titulo, n: 0, guardada };
     y.n +=
       peso + (u.replace(/^https?:\/\/(www\.)?/, '').startsWith(q) ? 20 : 0) + (new URL(x.url).pathname === '/' ? 3 : 0);
     v.set(k, y);
   };
-  for (const x of require('./columns').guardadas()) mira(x, 15); // Aquí dentro: columns.js necesita este archivo.
-  for (const x of datos().historial.slice(-4000)) mira(x, 1);
+  for (const x of require('./columns').guardadas()) mira(x, 15, true); // Aquí dentro: columns.js necesita este archivo.
+  for (const x of datos().historial.slice(-4000)) if (!deBusqueda(x.url)) mira(x, 1, false);
   return [...v.values()].sort((a, b) => b.n - a.n).slice(0, 6);
 }
 /// Con Tor se busca siempre en DuckDuckGo, como hace el navegador de Tor, y en su dirección .onion: así la búsqueda no sale de la red Tor.
@@ -310,8 +328,9 @@ module.exports = {
   deLista,
   reservada,
   olvidaReservadas,
-  frecuentes,
   sugerencias,
+  deBusqueda,
+  ultimasWebs,
   direccion,
   claves,
   BUSCADORES,

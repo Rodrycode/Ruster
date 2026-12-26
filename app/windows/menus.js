@@ -1,10 +1,10 @@
 'use strict';
 // Los menús: el de los tres puntos, el de la página, el de la pestaña y el de los marcadores. Y guardar la página.
-const { Menu, clipboard, dialog, shell } = require('electron'),
+const { Menu, dialog, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
-const C = require('../storage/columns'),
-  D = require('../storage/data'),
+const D = require('../storage/data'),
+  K = require('../storage/clipboard'),
   S = require('./shared');
 const { MAC, ventanas } = S;
 /// Las teclas, como las escribe cada sistema.
@@ -50,11 +50,11 @@ module.exports = Base =>
               wc.downloadURL(c.linkURL);
             },
           },
-          { label: 'Copiar dirección del enlace', click: () => clipboard.writeText(c.linkURL) },
+          { label: 'Copiar dirección del enlace', click: () => K.escribe(c.linkURL) },
         );
         sep();
       } else if (c.linkURL) {
-        m.push({ label: 'Copiar enlace', click: () => clipboard.writeText(c.linkURL.replace(/^(mailto|tel):/, '')) });
+        m.push({ label: 'Copiar enlace', click: () => K.escribe(c.linkURL.replace(/^(mailto|tel):/, '')) });
         sep();
       }
       if (c.mediaType === 'image') {
@@ -72,7 +72,7 @@ module.exports = Base =>
             },
           },
           { label: 'Copiar imagen', click: () => wc.copyImageAt(c.x, c.y) },
-          { label: 'Copiar dirección de la imagen', click: () => clipboard.writeText(c.srcURL) },
+          { label: 'Copiar dirección de la imagen', click: () => K.escribe(c.srcURL) },
         );
         sep();
       }
@@ -168,26 +168,6 @@ module.exports = Base =>
           click: () => this.pestanas.slice(this.pestanas.indexOf(p) + 1).forEach(x => this.cierra(x)),
         },
         { label: 'Volver a abrir la cerrada', enabled: !!this.cerradas.length, click: () => this.reabre() },
-      ]).popup({ window: this.w });
-    }
-    menuFavorito(i) {
-      const f = C.marcadores(),
-        x = f[i];
-      if (!x) return;
-      /// Delante de la que esté en ese sitio; pasada la última, al final.
-      const mueve = n => C.pon({ url: x.url, a: 'marcadores', antes: f[n]?.url ?? null });
-      Menu.buildFromTemplate([
-        { label: 'Abrir en una pestaña nueva', click: () => this.nueva(x.url) },
-        { label: 'Abrir en una ventana privada', click: () => S.privada(x.url) },
-        { type: 'separator' },
-        { label: 'Mover a la izquierda', enabled: i > 0, click: () => mueve(i - 1) },
-        { label: 'Mover a la derecha', enabled: i < f.length - 1, click: () => mueve(i + 2) },
-        { type: 'separator' },
-        { label: 'Editar…', click: () => this.abreInterna('ruster://favoritos/') },
-        {
-          label: 'Quitar',
-          click: () => C.quita(x.url, 'marcadores'),
-        },
       ]).popup({ window: this.w });
     }
     /// Va en el panel y no en un menú del sistema: esos no dicen cuánto miden y se salían de la ventana.

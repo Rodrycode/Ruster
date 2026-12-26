@@ -53,6 +53,18 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       R.C.crea({ nombre: 'Columna ' + i + (i ? '' : ' con un nombre larguísimo que no cabe de ninguna manera') });
   });
   await pasa('guardar', bar('estrella'));
+  const carpetas = Array.from({ length: 12 }, (_, i) => ({ id: 'k' + i, nombre: 'Carpeta con un nombre largo ' + i }));
+  await pasa(
+    'marcador',
+    pon('marcador', {
+      de: 'x',
+      url: 'https://a.test/' + 'ruta/'.repeat(40),
+      titulo: 'Un título',
+      carpeta: 'k3',
+      carpetas,
+    }),
+  );
+  await pasa('carpeta', pon('carpeta', { id: 'k1', nombre: 'Carpeta' }));
   await pasa('menu', bar('menu'));
   await pasa('descargas vacío', bar('bajar'));
   await w.click('#baja');

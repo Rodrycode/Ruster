@@ -1,9 +1,10 @@
 'use strict';
 // Lo que pide la página de inicio: sus columnas, lo que se hace en ellas y su aspecto. En una ventana privada no contesta a nada de esto.
-const { clipboard, dialog } = require('electron'),
+const { dialog } = require('electron'),
   fs = require('fs');
 const C = require('../storage/columns'),
   D = require('../storage/data'),
+  K = require('../storage/clipboard'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session');
 
@@ -44,7 +45,7 @@ const ORDENES = {
   'pagina-quita': x => C.quita(x.url, x.c),
   'pagina-fija': x => C.fija(x.url, x.c, x.si),
   'pagina-titula': x => C.titula(x.url, x.titulo),
-  'pagina-copia': u => clipboard.writeText(String(u)),
+  'pagina-copia': u => K.escribe(u),
   'pagina-abre': ({ url, donde }, { v }) => {
     if (!C.vale(url)) return;
     // Las de la lista de Acceso privado se abren en su ventana, se pida como se pida.
@@ -80,6 +81,11 @@ module.exports = {
     privada: !!v.privada,
     anterior: v.privada ? 0 : previa.pestanas.length,
     buscador: v.tor ? 'DuckDuckGo' : D.datos().buscador,
+    // Solo las usa la tradicional.
+    recientes:
+      v.privada || D.datos().tipoInicio !== 'tradicional'
+        ? []
+        : C.recientes().map(p => ({ ...p, icono: V.iconoDe(p.url) })),
   }),
   ...Object.fromEntries(Object.entries(ORDENES).map(([k, f]) => [k, (x, y) => (y.v.privada ? null : f(x, y))])),
 };
