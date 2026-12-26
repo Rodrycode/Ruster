@@ -3,7 +3,9 @@
 const { app, nativeImage, dialog, BrowserWindow } = require('electron'),
   fs = require('fs'),
   path = require('path'),
-  D = require('../storage/data');
+  D = require('../storage/data'),
+  { ponAccesos } = require('./shortcut-icon'),
+  web = require('./web-app');
 const NOMBRES = [
     'El de siempre',
     'Planeta con carácter',
@@ -19,6 +21,7 @@ const NOMBRES = [
   ],
   SERIE = '2';
 const LINUX = process.platform === 'linux',
+  WINDOWS = process.platform === 'win32',
   mio = () => path.join(app.getPath('userData'), 'icono-mio.png'),
   suyo = (i, e) => path.join(__dirname, '../icons', i + '.' + e);
 const cual = () => {
@@ -43,7 +46,22 @@ const delLanzador = () =>
     process.env.XDG_DATA_HOME || path.join(app.getPath('home'), '.local/share'),
     'icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg',
   );
-/// En Windows y Mac se cambia al momento. En Linux el lanzador lee el icono de la carpeta del usuario, que manda sobre la del sistema.
+/// Avisa al escritorio de que hay iconos nuevos, como hace xdg-icon-resource. Si no, puede no verlos hasta volver a entrar.
+const avisaLanzador = () => {
+  try {
+    fs.utimesSync(path.join(delLanzador(), '../../..'), new Date(), new Date());
+  } catch {} // Sin esa carpeta no hay nada que avisar.
+};
+/// Los accesos directos de Windows. Si falla, Ruster sigue con el icono de sus ventanas.
+const accesos = () => {
+  try {
+    ponAccesos(cual() === SERIE ? null : archivo());
+  } catch (e) {
+    console.error('Icono de los accesos directos:', e.message);
+  }
+};
+/// Se cambia al momento, y con Ruster cerrado lo guardan los accesos directos en Windows y la carpeta de iconos del usuario en Linux, que manda sobre la del sistema.
+/// En Mac, cerrado, vuelve el del paquete: escribir dentro de Ruster.app podría impedir que se abra y hay que probarlo antes en un Mac (#4).
 function pon(i) {
   D.datos().icono = i;
   D.guardar();
@@ -51,9 +69,13 @@ function pon(i) {
     im = nativeImage.createFromPath(archivo(c));
   if (process.platform === 'darwin') app.dock?.setIcon(im);
   else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
+  if (WINDOWS) accesos();
   if (!LINUX) return;
   const f = delLanzador();
-  if (c === SERIE) return fs.rmSync(f, { force: true });
+  if (c === SERIE) {
+    fs.rmSync(f, { force: true });
+    return avisaLanzador();
+  }
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(
     f + '.tmp',
@@ -62,6 +84,7 @@ function pon(i) {
       : fs.readFileSync(suyo(c, 'svg')),
   );
   fs.renameSync(f + '.tmp', f);
+  avisaLanzador();
 }
 /// Una imagen del usuario: se recorta en cuadrado por el centro.
 async function elige(w) {
@@ -93,6 +116,8 @@ module.exports = {
   valido: i => i === 'mio' || (!!NOMBRES[+i] && /^\d+$/.test(i)),
   aplica: () => {
     if (process.platform === 'darwin' && cual() !== SERIE) app.dock?.setIcon(nativeImage.createFromPath(archivo()));
+    // Al instalar otra versión, los accesos directos vuelven a ser los de serie. Se mira después de abrir, para no retrasarlo.
+    if (WINDOWS && !web) setTimeout(accesos, 1500);
     // Con el identificador anterior, el icono elegido se guardó con otro nombre.
     if (LINUX && cual() !== SERIE && !fs.existsSync(delLanzador())) pon(cual());
   },
