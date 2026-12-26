@@ -40,6 +40,17 @@ export default [
     languageOptions: { sourceType: 'module', globals: globals.node },
     rules: reglas,
   },
+  // La landing, y lo que hace sus capturas.
+  {
+    files: ['web/page.js'],
+    languageOptions: { sourceType: 'script', globals: globals.browser },
+    rules: reglas,
+  },
+  {
+    files: ['web/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, R: 'readonly' } },
+    rules: reglas,
+  },
   // Lo que corre dentro de una ventana.
   {
     files: ['app/ui/{broken-site-bar,toolbar,panel,download-rows,drawings}.js', 'app/claude/page-control.js'],

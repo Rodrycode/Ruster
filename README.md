@@ -254,6 +254,8 @@ Según lo que vayas a hacer, puede que necesites algo más:
 | `npm run build:shield` | Compila el escudo |
 | `npm run build:lists` | Pone al día las listas de serie del escudo |
 | `npm run build:installers` | Crea los instaladores |
+| `npm run build:web` | Monta la landing en `dist/web`. Con `-- --serve` la abre en `localhost:4173`, y con `--draft` enseña también una versión en borrador |
+| `npm run web:screens` | Vuelve a hacer las capturas de la landing |
 | `npm run docker -- ORDEN` | Ejecuta algo dentro del contenedor |
 | `npm run update:versions` | Apunta las huellas de las versiones de `versions.json` |
 
@@ -279,6 +281,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `packaging/` | Los instaladores |
 | `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapt.py` lo aplica a una copia de `app/` |
 | `mobile/` | Las aplicaciones de Android y iPhone, con [su propio README](mobile/README.md) |
+| `web/` | La landing. Las descargas las rellena `scripts/web.mjs` con la última versión publicada, y GitHub la sube sola al publicar otra |
 | `tests/` | Las pruebas: `e2e/` maneja Ruster con Playwright, `unit/` comprueba piezas sueltas, `smoke/` mira que se abra y `fixtures/` lleva los vídeos de ejemplo |
 
 **Archivos generados, que no se editan a mano:**
