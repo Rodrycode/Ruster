@@ -4,7 +4,7 @@ const { app } = require('electron'),
   fs = require('fs'),
   path = require('path'),
   { spawn, spawnSync } = require('child_process');
-const D = require('./datos');
+const D = require('../storage/data');
 const WEBS = [
   'youtube.com',
   'youtu.be',
@@ -92,7 +92,7 @@ const conocida = u => {
   return !!w && (!SOLO[w] || SOLO[w].test(p));
 };
 function lanza(a) {
-  const px = require('./proxy').descargas(),
+  const px = require('../network/proxy').descargas(),
     l = [...(px ? ['--proxy', px] : []), ...a],
     op = { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true };
   if (!PROPIAS) return spawn('python3', [programa(), ...l], op);

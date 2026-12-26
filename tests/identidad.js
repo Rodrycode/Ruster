@@ -59,7 +59,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U }) =>
       });
       await dor(400);
     },
-    bar = () => hasta(() => a.windows().findLast(p => !p.isClosed() && /interfaz\.html.*privada/.test(p.url())));
+    bar = () => hasta(() => a.windows().findLast(p => !p.isClosed() && /toolbar\.html.*privada/.test(p.url())));
   for (const [n, abre] of [
     [
       'incógnito',

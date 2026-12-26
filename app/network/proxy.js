@@ -2,7 +2,7 @@
 // Por dónde sale Ruster a la red: como diga el sistema, directo, por un proxy puesto a mano o por un archivo de configuración automática (PAC).
 // Con un proxy puesto no hay plan B: si no responde, la web no carga. Nunca se sale por la línea del usuario sin que lo sepa.
 const { app, session, webContents } = require('electron'),
-  D = require('./datos'),
+  D = require('../storage/data'),
   T = require('./tor');
 const TIPOS = { http: 'HTTP', https: 'HTTPS', socks5: 'SOCKS5', socks4: 'SOCKS4' };
 const sesiones = new Set(),

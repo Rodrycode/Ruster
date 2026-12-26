@@ -8,7 +8,7 @@ def cambia(f, *l):
     for a, b in l: assert t.count(a) == 1, (f, t.count(a), a); t = t.replace(a, b)
     open(f'{D}/{f}', 'w', encoding='utf-8').write(t)
 cambia('main.js', ("'use strict';\n", "'use strict';\nrequire('./compat');\n"))
-cambia('ventana.js', ('const { BrowserWindow, WebContentsView, Menu,', "const { WebContentsView } = require('./compat'), { BrowserWindow, Menu,"))
+cambia('windows/window.js', ('const { BrowserWindow, WebContentsView, Menu,', "const { WebContentsView } = require('../compat'), { BrowserWindow, Menu,"))
 # Este motor no tiene executeInMainWorld. Lo que se pasa como función va por un puente con nombre al azar.
 cambia('preload.js', ("contextBridge.executeInMainWorld({ func, args });", """const a = args.map(x => {
       if (typeof x !== 'function') return JSON.stringify(x);
@@ -19,7 +19,7 @@ cambia('preload.js', ("contextBridge.executeInMainWorld({ func, args });", """co
     webFrame.executeJavaScript(`(${func})(${a.join(',')})`).catch(() => {});"""))
 # color-mix() es de Chromium 111: se hace lo mismo con una capa del color encima, por canales.
 n = 0
-for f in ('interfaz.css', 'panel.css', 'paginas/pagina.html'):
+for f in ('ui/toolbar.css', 'ui/panel.css', 'pages/internal.html'):
     p = f'{D}/{f}'; t = open(p, encoding='utf-8').read()
     def rgb(m): return m.group(0) + ''.join(f';--{k}-c:{",".join(str(int(h, 16)) for h in ([v[0]*2, v[1]*2, v[2]*2] if len(v) == 3 else [v[:2], v[2:4], v[4:6]]))}' for k, v in [(m.group(1), m.group(2))])
     t = re.sub(r'--(t|ac|barra):\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b', rgb, t)

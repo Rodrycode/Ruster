@@ -141,7 +141,7 @@ const huesped = u => {
 let deSerie;
 const mayores = () =>
   datos().listaMayores ||
-  (deSerie ||= Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'mayores.json'), 'utf8'))).flatMap(
+  (deSerie ||= Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'adult-sites.json'), 'utf8'))).flatMap(
     ([k, v]) =>
       v.map(x => ({ url: x.url, modo: 'incognito', cat: { adultos: 'Pornografía', apuestas: 'Apuestas' }[k] || k })),
   ));

@@ -1,6 +1,6 @@
 'use strict';
 // De qué página es cada cosa que se pide.
-const { origen } = require('./datos');
+const { origen } = require('../storage/data');
 
 /// Al ir a otra web, sus primeras peticiones pueden llegar antes que el aviso de que se ha cambiado de página. Entonces la dirección
 /// de la pestaña aún es la de antes, y sin mirar esto se les aplicaría el escudo de la otra web.

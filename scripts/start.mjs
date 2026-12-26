@@ -8,7 +8,7 @@ import { MOTOR } from './lists.mjs';
 import { montar } from './inject.mjs';
 
 const programa = programaMotor();
-for (const f of [programa, MOTOR, path.join(RAIZ, 'app', 'webtorrent.js')])
+for (const f of [programa, MOTOR, path.join(RAIZ, 'app', 'downloads', 'webtorrent.js')])
   if (!fs.existsSync(f)) sal(`Falta ${path.relative(RAIZ, f)}. Ejecuta antes: npm run setup`);
 montar();
 const env = { ...process.env };

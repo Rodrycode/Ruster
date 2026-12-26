@@ -1,7 +1,7 @@
 const { test } = require('node:test'),
   assert = require('node:assert/strict');
 const { app } = require('./electron.js');
-const { paginaDe } = app('peticion.js');
+const { paginaDe } = app('shield/request-page.js');
 const A = 'https://a.test/uno',
   B = 'https://b.test/dos';
 

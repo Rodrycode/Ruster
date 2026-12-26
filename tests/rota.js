@@ -123,7 +123,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, foto, tam, mira, TEMA })
   puerto = s.address().port;
   await tam(1200, 860);
   await R(() => {
-    const X = process.mainModule.require(process.env.APP + '/rota.js');
+    const X = process.mainModule.require(process.env.APP + '/shield/broken-site.js');
     Object.assign(X.mandos, { quieta: 500, espera: 900, asienta: 1000 });
     R.X = X;
   });
@@ -147,7 +147,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, foto, tam, mira, TEMA })
         .normalize('NFD')
         .replace(/[^a-z0-9]/gi, '')
         .toLowerCase();
-  const banda = () => a.windows().findLast(p => !p.isClosed() && /banda\.html/.test(p.url()));
+  const banda = () => a.windows().findLast(p => !p.isClosed() && /broken-site-bar\.html/.test(p.url()));
   if (process.env.PARTE !== 'rotas') {
     // Varias ventanas a la vez, para no tardar: cada una con sus webs. Se espera de sobra a que el aviso pudiera salir.
     await R(() => {
@@ -271,7 +271,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, foto, tam, mira, TEMA })
       `http://incog.test:${puerto}/r/${encodeURIComponent(n)}`,
     );
     ok('en incógnito avisa', await hasta(() => rota(-1), 22000));
-    await hasta(() => a.windows().filter(p => !p.isClosed() && /banda\.html/.test(p.url())).length === 2);
+    await hasta(() => a.windows().filter(p => !p.isClosed() && /broken-site-bar\.html/.test(p.url())).length === 2);
     foto('banda-incognito');
     await banda().click('#si');
     await dor(1500);

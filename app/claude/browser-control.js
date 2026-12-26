@@ -3,9 +3,9 @@
 const fs = require('fs'),
   net = require('net'),
   path = require('path'),
-  D = require('./datos'),
-  V = require('./ventana');
-const JS = fs.readFileSync(path.join(__dirname, 'control.js'), 'utf8'),
+  D = require('../storage/data'),
+  V = require('../windows/window');
+const JS = fs.readFileSync(path.join(__dirname, 'page-control.js'), 'utf8'),
   MUNDO = 4242,
   dor = ms => new Promise(r => setTimeout(r, ms));
 const APAGADO =

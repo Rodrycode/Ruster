@@ -124,7 +124,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   ok('ventana emergente', await hasta(async () => (await nv()) === 2));
   await dor(500);
   foto('emergente');
-  const be = await pag(/interfaz\.html#.*emergente/);
+  const be = await pag(/toolbar\.html#.*emergente/);
   ok('barra de la emergente', be);
   if (be) await mira('emergente', be);
   await cierraUlt();
@@ -132,7 +132,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     R.V.privada();
   });
   ok('ventana privada', await hasta(async () => (await nv()) === 2));
-  const bp = await pag(/interfaz\.html#.*privada/);
+  const bp = await pag(/toolbar\.html#.*privada/);
   await dor(500);
   if (bp) {
     await mira('privada', bp);
@@ -250,7 +250,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   });
   ok('ventana con Tor', await hasta(async () => (await nv()) === 2));
   await dor(900);
-  const bt = await pag(/interfaz\.html#.*tor/);
+  const bt = await pag(/toolbar\.html#.*tor/);
   ok('barra de Tor', bt);
   if (bt) await mira('tor', bt);
   foto('tor');

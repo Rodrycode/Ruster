@@ -2,7 +2,7 @@
 require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va }) => {
   const c = l =>
     R(
-      `((l) => { const B = process.mainModule.require(process.env.APP + '/bajar.js'), r = [], f = B.cuenta(x => r.push(x)); l.forEach(f); return r })(${JSON.stringify(l)})`,
+      `((l) => { const B = process.mainModule.require(process.env.APP + '/downloads/media-download.js'), r = [], f = B.cuenta(x => r.push(x)); l.forEach(f); return r })(${JSON.stringify(l)})`,
     );
   let r = await c([
     'RUSTERT|[{"format_id":"v","vcodec":"avc1","filesize":3000000},{"format_id":"a","vcodec":"none","filesize":1000000}]',

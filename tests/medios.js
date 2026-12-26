@@ -1,7 +1,9 @@
 // El botón de bajar: dónde sale y dónde no, y una bajada de verdad de Vimeo.
 require('./base')(async ({ R, ok, dor, hasta }) => {
   const B = f =>
-    R(`(() => { const B = process.mainModule.require(process.env.APP + '/bajar.js'); return (${f})(B) })()`);
+    R(
+      `(() => { const B = process.mainModule.require(process.env.APP + '/downloads/media-download.js'); return (${f})(B) })()`,
+    );
   ok('hay herramientas', await B('B => B.posible()'));
   const r = await B(
     `B => ({ si: ['https://vimeo.com/76979871','https://vimeo.com/channels/staffpicks/76979871','https://www.youtube.com/watch?v=x','https://www.youtube.com/shorts/x','https://www.ted.com/talks/uno','https://archive.org/details/x','https://streamable.com/moo','https://odysee.com/@a/b','https://www.mixcloud.com/a/b/','https://www.bilibili.com/video/BV1','https://www.dailymotion.com/video/x5','https://soundcloud.com/a/b'].filter(u => !B.conocida(u)), no: ['https://vimeo.com/','https://vimeo.com/features','https://www.youtube.com/','https://www.ted.com/','https://archive.org/','https://www.netflix.com/watch/1','https://notvimeo.com/76979871','https://www.google.com/'].filter(u => B.conocida(u)), v: [B.deVimeo('https://vimeo.com/76979871?share=copy'), B.deVimeo('https://vimeo.com/76979871/abcdef0123'), B.deVimeo('https://vimeo.com/groups/a/videos/76979871'), B.deVimeo('https://vimeo.com/ondemand/x/76979871'), B.deVimeo('https://www.dailymotion.com/video/x5')] })`,

@@ -17,5 +17,5 @@ clave.txt
 
 # Generados: los crea «npm run setup»
 /app/preload.js
-/app/webtorrent.js
-/app/escudo.motor
+/app/downloads/webtorrent.js
+/app/shield/filters.dat

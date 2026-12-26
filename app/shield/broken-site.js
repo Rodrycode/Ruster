@@ -4,10 +4,10 @@
 // y en la pestaña sigue fallando, sale el aviso. Con Tor no se hace: abrirla sin escudo diría más de la cuenta.
 const { BrowserWindow, session } = require('electron'),
   path = require('path'),
-  D = require('./datos'),
-  E = require('./escudo'),
-  P = require('./proxy'),
-  V = require('./ventana'),
+  D = require('../storage/data'),
+  E = require('./shield'),
+  P = require('../network/proxy'),
+  V = require('../windows/window'),
   { Ventana } = V;
 const ensayos = new Map(),
   hechos = new Map(),
@@ -122,7 +122,7 @@ async function ensaya(url, modo, [width, height], para) {
         session: s,
         offscreen: true,
         backgroundThrottling: false,
-        preload: path.join(__dirname, 'preload.js'),
+        preload: path.join(__dirname, '../preload.js'),
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,

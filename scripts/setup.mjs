@@ -15,6 +15,8 @@ if (!fs.existsSync(path.join(RAIZ, 'node_modules', '.package-lock.json')))
   haz('npm', ['ci', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: RAIZ });
 
 montar();
+// Los generados que antes estaban sueltos en app/: si se quedaran, irían dentro de los instaladores.
+for (const f of ['webtorrent.js', 'escudo.motor']) fs.rmSync(path.join(RAIZ, 'app', f), { force: true });
 const todo = process.argv.includes('--all'),
   falta = f => todo || !fs.existsSync(f);
 // Nada de esto depende de lo demás, salvo las herramientas, que van dentro del motor.
@@ -22,6 +24,6 @@ await Promise.all([
   motor(AQUI).then(() => piezas(AQUI, path.join(recursosMotor(), 'herramientas'))),
   // Los instaladores las bajan ellos, siempre nuevas y completas.
   !process.argv.includes('--skip-lists') && falta(MOTOR) && listas({ todas: false }),
-  falta(path.join(RAIZ, 'app', 'webtorrent.js')) && torrent(),
+  falta(path.join(RAIZ, 'app', 'downloads', 'webtorrent.js')) && torrent(),
 ]);
 console.log(`\nListo. Para abrir Ruster: npm start\nLo bajado está en ${K}`);

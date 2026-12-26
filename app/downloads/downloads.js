@@ -3,12 +3,12 @@
 const { app, BrowserWindow, Notification, clipboard, dialog, session, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
-const D = require('./datos'),
-  V = require('./ventana'),
-  B = require('./bajar'),
-  AV = require('./avanzada'),
+const D = require('../storage/data'),
+  V = require('../windows/window'),
+  B = require('./media-download'),
+  AV = require('./media-finder'),
   T = require('./torrent'),
-  P = require('./proxy'),
+  P = require('../network/proxy'),
   { Ventana, ventanas, deWC } = V;
 const bajadas = [],
   cola = [];
@@ -407,7 +407,7 @@ const medio = (v, x, que) => {
 async function haz(b) {
   b.espera = false;
   b.nota = 'Buscando el archivo…';
-  const Tor = require('./tor');
+  const Tor = require('../network/tor');
   const t = B.bajar(b.url, b.que, Tor.es(b.de) ? Tor.direccion() : !!b.de, x => {
     if (!viva(b)) return;
     if (x.titulo) {
@@ -546,7 +546,7 @@ function bajaLista(v, x) {
 }
 /// Una lista de reproducción se cambia por sus canciones o vídeos, cada uno en su fila.
 async function desplega(v, url, que) {
-  const Tor = require('./tor'),
+  const Tor = require('../network/tor'),
     b = crea(v, {
       tipo: que.mp3 ? 'audio' : 'video',
       medio: true,

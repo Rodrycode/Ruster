@@ -1,4 +1,4 @@
-// npm run build:shield: compila shield/ y lo deja en app/escudo.wasm. Solo hace falta si se cambia algo de shield/.
+// npm run build:shield: compila shield/ y lo deja en app/shield/shield.wasm. Solo hace falta si se cambia algo de shield/.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,5 +20,5 @@ haz('cargo', ['build', '--release', '--locked', '--target', 'wasm32-unknown-unkn
 });
 const b = fs.readFileSync(path.join(destino, 'wasm32-unknown-unknown', 'release', 'ruster_escudo.wasm'));
 if (b.includes(os.homedir())) throw Error('escudo.wasm lleva dentro la carpeta de quien lo ha compilado');
-fs.writeFileSync(path.join(RAIZ, 'app', 'escudo.wasm'), b);
+fs.writeFileSync(path.join(RAIZ, 'app', 'shield', 'shield.wasm'), b);
 di(`escudo.wasm: ${(b.length / 1e6).toFixed(1)} MB. Las listas de serie van con él: npm run build:lists`);

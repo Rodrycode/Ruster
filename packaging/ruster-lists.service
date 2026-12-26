@@ -6,7 +6,7 @@ ConditionACPower=true
 [Service]
 Type=oneshot
 Environment=ELECTRON_RUN_AS_NODE=1
-ExecStart=/opt/ruster/ruster /opt/ruster/resources/app/actualizar.js
+ExecStart=/opt/ruster/ruster /opt/ruster/resources/app/shield/update-lists.js
 Nice=19
 IOSchedulingClass=idle
 TimeoutStartSec=10min

@@ -1,8 +1,8 @@
 # Generados
 app/preload.js
-app/webtorrent.js
-app/recursos.json
-app/escudo.motor
+app/downloads/webtorrent.js
+app/shield/resources.json
+app/shield/filters.dat
 **/package-lock.json
 **/target/
 dist/

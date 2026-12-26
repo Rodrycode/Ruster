@@ -78,7 +78,7 @@ require('./base')(async ({ R, ok, dor, hasta, a, barra, panel }) => {
     'con Tor, por su salida y sin caché',
     await R(() => {
       const r = process.mainModule
-        .require(process.env.APP + '/bajar.js')
+        .require(process.env.APP + '/downloads/media-download.js')
         .entorno('socks5h://127.0.0.1:9')
         .join(' ');
       return r.includes('--no-cache-dir') && r.endsWith('--proxy socks5h://127.0.0.1:9');

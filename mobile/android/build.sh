@@ -7,7 +7,7 @@ rm -rf $T; mkdir -p $T/{res,gen,clases,dex,assets,lib,web} "$(dirname "$S")"
 # El escudo, solo si ha cambiado.
 if [ ! -s $K/obra/lib/x86_64/libescudo.so ] || [ -n "$(find $R/shield/src $R/shield/Cargo.toml $A/*.c $A/shield.sh -newer $K/obra/lib/x86_64/libescudo.so)" ]; then $A/shield.sh $K/obra/lib; fi; cp -r $K/obra/lib/. $T/lib/
 # Lo que se mete en las páginas, de los mismos archivos que usa el ordenador.
-node $R/scripts/inject.mjs android $T/assets; cp $R/app/escudo.motor $R/app/recursos.json $T/assets/; cp $R/THIRD_PARTY_LICENSES.txt $T/assets/licencias.txt
+node $R/scripts/inject.mjs android $T/assets; cp $R/app/shield/filters.dat $T/assets/escudo.motor; cp $R/app/shield/resources.json $T/assets/recursos.json; cp $R/THIRD_PARTY_LICENSES.txt $T/assets/licencias.txt
 unzip -oq $B/webkit.aar classes.jar -d $T/web
 aapt2 compile --dir $A/res -o $T/res.zip
 aapt2 link ${PRUEBA:+--debug-mode} -I $B/android-all.jar --manifest $A/AndroidManifest.xml --java $T/gen --min-sdk-version 26 --target-sdk-version 34 --version-code $N --version-name $V -A $T/assets -0 .motor -o $T/base.apk $T/res.zip

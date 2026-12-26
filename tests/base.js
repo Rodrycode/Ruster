@@ -162,7 +162,7 @@ module.exports = async cuerpo => {
   await R(({ nativeTheme }, t) => {
     nativeTheme.themeSource = t;
   }, TEMA);
-  const barra = await pag(/interfaz\.html/),
+  const barra = await pag(/toolbar\.html/),
     panel = await pag(/panel\.html/);
   await pag('ruster://inicio');
   await dor(800);

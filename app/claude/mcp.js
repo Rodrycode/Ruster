@@ -81,12 +81,11 @@ async function atiende(m) {
     return {
       protocolVersion: m.params?.protocolVersion || '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'ruster', version: require('./package.json').version },
+      serverInfo: { name: 'ruster', version: require('../package.json').version },
       instructions: AYUDA,
     };
   if (m.method === 'ping') return {};
-  if (m.method === 'tools/list')
-    return { tools: JSON.parse(fs.readFileSync(path.join(__dirname, 'herramientas.json'))) };
+  if (m.method === 'tools/list') return { tools: JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'))) };
   if (m.method === 'tools/call') {
     try {
       const r = await pide({ orden: m.params?.name, datos: m.params?.arguments });

@@ -393,7 +393,7 @@ mod pruebas {
 
     #[test]
     fn piezas_y_retoques() {
-        assert!(recursos(include_str!("../../app/recursos.json")));
+        assert!(recursos(include_str!("../../app/shield/resources.json")));
         let g = "||googletagmanager.com^\n*$script,redirect-rule=googletagmanager_gtm.js,domain=~nada.com\n||ads.com/a.js$script,redirect=noop.js\nweb.com##+js(set-constant, conAnuncios, false)\nlibre.com##+js(set-constant, x, false)\nweb.com##+js(trusted-set-constant, y, 1)\n!#if env_chromium\n||chromium.com^\n!#endif\n!#if env_firefox\n||firefox.com^\n!#endif\n";
         assert!(abrir(&construir(
             &[g.into()],

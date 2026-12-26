@@ -72,8 +72,8 @@ try {
     }),
   );
   const e = await a.evaluate(() => {
-    const E = process.mainModule.require(process.env.APP + '/escudo.js'),
-      B = process.mainModule.require(process.env.APP + '/bajar.js'),
+    const E = process.mainModule.require(process.env.APP + '/shield/shield.js'),
+      B = process.mainModule.require(process.env.APP + '/downloads/media-download.js'),
       d = u => E.decide(u, 'https://www.marca.com/', 'script');
     return {
       corta: d('https://securepubads.g.doubleclick.net/tag/js/gpt.js'),

@@ -3,9 +3,9 @@
 const fs = require('fs'),
   path = require('path'),
   { Worker } = require('worker_threads');
-const { motor, version } = require('./motor'),
-  L = require('./listas'),
-  D = require('./datos');
+const { motor, version } = require('./engine'),
+  L = require('./lists'),
+  D = require('../storage/data');
 const TIPOS = {
   subFrame: 'subdocument',
   stylesheet: 'stylesheet',
@@ -33,7 +33,7 @@ const edad = f => {
 
 function iniciar() {
   const suyas = bajadas(),
-    serie = path.join(__dirname, 'escudo.motor');
+    serie = path.join(__dirname, 'filters.dat');
   m = motor();
   let bien = false;
   // Las de serie son más nuevas que las bajadas si se acaba de actualizar Ruster.
@@ -107,7 +107,7 @@ async function hazlo() {
   L.guardaEstado(c, { ...L.leeEstado(c), intento: Date.now() });
   // Con la red de Chromium, en una sesión aparte y sin cookies: la de Node fallaba a veces con varias listas a la vez.
   const s = require('electron').session.fromPartition('listas');
-  await require('./proxy').aplica(s);
+  await require('../network/proxy').aplica(s);
   const { listas, cambia, estado } = await L.bajar(
     (u, o) => s.fetch(u, { ...o, credentials: 'omit', cache: 'no-store' }),
     c,
@@ -115,7 +115,7 @@ async function hazlo() {
   );
   if (cambia || !fs.existsSync(destino)) {
     await new Promise((si, no) => {
-      const h = new Worker(path.join(__dirname, 'motor.js'), { workerData: { destino, listas } });
+      const h = new Worker(path.join(__dirname, 'engine.js'), { workerData: { destino, listas } });
       h.on('message', r => (r === 'bien' ? si() : no(Error(r))));
       h.on('error', no);
     });
