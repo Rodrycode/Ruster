@@ -14,28 +14,21 @@ const reglas = {
 };
 export default [
   {
-    ignores: [
-      'app/preload.js',
-      'app/webtorrent.js',
-      '**/node_modules/',
-      '**/target/',
-      'instaladores/',
-      'pruebas/fotos/',
-    ],
+    ignores: ['app/preload.js', 'app/webtorrent.js', '**/node_modules/', '**/target/', 'dist/', 'tests/fotos/'],
   },
   {
-    files: ['app/**/*.js', 'pruebas/**/*.js', 'windows7/*.js', 'fuente/torrent/*.{js,cjs}'],
+    files: ['app/**/*.js', 'tests/**/*.js', 'windows7/*.js', 'inject/torrent/*.{js,cjs}'],
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
     rules: reglas,
   },
   {
     files: [
-      'tareas/*.mjs',
-      'pruebas/**/*.mjs',
-      'empaquetar/*.mjs',
-      'fuente/torrent/*.mjs',
+      'scripts/*.mjs',
+      'tests/**/*.mjs',
+      'packaging/*.mjs',
+      'inject/torrent/*.mjs',
       '*.mjs',
-      'fuente/torrent/{entrada,nada}.js',
+      'inject/torrent/{entry,empty}.js',
     ],
     languageOptions: { sourceType: 'module', globals: globals.node },
     rules: reglas,
@@ -47,14 +40,14 @@ export default [
     rules: reglas,
   },
   {
-    files: ['pruebas/*.js'],
+    files: ['tests/*.js'],
     languageOptions: { globals: { ...globals.browser, ruster: 'readonly', R: 'readonly', lista: 'readonly' } },
   },
   { files: ['app/descargas-filas.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
   { files: ['app/panel.js'], languageOptions: { globals: { Filas: 'readonly' } } },
-  // Las piezas que junta tareas/guiones.mjs: sueltas no están enteras.
+  // Las piezas que junta scripts/inject-bundle.mjs: sueltas no están enteras.
   {
-    files: ['fuente/*.js'],
+    files: ['inject/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: {

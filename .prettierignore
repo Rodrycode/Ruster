@@ -5,11 +5,11 @@ app/recursos.json
 app/escudo.motor
 **/package-lock.json
 **/target/
-instaladores/
-pruebas/fotos/
+dist/
+tests/fotos/
 # La redacción se cuida a mano
 *.md
 # Se leen mejor en una línea por elemento
-fuente/parametros.json
-fuente/rebotes.json
-pruebas/medios/
+inject/params.json
+inject/redirects.json
+tests/medios/

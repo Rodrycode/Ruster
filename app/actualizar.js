@@ -1,5 +1,5 @@
 'use strict';
-// Pone al día las listas con Ruster cerrado. Lo llama el sistema una vez al día (ruster-listas.timer), sin abrir ninguna ventana.
+// Pone al día las listas con Ruster cerrado. Lo llama el sistema una vez al día (ruster-lists.timer), sin abrir ninguna ventana.
 const fs = require('fs'),
   path = require('path'),
   https = require('https'),
