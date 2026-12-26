@@ -198,10 +198,29 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, foto, tam, mira, TEMA
     let i = 0;
     for (const n of Object.keys(ROTAS)) {
       const h = 'r' + limpio(n).slice(0, 14);
+      // La anterior también estaba rota: que no cuente su aviso.
+      await R(() => {
+        [...R.V.ventanas][0].actual.rota = '';
+      });
       await abre(0, h, 'r', n);
+      if (n === 'muro encima') {
+        const quitado = () =>
+          R(() =>
+            [...R.V.ventanas][0].wc.executeJavaScript(
+              "document.querySelector('#muro')?.hidden === false && !muro.checkVisibility()",
+            ),
+          );
+        ok('el muro de encima se quita solo, sin avisar', (await hasta(quitado, 8000)) && !(await rota(0)));
+        continue;
+      }
+      const esta = () =>
+        R((_, h) => {
+          const p = [...R.V.ventanas][0].actual;
+          return p.url.includes(h) && !p.cargando && !!p.rota;
+        }, h);
       ok(
         'rota, avisa: ' + n,
-        await hasta(() => rota(0), 22000),
+        await hasta(async () => (await esta()) && rota(0), 22000),
         await R(async () => {
           const v = [...R.V.ventanas][0];
           return [v.actual.cortados, v.actual.quitados, await R.X.mide(v.wc)];

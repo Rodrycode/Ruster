@@ -136,6 +136,8 @@ export default [
         __YOUTUBE__: 'readonly',
         __MEDIOS__: 'readonly',
         __VISUAL__: 'readonly',
+        __CARTELES__: 'readonly',
+        __DISIMULO__: 'readonly',
         __ENLACES__: 'readonly',
         __PARAMETROS__: 'readonly',
         __REBOTES__: 'readonly',
@@ -143,4 +145,12 @@ export default [
     },
     rules: reglas,
   },
+  // Lo que unas piezas toman de otras.
+  { files: ['inject/cosmetic.js'], languageOptions: { globals: { hojaPropia: 'readonly', descuelga: 'readonly' } } },
+  {
+    files: ['inject/notices.js'],
+    languageOptions: { globals: { M: 'readonly', suelta: 'readonly' } },
+    rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^descuelga$', caughtErrors: 'none' }] },
+  },
+  { files: ['inject/unnoticed.js'], languageOptions: { globals: { sin: 'readonly' } } },
 ];
