@@ -12,7 +12,7 @@ export const RAIZ = path.resolve(import.meta.dirname, '..');
 export const K = process.env.K || path.join(os.homedir(), '.cache', 'ruster-chromium');
 export const PIEZAS = path.join(K, 'piezas');
 export const AQUI = `${process.platform}-${process.arch}`;
-export const EN_CONTENEDOR = !!process.env.RUSTER_CONTENEDOR;
+export const EN_CONTENEDOR = !!process.env.RUSTER_IN_DOCKER;
 export const versiones = () => JSON.parse(fs.readFileSync(path.join(RAIZ, 'versions.json'), 'utf8'));
 export const version = () => JSON.parse(fs.readFileSync(path.join(RAIZ, 'app', 'package.json'), 'utf8')).version;
 

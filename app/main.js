@@ -1299,7 +1299,7 @@ else {
     require('electron')
       .components?.whenReady()
       .then(
-        () => process.env.RUSTER_DEPURA && console.log('Widevine BIEN'),
+        () => process.env.RUSTER_DEBUG && console.log('Widevine BIEN'),
         e =>
           console.error(
             'Widevine:',

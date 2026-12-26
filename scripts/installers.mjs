@@ -30,16 +30,16 @@ if (process.platform === 'darwin' && cuales.includes('iphone')) {
 }
 if (cuales.length && !EN_CONTENEDOR && !args.includes('--local')) {
   const montajes = [],
-    env = { CLAVE_NUEVA: process.env.CLAVE_NUEVA, PRUEBA: process.env.PRUEBA };
+    env = { NEW_SIGNING_KEY: process.env.NEW_SIGNING_KEY, DEBUG_APK: process.env.DEBUG_APK };
   if (cuales.includes('android')) {
-    const clave = process.env.CLAVE || path.join(os.homedir(), '.config', 'ruster-firma');
-    if (!fs.existsSync(path.join(clave, 'ruster.keystore')) && !process.env.CLAVE_NUEVA)
+    const clave = process.env.SIGNING_KEY_DIR || path.join(os.homedir(), '.config', 'ruster-firma');
+    if (!fs.existsSync(path.join(clave, 'ruster.keystore')) && !process.env.NEW_SIGNING_KEY)
       sal(
-        `No está la clave de firma en ${clave}. Pídesela a quien publica Ruster: con otra, Android no deja actualizar.\nPara hacer pruebas con una nueva: CLAVE_NUEVA=1 CLAVE=/otra/carpeta`,
+        `No está la clave de firma en ${clave}. Pídesela a quien publica Ruster: con otra, Android no deja actualizar.\nPara hacer pruebas con una nueva: NEW_SIGNING_KEY=1 SIGNING_KEY_DIR=/otra/carpeta`,
       );
     fs.mkdirSync(clave, { recursive: true, mode: 0o700 });
     montajes.push([clave, '/clave', 'rw']);
-    env.CLAVE = '/clave';
+    env.SIGNING_KEY_DIR = '/clave';
   }
   if (cuales.includes('iphone') && process.env.XCODE) {
     montajes.push([path.resolve(process.env.XCODE), '/xcode.xip']);

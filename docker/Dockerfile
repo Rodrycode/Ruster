@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb imagemagick dbus dbus-x11 gnome-keyring xdg-utils fonts-dejavu-core fonts-liberation \
       libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 libatspi2.0-0t64 libuuid1 libsecret-1-0 libgbm1 libasound2t64 \
     && rm -rf /var/lib/apt/lists/*
-ENV RUSTER_CONTENEDOR=1 K=/cache HOME=/home/node
+ENV RUSTER_IN_DOCKER=1 K=/cache HOME=/home/node
 COPY entrypoint.sh /entrypoint.sh
 ENTRYPOINT ["/bin/bash", "/entrypoint.sh"]
 WORKDIR /ruster

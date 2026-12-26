@@ -2,7 +2,7 @@
 Thumbs.db
 target/
 node_modules/
-tests/fotos/
+tests/screenshots/
 *.deb
 *.dmg
 *.exe

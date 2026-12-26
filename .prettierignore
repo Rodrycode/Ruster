@@ -6,10 +6,10 @@ app/shield/filters.dat
 **/package-lock.json
 **/target/
 dist/
-tests/fotos/
+tests/screenshots/
 # La redacción se cuida a mano
 *.md
 # Se leen mejor en una línea por elemento
 inject/params.json
 inject/redirects.json
-tests/medios/
+tests/fixtures/

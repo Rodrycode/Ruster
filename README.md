@@ -241,7 +241,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `packaging/` | Los instaladores |
 | `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapt.py` lo aplica a una copia de `app/` |
 | `mobile/` | Las aplicaciones de Android y iPhone, con [su propio README](mobile/README.md) |
-| `tests/` | Pruebas automáticas con Playwright |
+| `tests/` | Las pruebas: `e2e/` maneja Ruster con Playwright, `unit/` comprueba piezas sueltas, `smoke/` mira que se abra y `fixtures/` lleva los vídeos de ejemplo |
 
 **Archivos generados, que no se editan a mano:**
 
@@ -261,7 +261,7 @@ No están fijadas las listas del escudo ni el FFmpeg de Windows y Mac, que se ba
 
 ### Cómo se decide que una web está rota
 
-Si una web parece rota, se abre a escondidas en una sesión limpia, sin cookies, una vez sin el escudo y otra con él. El aviso sale solo si sin él va bien y con él falla. No se hace con Tor, en bancos y sitios oficiales, ni con direcciones que lleven claves. Las pruebas están en `tests/rota.js`, y `tests/calle.js` lo repite con webs de verdad.
+Si una web parece rota, se abre a escondidas en una sesión limpia, sin cookies, una vez sin el escudo y otra con él. El aviso sale solo si sin él va bien y con él falla. No se hace con Tor, en bancos y sitios oficiales, ni con direcciones que lleven claves. Las pruebas están en `tests/e2e/broken-site-ignored.js`, y `tests/e2e/real-sites.js` lo repite con webs de verdad.
 
 ## Compilar el escudo
 
@@ -281,13 +281,13 @@ npm run lint && npm test                          # segundos
 npm run test:smoke                                # abre Ruster en tu sistema
 npm run test:e2e                                  # todas; necesita Docker
 npm run test:e2e -- dark                          # con el tema oscuro
-npm run test:e2e -- ventanas atajos               # solo esos grupos
+npm run test:e2e -- windows shortcuts             # solo esos grupos
 npm run test:e2e -- --offline                     # sin las que bajan vídeos de verdad
 ```
 
-Las E2E abren Ruster en una pantalla invisible, dentro de un contenedor de Linux, y lo manejan con Playwright. Cada grupo acaba en `OK` o `MAL`. Lo que ha dicho y sus capturas quedan en `tests/fotos`: conviene mirarlas. En Linux, si tienes `xvfb imagemagick dbus gnome-keyring`, van sin Docker.
+Las E2E abren Ruster en una pantalla invisible, dentro de un contenedor de Linux, y lo manejan con Playwright. Cada grupo acaba en `OK` o `MAL`. Lo que ha dicho y sus capturas quedan en `tests/screenshots`: conviene mirarlas. En Linux, si tienes `xvfb imagemagick dbus gnome-keyring`, van sin Docker.
 
-`medios` y `avance` bajan un vídeo de Vimeo: con una conexión lenta, `avance` falla.
+`media-button` y `download-progress` bajan un vídeo de Vimeo: con una conexión lenta, `download-progress` falla.
 
 <details>
 <summary>Probar la edición de Windows 7 en Linux x64</summary>
@@ -296,10 +296,10 @@ Con su motor de Linux (`electron-v22.3.27+wvcus-linux-x64.zip`, de castLabs) des
 
 ```sh
 python3 -I windows7/adapt.py /tmp/ruster7
-VIEJO=1 ELECTRON=MOTOR/electron APP=/tmp/ruster7 npm run test:e2e -- dark
+LEGACY_ENGINE=1 ELECTRON=MOTOR/electron APP=/tmp/ruster7 npm run test:e2e -- dark
 ```
 
-Con ese motor, Playwright a veces pierde de vista la pestaña y `paginas` falla entero: repítelo.
+Con ese motor, Playwright a veces pierde de vista la pestaña y `internal-pages` falla entero: repítelo.
 
 </details>
 
