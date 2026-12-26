@@ -334,7 +334,7 @@ La versión se cambia en `app/package.json`, y tiene que ser de tres números (`
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
-Para publicar, sube una etiqueta con esa misma versión (`v0.5.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
+Para publicar, sube una etiqueta con esa misma versión (`v0.6.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
 
 ## Contribuir
 
@@ -352,7 +352,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.5.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.6.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 
