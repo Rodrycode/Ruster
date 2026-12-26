@@ -4,8 +4,8 @@ const fs = require('fs'),
   path = require('path'),
   https = require('https'),
   zlib = require('zlib');
-const { preparar } = require('./motor'),
-  L = require('./listas');
+const { preparar } = require('./engine'),
+  L = require('./lists');
 const C = path.join(process.env.XDG_CONFIG_HOME || path.join(require('os').homedir(), '.config'), 'Ruster');
 /// Parecido a fetch, pero con https a secas: el fetch de Node fallaba con varias listas a la vez.
 const trae = (u, o = {}, saltos = 3) =>
@@ -75,5 +75,5 @@ const abierto = () => {
   process.exitCode = 1;
 });
 function huella() {
-  return require('./motor').version();
+  return require('./engine').version();
 }

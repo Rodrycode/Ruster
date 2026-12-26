@@ -3,7 +3,9 @@ const fs = require('fs'),
   http = require('http');
 require('./base')(async ({ R, ok, dor, hasta, panel, tam, foto, mira, caja, va, TAMS }) => {
   const Q = f =>
-    R(`(() => { const A = process.mainModule.require(process.env.APP + '/avanzada.js'); return (${f})(A) })()`);
+    R(
+      `(() => { const A = process.mainModule.require(process.env.APP + '/downloads/media-finder.js'); return (${f})(A) })()`,
+    );
   // 1. Direcciones de reproductores incrustados.
   const T = {
     'https://www.youtube.com/embed/aqz-KE-bpKQ?rel=0': 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',

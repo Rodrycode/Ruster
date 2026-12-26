@@ -1,7 +1,7 @@
 'use strict';
 // Descarga avanzada: todos los vídeos y músicas de la página abierta, para elegir cuáles bajar.
-const D = require('./datos'),
-  B = require('./bajar');
+const D = require('../storage/data'),
+  B = require('./media-download');
 const TOPE = 100,
   web = u => {
     try {

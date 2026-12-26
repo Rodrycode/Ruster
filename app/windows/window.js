@@ -1,12 +1,12 @@
 'use strict';
-// Una ventana: la barra (interfaz.html), una vista por pestaña y, encima, el panel de avisos y listas.
+// Una ventana: la barra (ui/toolbar.html), una vista por pestaña y, encima, el panel de avisos y listas.
 const { BrowserWindow, WebContentsView, Menu, clipboard, dialog, session, shell } = require('electron');
 const path = require('path'),
   fs = require('fs'),
-  D = require('./datos'),
-  E = require('./escudo'),
-  P = require('./proxy'),
-  T = require('./tor');
+  D = require('../storage/data'),
+  E = require('../shield/shield'),
+  P = require('../network/proxy'),
+  T = require('../network/tor');
 const MAC = process.platform === 'darwin',
   LINUX = process.platform === 'linux',
   INICIO = 'ruster://inicio/';
@@ -19,7 +19,7 @@ let siguiente = 1,
   abrirDescargas = () => [],
   alCerrarUltima = () => {};
 const PREF = {
-  preload: path.join(__dirname, 'preload.js'),
+  preload: path.join(__dirname, '../preload.js'),
   sandbox: true,
   contextIsolation: true,
   nodeIntegration: false,
@@ -29,7 +29,7 @@ const PREF = {
   safeDialogs: true,
   focusOnNavigation: false,
 };
-const PREF_UI = { preload: path.join(__dirname, 'preload-interfaz.js'), sandbox: true, contextIsolation: true };
+const PREF_UI = { preload: path.join(__dirname, '../ui/preload-ui.js'), sandbox: true, contextIsolation: true };
 const esInterna = u => u.startsWith('ruster://');
 
 /// Las teclas, como las escribe cada sistema.
@@ -65,7 +65,7 @@ class Ventana {
       minHeight: 260,
       show: false,
       title: 'Ruster',
-      icon: MAC ? undefined : require('./aspecto').archivo(),
+      icon: MAC ? undefined : require('./appearance').archivo(),
       backgroundColor: '#ffffff',
       titleBarStyle: MAC ? 'hidden' : LINUX ? undefined : 'hidden',
       frame: !LINUX,
@@ -77,7 +77,7 @@ class Ventana {
           : { titleBarOverlay: { color: '#00000000', symbolColor: '#5f6368', height: 40 } }),
       webPreferences: PREF_UI,
     });
-    this.w.webContents.loadFile(path.join(__dirname, 'interfaz.html'), {
+    this.w.webContents.loadFile(path.join(__dirname, '../ui/toolbar.html'), {
       hash: [
         process.platform,
         privada ? 'privada' : '',
@@ -89,7 +89,7 @@ class Ventana {
     this.panel = new WebContentsView({ webPreferences: PREF_UI });
     this.panel.setBackgroundColor('#00000000');
     this.panel.setVisible(false);
-    this.panel.webContents.loadFile(path.join(__dirname, 'panel.html'));
+    this.panel.webContents.loadFile(path.join(__dirname, '../ui/panel.html'));
     this.w.contentView.addChildView(this.panel);
     for (const wc of [this.w.webContents, this.panel.webContents]) {
       deWC.set(wc, { v: this });
@@ -173,7 +173,7 @@ class Ventana {
       this.teclas(wc);
       wc.on('will-navigate', e => e.preventDefault());
       wc.setWindowOpenHandler(() => ({ action: 'deny' }));
-      wc.loadFile(path.join(__dirname, 'banda.html'));
+      wc.loadFile(path.join(__dirname, '../ui/broken-site-bar.html'));
       this.w.contentView.addChildView(this.banda);
       this.w.contentView.addChildView(this.panel);
     }

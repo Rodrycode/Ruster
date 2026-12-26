@@ -3,7 +3,7 @@
 const { app, nativeImage, dialog, BrowserWindow } = require('electron'),
   fs = require('fs'),
   path = require('path'),
-  D = require('./datos');
+  D = require('../storage/data');
 const NOMBRES = [
     'El de siempre',
     'Planeta con carácter',
@@ -20,7 +20,7 @@ const NOMBRES = [
   SERIE = '2';
 const LINUX = process.platform === 'linux',
   mio = () => path.join(app.getPath('userData'), 'icono-mio.png'),
-  suyo = (i, e) => path.join(__dirname, 'iconos', i + '.' + e);
+  suyo = (i, e) => path.join(__dirname, '../icons', i + '.' + e);
 const cual = () => {
   const i = D.datos().icono;
   return i === 'mio' && fs.existsSync(mio()) ? 'mio' : NOMBRES[+i] && /^\d+$/.test(i) ? i : SERIE;

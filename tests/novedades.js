@@ -67,16 +67,16 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
   foto('favoritos');
   // 2. El escudo: luz mientras se actualiza y destello al acabar; nada de texto.
   await R(() => {
-    const E = process.mainModule.require(process.env.APP + '/escudo.js');
+    const E = process.mainModule.require(process.env.APP + '/shield/shield.js');
     R.aviso = E.avisoListas;
-    const L = process.mainModule.require(process.env.APP + '/listas.js');
+    const L = process.mainModule.require(process.env.APP + '/shield/lists.js');
     L.bajar = async () => {
       await new Promise(r => setTimeout(r, 2500));
       if (R.falla) throw Error('sin red');
       return { listas: [], cambia: false, estado: { mirado: Date.now(), cuantas: 33 } };
     };
     const fs = process.mainModule.require('fs');
-    fs.copyFileSync(process.env.APP + '/escudo.motor', process.env.DATOS + '/escudo.motor');
+    fs.copyFileSync(process.env.APP + '/shield/filters.dat', process.env.DATOS + '/escudo.motor');
     R.E = E;
     [...R.V.ventanas][0].w.focus();
     E.actualizar();
@@ -134,7 +134,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
       R.V[m]();
     }, m);
     await dor(1300);
-    const b = await hasta(() => a.windows().findLast(p => !p.isClosed() && /interfaz\.html.*privada/.test(p.url())));
+    const b = await hasta(() => a.windows().findLast(p => !p.isClosed() && /toolbar\.html.*privada/.test(p.url())));
     await b.click('#u');
     await b.locator('#u').pressSequentially('zanzibar f', { delay: 25 });
     await dor(500);
@@ -160,10 +160,10 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
     const f = process.env.XDG_DATA_HOME + '/icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg';
     await R(() => {
       R.D.datos().icono = '5';
-      process.mainModule.require(process.env.APP + '/aspecto.js').aplica();
+      process.mainModule.require(process.env.APP + '/windows/appearance.js').aplica();
     });
     ok('el icono elegido llega al lanzador', fs.existsSync(f));
-    await R(() => process.mainModule.require(process.env.APP + '/aspecto.js').pon('2'));
+    await R(() => process.mainModule.require(process.env.APP + '/windows/appearance.js').pon('2'));
     ok('y el de serie lo quita', !fs.existsSync(f));
   }
   // 4. Con Ruster ya abierto: --incognito, --tor, --privada, con y sin dirección.

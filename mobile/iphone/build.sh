@@ -11,5 +11,5 @@ cp -r $A/{Sources,Package.swift,xtool.yml} $T/; sed "s/VERSION/$V/" $A/Info.plis
 cp $M/objetos/aarch64-apple-ios/release/libruster_escudo.a $T/Escudo.xcframework/ios-arm64/libescudo.a; cp $A/shield/{escudo.h,module.modulemap} $T/Escudo.xcframework/ios-arm64/Headers/; rmdir $T/Escudo.xcframework/ios-arm64/Headers/Escudo; cp $A/shield/marco.plist $T/Escudo.xcframework/Info.plist
 # Las reglas de bloqueo, de las mismas listas que el ordenador.
 (cd $A/rules; CARGO_TARGET_DIR=$M/objetos-reglas cargo build --release --locked 2>&1 | tail -1); $M/objetos-reglas/release/reglas ${LISTAS:-$C/listas-iphone} $T/recursos/reglas.json
-node $R/scripts/inject.mjs iphone $T/recursos; cp $R/app/{escudo.motor,recursos.json} $T/recursos/; cp $R/THIRD_PARTY_LICENSES.txt $T/recursos/licencias.txt; cp $A/Icon.png $T/recursos/
+node $R/scripts/inject.mjs iphone $T/recursos; cp $R/app/shield/filters.dat $T/recursos/escudo.motor; cp $R/app/shield/resources.json $T/recursos/recursos.json; cp $R/THIRD_PARTY_LICENSES.txt $T/recursos/licencias.txt; cp $A/Icon.png $T/recursos/
 cd $T; $X dev build -c release --ipa; mv xtool/*.ipa "$S"; ls -la "$S"

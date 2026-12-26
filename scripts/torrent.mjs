@@ -1,4 +1,4 @@
-// npm run build:torrent: crea app/webtorrent.js, el motor de torrents en un solo archivo.
+// npm run build:torrent: crea app/downloads/webtorrent.js, el motor de torrents en un solo archivo.
 import path from 'node:path';
 import { RAIZ, directo, lanza } from './common.mjs';
 

@@ -1,7 +1,7 @@
 // Las descargas: el panel, archivos, listas de enlaces, torrents (con quien lo comparte y su tracker aquí mismo) y lo que queda al volver a abrir.
 const fs = require('fs'),
   http = require('http'),
-  { WebTorrent } = require(process.env.APP + '/webtorrent.js');
+  { WebTorrent } = require(process.env.APP + '/downloads/webtorrent.js');
 require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, mira, caja, va, TAMS }) => {
   const M = __dirname + '/medios/',
     N = process.env.DATOS + '/bajadas/',
@@ -100,7 +100,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     lis = () =>
       R(() => {
         const v = [...R.V.ventanas][0],
-          G = process.mainModule.require(process.env.APP + '/descargas.js');
+          G = process.mainModule.require(process.env.APP + '/downloads/downloads.js');
         return G.lista(v);
       }),
     igual = (x, y) => fs.existsSync(x) && fs.readFileSync(x).equals(fs.readFileSync(y)),
@@ -163,7 +163,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     foto('pausada');
     {
       const e = await panel.$('.de.quieta');
-      await R(() => process.mainModule.require(process.env.APP + '/descargas.js').avisa());
+      await R(() => process.mainModule.require(process.env.APP + '/downloads/downloads.js').avisa());
       await dor(500);
       ok('la fila no se rehace al avanzar', await e.evaluate(x => x.isConnected));
     }
@@ -285,7 +285,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await hasta(async () => (await lis()).every(x => x.estado !== 'progressing'), 30000);
     {
       const p = await R(() => {
-        const B = process.mainModule.require(process.env.APP + '/bajar.js');
+        const B = process.mainModule.require(process.env.APP + '/downloads/media-download.js');
         return !!B;
       });
       ok(
@@ -339,7 +339,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     ok(
       'la de incógnito no se apunta',
       await R(() => {
-        const G = process.mainModule.require(process.env.APP + '/descargas.js');
+        const G = process.mainModule.require(process.env.APP + '/downloads/downloads.js');
         return G.bajadas.length === 1 && !R.D.datos().descargas.length;
       }),
     );
@@ -347,7 +347,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await dor(500);
     ok(
       'y al cerrarla se olvida',
-      (await R(() => process.mainModule.require(process.env.APP + '/descargas.js').bajadas.length)) === 0,
+      (await R(() => process.mainModule.require(process.env.APP + '/downloads/downloads.js').bajadas.length)) === 0,
     );
   } else {
     // 3. Torrents: desde un .torrent, eligiendo archivos y carpeta.
@@ -469,7 +469,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     foto('torrent-pausa');
     await panel.click('.de.quieta button[title=Seguir]');
     ok('sigue por donde iba', await hasta(async () => (await el())?.recibido > p2.recibido, 10000), await el());
-    await R(() => process.mainModule.require(process.env.APP + '/datos.js').ya());
+    await R(() => process.mainModule.require(process.env.APP + '/storage/data.js').ya());
     ok('queda apuntado para la próxima vez', (await R(() => R.D.datos().torrents.length)) === 1);
     await panel.click('.de.va button[title=Cancelar]');
     await dor(900);
@@ -483,7 +483,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     // Lo que no vale, y con Tor.
     await R((_, x) => {
       const v = [...R.V.ventanas][0],
-        G = process.mainModule.require(process.env.APP + '/descargas.js');
+        G = process.mainModule.require(process.env.APP + '/downloads/downloads.js');
       v.cierraPanel();
       G.torrent(v, process.mainModule.require('buffer').Buffer.from('d4:infod4:name3:abcee12345678901234567890'));
     });
@@ -495,7 +495,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await cierra();
     await R((_, m) => {
       const v = [...R.V.ventanas][0],
-        G = process.mainModule.require(process.env.APP + '/descargas.js');
+        G = process.mainModule.require(process.env.APP + '/downloads/downloads.js');
       v.tor = true;
       G.torrent(v, m);
       v.tor = false;
@@ -519,7 +519,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await panel.click('.pi button.si');
     await hasta(async () => (await el())?.recibido > 2e6, 15000);
     const medio = await R(() => {
-      const G = process.mainModule.require(process.env.APP + '/descargas.js'),
+      const G = process.mainModule.require(process.env.APP + '/downloads/downloads.js'),
         b = G.bajadas.find(b => b.hash && b.estado === 'progressing'),
         n = b.recibido;
       b.item.pause();
@@ -527,7 +527,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     });
     await dor(1200);
     await R(() => {
-      const G = process.mainModule.require(process.env.APP + '/descargas.js');
+      const G = process.mainModule.require(process.env.APP + '/downloads/downloads.js');
       R.D.datos().torrents[0].pausado = false;
       G.bajadas.length = 0;
       G.inicia({ abreCarpeta() {}, enfocada: () => [...R.V.ventanas][0] });

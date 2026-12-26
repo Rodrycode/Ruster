@@ -1,4 +1,4 @@
-// Prepara app/recursos.json: node shield-resources.mjs CARPETA SALIDA. CARPETA lleva «ub» (gorhill/uBlock, etiqueta 1.78.0) y «adblock-resources-master» (brave/adblock-resources).
+// Prepara app/shield/resources.json: node shield-resources.mjs CARPETA SALIDA. CARPETA lleva «ub» (gorhill/uBlock, etiqueta 1.78.0) y «adblock-resources-master» (brave/adblock-resources).
 import fs from 'fs';
 const R = process.argv[2],
   salida = process.argv[3];

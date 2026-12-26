@@ -7,8 +7,8 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mira, 
     N = process.env.DATOS + '/bajadas/';
   await R(() => {
     const r = process.mainModule.require,
-      T = r(process.env.APP + '/tor.js'),
-      P = r(process.env.APP + '/proxy.js');
+      T = r(process.env.APP + '/network/tor.js'),
+      P = r(process.env.APP + '/network/proxy.js');
     T.listo = async () => {};
     P.aplicaTor = async () => {};
     R.D.datos().mayores = true;
@@ -128,7 +128,8 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mira, 
   }
   // El escudo de cada una: de serie encendido; se apaga en su fila, o desde el escudo de la barra.
   {
-    const en = x => R((_, x) => process.mainModule.require(process.env.APP + '/escudo.js').encendido(x), x + '/'),
+    const en = x =>
+        R((_, x) => process.mainModule.require(process.env.APP + '/shield/shield.js').encendido(x), x + '/'),
       bo = async t => {
         p = await va('ruster://ajustes/');
         await dor(500);
@@ -158,12 +159,12 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mira, 
       'la ventana sale con el escudo apagado',
       await R(() => {
         const v = [...R.V.ventanas].at(-1);
-        return v.tor && !process.mainModule.require(process.env.APP + '/escudo.js').encendido(v.actual.url);
+        return v.tor && !process.mainModule.require(process.env.APP + '/shield/shield.js').encendido(v.actual.url);
       }),
     );
     await R(() => {
       const v = [...R.V.ventanas].at(-1);
-      process.mainModule.require(process.env.APP + '/escudo.js').cambiar(v.actual.url, true);
+      process.mainModule.require(process.env.APP + '/shield/shield.js').cambiar(v.actual.url, true);
     });
     ok(
       'cambiarlo dentro vale por esa vez',
@@ -176,7 +177,7 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mira, 
     await dor(400);
     ok('se vuelve a encender', await en(XT));
     await R((_, x) => {
-      process.mainModule.require(process.env.APP + '/escudo.js').cambiar(x, false);
+      process.mainModule.require(process.env.APP + '/shield/shield.js').cambiar(x, false);
     }, XI + '/');
     ok(
       'desde una ventana normal se guarda en la lista, no aparte',

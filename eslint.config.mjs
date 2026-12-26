@@ -14,7 +14,14 @@ const reglas = {
 };
 export default [
   {
-    ignores: ['app/preload.js', 'app/webtorrent.js', '**/node_modules/', '**/target/', 'dist/', 'tests/fotos/'],
+    ignores: [
+      'app/preload.js',
+      'app/downloads/webtorrent.js',
+      '**/node_modules/',
+      '**/target/',
+      'dist/',
+      'tests/fotos/',
+    ],
   },
   {
     files: ['app/**/*.js', 'tests/**/*.js', 'windows7/*.js', 'inject/torrent/*.{js,cjs}'],
@@ -35,7 +42,7 @@ export default [
   },
   // Lo que corre dentro de una ventana.
   {
-    files: ['app/{banda,interfaz,panel,control,descargas-filas}.js'],
+    files: ['app/ui/{broken-site-bar,toolbar,panel,download-rows}.js', 'app/claude/page-control.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, ruster: 'readonly', Filas: 'off' } },
     rules: reglas,
   },
@@ -43,8 +50,8 @@ export default [
     files: ['tests/*.js'],
     languageOptions: { globals: { ...globals.browser, ruster: 'readonly', R: 'readonly', lista: 'readonly' } },
   },
-  { files: ['app/descargas-filas.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
-  { files: ['app/panel.js'], languageOptions: { globals: { Filas: 'readonly' } } },
+  { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
+  { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly' } } },
   // Las piezas que junta scripts/inject-bundle.mjs: sueltas no están enteras.
   {
     files: ['inject/*.js'],

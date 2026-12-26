@@ -29,11 +29,11 @@ require('./base')(async ({ R, ok, dor, hasta, foto, tam }) => {
   const k = +(process.env.PARTE || 0);
   await tam(1200, 860);
   await R(() => {
-    R.X = process.mainModule.require(process.env.APP + '/rota.js');
+    R.X = process.mainModule.require(process.env.APP + '/shield/broken-site.js');
   });
   if (k === 2) {
     const x = await R(async () => {
-      const G = process.mainModule.require(process.env.APP + '/descargas.js'),
+      const G = process.mainModule.require(process.env.APP + '/downloads/downloads.js'),
         v = [...R.V.ventanas][0],
         t = await (await v.ses.fetch('https://cdimage.debian.org/debian-cd/current/amd64/bt-cd/')).text(),
         n = /debian-[\d.]+-amd64-netinst\.iso\.torrent/.exec(t)[0];
@@ -43,19 +43,19 @@ require('./base')(async ({ R, ok, dor, hasta, foto, tam }) => {
     console.log('·', x);
     ok('pregunta', await hasta(() => R(() => !![...R.V.ventanas][0].abierto?.datos?.archivos), 15000));
     await R(() => {
-      const G = process.mainModule.require(process.env.APP + '/descargas.js');
+      const G = process.mainModule.require(process.env.APP + '/downloads/downloads.js');
       G.bajaTorrent([...R.V.ventanas][0], [0]);
     });
     const e = () =>
       R(() => {
-        const G = process.mainModule.require(process.env.APP + '/descargas.js');
+        const G = process.mainModule.require(process.env.APP + '/downloads/downloads.js');
         return G.lista([...R.V.ventanas][0])[0];
       });
     ok('baja de gente de verdad', await hasta(async () => (await e())?.recibido > 2e7, 50000), await e());
     console.log('·', (await e())?.texto);
     foto('debian');
     await R(() => {
-      const G = process.mainModule.require(process.env.APP + '/descargas.js'),
+      const G = process.mainModule.require(process.env.APP + '/downloads/downloads.js'),
         v = [...R.V.ventanas][0];
       G.haceCon(v, 'cancela-todo');
     });

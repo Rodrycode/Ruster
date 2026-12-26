@@ -1,4 +1,4 @@
-// npm run build:lists: crea app/escudo.motor, las listas que Ruster lleva de serie, con las de hoy.
+// npm run build:lists: crea app/shield/filters.dat, las listas que Ruster lleva de serie, con las de hoy.
 // Usa lo mismo que Ruster para ponerse al día. Los textos quedan en K/listas-iphone, con el nombre que espera mobile/iphone/rules.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,7 +9,7 @@ const pide = createRequire(import.meta.url);
 /// g: solo para lo de terceros; p: también para lo que la web carga de sí misma; d: solo sus excepciones.
 const NOMBRE = { g: 'lista', p: 'firstparty', d: 'unbreak' };
 export const IPHONE = path.join(K, 'listas-iphone');
-export const MOTOR = path.join(RAIZ, 'app', 'escudo.motor');
+export const MOTOR = path.join(RAIZ, 'app', 'shield', 'filters.dat');
 /// GitHub corta un rato a quien le pide mucho seguido, y desde sus propios equipos pasa a menudo.
 async function trae(url, op) {
   for (let intento = 1; ; intento++) {
@@ -26,8 +26,8 @@ async function trae(url, op) {
 }
 /// Para un instalador tienen que estar todas. Para desarrollar basta con las imprescindibles, y de esas ya se encarga L.bajar.
 export async function listas({ todas = true } = {}) {
-  const L = pide('../app/listas.js'),
-    { preparar, version } = pide('../app/motor.js');
+  const L = pide('../app/shield/lists.js'),
+    { preparar, version } = pide('../app/shield/engine.js');
   const { listas: l, estado } = await L.bajar(trae, K, { version: version() });
   if (estado.fallos && todas)
     throw Error(`${estado.fallos} listas no se han podido bajar. Prueba otra vez en un rato.`);

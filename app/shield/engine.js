@@ -4,12 +4,12 @@ const fs = require('fs'),
   path = require('path');
 /// Cambia cuando cambia el motor: entonces hay que preparar las listas de nuevo.
 const version = () => {
-  const s = fs.statSync(path.join(__dirname, 'escudo.wasm'));
+  const s = fs.statSync(path.join(__dirname, 'shield.wasm'));
   return `${s.size}`;
 };
 
 function motor() {
-  const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(__dirname, 'escudo.wasm'))))
+  const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(__dirname, 'shield.wasm'))))
     .exports;
   const con = (b, f) => {
     if (typeof b === 'string') b = Buffer.from(b);
@@ -24,7 +24,7 @@ function motor() {
   };
   const sale = p => Buffer.from(new Uint8Array(x.memory.buffer, p, x.largo()));
   // Las piezas de recambio y los retoques, antes de abrir las listas.
-  if (x.w_recursos && !con(fs.readFileSync(path.join(__dirname, 'recursos.json')), x.w_recursos))
+  if (x.w_recursos && !con(fs.readFileSync(path.join(__dirname, 'resources.json')), x.w_recursos))
     console.error('El escudo no entiende sus recursos');
   return {
     construir: l => con(l.map(([c, t]) => c + t.replaceAll('\0', '')).join('\0'), (p, n) => sale(x.w_construir(p, n))),

@@ -9,7 +9,7 @@ cat > $T/usr/bin/ruster <<'X'
 #!/bin/sh
 # «ruster --mcp» es el puente para que Claude maneje el navegador; lo demás abre el navegador.
 D=/opt/ruster
-if [ "$1" = --mcp ]; then ELECTRON_RUN_AS_NODE=1 RUSTER_ORDEN="$0" exec $D/ruster $D/resources/app/mcp.js; fi
+if [ "$1" = --mcp ]; then ELECTRON_RUN_AS_NODE=1 RUSTER_ORDEN="$0" exec $D/ruster $D/resources/app/claude/mcp.js; fi
 unset ELECTRON_RUN_AS_NODE
 exec $D/ruster "$@"
 X

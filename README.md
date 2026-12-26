@@ -225,14 +225,15 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 
 | Carpeta | Qué es |
 |---|---|
-| `app/` | El navegador. `main.js` arranca, `ventana.js` lleva ventanas y pestañas, `panel.js` los menús y avisos, `paginas/` el inicio, los ajustes y el historial |
-| `app/escudo.js`, `app/listas.js` | El escudo y la actualización de sus listas |
-| `app/descargas.js`, `app/descargas-filas.*` | La lista de descargas |
-| `app/bajar.js`, `app/avanzada.js` | Bajar vídeos y música |
-| `app/torrent.js`, `app/torrent-motor.js` | Torrents, en un proceso aparte |
-| `app/rota.js`, `app/banda.*` | El aviso de web rota |
-| `app/tor.js`, `app/proxy.js` | Ventanas con Tor y proxy |
-| `app/claude.js`, `app/mcp.js` | El control del navegador desde Claude, por MCP |
+| `app/` | El navegador. `main.js` lo arranca |
+| `app/windows/` | Ventanas, pestañas y el icono de la aplicación |
+| `app/ui/` | La barra, los menús y los avisos |
+| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, favoritos, descargas y contraseñas |
+| `app/shield/` | El escudo, sus listas y el aviso de web rota |
+| `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
+| `app/network/` | Tor y proxy |
+| `app/claude/` | El control del navegador desde Claude, por MCP |
+| `app/storage/` | Lo que se guarda en el equipo y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
 | `shield/` | El motor del escudo, en Rust, compilado a WebAssembly |
 | `scripts/` | Lo que hay detrás de cada `npm run` |
@@ -247,10 +248,10 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | Archivo | Sale de | Con | ¿En Git? |
 |---|---|---|---|
 | `app/preload.js` | `inject/` | `npm run build:inject`; `npm start` ya lo hace | No |
-| `app/webtorrent.js` | `inject/torrent/` | `npm run build:torrent` | No |
-| `app/escudo.motor` | Las listas públicas de ese día | `npm run build:lists` | No |
-| `app/escudo.wasm` | `shield/` | `npm run build:shield` | Sí, para que no todos necesiten Rust |
-| `app/recursos.json` | uBlock Origin y Brave | `packaging/shield-resources.mjs` | Sí |
+| `app/downloads/webtorrent.js` | `inject/torrent/` | `npm run build:torrent` | No |
+| `app/shield/filters.dat` | Las listas públicas de ese día | `npm run build:lists` | No |
+| `app/shield/shield.wasm` | `shield/` | `npm run build:shield` | Sí, para que no todos necesiten Rust |
+| `app/shield/resources.json` | uBlock Origin y Brave | `packaging/shield-resources.mjs` | Sí |
 
 ### Versiones
 
@@ -268,7 +269,7 @@ Solo si cambias algo de `shield/`:
 
 ```sh
 npm run test:rust
-npm run build:shield  # deja app/escudo.wasm, que sí va en Git
+npm run build:shield  # deja app/shield/shield.wasm, que sí va en Git
 ```
 
 Sin Rust instalado: `npm run docker -- npm run build:shield`.

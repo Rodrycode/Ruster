@@ -22,15 +22,15 @@ require('./base')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, U }
     };
   await R(({ app }) => {
     const r = process.mainModule.require,
-      T = r(process.env.APP + '/tor.js'),
-      P = r(process.env.APP + '/proxy.js');
+      T = r(process.env.APP + '/network/tor.js'),
+      P = r(process.env.APP + '/network/proxy.js');
     T.listo = async () => {};
     P.aplicaTor = async () => {};
     const e = P.espera;
     P.espera = async s => {
       await Promise.race([e(s), new Promise(r => setTimeout(r, 300))]);
     };
-    R.E = r(process.env.APP + '/escudo.js');
+    R.E = r(process.env.APP + '/shield/shield.js');
   });
   const todoTexto = () =>
     R(() => {

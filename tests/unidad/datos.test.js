@@ -3,9 +3,9 @@ const { test } = require('node:test'),
   fs = require('node:fs'),
   path = require('node:path');
 const { app, carpeta } = require('./electron.js');
-const D = app('datos.js'),
-  P = app('proxy.js'),
-  T = app('torrent.js');
+const D = app('storage/data.js'),
+  P = app('network/proxy.js'),
+  T = app('downloads/torrent.js');
 
 test('origen y huésped solo de webs', () => {
   assert.equal(D.origen('https://a.com/b?c'), 'https://a.com');

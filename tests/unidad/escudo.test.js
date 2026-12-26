@@ -1,6 +1,6 @@
 const { test } = require('node:test'),
   assert = require('node:assert/strict');
-const { motor } = require('../../app/motor.js');
+const { motor } = require('../../app/shield/engine.js');
 
 // El escudo.wasm que se reparte, no solo el código de Rust.
 test('escudo.wasm corta, deja pasar y esconde', () => {

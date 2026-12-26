@@ -15,11 +15,11 @@ const {
 const fs = require('fs'),
   path = require('path'),
   { pathToFileURL } = require('url');
-const D = require('./datos'),
-  E = require('./escudo'),
-  P = require('./proxy'),
-  A = require('./aspecto'),
-  V = require('./ventana');
+const D = require('./storage/data'),
+  E = require('./shield/shield'),
+  P = require('./network/proxy'),
+  A = require('./windows/appearance'),
+  V = require('./windows/window');
 const { Ventana, ventanas, deWC, todas, privada, INICIO } = V;
 const MAC = process.platform === 'darwin',
   LINUX = process.platform === 'linux',
@@ -49,7 +49,7 @@ const pedida = process.argv.find(a => a.startsWith('--app='))?.slice(6),
   };
 const web = pedida
   ? [
-      ...leeApps(path.join(__dirname, 'aplicaciones.json')),
+      ...leeApps(path.join(__dirname, 'storage/web-apps.json')),
       ...leeApps(path.join(app.getPath('userData'), 'aplicaciones.json')),
     ].find(a => a.clave === pedida)
   : null;
@@ -79,13 +79,13 @@ Ventana.fuera = u => {
     })
     .unref();
 };
-const B = require('./bajar'),
-  AV = require('./avanzada'),
-  C = require('./claude'),
-  G = require('./descargas'),
-  O = require('./torrent'),
-  X = require('./rota'),
-  { paginaDe } = require('./peticion');
+const B = require('./downloads/media-download'),
+  AV = require('./downloads/media-finder'),
+  C = require('./claude/browser-control'),
+  G = require('./downloads/downloads'),
+  O = require('./downloads/torrent'),
+  X = require('./shield/broken-site'),
+  { paginaDe } = require('./shield/request-page');
 Ventana.bajable = (u, todas, p) =>
   todas ? B.posible() && !!D.origen(u) : B.conocida(u) || (B.posible() && AV.lleva(p));
 protocol.registerSchemesAsPrivileged([
@@ -135,7 +135,7 @@ Ventana.alQuedarse = () => {
 /// Lo bajado con Tor y lo bajado de incógnito pueden ir cada uno a su carpeta, si el usuario la ha puesto. `de`: la sesión privada, o nada.
 const SUYA = { tor: 'carpetaTor', incognito: 'carpetaIncognito' };
 Ventana.carpetaDescargas = de =>
-  (de && D.datos()[SUYA[require('./tor').es(de) ? 'tor' : 'incognito']]) ||
+  (de && D.datos()[SUYA[require('./network/tor').es(de) ? 'tor' : 'incognito']]) ||
   D.datos().carpeta ||
   app.getPath('downloads');
 const enfocada = () => {
@@ -162,7 +162,7 @@ async function avanzada(v) {
       v.muestra();
     }
   };
-  const y = AV.deYtdlp(u, v.tor ? require('./tor').direccion() : !!v.privada);
+  const y = AV.deYtdlp(u, v.tor ? require('./network/tor').direccion() : !!v.privada);
   x.corta = y.corta;
   for (const z of await AV.deLaPagina(p).catch(() => [])) AV.suma(l, z);
   pinta(true);
@@ -456,14 +456,14 @@ function prepara(ses, esPrivada, tor) {
 const PAGINAS = ['historial', 'favoritos', 'descargas', 'claves', 'ajustes'];
 function interna(r) {
   const h = new URL(r.url).hostname,
-    f = h === 'inicio' ? 'inicio.html' : h === 'error' ? 'error.html' : PAGINAS.includes(h) ? 'pagina.html' : null;
+    f = h === 'inicio' ? 'home.html' : h === 'error' ? 'error.html' : PAGINAS.includes(h) ? 'internal.html' : null;
   if (!f || new URL(r.url).pathname !== '/') return new Response('No existe', { status: 404 });
-  let t = fs.readFileSync(path.join(__dirname, 'paginas', f), 'utf8');
+  let t = fs.readFileSync(path.join(__dirname, 'pages', f), 'utf8');
   for (const [k, x] of [
     ['CSS', 'css'],
     ['JS', 'js'],
   ])
-    t = t.replace(`/*__FILAS_${k}__*/`, () => fs.readFileSync(path.join(__dirname, 'descargas-filas.' + x), 'utf8'));
+    t = t.replace(`/*__FILAS_${k}__*/`, () => fs.readFileSync(path.join(__dirname, 'ui/download-rows.' + x), 'utf8'));
   return new Response(t, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
@@ -1273,7 +1273,7 @@ else {
   app.on('before-quit', () => {
     saliendo = true;
     D.ya();
-    require('./tor').para();
+    require('./network/tor').para();
     O.para();
   });
   app.whenReady().then(() => {
@@ -1288,7 +1288,7 @@ else {
     });
     A.aplica();
     E.alAvisar(todas);
-    require('./tor').alAvisar(todas);
+    require('./network/tor').alAvisar(todas);
     E.iniciar();
     prepara(session.defaultSession, false);
     if (!web) {
