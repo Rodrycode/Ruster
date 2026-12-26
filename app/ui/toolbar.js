@@ -80,6 +80,7 @@ ruster.oye('estado', d => {
   $('estrella').title = d.favorita ? 'Guardada: cambiar dónde' : 'Guardar esta página';
   $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : '';
   $('claude').classList.toggle('si', d.claude);
+  pintaExtensiones(d.extensiones);
   avance(d.avance);
   $('ya').textContent = d.hecho > 9 ? '9+' : d.hecho || '';
   $('bajar').classList.toggle('hecho', d.hecho > 0);
@@ -212,6 +213,64 @@ bar.addEventListener('drop', v => {
   marcaSitio();
   if (mueve || url) di('suelta-marcador', { mueve, url, titulo, antes, carpeta });
 });
+/// Las extensiones fijadas y la pieza de puzle, que abre la lista de todas. Sin ninguna, no hay nada.
+const PIEZA = el('button', { id: 'puzle', title: 'Extensiones' }, Dibujos.svg('extensiones'));
+let extsVistas = '';
+const sitio = e => {
+  const r = e.getBoundingClientRect();
+  return { x: Math.round(r.left), der: Math.round(r.right), y: Math.round(r.bottom) };
+};
+PIEZA.onclick = () => di('extensiones', sitio(PIEZA));
+function pintaExtensiones(l) {
+  const k = JSON.stringify(l);
+  if (k === extsVistas) return;
+  extsVistas = k;
+  const caja = $('exts');
+  if (!l) return caja.replaceChildren();
+  const botones = l
+    .filter(x => x.fijada)
+    .map(x => {
+      const b = el(
+        'button',
+        { className: 'ext', title: x.titulo, ariaLabel: x.nombre, draggable: true },
+        x.icono ? el('img', { src: x.icono, alt: '', draggable: false }) : letra({ titulo: x.nombre, url: x.id }),
+      );
+      if (x.texto) {
+        const n = el('b', { textContent: x.texto });
+        if (x.color) n.style.background = x.color;
+        b.append(n);
+      }
+      b.id = 'ext-' + x.id;
+      b.onclick = () => di('extension-pulsa', { id: x.id, ...sitio(b) });
+      b.oncontextmenu = v => {
+        v.preventDefault();
+        di('extension-menu', x.id);
+      };
+      b.ondragstart = v => v.dataTransfer.setData('ruster/extension', x.id);
+      b.ondragover = v => {
+        if (v.dataTransfer.types.includes('ruster/extension')) b.classList.add('antes');
+      };
+      b.ondragleave = () => b.classList.remove('antes');
+      b.ondrop = v => {
+        b.classList.remove('antes');
+        const id = v.dataTransfer.getData('ruster/extension');
+        if (!id) return;
+        v.preventDefault();
+        v.stopPropagation();
+        di('extension-ordena', { id, antes: x.id });
+      };
+      return b;
+    });
+  PIEZA.ondragover = v => v.preventDefault();
+  PIEZA.ondrop = v => {
+    const id = v.dataTransfer.getData('ruster/extension');
+    if (!id) return;
+    v.preventDefault();
+    v.stopPropagation();
+    di('extension-ordena', { id });
+  };
+  caja.replaceChildren(...botones, PIEZA);
+}
 function ficha(id) {
   const ic = el('img', { alt: '' }),
     dib = el('i', { className: 'dib' }),

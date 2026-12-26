@@ -1,6 +1,7 @@
 # Generados
 app/preload.js
 app/downloads/webtorrent.js
+app/extensions/generated
 app/shield/resources.json
 app/shield/filters.dat
 **/package-lock.json

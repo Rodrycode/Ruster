@@ -115,6 +115,8 @@ module.exports = Base =>
           permiso: 90,
           escudo: w - an - 90,
           menu: w - an,
+          extensiones: Math.min((x.datos.der ?? w) - an + 14, w - an),
+          extension: Math.max(0, w - an) >> 1,
           descargas: w - an - 40,
           bajar: w - an - 80,
           guardar: w - an - 90,

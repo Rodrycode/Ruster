@@ -440,3 +440,31 @@ progress {
     flex: 1 0 calc(100% - 40px);
   }
 }
+/* ruster://extensiones/ */
+.det {
+  padding: 4px 16px 14px 46px;
+}
+.det[hidden] {
+  display: none;
+}
+.det ul {
+  margin: 4px 0 10px;
+  padding-left: 20px;
+}
+.det p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.nota {
+  color: var(--s);
+  font-size: 12.5px;
+}
+section + section:not(:first-child) {
+  margin-top: 16px;
+}

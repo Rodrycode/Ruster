@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "De prueba",
+  "version": "1.2",
+  "description": "Para las pruebas de Ruster",
+  "permissions": ["storage", "tabs", "contextMenus", "cookies", "declarativeNetRequest", "history", "nativeMessaging"],
+  "host_permissions": ["http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"] }],
+  "action": { "default_title": "La de prueba", "default_popup": "popup.html", "default_icon": "icon.png" },
+  "icons": { "32": "icon.png" },
+  "options_page": "options.html"
+}

@@ -17,6 +17,8 @@ export const GRUPOS = [
   'home-classic',
   'bookmarks-bar',
   'clipboard',
+  'extensions',
+  'extensions-background',
   'shortcuts',
   'private-access-settings',
   'private-access-modes',

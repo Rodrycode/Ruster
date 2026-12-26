@@ -34,6 +34,7 @@ const elige = async (v, title, ext) => {
 };
 const ORDENES = {
   ...require('./home-handlers'),
+  ...require('./extension-handlers'),
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
     const l = previa.pestanas;

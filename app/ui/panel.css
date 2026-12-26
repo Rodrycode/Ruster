@@ -1095,3 +1095,113 @@ button:disabled {
   color: var(--mal);
   margin: 6px 0 0;
 }
+/* Submenús, extensiones y el cuadro para añadirlas. */
+.men .sub[hidden] {
+  display: none;
+}
+.men .sub button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 30px;
+  padding: 0 12px 0 48px;
+  border-radius: 8px;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.men .fle {
+  font-size: 17px;
+  transition: rotate 0.12s;
+}
+.men [aria-expanded='true'] .fle {
+  rotate: 90deg;
+}
+.exl {
+  width: 320px;
+}
+.ex {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ex button {
+  background: none;
+  font-weight: 400;
+  color: var(--t);
+}
+.ex .abre {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+.ex .abre span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ex img,
+.ex .abre svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ex .fija {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--s);
+}
+.ex .fija svg {
+  width: 17px;
+  height: 17px;
+}
+.ex .fija.si {
+  color: var(--ac);
+}
+.ex .fija.si path {
+  fill: currentColor;
+}
+.ex button:hover {
+  background: var(--campo);
+  filter: none;
+}
+.exq .quien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.exq .quien img {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.exq ul {
+  margin: 6px 0 10px;
+  padding-left: 20px;
+}
+.exq li {
+  margin: 4px 0;
+}
+.exq .falta {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--campo);
+}
+.ex svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

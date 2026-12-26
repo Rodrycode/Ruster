@@ -1,0 +1,63 @@
+'use strict';
+// Lo que pide ruster://extensiones/.
+const { dialog } = require('electron');
+const Z = require('../extensions/extensions'),
+  D = require('../storage/data');
+const normal = v => {
+  if (v.privada || !Z.posible) throw Error('Aquí no');
+};
+module.exports = {
+  extensiones: (_, { v }) => ({
+    posible: Z.posible && !v.privada,
+    lista: Z.posible && !v.privada ? Z.lista().map(Z.ficha) : [],
+    miradas: D.datos().extensionesMiradas || 0,
+  }),
+  'extension-activa': (x, { v }) => {
+    normal(v);
+    return Z.activa(String(x.id), !!x.si);
+  },
+  'extension-fija': (x, { v }) => {
+    normal(v);
+    Z.fija(String(x.id), !!x.si);
+  },
+  'extension-quita': async (id, { v }) => {
+    normal(v);
+    if (!Z.busca(id) || !(await v.preguntaQuitar(id))) return false;
+    await Z.quita(id);
+    return true;
+  },
+  'extension-opciones': (id, { v, p }) => {
+    normal(v);
+    const u = Z.opciones(String(id));
+    if (u) v.nueva(u, { tras: p });
+  },
+  'extension-sube': async (id, { v }) => {
+    normal(v);
+    const x = Z.busca(id);
+    if (!x?.espera) return '';
+    try {
+      return (await Z.sube(x, true)) ? 'Actualizada' : 'No se ha podido actualizar';
+    } catch {
+      return 'No se ha podido actualizar';
+    }
+  },
+  'extensiones-al-dia': async (_, { v }) => {
+    normal(v);
+    try {
+      const { puestas, esperan } = await Z.alDia(true);
+      if (esperan) return 'Alguna versión nueva pide más permisos: míralo en su ficha';
+      return puestas ? `Extensiones actualizadas: ${puestas}` : 'Están todas al día';
+    } catch {
+      return 'No se ha podido preguntar a la tienda';
+    }
+  },
+  'extension-carpeta': async (_, y) => {
+    normal(y.v);
+    const r = await dialog.showOpenDialog(y.v.w, { title: 'Carpeta de la extensión', properties: ['openDirectory'] });
+    return r.filePaths[0] ? Z.deCarpeta(r.filePaths[0], y) : '';
+  },
+  tienda: (_, { v }) => {
+    normal(v);
+    v.nueva(Z.TIENDA + '/');
+  },
+};

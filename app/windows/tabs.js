@@ -3,6 +3,7 @@
 const { WebContentsView } = require('electron');
 const P = require('../network/proxy'),
   T = require('../network/tor'),
+  Z = require('../extensions/extensions'),
   S = require('./shared'),
   tema = require('./theme'),
   { guardaSesion } = require('./saved-session');
@@ -42,6 +43,7 @@ module.exports = Base =>
       p.vista.setVisible(false);
       this.vigila(p);
       this.w.contentView.addChildView(p.vista, 0);
+      Z.pestana(this, p);
       if (!opciones) this.carga(p, p.url);
     }
     /// El fondo de lo que se está viendo, que al ir a otra página no es aún el de la dirección pedida.
@@ -72,8 +74,10 @@ module.exports = Base =>
       if (this.completa) this.pantallaCompleta(false);
       const antes = this.actual;
       this.actual = p;
+      Z.elegida(this, p);
       if (antes !== p) {
         this.cierraPanel();
+        this.cierraBurbuja();
         if (antes?.vista) antes.vista.setVisible(false);
       }
       p.vista.setBounds(this.zona());
@@ -100,6 +104,7 @@ module.exports = Base =>
         this.w.contentView.removeChildView(p.vista);
         otra.w.contentView.addChildView(p.vista, 0);
         deWC.set(p.vista.webContents, { v: otra, p });
+        Z.mudada(otra, p);
       }
       if (this.actual === p) {
         this.actual = null;

@@ -45,6 +45,7 @@ Baja solo aquello para lo que tengas permiso.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
+- **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - Varios iconos para la aplicación, o una imagen tuya.
 
 **Además**
@@ -174,6 +175,18 @@ En la avanzada, *Historial* y *Más visitado* se llenan solas. *Marcadores* y la
 
 Ocultar una página de una columna automática no la borra del historial.
 
+### Las extensiones
+
+En el menú, *Extensiones* > *Ir a la Web Store*. Antes de añadir una, Ruster comprueba su firma y enseña qué podrá hacer y qué no le funcionará. La pieza de puzle de la barra abre la lista, y con la chincheta se dejan a la vista. Se gestionan en `ruster://extensiones/`.
+
+**Una extensión puede leer lo que ves y escribes en las webs, contraseñas incluidas.** También actúa en el panel de Claude. No puede entrar en las páginas de Ruster, ni en las ventanas de incógnito o con Tor.
+
+| Abren bien en Linux | Fallan |
+|---|---|
+| Dark Reader (probada entera), Bitwarden, Vimium, Stylus, SponsorBlock, Traductor de Google | uBlock Origin Lite no arranca; Tampermonkey abre, pero no puede ejecutar guiones |
+
+Las que bloquean anuncios no pueden hacerlo: en Ruster manda el escudo. De las demás está probado que se abren, no todo lo que hacen: en Bitwarden, por ejemplo, falta entrar con una cuenta. No funcionan los atajos de teclado de las extensiones, el panel lateral, los marcadores ni el historial. Tampoco hay extensiones en Windows 7 ni en los móviles.
+
 ### El tema
 
 En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
@@ -197,7 +210,8 @@ Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
 - poner al día yt-dlp cuando bajas vídeos o música;
-- abrir claude.ai, solo si abres el panel de Claude.
+- abrir claude.ai, solo si abres el panel de Claude;
+- buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.
 
 En un torrent, los demás participantes ven tu dirección IP.
 
@@ -287,6 +301,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 |---|---|---|---|
 | `app/preload.js` | `inject/` | `npm run build:inject`; `npm start` ya lo hace | No |
 | `app/downloads/webtorrent.js` | `inject/torrent/` | `npm run build:torrent` | No |
+| `app/extensions/generated/` | `inject/extensions/` | `npm run build:extensions` | No |
 | `app/shield/filters.dat` | Las listas públicas de ese día | `npm run build:lists` | No |
 | `app/shield/shield.wasm` | `shield/` | `npm run build:shield` | Sí, para que no todos necesiten Rust |
 | `app/shield/resources.json` | uBlock Origin y Brave | `packaging/shield-resources.mjs` | Sí |

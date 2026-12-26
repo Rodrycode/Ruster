@@ -548,6 +548,45 @@ input {
     transform: translateX(186%);
   }
 }
+#exts {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.ext {
+  position: relative;
+  border-radius: 8px;
+}
+.ext img {
+  width: 18px;
+  height: 18px;
+}
+.ext b {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #5f6368;
+  color: #fff;
+  font-size: 9px;
+  line-height: 13px;
+  text-align: center;
+}
+.ext.antes {
+  box-shadow: -2px 0 0 var(--ac);
+}
+/* En las estrechas, las fijadas se quedan solo en la lista. */
+@media (max-width: 760px) {
+  .ext {
+    display: none;
+  }
+}
+.emergente #exts {
+  display: none;
+}
 #menu svg {
   stroke-width: 3;
 }

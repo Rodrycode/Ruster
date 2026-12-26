@@ -18,6 +18,7 @@ const PARTES = [
   require('./panel'),
   require('./menus'),
   require('./bookmarks-bar'),
+  require('./extensions-bar'),
   require('./shortcuts'),
 ];
 class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
@@ -78,8 +79,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     }
     this.panel.webContents.on('blur', () => {
-      if (['escudo', 'descargas', 'bajar', 'guardar'].includes(this.abierto?.tipo))
-        setTimeout(() => this.cierraPanel(['escudo', 'descargas', 'bajar', 'guardar']), 120);
+      const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones'];
+      if (suelta.includes(this.abierto?.tipo)) setTimeout(() => this.cierraPanel(suelta), 120);
       if (this.abierto?.tipo === 'menu') {
         this.menuCerrado = Date.now();
         this.cierraPanel(['menu']);
@@ -88,7 +89,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     if (g?.maximizada) this.w.maximize();
     this.w.once('ready-to-show', () => this.w.show());
     this.w.on('resize', () => {
-      this.cierraPanel(['menu']);
+      this.cierraPanel(['menu', 'extensiones']);
+      this.cierraBurbuja();
       this.coloca();
       if (this.enPanel) {
         const [an, al] = this.w.getContentSize();
@@ -104,6 +106,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     this.w.on('closed', () => {
       ventanas.delete(this);
       this.pestanas = [];
+      this.cierraBurbuja();
       for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close();
       if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) {
         this.ses.clearStorageData();

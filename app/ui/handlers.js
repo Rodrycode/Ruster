@@ -7,6 +7,7 @@ const B = require('../downloads/media-download'),
   F = require('../storage/suggestions'),
   G = require('../downloads/downloads'),
   X = require('../shield/broken-site'),
+  Z = require('../extensions/extensions'),
   { INICIO, Ventana, iconoDe, ventanas } = require('../windows/window'),
   { abreCarpeta } = require('../downloads/folders'),
   { avanzada, bajaElegidos } = require('../downloads/media-picker'),
@@ -143,6 +144,15 @@ ipcMain.on('interfaz', (e, o, x) => {
     'guarda-en': () => v.guardaEn(x),
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
+    extensiones: () => v.listaExtensiones(x),
+    'extension-pulsa': () => v.pulsaExtension(String(x.id), x),
+    'extension-menu': () => v.menuExtension(String(x)),
+    'extension-fija': () => v.fijaExtension(String(x.id), x.si),
+    'extension-ordena': () => Z.ordena(String(x.id), x.antes && String(x.antes)),
+    'extension-gestiona': () => {
+      v.cierraPanel();
+      v.abreInterna('ruster://extensiones/');
+    },
     'menu-hace': () => v.menuHace(x),
     'menu-favorito': () => v.menuFavorito(String(x)),
     'menu-barra': () => v.menuBarra(),

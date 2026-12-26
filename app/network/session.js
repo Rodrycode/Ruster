@@ -91,6 +91,8 @@ function prepara(ses, esPrivada, tor) {
     } catch {}
     const yendo = y?.p?.yendo;
     pagina = paginaDe(pagina, yendo?.url, d.referrer);
+    // Lo que pide una extensión para sí misma no es de ninguna web.
+    if (pagina.startsWith('chrome-extension://')) return sigue({});
     const q = pagina && E.decide(d.url, pagina, d.resourceType);
     if (!q) {
       if (y?.p && AV.apunta(y.p, d, pagina || y.p.url)) (deWC.get(d.webContents)?.v || y.v).pinta();

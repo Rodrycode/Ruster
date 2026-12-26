@@ -621,42 +621,71 @@ const P = {
   },
   aviso: d => caja('av', el('span', { textContent: d.texto }), d.boton && bot(d.boton, () => di('boton'))),
   menu: d => {
-    const e = caja(
-      'men',
-      ...d.lista.map((x, i) =>
-        x.sep
-          ? el('hr')
-          : x.zoom
-            ? el(
-                'div',
-                { className: 'zoo' },
-                el('span', { textContent: x.texto }),
-                ...[
-                  ['−', -1, 'Alejar'],
-                  [x.zoom, 0, 'Tamaño normal'],
-                  ['+', 1, 'Acercar'],
-                ].map(([t, n, title]) =>
-                  el('button', {
-                    textContent: t,
-                    title,
-                    id: n ? '' : 'z',
-                    onclick: () => di('menu-hace', { zoom: n }),
-                  }),
-                ),
-              )
+    const cosa = (x, i) =>
+      x.sep
+        ? el('hr')
+        : x.zoom
+          ? el(
+              'div',
+              { className: 'zoo' },
+              el('span', { textContent: x.texto }),
+              ...[
+                ['−', -1, 'Alejar'],
+                [x.zoom, 0, 'Tamaño normal'],
+                ['+', 1, 'Acercar'],
+              ].map(([t, n, title]) =>
+                el('button', {
+                  textContent: t,
+                  title,
+                  id: n ? '' : 'z',
+                  onclick: () => di('menu-hace', { zoom: n }),
+                }),
+              ),
+            )
+          : x.sub
+            ? submenu(x, i)
             : el(
                 'button',
                 { className: x.si ? 'v' : '', disabled: !!x.no, onclick: () => di('menu-hace', i) },
                 el('span', { textContent: x.texto }),
                 x.tecla && el('small', { textContent: x.tecla }),
-              ),
-      ),
-    );
+              );
+    // Se despliega debajo, dentro del mismo menú: al lado no cabría.
+    const submenu = (x, i) => {
+      const dentro = el('div', { className: 'sub', hidden: true }, ...x.sub.map((y, j) => cosa(y, `${i}.${j}`))),
+        b = el(
+          'button',
+          { ariaExpanded: 'false' },
+          el('span', { textContent: x.texto }),
+          el('small', { className: 'fle', textContent: '›', ariaHidden: 'true' }),
+        ),
+        pon = si => {
+          dentro.hidden = !si;
+          b.ariaExpanded = String(si);
+          mide();
+        };
+      b.onclick = () => pon(dentro.hidden);
+      b.despliega = si => {
+        pon(si);
+        if (si) dentro.querySelector('button:enabled')?.focus();
+      };
+      dentro.vuelve = () => {
+        pon(false);
+        b.focus();
+      };
+      const f = document.createDocumentFragment();
+      f.append(b, dentro);
+      return f;
+    };
+    const e = caja('men', ...d.lista.map(cosa));
     e.tabIndex = -1;
     setTimeout(() => e.focus(), 30);
     e.onkeydown = k => {
-      const l = [...e.querySelectorAll('button:enabled')],
-        n = l.indexOf(document.activeElement),
+      const a = document.activeElement;
+      if (k.key === 'ArrowRight' && a.despliega) return a.despliega(true);
+      if (k.key === 'ArrowLeft' && a.closest('.sub')) return a.closest('.sub').vuelve();
+      const l = [...e.querySelectorAll('button:enabled')].filter(b => !b.closest('[hidden]')),
+        n = l.indexOf(a),
         v = { ArrowDown: n + 1, ArrowUp: n < 0 ? l.length - 1 : n - 1, Home: 0, End: l.length - 1 }[k.key];
       if (v !== undefined) {
         k.preventDefault();
@@ -903,6 +932,66 @@ const P = {
       bot('✕', fuera),
     );
   },
+  /// Todas las encendidas. La chincheta las deja puestas en la barra.
+  extensiones: d =>
+    caja(
+      'exl',
+      el('h2', { textContent: 'Extensiones' }),
+      ...d.lista.map(x =>
+        el(
+          'div',
+          { className: 'ex' },
+          el(
+            'button',
+            { className: 'abre', title: x.titulo, onclick: () => di('extension-pulsa', { id: x.id }) },
+            x.icono ? el('img', { src: x.icono, alt: '' }) : Dibujos.svg('extensiones'),
+            el('span', { textContent: x.nombre }),
+            x.texto && el('small', { textContent: x.texto }),
+          ),
+          el(
+            'button',
+            {
+              className: 'fija' + (x.fijada ? ' si' : ''),
+              title: x.fijada ? 'Quitar de la barra' : 'Dejar en la barra',
+              ariaLabel: (x.fijada ? 'Quitar de la barra ' : 'Dejar en la barra ') + x.nombre,
+              ariaPressed: String(x.fijada),
+              onclick: () => di('extension-fija', { id: x.id, si: !x.fijada }),
+            },
+            Dibujos.svg('chincheta'),
+          ),
+        ),
+      ),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Gestionar extensiones', () => di('extension-gestiona')),
+      ),
+    ),
+  /// Antes de añadir una, o si pide más permisos.
+  extension: d =>
+    caja(
+      'exq',
+      el(
+        'div',
+        { className: 'quien' },
+        d.icono && el('img', { src: d.icono, alt: '' }),
+        el('h2', { textContent: d.titulo }),
+      ),
+      el('p', { textContent: d.puede.length ? 'Podrá:' : 'No pide ningún permiso especial.' }),
+      d.puede.length && el('ul', {}, ...d.puede.map(t => el('li', { textContent: t }))),
+      d.falta.length &&
+        el('p', {
+          className: 'falta',
+          textContent: `En Ruster no le funcionará: ${d.falta.join(', ')}. Puede que por eso falle alguna parte, o toda.`,
+        }),
+      el('p', { textContent: 'Añade solo las de quien te fíes. En incógnito y con Tor no actúan.' }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Cancelar', () => resp(null)),
+        bot(d.boton, () => resp(true), true),
+      ),
+    ),
   permiso: d =>
     caja(
       '',
