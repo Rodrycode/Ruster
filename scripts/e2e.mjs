@@ -37,6 +37,7 @@ export const GRUPOS = [
   'broken-site-detected',
   'icons',
   'shield-updating',
+  'shield-unnoticed',
   'suggestions',
   'private-suggestions',
   'startup-modes',

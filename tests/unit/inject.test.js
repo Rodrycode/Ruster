@@ -7,7 +7,11 @@ const { test } = require('node:test'),
   vm = require('node:vm');
 
 const entero = (t, n) => {
-  assert.doesNotMatch(t, /__(YOUTUBE|MEDIOS|VISUAL|ENLACES|PARAMETROS|REBOTES)__/, `${n}: falta una pieza`);
+  assert.doesNotMatch(
+    t,
+    /__(YOUTUBE|MEDIOS|VISUAL|CARTELES|DISIMULO|ENLACES|PARAMETROS|REBOTES)__/,
+    `${n}: falta una pieza`,
+  );
   assert.doesNotThrow(() => new vm.Script(t, { filename: n }), n);
 };
 test('lo que se mete en las páginas sale entero y sin errores', async () => {

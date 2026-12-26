@@ -60,6 +60,8 @@ for (const s of builtinScriptlets)
     'gpt.setConfig = noopfn;',
     'gpt.setConfig = noopfn;\n    gpt.getConfig = function() { return {}; };\n    gpt.openConsole = noopfn;\n    gpt.enums = gpt.enums || { OutOfPageFormat: {}, RewardedPayload: {}, TrafficSource: {} };\n    gpt.secureSignalProviders = gpt.secureSignalProviders || [];',
   );
+  // Vacía, delata que no es la de Google.
+  cambia('gpt.getVersion = noopstrfn;', "gpt.getVersion = function() { return '2026121001'; };");
   g.content = b(t);
 }
 const v = new Set(),

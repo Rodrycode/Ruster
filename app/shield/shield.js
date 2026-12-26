@@ -5,6 +5,7 @@ const fs = require('fs'),
   { Worker } = require('worker_threads');
 const { motor, version } = require('./engine'),
   L = require('./lists'),
+  { enSuLugar } = require('./decoys'),
   D = require('../storage/data');
 const TIPOS = {
   subFrame: 'subdocument',
@@ -19,7 +20,7 @@ const TIPOS = {
   media: 'media',
   webSocket: 'websocket',
 };
-const NADA = '{"fijos":[],"criba":[],"genericas":false}';
+const NADA = '{"fijos":[],"criba":[],"genericas":false,"apagado":true}';
 let m,
   enMarcha = null;
 const bajadas = () => path.join(D.carpeta(), 'escudo.motor');
@@ -190,7 +191,8 @@ const decide = (url, pagina, tipo) => {
     const h = D.huesped(url);
     if (h === D.huesped(pagina) || ANUNCIANTES.test(h)) return '';
   }
-  return m.decide(url, pagina, TIPOS[tipo] || 'other');
+  const r = m.decide(url, pagina, TIPOS[tipo] || 'other');
+  return (r === '-' && enSuLugar(url, tipo)) || r;
 };
 /// Los retoques de las listas para esta web: quitan el anuncio desde dentro. YouTube lleva el suyo.
 function guion(pagina, marco) {

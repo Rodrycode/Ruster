@@ -4,6 +4,7 @@ const { ipcMain } = require('electron');
 const D = require('../storage/data'),
   E = require('../shield/shield'),
   X = require('../shield/broken-site'),
+  { sincera } = require('../network/honest-sites'),
   { deWC } = require('./window');
 const arriba = e => {
   try {
@@ -22,17 +23,19 @@ ipcMain.on('cierrate', e => {
   const y = deWC.get(e.sender);
   if (y?.p && e.senderFrame === e.sender.mainFrame && (y.p.madre || (y.v.emergente && !y.v.web))) y.v.cierra(y.p);
 });
-// Con «guion», los retoques para ese marco. Va por aquí porque a un canal sin nadie detrás la página lo esperaría para siempre.
+// Con «guion», los retoques para ese marco; con «sincera», si a esa web se le dice que es Electron. Va por aquí porque a un canal sin nadie detrás la página lo esperaría para siempre.
 ipcMain.on('con-escudo', (e, x) => {
   let r = false;
   try {
-    r = X.esEnsayo(e.sender)
-      ? false
-      : x === 'medios'
-        ? D.datos().sinAnunciosMedios !== false
-        : x === 'guion'
-          ? E.guion(arriba(e), e.senderFrame?.url || '')
-          : E.encendido(arriba(e));
+    if (x === 'sincera') r = sincera(e.senderFrame?.url || '');
+    else
+      r = X.esEnsayo(e.sender)
+        ? false
+        : x === 'medios'
+          ? D.datos().sinAnunciosMedios !== false
+          : x === 'guion'
+            ? E.guion(arriba(e), e.senderFrame?.url || '')
+            : E.encendido(arriba(e));
   } catch (f) {
     console.error(f);
   }

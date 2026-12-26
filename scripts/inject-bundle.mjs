@@ -11,6 +11,8 @@ const cambia = (t, a, b) => {
   return p.join(b);
 };
 const PUENTE = 'window.webkit?.messageHandlers?.rusterEscudo';
+/// Lo que esconde los anuncios, con lo que quita los carteles dentro.
+const visual = () => cambia(lee('cosmetic.js'), '__CARTELES__', lee('notices.js'));
 const enlaces = () =>
   cambia(cambia(lee('links.js'), '__PARAMETROS__', lee('params.json')), '__REBOTES__', lee('redirects.json'));
 
@@ -19,11 +21,8 @@ export function ordenador() {
   let s = lee('preload.js');
   s = cambia(s, '__YOUTUBE__', lee('youtube.js'));
   s = cambia(s, '__MEDIOS__', lee('media.js'));
-  s = cambia(
-    s,
-    '__VISUAL__',
-    cambia(lee('cosmetic.js'), PUENTE, "{ postMessage: x => ipcRenderer.invoke('visual', x) }"),
-  );
+  s = cambia(s, '__VISUAL__', cambia(visual(), PUENTE, "{ postMessage: x => ipcRenderer.invoke('visual', x) }"));
+  s = cambia(s, '__DISIMULO__', lee('unnoticed.js'));
   return cambia(s, '__ENLACES__', enlaces());
 }
 
@@ -31,7 +30,7 @@ const SOLO_WEB = 'if (!/^https?:$/.test(location.protocol)) return;';
 /// Los de Android y iPhone. La página no se queda con el puente: en Android se guarda aquí y se quita de la vista.
 /// En el iPhone, WebKit da ese mismo puente en un mundo aparte que la página no ve.
 export function movil(cual) {
-  const v = lee('cosmetic.js');
+  const v = visual();
   if (v.split(PUENTE).length !== 2) throw Error('el puente de cosmetic.js ha cambiado');
   return {
     'visual.js':

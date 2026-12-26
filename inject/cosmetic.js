@@ -116,21 +116,33 @@
           if (getComputedStyle(e).position === 'fixed') return;
     for (const e of [h, b]) if (fija(e)) e.style.setProperty('overflow-y', 'auto', 'important');
   };
+  // En el ordenador la pone el navegador por fuera (preload.js): la web no la ve en su lista de estilos ni la puede quitar.
+  const deFuera = typeof hojaPropia === 'undefined' ? null : hojaPropia;
   let hoja = null;
   try {
-    hoja = new CSSStyleSheet();
+    if (!deFuera) hoja = new CSSStyleSheet();
     if (!document.adoptedStyleSheets) hoja = null;
   } catch {}
-  const estilo = hoja ? null : document.createElement('style'); // Safari anterior a 16.4
+  const estilo = deFuera || hoja ? null : document.createElement('style'); // Safari anterior a 16.4
   const fijos = [],
     activos = new Set(),
     vistos = new Set();
   let puesta = false;
+  // Un cuadro de un píxel, o muy lejos de la pantalla, no es un anuncio: es un cebo para ver si alguien lo esconde.
+  // Se deja como está, y lo decide la propia regla: la web puede mirarlo nada más ponerlo.
+  const CEBO = ['', ' ']
+    .flatMap(e => [
+      `[style*="width:${e}1px"][style*="height:${e}1px"]`,
+      ...['left', 'top'].flatMap(l => ['-999', '-1000', '-5000'].map(n => `[style*="${l}:${e}${n}"]`)),
+    ])
+    .map(s => `:not(${s})`)
+    .join('');
   const pinta = () => {
     const css = [...new Set([...fijos, ...activos])]
       .filter(s => !perdonados.has(s))
-      .map(s => s + '{display:none!important}')
+      .map(s => s + (activos.has(s) && !entera ? CEBO : '') + '{display:none!important}')
       .join('\n');
+    if (deFuera) return deFuera.pinta(css);
     if (estilo) {
       estilo.textContent = css;
       if (!estilo.isConnected) (document.head || document.documentElement)?.append(estilo);
@@ -172,17 +184,23 @@
     repasa(l);
     pinta();
   };
+  __CARTELES__;
   if (M)
     pide({ t: 'web' })
       .then(r => {
+        if (r.apagado) return;
         entera = !!r.entera;
         fijos.push(...r.fijos);
         if (fijos.length) pinta();
         // En un marco de otra web no hay nada propio que mirar.
-        if (window !== top && !(document.referrer && deQuien(document.referrer))) return;
+        if (window !== top && !(document.referrer && deQuien(document.referrer))) {
+          for (const t of [800, 2500, 6000]) setTimeout(descuelga, t);
+          return;
+        }
         pon(r.criba);
         let reloj = 0,
-          repaso = 0;
+          repaso = 0,
+          cartel = 0;
         const nombres = new Set(),
           nuevos = { c: [], i: [] };
         const apunta = e => {
@@ -225,10 +243,20 @@
           }
           reloj ||= setTimeout(envia, 60);
           repaso ||= setTimeout(luego, 1500);
+          cartel ||= setTimeout(() => {
+            cartel = 0;
+            descuelga();
+          }, 400);
         }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
         todo();
         addEventListener('DOMContentLoaded', luego);
+        const mirar = () => {
+          for (const t of [300, 3000]) setTimeout(descuelga, t);
+        };
+        // En una página ligera, «load» puede haber pasado ya cuando contesta el escudo.
+        if (document.readyState === 'complete') mirar();
         addEventListener('load', () => {
+          mirar();
           luego();
           setTimeout(luego, 1200);
           if (!entera) for (const t of [2500, 5000]) setTimeout(suelta, t);

@@ -28,7 +28,8 @@ if (location.protocol === 'ruster:') {
       enumerable: true,
     });
   });
-  if (huesped === 'challenges.cloudflare.com')
+  // Lo mismo que dice la cabecera: a qué webs, en app/network/honest-sites.js.
+  if (ipcRenderer.sendSync('con-escudo', 'sincera'))
     mundo(
       v => {
         const u = navigator.userAgent.replace(/ Safari\//, ` Electron/${v} Safari/`);
@@ -65,7 +66,31 @@ if (location.protocol === 'ruster:') {
     mundo(() => {
       __MEDIOS__;
     });
+  /// La hoja de estilo del escudo, puesta por el navegador.
+  const hojaPropia = {
+    css: '',
+    clave: null,
+    pon(x) {
+      const antes = this.clave;
+      this.clave = x ? webFrame.insertCSS(x, { cssOrigin: 'user' }) : null;
+      if (antes) webFrame.removeInsertedCSS(antes);
+    },
+    pinta(x) {
+      if (x !== this.css) this.pon((this.css = x));
+    },
+  };
   __VISUAL__;
+  // Con el escudo apagado, como en bancos y pagos, no se toca nada. Dentro de un captcha tampoco: ahí miran justo esto.
+  if (
+    !/captcha|arkoselabs|challenges\.cloudflare|perimeterx|px-cloud|awswaf/i.test(huesped + location.pathname) &&
+    ipcRenderer.sendSync('con-escudo') === true
+  )
+    mundo(
+      sin => {
+        __DISIMULO__;
+      },
+      [x => hojaPropia.pon(x ? '' : hojaPropia.css)],
+    );
   __ENLACES__;
   {
     // Una imagen ajena bloqueada deja un marco roto: se quita el hueco. Si la web pone otra, vuelve.
@@ -89,6 +114,30 @@ if (location.protocol === 'ruster:') {
           },
           { once: true },
         );
+      },
+      true,
+    );
+    // Las cortadas llegan como un punto transparente, para que la web no note el corte: también dejan hueco.
+    // En el documento, porque el «load» de una imagen no llega a la ventana.
+    const puntos = new WeakMap();
+    document.addEventListener(
+      'load',
+      e => {
+        const t = e.target;
+        if (t?.tagName !== 'IMG') return;
+        const punto = t.naturalWidth === 1 && t.naturalHeight === 1;
+        if (puntos.has(t) && !punto) {
+          t.style.display = puntos.get(t);
+          puntos.delete(t);
+        }
+        if (!punto || puntos.has(t) || t.offsetHeight <= 40 || t.offsetWidth <= 40) return;
+        try {
+          if (S(new URL(t.currentSrc).hostname) === S(location.hostname)) return;
+        } catch {
+          return;
+        }
+        puntos.set(t, t.style.display);
+        t.style.setProperty('display', 'none', 'important');
       },
       true,
     );
