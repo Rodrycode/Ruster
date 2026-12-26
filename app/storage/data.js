@@ -36,12 +36,17 @@ const PORDEFECTO = {
   ventana: null,
   claudeManda: true,
   listasSolas: true,
+  versionesSolas: true,
+  versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
   sinCookies: true,
   patrocinados: false,
   gestor: '',
   icono: '2',
   tema: 'sistema', // O «claro», u «oscuro».
   tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
+  ladoPestanas: 'arriba', // O «izquierda», en una columna.
+  anchoPestanas: 220,
+  pestanasContraidas: false,
   mayores: false,
   listaMayores: null,
   ordenMayores: 'categoria',
@@ -49,6 +54,7 @@ const PORDEFECTO = {
   proxy: { modo: 'sistema' },
   descargas: [],
   torrents: [],
+  extensiones: [], // Las lleva extensions.js: identificador, versión, si está encendida y si está fijada, en su orden.
   sinAnunciosMedios: true,
 };
 const BUSCADORES = {

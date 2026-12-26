@@ -17,6 +17,7 @@ export default [
     ignores: [
       'app/preload.js',
       'app/downloads/webtorrent.js',
+      'app/extensions/generated/',
       '**/node_modules/',
       '**/target/',
       'dist/',
@@ -55,6 +56,10 @@ export default [
   },
   { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
   { files: ['app/ui/{drawings,field-menu}.js'], rules: { 'no-unused-vars': 'off' } }, // «Dibujos» y «Casilla», desde la barra y el panel.
+  {
+    files: ['tests/e2e/extension/{background,content,popup}.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser, chrome: 'readonly' } },
+  },
   { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly', Dibujos: 'readonly' } } },
   { files: ['app/ui/toolbar.js'], languageOptions: { globals: { Dibujos: 'readonly', Casilla: 'readonly' } } },
   // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.

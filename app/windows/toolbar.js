@@ -5,6 +5,7 @@ const D = require('../storage/data'),
   E = require('../shield/shield'),
   T = require('../network/tor'),
   S = require('./shared'),
+  Z = require('../extensions/extensions'),
   { iconoDe } = require('./favicons');
 const { INICIO, ventanas } = S;
 
@@ -85,8 +86,11 @@ module.exports = Base =>
         favorita: !!p && C.donde(p.url).length > 0,
         barra: this.verBarra() ? deLaBarra() : null,
         claude: !!this.claude,
+        extensiones: Z.botones(this),
         maximizada: this.w.isMaximized(),
         completa: this.completa,
+        entera: this.w.isFullScreen(),
+        columna: this.lateral ? this.columna() : null,
         enfocada: this.w.isFocused(),
         bajando: S.abrirDescargas(this).filter(x => x.estado === 'progressing').length,
         avance,

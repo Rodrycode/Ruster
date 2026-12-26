@@ -35,7 +35,7 @@ module.exports = Base =>
       if (this.abierto?.tipo === 'torrent' && tipo !== 'torrent') this.mirando?.cancela();
       this.abierto = { tipo, datos };
       this.muestra();
-      if (!['sugerencias', 'aviso', 'defecto'].includes(tipo)) this.panel.webContents.focus();
+      if (!['sugerencias', 'aviso', 'defecto', 'version'].includes(tipo)) this.panel.webContents.focus();
     }
     cierraPanel(tipos) {
       if (this.abierto && (!tipos || tipos.includes(this.abierto.tipo))) {
@@ -95,7 +95,7 @@ module.exports = Base =>
         return this.alPanel(null);
       }
       const [an, al] = this.w.getContentSize();
-      this.alPanel({ tipo: x.tipo, datos: x.datos, ancho: an, alto: al - (this.completa ? 0 : this.web ? 40 : 82) });
+      this.alPanel({ tipo: x.tipo, datos: x.datos, ancho: an, alto: al - this.altoPanel });
     }
     alPanel(d) {
       if (!this.panel.webContents.isDestroyed()) this.panel.webContents.send('panel', d);
@@ -105,16 +105,18 @@ module.exports = Base =>
         x = this.enPanel;
       if (!m || !x) return;
       const [w, h] = this.w.getContentSize(),
-        a = this.completa ? 0 : this.web ? 40 : 82,
+        a = this.altoPanel,
         an = Math.min(m.w, w),
         al = Math.min(m.h, h - a);
       const izq =
         {
           sugerencias: Math.min(m.x ?? 120, w - an),
-          aviso: (w - an) >> 1,
+          aviso: Math.min((w + this.columna().ancho - an) >> 1, w - an),
           permiso: 90,
           escudo: w - an - 90,
           menu: w - an,
+          extensiones: Math.min((x.datos.der ?? w) - an + 14, w - an),
+          extension: Math.max(0, w - an) >> 1,
           descargas: w - an - 40,
           bajar: w - an - 80,
           guardar: w - an - 90,

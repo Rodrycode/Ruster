@@ -6,6 +6,7 @@ const { Menu, app, dialog, shell } = require('electron'),
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   S = require('./shared'),
+  Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url');
 const { MAC, ventanas } = S;
 /// Las teclas, como las escribe cada sistema.
@@ -45,6 +46,8 @@ const corto = t => {
   return (s.length > 24 ? s.slice(0, 24) + '…' : s).replace(/&/g, '&&');
 };
 const SEP = { type: 'separator' };
+/// Lo que se le manda al panel: con sus submenús y sin las funciones.
+const sinHacer = ({ hacer, sub, ...x }) => (sub ? { ...x, sub: sub.map(sinHacer) } : x);
 
 module.exports = Base =>
   class Menus extends Base {
@@ -156,6 +159,11 @@ module.exports = Base =>
         );
         sep();
       }
+      const suyo = p ? Z.menu(wc, c) : [];
+      if (suyo.length) {
+        m.push(...suyo);
+        sep();
+      }
       m.push({ label: 'Inspeccionar', click: () => wc.inspectElement(c.x, c.y) });
       Menu.buildFromTemplate(m).popup({ window: this.w });
     }
@@ -256,7 +264,7 @@ module.exports = Base =>
           click: () => this.pestanas.filter(x => x !== p).forEach(x => this.cierra(x)),
         },
         {
-          label: 'Cerrar las de la derecha',
+          label: this.lateral ? 'Cerrar las de abajo' : 'Cerrar las de la derecha',
           click: () => this.pestanas.slice(this.pestanas.indexOf(p) + 1).forEach(x => this.cierra(x)),
         },
         { label: 'Volver a abrir la cerrada', enabled: !!this.cerradas.length, click: () => this.reabre() },
@@ -279,6 +287,7 @@ module.exports = Base =>
         a('Barra de marcadores', 'CmdOrCtrl+Shift+B', () => this.cambiaBarra(), { si: !!D.datos().barra }),
         a('Descargas', MAC ? 'Alt+Cmd+L' : 'Ctrl+J', () => this.abreInterna('ruster://descargas/')),
         a('Contraseñas', undefined, () => this.abreInterna('ruster://claves/')),
+        ...this.menuExtensiones(a),
         sep,
         { texto: 'Zoom', zoom: this.porciento() },
         a('Pantalla completa', MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
@@ -300,7 +309,7 @@ module.exports = Base =>
         a('Ajustes', 'CmdOrCtrl+,', () => this.abreInterna('ruster://ajustes/')),
         a('Salir', MAC ? 'Cmd+Q' : undefined, () => S.Ventana.salir()),
       ];
-      this.abre('menu', { lista: this.menu.map(({ hacer, ...x }) => x) });
+      this.abre('menu', { lista: this.menu.map(sinHacer) });
     }
     porciento() {
       return Math.round((this.wc?.getZoomFactor() || 1) * 100) + ' %';
@@ -312,7 +321,10 @@ module.exports = Base =>
         this.zoom(Math.sign(+x.zoom) || 0);
         return this.alPanel({ zoom: this.porciento() });
       }
-      const h = this.menu[x];
+      // En un submenú llega «3.1».
+      const h = String(x)
+        .split('.')
+        .reduce((l, i) => (l?.sub || l)?.[i], this.menu);
       if (!h?.hacer || h.no) return;
       this.cierraPanel();
       h.hacer();

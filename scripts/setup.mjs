@@ -7,6 +7,7 @@ import { montar } from './inject.mjs';
 import { motor } from './engines.mjs';
 import { piezas } from './tools.mjs';
 import { torrent } from './torrent.mjs';
+import { extensiones } from './extensions.mjs';
 
 if (process.platform === 'linux' && !hay('unzip')) throw Error('Falta unzip: sudo apt install unzip');
 if (process.platform === 'linux' && !hay('ffmpeg'))
@@ -25,5 +26,6 @@ await Promise.all([
   // Los instaladores las bajan ellos, siempre nuevas y completas.
   !process.argv.includes('--skip-lists') && falta(MOTOR) && listas({ todas: false }),
   falta(path.join(RAIZ, 'app', 'downloads', 'webtorrent.js')) && torrent(),
+  falta(path.join(RAIZ, 'app', 'extensions', 'generated', 'library.js')) && extensiones(),
 ]);
 console.log(`\nListo. Para abrir Ruster: npm start\nLo bajado está en ${K}`);

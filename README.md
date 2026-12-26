@@ -45,7 +45,9 @@ Baja solo aquello para lo que tengas permiso.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
+- **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - Varios iconos para la aplicación, o una imagen tuya.
+- Se actualiza desde dentro: avisa cuando hay una versión nueva y la instala si quieres.
 
 **Además**
 
@@ -110,7 +112,17 @@ Las aplicaciones no van firmadas con un certificado de pago, así que Windows y 
 - **Android**: abre el `.apk` y permite instalar aplicaciones desconocidas.
 - **iPhone**: hay que firmarlo antes con tu cuenta de Apple. Se explica en [`mobile/README.md`](mobile/README.md#firma).
 
-Ruster no avisa todavía de las versiones nuevas. Conviene mirar *Releases* de vez en cuando, porque los parches de seguridad de Chromium llegan con cada versión.
+### Versiones nuevas
+
+Ruster mira si hay una al abrirse y una vez al día, y avisa una sola vez de cada una. En *Ajustes* > *Acerca de* están sus novedades, el botón para buscarla en el momento y el interruptor para que no mire solo. *Instalar* la baja, comprueba que es de Ruster y pregunta antes de reiniciar. Al volver, siguen tus pestañas, tu historial y tus ajustes; las ventanas de incógnito y de Tor, no.
+
+| Sistema | Qué hace al reiniciar |
+|---|---|
+| Linux | Pide la contraseña de administrador e instala el `.deb` |
+| Windows | El instalador espera a que Ruster se cierre y lo vuelve a abrir |
+| Mac | Cambia la aplicación. Si la nueva no se abre, vuelve la que había. macOS puede pedir otra vez permiso para el llavero, la cámara o el micrófono |
+
+Si Ruster está en otra carpeta o no puede escribir en la suya, el botón abre la página de la versión para bajarla a mano. Conviene tenerlo al día: los parches de seguridad de Chromium llegan con cada versión.
 
 ## Uso
 
@@ -174,9 +186,23 @@ En la avanzada, *Historial* y *Más visitado* se llenan solas. *Marcadores* y la
 
 Ocultar una página de una columna automática no la borra del historial.
 
+### Las extensiones
+
+En el menú, *Extensiones* > *Ir a la Web Store*. Antes de añadir una, Ruster comprueba su firma y enseña qué podrá hacer y qué no le funcionará. La pieza de puzle de la barra abre la lista, y con la chincheta se dejan a la vista. Se gestionan en `ruster://extensiones/`.
+
+**Una extensión puede leer lo que ves y escribes en las webs, contraseñas incluidas.** También actúa en el panel de Claude. No puede entrar en las páginas de Ruster, ni en las ventanas de incógnito o con Tor.
+
+| Abren bien en Linux | Fallan |
+|---|---|
+| Dark Reader (probada entera), Bitwarden, Vimium, Stylus, SponsorBlock, Traductor de Google | uBlock Origin Lite no arranca; Tampermonkey abre, pero no puede ejecutar guiones |
+
+Las que bloquean anuncios no pueden hacerlo: en Ruster manda el escudo. De las demás está probado que se abren, no todo lo que hacen: en Bitwarden, por ejemplo, falta entrar con una cuenta. No funcionan los atajos de teclado de las extensiones, el panel lateral, los marcadores ni el historial. Tampoco hay extensiones en Windows 7 ni en los móviles.
+
 ### El tema
 
 En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
+
+Ahí mismo, *Posición de las pestañas*: arriba o a la izquierda, en una columna que se ensancha por su borde y se puede dejar solo con los iconos.
 
 ## Privacidad
 
@@ -193,11 +219,13 @@ Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 - actualizar las listas del escudo (GitHub, EasyList y Adblock Plus);
+- preguntar a GitHub si hay una versión nueva de Ruster, sin cookies ni ningún dato tuyo, y bajarla si pulsas *Instalar*. Se apaga en *Ajustes* > *Acerca de*;
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
 - poner al día yt-dlp cuando bajas vídeos o música;
-- abrir claude.ai, solo si abres el panel de Claude.
+- abrir claude.ai, solo si abres el panel de Claude;
+- buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.
 
 En un torrent, los demás participantes ven tu dirección IP.
 
@@ -255,6 +283,8 @@ Según lo que vayas a hacer, puede que necesites algo más:
 | `npm run build:lists` | Pone al día las listas de serie del escudo |
 | `npm run build:installers` | Crea los instaladores |
 | `npm run docker -- ORDEN` | Ejecuta algo dentro del contenedor |
+| `npm run release:key` | Crea la clave con la que se firman las versiones. Una sola vez |
+| `npm run release:sign` | Firma los instaladores del borrador |
 | `npm run update:versions` | Apunta las huellas de las versiones de `versions.json` |
 
 ## Cómo está hecho
@@ -269,7 +299,8 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
-| `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs y la limpieza de direcciones |
+| `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |
+| `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
@@ -287,6 +318,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 |---|---|---|---|
 | `app/preload.js` | `inject/` | `npm run build:inject`; `npm start` ya lo hace | No |
 | `app/downloads/webtorrent.js` | `inject/torrent/` | `npm run build:torrent` | No |
+| `app/extensions/generated/` | `inject/extensions/` | `npm run build:extensions` | No |
 | `app/shield/filters.dat` | Las listas públicas de ese día | `npm run build:lists` | No |
 | `app/shield/shield.wasm` | `shield/` | `npm run build:shield` | Sí, para que no todos necesiten Rust |
 | `app/shield/resources.json` | uBlock Origin y Brave | `packaging/shield-resources.mjs` | Sí |
@@ -356,7 +388,18 @@ La versión se cambia en `app/package.json`, y tiene que ser de tres números (`
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
-Para publicar, sube una etiqueta con esa misma versión (`v0.6.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
+### Publicar una versión
+
+1. Sube una etiqueta con esa misma versión (`v0.8.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+2. Añade los de móvil a mano.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.0` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
+
+**La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
+
+- La privada queda en `~/.config/ruster-firma/actualizaciones.pem`, junto a la de Android (se cambia con `SIGNING_KEY_DIR`). **No va en Git ni en GitHub**, tampoco en sus *secrets*: guarda una copia en otro sitio y pásala en privado a quien vaya a publicar.
+- La pública se apunta en `app/updates/public-key.txt`, que sí va en Git. Vale a partir de la primera versión que la lleve dentro.
+- Para cambiarla, publica antes una versión, firmada con la vieja, que lleve las dos en ese archivo.
 
 ## Contribuir
 
@@ -374,13 +417,12 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.6.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.8.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 
 **Añadir**
 
-- Aviso de versión nueva dentro de Ruster.
 - Firma de las aplicaciones, y la VMP de castLabs (cuenta gratuita EVS) para Netflix en Windows y Mac.
 - Sincronizar las columnas entre equipos: hoy se llevan en un archivo.
 - En los móviles: la página de inicio por columnas, bajar vídeos, listas de enlaces, torrents, Tor y el aviso de web rota.
