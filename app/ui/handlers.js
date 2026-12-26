@@ -123,7 +123,14 @@ ipcMain.on('interfaz', (e, o, x) => {
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
     'menu-hace': () => v.menuHace(x),
-    'menu-favorito': () => v.menuFavorito(x.i),
+    'menu-favorito': () => v.menuFavorito(String(x)),
+    'menu-barra': () => v.menuBarra(),
+    'menu-carpeta': () => v.menuCarpeta(x),
+    'abre-carpeta': () => v.abreCarpeta(x),
+    'abre-resto': () => v.abreResto(x),
+    'suelta-marcador': () => v.sueltaEnBarra(x),
+    'guarda-marcador': () => v.guardaMarcador(x),
+    'guarda-carpeta': () => v.guardaCarpeta(x),
     'nueva-en': () => v.porLista(String(x)) || v.nueva(String(x), { delante: false, tras: v.actual }),
     busca: () => {
       if (x.t) v.wc?.findInPage(x.t, { forward: !x.atras, findNext: !x.sigue });

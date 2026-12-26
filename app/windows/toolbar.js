@@ -18,6 +18,15 @@ const iconoPestana = (x, privada) => x.icono || (!x.vista && !privada ? iconoDe(
     return x.sinIcono || !x.vista ? 'globo' : '';
   };
 
+/// La barra de marcadores: primero las carpetas y luego lo suelto.
+const deLaBarra = () => {
+  const m = C.marcadores();
+  return {
+    carpetas: C.carpetas().map(k => ({ ...k, n: m.filter(x => x.carpeta === k.id).length })),
+    sueltas: m.filter(x => !x.carpeta).map(({ url, titulo }) => ({ url, titulo, icono: iconoDe(url) })),
+  };
+};
+
 module.exports = Base =>
   class Barra extends Base {
     pinta() {
@@ -74,7 +83,7 @@ module.exports = Base =>
         quitados: p?.quitados || 0,
         listas: E.avisoListas(),
         favorita: !!p && C.donde(p.url).length > 0,
-        barra: this.verBarra() ? C.marcadores().map(({ url, titulo }) => ({ url, titulo, icono: iconoDe(url) })) : null,
+        barra: this.verBarra() ? deLaBarra() : null,
         claude: !!this.claude,
         maximizada: this.w.isMaximized(),
         completa: this.completa,
@@ -93,9 +102,10 @@ module.exports = Base =>
       this.w.webContents.send('enfoca');
     }
     /// Una web de la lista privada, escrita en otra clase de ventana, se abre en la suya. De Tor nunca se baja a incógnito.
-    porLista(u) {
+    /// `en`: la clase de ventana donde se iba a abrir, si no es esta.
+    porLista(u, en = this) {
       const x = !this.web && D.datos().mayores === true && D.deLista(u);
-      if (!x || (x.modo === 'tor' ? this.tor : this.privada)) return null;
+      if (!x || (x.modo === 'tor' ? en.tor : en.privada)) return null;
       const n = S.abreComo(u, x.modo);
       n.avisa(x.modo === 'tor' ? 'Se abre con Tor: está en tu lista' : 'Se abre de incógnito: está en tu lista');
       return n;

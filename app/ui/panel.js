@@ -790,6 +790,71 @@ const P = {
     setTimeout(() => (document.getElementById(antes) || k.querySelector('input')).focus(), 30);
     return k;
   },
+  marcador: d => {
+    const n = el('input', { value: d.titulo, maxLength: 500 }),
+      u = el('input', { value: d.url, spellcheck: false, placeholder: 'ejemplo.com' }),
+      s = el(
+        'select',
+        {},
+        el('option', { value: '', textContent: 'La barra' }),
+        ...d.carpetas.map(k => el('option', { value: k.id, textContent: k.nombre, selected: k.id === d.carpeta })),
+      ),
+      campo = (t, i) => el('label', {}, el('span', { textContent: t }), i);
+    setTimeout(() => {
+      (d.mal ? u : n).focus();
+      (d.mal ? u : n).select();
+    }, 30);
+    return caja(
+      'mar',
+      el(
+        'form',
+        {
+          onsubmit: e => {
+            e.preventDefault();
+            di('guarda-marcador', { titulo: n.value, url: u.value, carpeta: s.value });
+          },
+        },
+        el('h2', { textContent: d.de ? 'Editar marcador' : 'Añadir marcador' }),
+        campo('Nombre', n),
+        campo('Dirección', u),
+        d.mal && el('p', { className: 'mal', textContent: d.mal }),
+        d.carpetas.length > 0 && campo('Guardar en', s),
+        el(
+          'div',
+          { className: 'b' },
+          el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
+          el('button', { textContent: 'Guardar', className: 'si' }),
+        ),
+      ),
+    );
+  },
+  carpeta: d => {
+    const n = el('input', { value: d.nombre, maxLength: 60, ariaLabel: 'Nombre de la carpeta' });
+    setTimeout(() => {
+      n.focus();
+      n.select();
+    }, 30);
+    return caja(
+      'mar',
+      el(
+        'form',
+        {
+          onsubmit: e => {
+            e.preventDefault();
+            di('guarda-carpeta', n.value);
+          },
+        },
+        el('h2', { textContent: d.id ? 'Cambiar el nombre de la carpeta' : 'Carpeta nueva' }),
+        n,
+        el(
+          'div',
+          { className: 'b' },
+          el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
+          el('button', { textContent: d.id ? 'Guardar' : 'Crear', className: 'si' }),
+        ),
+      ),
+    );
+  },
   buscar: () => {
     const i = el('input', { placeholder: 'Buscar en la página', value: busca || '' }),
       n = el('span', { id: 'n' }),

@@ -17,6 +17,7 @@ const PARTES = [
   require('./toolbar'),
   require('./panel'),
   require('./menus'),
+  require('./bookmarks-bar'),
   require('./shortcuts'),
 ];
 class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {

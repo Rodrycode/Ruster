@@ -1,16 +1,48 @@
 'use strict';
-// Lee los archivos de marcadores y contraseñas que exportan otros navegadores.
+// Lee los archivos de marcadores y contraseñas que exportan otros navegadores, y escribe el de marcadores.
 const D = require('./data');
 function leeFavoritos(t) {
   if (t.trimStart().startsWith('{'))
     return (JSON.parse(t).favoritos || []).map(x => ({ url: x.url, titulo: x.titulo }));
   const des = s =>
     s.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]);
-  return [...t.matchAll(/<A [^>]*HREF="([^"]+)"[^>]*>(.*?)<\/A>/gi)].map(m => ({
-    url: des(m[1]),
-    titulo: des(m[2].replace(/<[^>]+>/g, '')),
-    icono: (/\sICON="(data:image\/[^"]{20,60000})"/i.exec(m[0]) || [])[1],
-  }));
+  // Cada <DL> es lo que lleva dentro la carpeta del <H3> de antes. Las de una carpeta van a la de más afuera.
+  // La barra y «otros marcadores» son sitios del navegador, no carpetas de la persona: lo suyo queda suelto.
+  const l = [],
+    dentro = [];
+  let titulo = '';
+  for (const m of t.matchAll(/<H3([^>]*)>(.*?)<\/H3>|<(\/?)DL\b[^>]*>|<A [^>]*HREF="([^"]+)"[^>]*>(.*?)<\/A>/gi)) {
+    if (m[2] !== undefined)
+      titulo = /_FOLDER="true"/i.test(m[1]) ? '' : des(m[2].replace(/<[^>]+>/g, '')).trim() || 'Carpeta';
+    else if (m[4] === undefined) {
+      m[3] ? dentro.pop() : dentro.push(titulo);
+      titulo = '';
+    } else {
+      const carpeta = dentro.find(Boolean);
+      l.push({
+        url: des(m[4]),
+        titulo: des(m[5].replace(/<[^>]+>/g, '')),
+        icono: (/\sICON="(data:image\/[^"]{20,60000})"/i.exec(m[0]) || [])[1],
+        ...(carpeta ? { carpeta } : {}),
+      });
+    }
+  }
+  return l;
+}
+/// El archivo que entienden los demás navegadores.
+function escribeFavoritos(marcadores, carpetas) {
+  const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+    de = id => marcadores.filter(f => f.carpeta === id).map(f => `<DT><A HREF="${h(f.url)}">${h(f.titulo)}</A>`);
+  return [
+    '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+    '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+    '<TITLE>Marcadores</TITLE>',
+    '<DL><p>',
+    ...carpetas.flatMap(k => [`<DT><H3>${h(k.nombre)}</H3>`, '<DL><p>', ...de(k.id), '</DL><p>']),
+    ...de(undefined),
+    '</DL><p>',
+    '',
+  ].join('\n');
 }
 /// CSV de contraseñas de Chrome, Firefox o Ruster.
 function leeCSV(t) {
@@ -49,4 +81,4 @@ function leeCSV(t) {
     ? []
     : filas.map(x => ({ o: D.origen(x[a] || ''), u: x[b] || '', p: x[d] || '' })).filter(x => x.o && x.p);
 }
-module.exports = { leeFavoritos, leeCSV };
+module.exports = { leeFavoritos, escribeFavoritos, leeCSV };

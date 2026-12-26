@@ -85,35 +85,136 @@ ruster.oye('estado', d => {
   $('bajar').classList.toggle('hecho', d.hecho > 0);
   if (d.hecho && !(d.avance >= 0))
     $('bajar').title = d.hecho === 1 ? 'Descarga terminada' : `${d.hecho} descargas terminadas`;
-  const f = $('favoritos');
-  f.classList.toggle('si', !!d.barra);
-  if (d.barra) {
-    const k = JSON.stringify(d.barra);
-    if (f.k !== k) {
-      f.k = k;
-      f.replaceChildren(
-        ...(d.barra.length
-          ? d.barra.map((x, i) => {
-              const a = el(
-                'a',
-                { title: x.titulo + '\n' + x.url },
-                x.icono ? el('img', { src: x.icono, alt: '' }) : letra(x),
-                el('span', { textContent: x.titulo }),
-              );
-              a.onclick = v => di(v.ctrlKey || v.metaKey ? 'nueva-en' : 'ir', x.url);
-              a.onauxclick = v => {
-                if (v.button === 1) di('nueva-en', x.url);
-              };
-              a.oncontextmenu = v => {
-                v.preventDefault();
-                di('menu-favorito', { i });
-              };
-              return a;
-            })
-          : [el('i', { className: 'vacia', textContent: 'Pulsa la estrella para tener aquí tus webs' })]),
+  $('favoritos').classList.toggle('si', !!d.barra);
+  if (d.barra) pintaBarra(d.barra);
+});
+/// La barra de marcadores: las carpetas, los sueltos y, si no caben todos, un botón con los demás.
+const bar = $('favoritos'),
+  resto = el('button', {
+    id: 'resto',
+    title: 'Los demás marcadores',
+    ariaLabel: 'Los demás marcadores',
+    textContent: '»',
+  });
+let barraVista = '';
+const debajo = e => {
+  const r = e.getBoundingClientRect();
+  return { x: r.left, y: r.bottom + 2 };
+};
+function pintaBarra(d) {
+  const k = JSON.stringify(d);
+  if (k === barraVista) return;
+  barraVista = k;
+  const cosa = (e, menu) => {
+    e.draggable = true;
+    e.oncontextmenu = v => {
+      v.preventDefault();
+      v.stopPropagation();
+      menu();
+    };
+    return e;
+  };
+  const carpetas = d.carpetas.map(x => {
+      const b = cosa(
+        el(
+          'button',
+          { className: 'car', title: `${x.nombre} (${x.n})` },
+          Dibujos.svg('carpeta'),
+          el('span', { textContent: x.nombre }),
+        ),
+        () => di('menu-carpeta', x.id),
       );
-    }
+      b.carpeta = x.id;
+      b.onclick = () => di('abre-carpeta', { id: x.id, ...debajo(b) });
+      b.ondragstart = v => v.dataTransfer.setData('ruster/carpeta', x.id);
+      return b;
+    }),
+    sueltas = d.sueltas.map(x => {
+      const a = cosa(
+        el(
+          'a',
+          { title: x.titulo + '\n' + x.url, tabIndex: 0 },
+          x.icono ? el('img', { src: x.icono, alt: '', draggable: false }) : letra(x),
+          el('span', { textContent: x.titulo }),
+        ),
+        () => di('menu-favorito', x.url),
+      );
+      a.setAttribute('role', 'link');
+      a.url = x.url;
+      a.onclick = v => di(v.ctrlKey || v.metaKey ? 'nueva-en' : 'ir', x.url);
+      a.onkeydown = v => {
+        if (v.key === 'Enter') a.onclick(v);
+      };
+      a.onauxclick = v => {
+        if (v.button === 1) di('nueva-en', x.url);
+      };
+      a.ondragstart = v => {
+        v.dataTransfer.setData('text/uri-list', x.url);
+        v.dataTransfer.setData('text/plain', x.url);
+        v.dataTransfer.effectAllowed = 'copyMove';
+      };
+      return a;
+    });
+  bar.replaceChildren(
+    ...(carpetas.length || sueltas.length
+      ? [...carpetas, ...sueltas, resto]
+      : [el('i', { className: 'vacia', textContent: 'Pulsa la estrella para tener aquí tus webs' })]),
+  );
+  cabenBarra();
+}
+const cosasBarra = () => [...bar.children].filter(e => e.carpeta || e.url);
+/// Esconde las que se salen, y el botón del final enseña cuántas son.
+function cabenBarra() {
+  const l = cosasBarra();
+  for (const e of l) e.hidden = false;
+  resto.hidden = true;
+  const fin = bar.getBoundingClientRect().right - 10;
+  if (!l.length || l.at(-1).getBoundingClientRect().right <= fin) return;
+  resto.hidden = false;
+  const caben = l.filter(e => e.getBoundingClientRect().right <= fin - 32).length;
+  l.forEach((e, i) => (e.hidden = i >= caben));
+}
+resto.onclick = () => di('abre-resto', { n: cosasBarra().filter(e => e.hidden).length, ...debajo(resto) });
+bar.oncontextmenu = v => {
+  v.preventDefault();
+  di('menu-barra');
+};
+// Al arrastrar: encima de una carpeta entra en ella; entre dos cosas, se queda ahí.
+const marcaSitio = e => {
+  for (const x of bar.querySelectorAll('.antes,.tras,.dentro')) x.classList.remove('antes', 'tras', 'dentro');
+  if (e) e[0].classList.add(e[1]);
+};
+function sitioBarra(v) {
+  const esCarpeta = v.dataTransfer.types.includes('ruster/carpeta'),
+    l = cosasBarra().filter(e => !e.hidden && (esCarpeta ? e.carpeta : true));
+  for (const e of l) {
+    const r = e.getBoundingClientRect();
+    if (v.clientX > r.right) continue;
+    if (e.carpeta && !esCarpeta) return { e: [e, 'dentro'], carpeta: e.carpeta };
+    if (v.clientX < r.left + r.width / 2) return { e: [e, 'antes'], antes: e.carpeta || e.url };
   }
+  const sig = cosasBarra().filter(e => (esCarpeta ? e.carpeta : e.url) && !l.includes(e))[0];
+  return { e: l.length ? [l.at(-1), 'tras'] : null, antes: sig ? sig.carpeta || sig.url : null };
+}
+bar.addEventListener('dragover', v => {
+  v.preventDefault();
+  marcaSitio(sitioBarra(v).e);
+});
+bar.addEventListener('dragleave', v => {
+  if (!bar.contains(v.relatedTarget)) marcaSitio();
+});
+bar.addEventListener('drop', v => {
+  v.preventDefault();
+  const { antes, carpeta } = sitioBarra(v),
+    mueve = v.dataTransfer.getData('ruster/carpeta'),
+    url = v.dataTransfer
+      .getData('text/uri-list')
+      .split(/\r?\n/)
+      .find(x => x && !x.startsWith('#')),
+    // De un enlace de una página, su texto.
+    titulo = new DOMParser().parseFromString(v.dataTransfer.getData('text/html'), 'text/html').body.textContent.trim();
+  marcaSitio();
+  if (mueve || url) di('suelta-marcador', { mueve, url, titulo, antes, carpeta });
 });
 function ficha(id) {
   const ic = el('img', { alt: '' }),
@@ -265,6 +366,7 @@ $('pestanas').addEventListener(
 );
 addEventListener('resize', () => {
   estrecha();
+  cabenBarra();
   aLaVista();
 });
 ruster.oye('enfoca', () => {

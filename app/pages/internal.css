@@ -428,3 +428,15 @@ progress {
   padding: 6px;
   --f: var(--c);
 }
+/* Un marcador, con su carpeta. */
+.mc > select {
+  max-width: 150px;
+}
+@media (max-width: 620px) {
+  .mc {
+    flex-wrap: wrap;
+  }
+  .mc > div {
+    flex: 1 0 calc(100% - 40px);
+  }
+}

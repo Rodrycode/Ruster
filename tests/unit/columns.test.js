@@ -3,6 +3,7 @@ const { test, beforeEach } = require('node:test'),
 const { app } = require('./fake-electron.js');
 const D = app('storage/data.js'),
   C = app('storage/columns.js');
+const { leeFavoritos, escribeFavoritos } = app('storage/import-files.js');
 const u = n => `https://${n}.test/`,
   columna = id => C.todas().find(c => c.id === id),
   urls = id => columna(id).paginas.map(p => p.url),
@@ -194,4 +195,111 @@ test('las recientes: ocho, la última primero, sin repetir y sin las ocultas', (
     ['p5', 'p10', 'p9', 'p8', 'p7', 'p6', 'p4', 'p3'].map(u),
   );
   assert.equal(l[1].titulo, 'La mía');
+});
+
+const enCarpetas = () => {
+  const n = new Map(C.carpetas().map(k => [k.id, k.nombre]));
+  return C.marcadores().map(p => [p.url, n.get(p.carpeta) || '']);
+};
+test('carpetas: guardar en ellas, mover, renombrar y quitar', () => {
+  pon('marcadores', 'a', 'b', 'c');
+  const k = C.creaCarpeta('Trabajo'),
+    z = C.creaCarpeta('Casa');
+  assert.equal(C.creaCarpeta(' Trabajo '), k, 'con el mismo nombre es la misma');
+  C.pon({ url: u('b'), a: 'marcadores', carpeta: k });
+  C.pon({ url: u('c'), a: 'marcadores', carpeta: k, antes: u('b') });
+  assert.deepEqual(enCarpetas(), [
+    [u('a'), ''],
+    [u('c'), 'Trabajo'],
+    [u('b'), 'Trabajo'],
+  ]);
+  C.pon({ url: u('b'), a: 'marcadores' });
+  assert.equal(enCarpetas()[2][1], 'Trabajo', 'guardarla otra vez no la saca');
+  C.mueveCarpeta(z, k);
+  C.nombraCarpeta(k, 'Oficina');
+  assert.deepEqual(
+    C.carpetas().map(x => x.nombre),
+    ['Casa', 'Oficina'],
+  );
+  C.quitaCarpeta(k);
+  assert.deepEqual(enCarpetas(), [
+    [u('a'), ''],
+    [u('c'), ''],
+    [u('b'), ''],
+  ]);
+  C.deshace();
+  assert.equal(enCarpetas()[1][1], 'Oficina', 'se puede deshacer');
+  C.quitaCarpeta(k, true);
+  assert.deepEqual(enCarpetas(), [[u('a'), '']]);
+});
+test('editar un marcador lo deja en su sitio, y no lo repite', () => {
+  pon('marcadores', 'a', 'b', 'c');
+  const k = C.creaCarpeta('Una');
+  C.editaMarcador(u('b'), { titulo: 'Be', url: u('b2'), carpeta: k });
+  assert.deepEqual(
+    C.marcadores().map(p => [p.url, p.titulo, p.carpeta]),
+    [
+      [u('a'), 'a', undefined],
+      [u('b2'), 'Be', k],
+      [u('c'), 'c', undefined],
+    ],
+  );
+  C.editaMarcador(u('c'), { titulo: 'Ce', url: u('a') });
+  assert.deepEqual(urls('marcadores'), ['b2', 'a'].map(u));
+  assert.equal(C.editaMarcador(u('a'), { titulo: 'x', url: 'javascript:alert(1)' }), false);
+});
+test('la página de Marcadores no pierde las carpetas', () => {
+  pon('marcadores', 'a', 'b');
+  const k = C.creaCarpeta('Una');
+  C.pon({ url: u('a'), a: 'marcadores', carpeta: k });
+  const l = C.marcadores();
+  C.ponMarcadores([l[1], { ...l[0], url: u('a2') }]);
+  assert.deepEqual(enCarpetas(), [
+    [u('b'), ''],
+    [u('a2'), 'Una'],
+  ]);
+  C.ponMarcadores([{ url: u('b'), titulo: 'b' }]);
+  assert.equal(C.carpetas().length, 1);
+});
+test('exportar, borrar e importar deja las mismas carpetas', () => {
+  pon('marcadores', 'a', 'b', 'c');
+  const k = C.creaCarpeta('Uno & <dos>');
+  C.pon({ url: u('b'), a: 'marcadores', carpeta: k });
+  const antes = enCarpetas(),
+    t = escribeFavoritos(C.marcadores(), C.carpetas()),
+    otro = C.saca();
+  for (const mete of [() => C.anade(leeFavoritos(t)), () => C.trae(otro)]) {
+    Object.assign(D.datos(), { columnas: null, paginas: [] });
+    assert.equal(mete(), 3);
+    assert.deepEqual(new Map(enCarpetas()), new Map(antes));
+  }
+  assert.equal(C.trae(otro), 0, 'dos veces no repite nada');
+  assert.equal(C.carpetas().length, 1);
+});
+test('un archivo de Chrome: la barra no es una carpeta, y las subcarpetas van a la de fuera', () => {
+  const l = leeFavoritos(`<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<DL><p>
+  <DT><H3 ADD_DATE="1" PERSONAL_TOOLBAR_FOLDER="true">Barra de marcadores</H3>
+  <DL><p>
+    <DT><A HREF="${u('suelta')}">Suelta</A>
+    <DT><H3 ADD_DATE="1">Recetas</H3>
+    <DL><p>
+      <DT><A HREF="${u('sopa')}">Sopa</A>
+      <DT><H3>Postres</H3>
+      <DL><p><DT><A HREF="${u('flan')}">Flan</A></DL><p>
+      <DT><A HREF="${u('pan')}">Pan</A>
+    </DL><p>
+    <DT><A HREF="${u('otra')}">Otra</A>
+  </DL><p>
+</DL><p>`);
+  assert.deepEqual(
+    l.map(x => [x.url, x.carpeta]),
+    [
+      [u('suelta'), undefined],
+      [u('sopa'), 'Recetas'],
+      [u('flan'), 'Recetas'],
+      [u('pan'), 'Recetas'],
+      [u('otra'), undefined],
+    ],
+  );
 });
