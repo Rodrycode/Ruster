@@ -2,6 +2,7 @@ Unicode true
 !include MUI2.nsh
 !include WinVer.nsh
 !include x64.nsh
+!include FileFunc.nsh
 Name "Ruster"
 OutFile "${SALIDA}"
 InstallDir "$LOCALAPPDATA\Programs\Ruster"
@@ -24,6 +25,9 @@ VIAddVersionKey /LANG=${LANG_SPANISH} "ProductName" "Ruster"
 VIAddVersionKey /LANG=${LANG_SPANISH} "FileDescription" "Instalador de Ruster"
 VIAddVersionKey /LANG=${LANG_SPANISH} "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_SPANISH} "LegalCopyright" "MPL 2.0"
+; Con /S /ACTUALIZA lo lanza el propio Ruster al cerrarse: se le espera hasta dos minutos y, al acabar, se vuelve a abrir.
+Var Actualiza
+Var Espera
 !macro CERRADO P
 Function ${P}Cerrado
   otra:
@@ -31,6 +35,15 @@ Function ${P}Cerrado
   ClearErrors
   FileOpen $0 "$INSTDIR\ruster.exe" a
   IfErrors 0 libre
+  ${If} $Actualiza == 1
+    IntOp $Espera $Espera + 1
+    ${If} $Espera < 240
+      Sleep 500
+      Goto otra
+    ${EndIf}
+    Exec '"$INSTDIR\ruster.exe"'
+    Abort
+  ${EndIf}
   MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Ruster está abierto. Ciérralo y pulsa Reintentar." /SD IDCANCEL IDRETRY otra
   Abort
   libre:
@@ -41,6 +54,12 @@ FunctionEnd
 !insertmacro CERRADO ""
 !insertmacro CERRADO "un."
 Function .onInit
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/ACTUALIZA" $R1
+  ${IfNot} ${Errors}
+    StrCpy $Actualiza 1
+  ${EndIf}
   ${IfNot} ${RunningX64}
 !ifdef WIN7
   ${OrIfNot} ${AtLeastWin7}
@@ -92,6 +111,9 @@ Section
   WriteRegStr HKCU "${N}\Capabilities\URLAssociations" "magnet" "RusterHTML"
   WriteRegStr HKCU "Software\RegisteredApplications" "Ruster" "${N}\Capabilities"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  ${If} $Actualiza == 1
+    Exec '"$INSTDIR\ruster.exe"'
+  ${EndIf}
 SectionEnd
 Section Uninstall
   Call un.Cerrado
