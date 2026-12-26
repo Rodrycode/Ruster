@@ -3,6 +3,35 @@ const cuando = t =>
   new Date(t).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 /// Lo que hay que saber de las versiones nuevas. Se repinta cada vez que cambia algo.
 const versiones = el('section');
+/// Bajarla, ver cómo va y reiniciar. Si aquí no se puede instalar sola, su página.
+const megas = b => Math.round(b / 1e6);
+function instalar(v, n) {
+  if (!v.dentro)
+    return fila(
+      txt('Descargar el instalador', 'Se abre su página. Al acabar, ábrelo con Ruster cerrado', 1),
+      bot('Descargar', () => di('version-pagina')),
+    );
+  if (v.paso === 'bajando')
+    return fila(
+      el(
+        'div',
+        {},
+        el('p', { textContent: v.de ? `Bajando: ${megas(v.va)} de ${megas(v.de)} MB` : 'Preparando la descarga…' }),
+        el('progress', { ariaLabel: 'Descarga', ...(v.de ? { max: v.de, value: v.va } : {}) }),
+      ),
+      bot('Cancelar', () => di('version-cancela')),
+    );
+  if (v.paso === 'instalando') return fila(txt('Instalando…', 'Ruster se cerrará y se volverá a abrir solo', 1));
+  if (v.paso === 'lista')
+    return fila(
+      txt(`Ruster ${n.version} está lista`, 'Se cerrará y se volverá a abrir con tus pestañas', 1),
+      bot('Reiniciar y actualizar', () => di('version-reinicia')),
+    );
+  return fila(
+    txt('Instalar', 'Se baja y se comprueba. Antes de reiniciar te pregunta', 1),
+    bot(v.fallo ? 'Reintentar' : 'Instalar', () => di('version-instala')),
+  );
+}
 let solas; // El interruptor, que va siempre al final.
 function pintaVersiones(v) {
   const n = v.nueva,
@@ -36,9 +65,11 @@ function pintaVersiones(v) {
     ),
     ...(n
       ? [
+          v.fallo && fila(el('div', { role: 'alert' }, el('p', { className: 'largo', textContent: v.fallo }))),
+          instalar(v, n),
           fila(
             txt(`Novedades de la ${n.version}`, dia && `Publicada el ${dia}`),
-            bot('Descargar', () => di('version-pagina')),
+            v.dentro && bot('Ver en GitHub', () => di('version-pagina')),
           ),
           n.notas && fila(el('div', { className: 'notas', tabIndex: 0, textContent: n.notas })),
         ].filter(Boolean)
@@ -53,7 +84,7 @@ seccion('acerca', 'Acerca de', d => {
   solas = int(
     d,
     'versionesSolas',
-    'Buscarlas solas',
+    'Buscar actualizaciones automáticamente',
     'Al abrir Ruster y una vez al día. Se pregunta a GitHub, sin mandar nada tuyo',
   );
   pintaVersiones(d.versiones);

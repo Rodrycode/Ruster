@@ -46,7 +46,7 @@ Baja solo aquello para lo que tengas permiso.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
 - Varios iconos para la aplicación, o una imagen tuya.
-- Aviso cuando hay una versión nueva.
+- Se actualiza desde dentro: avisa cuando hay una versión nueva y la instala si quieres.
 
 **Además**
 
@@ -113,7 +113,15 @@ Las aplicaciones no van firmadas con un certificado de pago, así que Windows y 
 
 ### Versiones nuevas
 
-Ruster mira si hay una al abrirse y una vez al día, y avisa una sola vez de cada una. En *Ajustes* > *Acerca de* están sus novedades, el botón para buscarla en el momento y el interruptor para que no mire solo. Conviene ponerla: los parches de seguridad de Chromium llegan con cada versión.
+Ruster mira si hay una al abrirse y una vez al día, y avisa una sola vez de cada una. En *Ajustes* > *Acerca de* están sus novedades, el botón para buscarla en el momento y el interruptor para que no mire solo. *Instalar* la baja, comprueba que es de Ruster y pregunta antes de reiniciar. Al volver, siguen tus pestañas, tu historial y tus ajustes; las ventanas de incógnito y de Tor, no.
+
+| Sistema | Qué hace al reiniciar |
+|---|---|
+| Linux | Pide la contraseña de administrador e instala el `.deb` |
+| Windows | El instalador espera a que Ruster se cierre y lo vuelve a abrir |
+| Mac | Cambia la aplicación. Si la nueva no se abre, vuelve la que había. macOS puede pedir otra vez permiso para el llavero, la cámara o el micrófono |
+
+Si Ruster está en otra carpeta o no puede escribir en la suya, el botón abre la página de la versión para bajarla a mano. Conviene tenerlo al día: los parches de seguridad de Chromium llegan con cada versión.
 
 ## Uso
 
@@ -196,7 +204,7 @@ Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 - actualizar las listas del escudo (GitHub, EasyList y Adblock Plus);
-- preguntar a GitHub si hay una versión nueva de Ruster, sin cookies ni ningún dato tuyo. Se apaga en *Ajustes* > *Acerca de*;
+- preguntar a GitHub si hay una versión nueva de Ruster, sin cookies ni ningún dato tuyo, y bajarla si pulsas *Instalar*. Se apaga en *Ajustes* > *Acerca de*;
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;

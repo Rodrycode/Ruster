@@ -1,10 +1,16 @@
 'use strict';
 // Las versiones nuevas de Ruster: cuándo se pregunta a GitHub, qué se ha encontrado y cómo se avisa.
-const { app, net, session } = require('electron');
-const D = require('../storage/data'),
+const fs = require('fs'),
+  path = require('path'),
+  { app, net, session } = require('electron');
+const B = require('./download'),
+  D = require('../storage/data'),
+  I = require('./install'),
   M = require('./manifest'),
   P = require('../network/proxy'),
-  S = require('../windows/shared');
+  S = require('../windows/shared'),
+  { guardaSesion } = require('../windows/saved-session');
+const SITIO = 600e6; // Lo que ocupa además al instalarse.
 /// De aquí salen todas las direcciones: de lo que conteste GitHub no se usa ninguna. Las pruebas ponen su servidor.
 const CONF = {
   api: `https://api.github.com/repos/${M.REPO}/releases?per_page=100`,
@@ -17,9 +23,20 @@ const CONF = {
     sistema: require('os').release(),
     electron: process.versions.electron,
   }),
+  publicas: M.claves(fs.readFileSync(path.join(__dirname, 'public-key.txt'), 'utf8')),
+  modo: I.modo(),
+  prepara: I.prepara,
 };
 let mirando = null,
-  mal = '';
+  mal = '',
+  // Por dónde va: nada, «bajando», «lista» o «instalando».
+  paso = '',
+  va = 0,
+  de = 0,
+  fallo = '',
+  corta = null,
+  listo = null, // El instalador ya comprobado: dónde está y cómo tiene que ser.
+  alCerrar = null;
 
 const guardado = () => (D.datos().versiones ||= {});
 /// La que hay, si sigue siendo más nueva que esta: tras actualizar, lo apuntado ya no vale.
@@ -33,7 +50,15 @@ const estado = () => ({
   buscando: !!mirando,
   mal,
   nueva: nueva(),
+  dentro: puede(), // Si no, solo queda bajarla de su página.
+  paso,
+  va,
+  de,
+  fallo,
 });
+/// Sin clave con la que comprobarla, o si aquí no se puede instalar, no se baja nada.
+const puede = () => !!(CONF.publicas.length && CONF.modo && CONF.edicion);
+const carpeta = () => path.join(D.carpeta(), 'actualizacion');
 /// Se cuenta a los Ajustes que estén abiertos.
 function cuenta() {
   for (const v of S.ventanas)
@@ -83,12 +108,141 @@ function avisa() {
   if (!n || g.avisada === n.version) return;
   const v = [...S.ventanas].find(x => !x.privada && !x.emergente && !x.w.isDestroyed() && x.w.isFocused());
   if (!v || v.abierto || v.enPanel) return;
-  v.avisa(`Hay una versión nueva de Ruster: la ${n.version}`, {
+  v.abre('version', { version: n.version, dentro: puede() });
+  g.avisada = n.version;
+  D.guardar();
+}
+
+/// Baja el instalador de la nueva y lo deja comprobado. No instala nada.
+async function baja() {
+  const n = nueva();
+  if (!n || !puede() || paso) return;
+  paso = 'bajando';
+  va = de = 0;
+  fallo = '';
+  const c = (corta = new AbortController());
+  let dicho = 0;
+  const pinta = setInterval(() => {
+    if (va === dicho) return;
+    dicho = va;
+    cuenta();
+  }, 250);
+  cuenta();
+  try {
+    const u = `${CONF.web}/download/${n.tag}/`;
+    let a;
+    try {
+      const [j, f] = await Promise.all([pide(u + 'update.json'), pide(u + 'update.json.sig')]);
+      a = M.archivo(M.abre(j, f, CONF.publicas), n.version, CONF.edicion);
+    } catch (e) {
+      // Lo que no ha llegado se puede repetir. Lo que ha llegado y no es bueno, no se instala.
+      throw Object.assign(
+        B.falla(
+          e.codigo === 404 ||
+            !(e.codigo || e.name === 'TypeError' || e.name === 'TimeoutError' || /net::/.test(e.message))
+            ? 'No se ha podido comprobar que esta versión sea de Ruster, así que no se instala.'
+            : 'La descarga se ha cortado. Vuelve a intentarlo.',
+        ),
+        { cause: e },
+      );
+    }
+    de = a.tam;
+    const dir = carpeta(),
+      ruta = path.join(dir, a.nombre);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    B.limpia(dir, a.nombre);
+    if (!(await B.vale(ruta, a))) {
+      fs.rmSync(ruta, { force: true });
+      if (!(await B.cabe(dir, a.tam + SITIO))) throw B.falla('No queda sitio en el disco para la versión nueva.');
+      await B.baja({
+        url: u + a.nombre,
+        destino: ruta,
+        a,
+        signal: c.signal,
+        avance: x => (va = x),
+      });
+    }
+    if (c.signal.aborted) throw Error('cancelada');
+    listo = { ruta, a, version: n.version };
+    paso = 'lista';
+    avisaLista();
+  } catch (e) {
+    paso = '';
+    if (!c.signal.aborted) {
+      console.error('Bajar la versión nueva:', e.cause?.message || e.message);
+      fallo = e.para || 'No se ha podido bajar. Vuelve a intentarlo.';
+    }
+  }
+  clearInterval(pinta);
+  cuenta();
+}
+const cancela = () => {
+  if (paso === 'bajando') corta.abort();
+};
+/// Cuando acaba de bajar, por si se estaba mirando otra cosa.
+function avisaLista() {
+  const v = [...S.ventanas].find(x => !x.privada && !x.emergente && !x.w.isDestroyed() && x.w.isFocused());
+  if (!v || v.abierto || v.enPanel || v.actual?.url.startsWith('ruster://ajustes/')) return;
+  v.abre('version', { version: listo.version, lista: true });
+}
+/// Instala la que está lista, cierra Ruster y lo vuelve a abrir con sus pestañas. `sale` cierra Ruster.
+async function instala(sale) {
+  if (paso !== 'lista') return;
+  paso = 'instalando';
+  fallo = '';
+  cuenta();
+  try {
+    // Entero y otra vez: puede llevar horas en el disco.
+    if (!(await B.vale(listo.ruta, listo.a))) {
+      fs.rmSync(listo.ruta, { force: true });
+      paso = '';
+      throw B.falla('El archivo ha cambiado desde que se bajó. Vuelve a bajarlo.');
+    }
+    alCerrar = await CONF.prepara(CONF.modo, listo.ruta, listo.a);
+    guardaSesion();
+    guardado().poniendo = { version: listo.version, t: Date.now() };
+    D.ya();
+    app.once('will-quit', alCerrar);
+    sale();
+  } catch (e) {
+    console.error('Instalar la versión nueva:', e.cause?.message || e.message);
+    if (paso) paso = 'lista';
+    fallo = e.para || 'No se ha podido instalar.';
+  }
+  cuenta();
+}
+/// Una página ha pedido no cerrarse y el usuario se ha quedado: no se instala hasta que lo vuelva a pedir.
+function seQueda() {
+  if (!alCerrar) return;
+  app.off('will-quit', alCerrar);
+  alCerrar = null;
+  delete guardado().poniendo;
+  paso = 'lista';
+  D.guardar();
+  cuenta();
+}
+/// ¿Se acaba de reiniciar para actualizar? Entonces vuelven las pestañas, aunque no esté puesto «Seguir donde lo dejé».
+let puesta = null;
+function vuelve() {
+  const p = guardado().poniendo;
+  if (!p) return false;
+  delete guardado().poniendo;
+  D.guardar();
+  puesta = p;
+  return Date.now() - p.t < 3600e3;
+}
+/// Y se dice cómo ha ido.
+function cuentaComoHaIdo() {
+  if (!puesta) return;
+  const v = [...S.ventanas].find(x => !x.privada && !x.emergente && !x.w.isDestroyed()),
+    bien = !M.mayor(puesta.version, CONF.version);
+  if (bien) B.limpia(carpeta());
+  else fallo = 'No se ha podido instalar. Cierra también WhatsApp Web, si lo tienes aparte, y vuelve a intentarlo.';
+  v?.avisa(bien ? `Ruster se ha actualizado a la ${CONF.version}` : 'No se ha podido actualizar Ruster', {
     texto: 'Ver',
     hacer: () => v.abreInterna('ruster://ajustes/#acerca'),
   });
-  g.avisada = n.version;
-  D.guardar();
+  puesta = null;
 }
 function vigila(abriendo) {
   if (D.datos().versionesSolas === false) return;
@@ -97,9 +251,25 @@ function vigila(abriendo) {
 }
 /// Unos minutos después de abrir, para no estorbar al arranque, y luego una vez al día.
 function inicia() {
+  setTimeout(cuentaComoHaIdo, 1500);
   setTimeout(() => {
     vigila(true);
     setInterval(vigila, 60e3);
   }, 3 * 60e3);
 }
-module.exports = { CONF, estado, inicia, busca, avisa, vigila, guardado, nueva };
+module.exports = {
+  CONF,
+  estado,
+  inicia,
+  busca,
+  avisa,
+  vigila,
+  guardado,
+  nueva,
+  baja,
+  cancela,
+  instala,
+  seQueda,
+  vuelve,
+  cuentaComoHaIdo,
+};

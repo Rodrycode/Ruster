@@ -67,6 +67,7 @@ Ventana.salir = () => {
 };
 Ventana.alQuedarse = () => {
   saliendo = false;
+  N.seQueda();
 };
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -141,7 +142,7 @@ else {
     if (app.isPackaged) N.inicia();
     atajosDelSistema();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
-    if (D.datos().restaurar && previa.pestanas.length && !l.length) {
+    if ((N.vuelve() || D.datos().restaurar) && previa.pestanas.length && !l.length) {
       const v = new Ventana(),
         s = previa.pestanas;
       previa.pestanas = [];
