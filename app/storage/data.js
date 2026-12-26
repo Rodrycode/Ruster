@@ -36,6 +36,8 @@ const PORDEFECTO = {
   ventana: null,
   claudeManda: true,
   listasSolas: true,
+  versionesSolas: true,
+  versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
   sinCookies: true,
   patrocinados: false,
   gestor: '',

@@ -10,6 +10,7 @@ const A = require('../windows/appearance'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   K = require('../storage/clipboard'),
+  N = require('../updates/updates'),
   P = require('../network/proxy'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
@@ -34,6 +35,7 @@ const elige = async (v, title, ext) => {
 };
 const ORDENES = {
   ...require('./home-handlers'),
+  ...require('../updates/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
     const l = previa.pestanas;
@@ -116,6 +118,7 @@ const ORDENES = {
       permisos,
       claudeManda,
       listasSolas,
+      versionesSolas,
       sinCookies,
       patrocinados,
       sinAnunciosMedios,
@@ -136,6 +139,8 @@ const ORDENES = {
       gestores: GESTORES().map(({ id, nombre }) => ({ id, nombre })),
       claudeManda,
       listasSolas,
+      versionesSolas,
+      versiones: N.estado(),
       sinCookies,
       patrocinados,
       listas: E.estadoListas(),
@@ -167,6 +172,7 @@ const ORDENES = {
         preguntar: 1,
         claudeManda: 1,
         listasSolas: 1,
+        versionesSolas: 1,
         sinCookies: 1,
         patrocinados: 1,
         sinAnunciosMedios: 1,
