@@ -16,45 +16,118 @@ export default [
   {
     ignores: [
       'app/preload.js',
-      'app/webtorrent.js',
+      'app/downloads/webtorrent.js',
       '**/node_modules/',
       '**/target/',
-      'instaladores/',
-      'pruebas/fotos/',
+      'dist/',
+      'tests/screenshots/',
     ],
   },
   {
-    files: ['app/**/*.js', 'pruebas/**/*.js', 'windows7/*.js', 'fuente/torrent/*.{js,cjs}'],
+    files: ['app/**/*.js', 'tests/**/*.js', 'windows7/*.js', 'inject/torrent/*.{js,cjs}'],
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
     rules: reglas,
   },
   {
     files: [
-      'tareas/*.mjs',
-      'pruebas/**/*.mjs',
-      'empaquetar/*.mjs',
-      'fuente/torrent/*.mjs',
+      'scripts/*.mjs',
+      'tests/**/*.mjs',
+      'packaging/*.mjs',
+      'inject/torrent/*.mjs',
       '*.mjs',
-      'fuente/torrent/{entrada,nada}.js',
+      'inject/torrent/{entry,empty}.js',
     ],
     languageOptions: { sourceType: 'module', globals: globals.node },
     rules: reglas,
   },
   // Lo que corre dentro de una ventana.
   {
-    files: ['app/{banda,interfaz,panel,control,descargas-filas}.js'],
+    files: ['app/ui/{broken-site-bar,toolbar,panel,download-rows}.js', 'app/claude/page-control.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, ruster: 'readonly', Filas: 'off' } },
     rules: reglas,
   },
   {
-    files: ['pruebas/*.js'],
+    files: ['tests/e2e/*.js'],
     languageOptions: { globals: { ...globals.browser, ruster: 'readonly', R: 'readonly', lista: 'readonly' } },
   },
-  { files: ['app/descargas-filas.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
-  { files: ['app/panel.js'], languageOptions: { globals: { Filas: 'readonly' } } },
-  // Las piezas que junta tareas/guiones.mjs: sueltas no están enteras.
+  { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
+  { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly' } } },
+  // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.
   {
-    files: ['fuente/*.js'],
+    files: ['app/pages/**/*.js'],
+    ignores: ['app/pages/{serve,handlers,home-handlers}.js', 'app/pages/home/'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        ...globals.browser,
+        ruster: 'readonly',
+        Filas: 'readonly',
+        di: 'readonly',
+        main: 'readonly',
+        qui: 'readonly',
+        T: 'readonly',
+        el: 'readonly',
+        avisa: 'readonly',
+        fila: 'readonly',
+        txt: 'readonly',
+        bot: 'readonly',
+        quita: 'readonly',
+        nada: 'readonly',
+        web: 'readonly',
+        ico: 'readonly',
+        ver: 'readonly',
+        pagina: 'readonly',
+        SECCIONES: 'readonly',
+        seccion: 'readonly',
+        aj: 'readonly',
+        int: 'readonly',
+      },
+    },
+    rules: reglas,
+  },
+  {
+    files: ['app/pages/common.js', 'app/pages/settings/common.js'],
+    rules: { 'no-unused-vars': 'off', 'no-redeclare': 'off' },
+  },
+  // La de inicio, igual, pero con sus propias piezas: cada una usa lo de las otras.
+  {
+    files: ['app/pages/home/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        ...globals.browser,
+        ...Object.fromEntries(
+          [
+            ...[
+              'ruster',
+              'di',
+              '$',
+              'el',
+              'TRAZOS',
+              'COLORES',
+              'DE_COLUMNA',
+              'dibujo',
+              'icoColumna',
+              'boton',
+              'dominio',
+              'icono',
+            ],
+            ...['traeIconos', 'avisa', 'cierraMenu', 'menu', 'menuDe', 'cuadro', 'campo', 'elige'],
+            ...['eligeColor', 'muestras', 'alCerrarAlgo', 'trae', 'haz', 'deshaz', 'alPulsar', 'opcionesPagina'],
+            ...['cuadroColumna', 'cuadroVista', 'arrastraPagina', 'arrastraColumna', 'recibe', 'ancho'],
+          ].map(n => [n, 'readonly']),
+        ),
+        E: 'writable',
+        arrastre: 'writable',
+        menuAbierto: 'writable',
+        ponTema: 'writable',
+      },
+    },
+    rules: { ...reglas, 'no-unused-vars': 'off', 'no-redeclare': 'off' },
+  },
+  // Las piezas que junta scripts/inject-bundle.mjs: sueltas no están enteras.
+  {
+    files: ['inject/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: {

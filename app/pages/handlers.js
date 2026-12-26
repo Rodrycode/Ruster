@@ -1,0 +1,366 @@
+'use strict';
+// Lo que piden las páginas de Ruster: ajustes, historial, favoritos, contraseñas… Solo contesta a ellas, nunca a una web.
+const { app, clipboard, dialog, ipcMain, session } = require('electron'),
+  fs = require('fs'),
+  path = require('path');
+const A = require('../windows/appearance'),
+  B = require('../downloads/media-download'),
+  C = require('../storage/columns'),
+  D = require('../storage/data'),
+  E = require('../shield/shield'),
+  G = require('../downloads/downloads'),
+  P = require('../network/proxy'),
+  V = require('../windows/window'),
+  previa = require('../storage/previous-session'),
+  { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
+  { PERMISOS } = require('../windows/permissions'),
+  { leeCSV, leeFavoritos } = require('../storage/import-files'),
+  { ponDefecto } = require('../windows/default-browser');
+const { Ventana, ventanas, deWC, todas } = V;
+const LINUX = process.platform === 'linux';
+const interno = e => {
+  const f = e.senderFrame;
+  return f && f === e.sender.mainFrame && f.url.startsWith('ruster://') ? deWC.get(e.sender) : null;
+};
+const elige = async (v, title, ext) => {
+  const r = await dialog.showOpenDialog(v.w, {
+    title,
+    filters: [{ name: title, extensions: ext }],
+    properties: ['openFile'],
+  });
+  return r.filePaths[0];
+};
+const ORDENES = {
+  ...require('./home-handlers'),
+  buscar: (x, { v }) => v.ir(String(x)),
+  recuperar: (_, { v }) => {
+    const l = previa.pestanas;
+    previa.pestanas = [];
+    l.forEach((p, i) => v.nueva(p.url, { delante: !i, dormida: !!i, titulo: p.titulo }));
+  },
+  /// De una vez, lo que cabe en pantalla, y cuántas hay desde cada fecha.
+  historial: x => {
+    const q = String(x?.q || '').toLowerCase(),
+      l = D.datos().historial.filter(h => !q || (h.titulo + h.url).toLowerCase().includes(q)),
+      v = l.filter(h => h.t >= (+x?.desde || 0));
+    return {
+      lista: v.slice(-Math.min(1e4, Math.max(1, +x?.n || 300))).reverse(),
+      total: v.length,
+      cuentas: (x?.fechas || []).slice(0, 9).map(f => l.filter(h => h.t >= f).length),
+    };
+  },
+  'historial-quita': x => {
+    const d = D.datos();
+    d.historial = d.historial.filter(h => !(x.url ? h.url === x.url && h.t === x.t : h.t >= x.desde && h.t < x.hasta));
+    C.olvidaVisitas();
+  },
+  favoritos: () => C.marcadores().map(f => ({ ...f, icono: V.iconoDe(f.url) })),
+  'favoritos-pon': l => C.ponMarcadores(l),
+  descargas: (x, { v }) => G.lista(v),
+  bajada: (x, { v }) => G.haceCon(v, x.o, x.id),
+  'carpeta-descargas': (x, { v }) => abreCarpeta(Ventana.carpetaDescargas(v.privada)),
+  'pega-lista': (x, { v }) => v.abre('lista', { posible: B.posible() }),
+  claves: () => ({
+    posible: D.claves.posible(),
+    lista: D.claves.todas().map(({ o, u }) => ({ o, u })),
+    nunca: D.datos().sinClaves,
+  }),
+  'clave-copia': async (x, { v }) => {
+    const { response } = await dialog.showMessageBox(v.w, {
+      message: '¿Copiar la contraseña?',
+      detail: `${x.o}\n${x.u}\n\nSe borrará del portapapeles en 40 segundos.`,
+      buttons: ['Copiar', 'Cancelar'],
+      cancelId: 1,
+    });
+    if (response) return false;
+    const p = D.claves.pide(x.o, x.u)?.p;
+    if (!p) return false;
+    clipboard.writeText(p);
+    setTimeout(() => {
+      if (clipboard.readText() === p) clipboard.clear();
+    }, 40000);
+    return true;
+  },
+  'clave-quita': x => D.claves.quita(x.o, x.u),
+  'nunca-quita': x => {
+    const d = D.datos();
+    d.sinClaves = d.sinClaves.filter(o => o !== x);
+    D.guardar();
+  },
+  'claves-trae': async (_, { v }) => {
+    if (!D.claves.posible()) return 'No hay llavero en este equipo';
+    const f = await elige(v, 'Archivo de contraseñas', ['csv']);
+    if (!f) return;
+    const l = leeCSV(fs.readFileSync(f, 'utf8').replace(/^\ufeff/, ''));
+    for (const x of l) D.claves.guarda(x.o, x.u, x.p);
+    return `Contraseñas añadidas: ${l.length}. Borra ahora ese archivo: cualquiera puede leerlo.`;
+  },
+  ajustes: () => {
+    const {
+      barra,
+      buscador,
+      restaurar,
+      inicio,
+      carpeta,
+      carpetaTor,
+      carpetaIncognito,
+      preguntar,
+      sinEscudo,
+      conEscudo,
+      permisos,
+      claudeManda,
+      listasSolas,
+      sinCookies,
+      patrocinados,
+      sinAnunciosMedios,
+      gestor,
+      proxy,
+    } = D.datos();
+    return {
+      sinAnunciosMedios,
+      carpetaTor,
+      carpetaIncognito,
+      proxy,
+      tiposProxy: P.TIPOS,
+      gestor,
+      gestores: GESTORES().map(({ id, nombre }) => ({ id, nombre })),
+      claudeManda,
+      listasSolas,
+      sinCookies,
+      patrocinados,
+      listas: E.estadoListas(),
+      barra,
+      buscador,
+      restaurar,
+      inicio,
+      preguntar,
+      sinEscudo,
+      conEscudo,
+      permisos,
+      carpeta: carpeta || app.getPath('downloads'),
+      buscadores: Object.keys(D.BUSCADORES),
+      predeterminado: app.isDefaultProtocolClient('https'),
+      linux: LINUX,
+      ruster: fs.existsSync(rutaRuster()),
+      version: app.getVersion(),
+      chromium: process.versions.chrome,
+      nombres: PERMISOS,
+    };
+  },
+  ajuste: x => {
+    const d = D.datos();
+    if (
+      x.k in
+      {
+        barra: 1,
+        restaurar: 1,
+        preguntar: 1,
+        claudeManda: 1,
+        listasSolas: 1,
+        sinCookies: 1,
+        patrocinados: 1,
+        sinAnunciosMedios: 1,
+      }
+    )
+      d[x.k] = !!x.v;
+    if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
+    if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
+    if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
+    if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
+    D.guardar();
+    for (const v of ventanas) v.coloca();
+    todas();
+  },
+  'permiso-quita': k => {
+    delete D.datos().permisos[k];
+    D.guardar();
+  },
+  'escudo-quita': o => {
+    const d = D.datos();
+    d.sinEscudo = d.sinEscudo.filter(x => x !== o);
+    d.conEscudo = d.conEscudo.filter(x => x !== o);
+    D.guardar();
+  },
+  proxy: x => P.cambia(x || {}),
+  // La lista solo se entrega si el usuario ha dicho que es mayor de edad, y sus webs se abren aparte: sin historial y con Tor.
+  mayores: () => {
+    const d = D.datos();
+    if (d.mayores !== true) return null;
+    return { lista: D.mayores(), propia: !!d.listaMayores, orden: d.ordenMayores };
+  },
+  'mayores-orden': x => {
+    D.datos().ordenMayores = x === 'nombre' ? 'nombre' : 'categoria';
+    D.guardar();
+  },
+  /// La lista la cambia el usuario a su gusto; con null vuelve la de Ruster. Devuelve qué está mal, si algo lo está.
+  'mayores-pon': x => {
+    if (D.datos().mayores !== true) return '';
+    const m = new Map();
+    for (const y of (x || []).slice(0, 1000)) {
+      let u = String(y.url).trim();
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u = 'https://' + u;
+      if (!D.origen(u) || !/[^.]\.[^.]/.test(new URL(u).hostname))
+        return `«${String(y.url).slice(0, 80)}» no es una dirección web`;
+      u = new URL(u).href;
+      if (!m.has(u))
+        m.set(u, {
+          url: u,
+          modo: y.modo === 'tor' ? 'tor' : 'incognito',
+          escudo: y.escudo !== false,
+          cat:
+            String(y.cat || '')
+              .trim()
+              .slice(0, 40) || 'Otras',
+        });
+    }
+    D.datos().listaMayores = x && [...m.values()];
+    D.olvidaReservadas();
+    C.olvidaVisitas();
+    return '';
+  },
+  'mayores-si': x => {
+    D.datos().mayores = x === true;
+    D.guardar();
+  },
+  'abre-lista': u => {
+    const x = D.deLista(String(u));
+    if (x) V.abreComo(String(u), x.modo);
+  },
+  iconos: () => A.lista(),
+  icono: x => {
+    if (A.valido(String(x))) A.pon(String(x));
+  },
+  'icono-mio': (x, { v }) => A.elige(v.w),
+  'listas-ya': async () => {
+    try {
+      const r = await E.actualizar();
+      return r.cambia ? `Listas al día: ${r.cuantas}` : 'Ya estaban al día';
+    } catch (e) {
+      console.error('Listas del escudo:', e.message);
+      return 'No se han podido actualizar. Siguen valiendo las que había.';
+    }
+  },
+  /// Escrita a mano o elegida; vacía, la misma que las demás. Si no existe se crea, y solo la abre su dueño.
+  'carpeta-suya': x => {
+    const k = SUYA[x?.k];
+    if (!k) return { mal: '' };
+    let c = String(x.c || '').trim();
+    if (!c) {
+      D.datos()[k] = '';
+      D.guardar();
+      return { bien: 'Se usará la carpeta de siempre' };
+    }
+    c = c.replace(/^~(?=[\\/]|$)/, app.getPath('home'));
+    if (!path.isAbsolute(c))
+      return { mal: 'Escribe la ruta entera, por ejemplo ' + path.join(app.getPath('home'), '.privado') };
+    try {
+      c = path.normalize(c);
+      D.crea(c, 0o700);
+      if (!fs.statSync(c).isDirectory()) throw 0;
+      fs.accessSync(c, fs.constants.W_OK);
+    } catch {
+      return { mal: 'Ahí no se puede guardar' };
+    }
+    D.datos()[k] = c;
+    D.guardar();
+    return { bien: 'Carpeta guardada' };
+  },
+  'carpeta-suya-elige': async (k, { v }) => {
+    const r = await dialog.showOpenDialog(v.w, {
+      title: k === 'tor' ? 'Carpeta para lo que se baje con Tor' : 'Carpeta para lo que se baje de incógnito',
+      defaultPath: D.datos()[SUYA[k]] || Ventana.carpetaDescargas(),
+      properties: ['openDirectory', 'createDirectory', 'showHiddenFiles'],
+    });
+    return r.filePaths[0] || '';
+  },
+  carpeta: async (_, { v }) => {
+    const r = await dialog.showOpenDialog(v.w, {
+      defaultPath: Ventana.carpetaDescargas(),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (r.filePaths[0]) {
+      D.datos().carpeta = r.filePaths[0];
+      D.guardar();
+    }
+  },
+  predeterminado: (x, { v }) => ponDefecto(v),
+  pollo: (x, { v }) => v.abre('defecto', { estado: 'feliz' }),
+  'favoritos-trae': async (_, { v }) => {
+    const f = await elige(v, 'Archivo de marcadores', ['html', 'htm', 'json']);
+    return f && anade(leeFavoritos(fs.readFileSync(f, 'utf8')));
+  },
+  'favoritos-ruster': () => anade(leeFavoritos(fs.readFileSync(rutaRuster(), 'utf8'))),
+  'favoritos-saca': async (_, { v }) => {
+    const r = await dialog.showSaveDialog(v.w, { defaultPath: 'marcadores-ruster.html' });
+    if (!r.filePath) return;
+    const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    fs.writeFileSync(
+      r.filePath,
+      '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Marcadores</TITLE>\n<DL><p>\n' +
+        C.marcadores()
+          .map(f => `<DT><A HREF="${h(f.url)}">${h(f.titulo)}</A>`)
+          .join('\n') +
+        '\n</DL><p>\n',
+    );
+    return 'Marcadores guardados';
+  },
+  certificado: async (_, { v, p }) => {
+    const f = await elige(v, 'Certificado digital', ['p12', 'pfx']);
+    if (!f) return;
+    const clave = await v.pide(p, 'prompt', {
+      origen: 'Certificado digital',
+      texto: 'Contraseña del certificado',
+      clave: true,
+    });
+    if (clave === null) return;
+    return new Promise(s =>
+      app.importCertificate({ certificate: f, password: clave }, r =>
+        s(r ? 'No se ha podido instalar. Revisa la contraseña.' : 'Certificado instalado'),
+      ),
+    );
+  },
+  borrar: async (x, { v }) => {
+    const ses = session.defaultSession;
+    if (x.historial) {
+      G.borra();
+      D.datos().historial = [];
+      previa.pestanas = [];
+      for (const y of ventanas) if (!y.privada) y.cerradas = [];
+      C.olvidaVisitas();
+      V.olvidaIconos();
+    }
+    if (x.cookies) {
+      await ses.clearStorageData();
+      await ses.clearAuthCache();
+    }
+    if (x.cache) {
+      await ses.clearCache();
+      await ses.clearHostResolverCache();
+    }
+    if (x.permisos) {
+      D.datos().permisos = {};
+      D.guardar();
+    }
+    v.avisa('Datos borrados');
+  },
+  reintenta: (_, { v }) => v.recarga(),
+  volver: (_, { v }) => v.atras(),
+  confiar: (u, { v, p }) => {
+    const h = D.huesped(u);
+    if (p.malCertificado === h) {
+      Ventana.confiadas.add(h);
+      v.carga(p, u);
+    }
+  },
+};
+const rutaRuster = () => path.join(app.getPath('home'), '.local/share/ruster/datos.json');
+const anade = l => {
+  const n = C.anade(l.filter(x => D.origen(x.url)));
+  for (const x of l) if (x.icono) V.ponIcono(x.url, x.icono);
+  V.traeIconos(true);
+  return n ? `Marcadores añadidos: ${n}` : 'No hay marcadores nuevos en ese archivo';
+};
+ipcMain.handle('pagina', (e, o, x) => {
+  const y = interno(e);
+  if (y?.p && Object.hasOwn(ORDENES, o)) return ORDENES[o](x, y);
+});

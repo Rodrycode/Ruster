@@ -1,0 +1,54 @@
+// El icono de Ruster.
+seccion('aspecto', 'Aspecto', d => {
+  return (() => {
+    const caja = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px' }),
+      pinta = async () => {
+        const { cual, lista } = await di('iconos');
+        caja.replaceChildren(
+          ...lista.map(i => {
+            const b = el(
+              'button',
+              {
+                title: i.nombre,
+                ariaLabel: i.nombre,
+                ariaPressed: String(i.id === cual),
+                style: `width:76px;height:76px;padding:7px;border-radius:16px;cursor:pointer;background:none;border:3px solid ${i.id === cual ? '#1a73e8' : 'transparent'}`,
+                onclick: async () => {
+                  await di('icono', i.id);
+                  pinta();
+                },
+              },
+              el('img', { src: i.foto, alt: '', style: 'width:100%;height:100%;display:block' }),
+            );
+            return b;
+          }),
+        );
+      };
+    pinta();
+    return el(
+      'section',
+      {},
+      fila(
+        el(
+          'div',
+          { style: 'flex:1' },
+          el('p', { textContent: 'Icono de Ruster' }),
+          el('small', {
+            textContent: d.linux
+              ? 'En la barra del escritorio puede no cambiar hasta que vuelvas a iniciar sesión'
+              : 'Se cambia al momento',
+          }),
+          caja,
+        ),
+      ),
+      fila(
+        txt('Usar una imagen tuya', 'PNG o JPG; se recorta en cuadrado'),
+        bot('Elegir…', async () => {
+          const m = await di('icono-mio');
+          if (m) avisa(m);
+          pinta();
+        }),
+      ),
+    );
+  })();
+});

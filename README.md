@@ -1,4 +1,4 @@
-<p align="center"><img src="empaquetar/icono.png" width="112" alt="Icono de Ruster"></p>
+<p align="center"><img src="packaging/icon.png" width="112" alt="Icono de Ruster"></p>
 
 <h1 align="center">Ruster</h1>
 
@@ -40,8 +40,9 @@ Baja solo aquello para lo que tengas permiso.
 
 **Día a día**
 
-- Pestañas, favoritos, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
-- Importa favoritos y contraseñas desde los archivos que exportan otros navegadores.
+- **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra.
+- Pestañas, marcadores, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
+- Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
 - Varios iconos para la aplicación, o una imagen tuya.
@@ -64,7 +65,8 @@ Baja solo aquello para lo que tengas permiso.
 
 | | Linux | Windows 10/11 | Windows 7/8 | Mac | Android | iPhone |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Escudo, incógnito, favoritos e historial | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Escudo, incógnito, marcadores e historial | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Inicio por columnas | ✅ | ✅ | ✅ | ✅ | — | — |
 | Descargar archivos | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Vídeo, música y listas de enlaces | ✅ | ✅ | ✅ | ✅ | — | — |
 | Torrents y magnet | ✅ | ✅ | ✅ | ✅ | — | — |
@@ -106,7 +108,7 @@ Las aplicaciones no van firmadas con un certificado de pago, así que Windows y 
 - **Windows**: en el aviso de «editor desconocido», *Más información* > *Ejecutar de todas formas*.
 - **Mac**: arrastra Ruster a *Aplicaciones* y ábrelo. Cuando el Mac lo bloquee, ve a *Ajustes del Sistema* > *Privacidad y seguridad* > *Abrir igualmente*.
 - **Android**: abre el `.apk` y permite instalar aplicaciones desconocidas.
-- **iPhone**: hay que firmarlo antes con tu cuenta de Apple. Se explica en [`movil/README.md`](movil/README.md#firma).
+- **iPhone**: hay que firmarlo antes con tu cuenta de Apple. Se explica en [`mobile/README.md`](mobile/README.md#firma).
 
 Ruster no avisa todavía de las versiones nuevas. Conviene mirar *Releases* de vez en cuando, porque los parches de seguridad de Chromium llegan con cada versión.
 
@@ -134,15 +136,29 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Ventana con Tor | `Alt+Mayús+N` | `⌥⇧N` |
 | Ir a la barra de direcciones | `Ctrl+L` | `⌘L` |
 | Buscar en la página | `Ctrl+F` | `⌘F` |
-| Añadir a favoritos | `Ctrl+D` | `⌘D` |
+| Guardar la página en una columna | `Ctrl+D` | `⌘D` |
 | Historial | `Ctrl+H` | `⌘Y` |
 | Descargas | `Ctrl+J` | `⌥⌘L` |
 | Ajustes | `Ctrl+,` | `⌘,` |
 | Herramientas para desarrolladores | `F12` | `⌥⌘I` |
 
+### La página de inicio
+
+*Historial* y *Más visitado* se llenan solas. *Marcadores* y las columnas que crees las ordenas tú, y una página puede estar en varias.
+
+- **Guardar**: la estrella de la barra abre un menú para elegir en qué columnas.
+- **Arrastrar**: dentro de una columna, a otra, o un enlace desde cualquier web. Entre dos columnas tuyas pregunta si moverla o añadirla; con `Ctrl` (`⌥` en Mac) la añade sin preguntar, y con `Mayús` la mueve. De las automáticas nunca sale nada.
+- **Clic derecho** sobre una página o sobre el nombre de una columna: todo lo demás, como fijar, ocultar, cambiar el título, ordenar o poner color.
+- **Clic derecho** en un hueco: añadir una columna o personalizar el inicio.
+- **Color y ancho**: cada columna lleva el suyo, que se cambia desde su menú. Todas empiezan con el mismo ancho; arrastrando el borde de una cambia solo esa, y con doble clic vuelve al de serie.
+- **Deshacer**: `Ctrl+Z` o `⌘Z`, mientras Ruster siga abierto.
+- **Llevarlo a otro equipo**: en *Personalizar el inicio* se guarda en un archivo y se trae en el otro. Junta las columnas de los dos sin repetir páginas. El historial no va en él.
+
+Ocultar una página de una columna automática no la borra del historial. En las ventanas privadas solo sale el buscador.
+
 ## Privacidad
 
-El historial, los favoritos y los ajustes se guardan en tu equipo:
+El historial, las columnas y los ajustes se guardan en tu equipo:
 
 | Sistema | Carpeta |
 |---|---|
@@ -155,7 +171,7 @@ Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 - actualizar las listas del escudo (GitHub, EasyList y Adblock Plus);
-- pedir los iconos de tus favoritos a sus propias webs;
+- pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
 - poner al día yt-dlp cuando bajas vídeos o música;
@@ -184,7 +200,7 @@ Se puede desarrollar desde **Linux, Mac o Windows** (x64 y ARM), con las mismas 
 git clone https://github.com/Rodrycode/Ruster.git
 cd Ruster
 npm ci
-npm run preparar      # baja el motor y las herramientas, comprueba sus huellas y crea lo que falta
+npm run setup      # baja el motor y las herramientas, comprueba sus huellas y crea lo que falta
 npm start             # abre Ruster desde el código, con un perfil de desarrollo aparte
 ```
 
@@ -205,19 +221,19 @@ Según lo que vayas a hacer, puede que necesites algo más:
 
 | Orden | Qué hace |
 |---|---|
-| `npm run preparar` | Deja listo el equipo. Con `-- --todo` vuelve a crear también las listas y el motor de torrents |
+| `npm run setup` | Deja listo el equipo. Con `-- --all` vuelve a crear también las listas y el motor de torrents |
 | `npm start` | Abre Ruster desde el código |
-| `npm run formato` | Da formato a todo el código |
+| `npm run format` | Da formato a todo el código |
 | `npm run lint` | Comprueba el formato y busca errores |
 | `npm test` | Tests unitarios |
-| `npm run test:humo` | Abre Ruster en este equipo y comprueba lo básico |
+| `npm run test:smoke` | Abre Ruster en este equipo y comprueba lo básico |
 | `npm run test:e2e` | Pruebas E2E |
 | `npm run test:rust` | Tests del escudo |
-| `npm run escudo` | Compila el escudo |
-| `npm run listas` | Pone al día las listas de serie del escudo |
-| `npm run instaladores` | Crea los instaladores |
-| `npm run contenedor -- ORDEN` | Ejecuta algo dentro del contenedor |
-| `npm run versiones` | Apunta las huellas de las versiones de `versiones.json` |
+| `npm run build:shield` | Compila el escudo |
+| `npm run build:lists` | Pone al día las listas de serie del escudo |
+| `npm run build:installers` | Crea los instaladores |
+| `npm run docker -- ORDEN` | Ejecuta algo dentro del contenedor |
+| `npm run update:versions` | Apunta las huellas de las versiones de `versions.json` |
 
 ## Cómo está hecho
 
@@ -225,68 +241,69 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 
 | Carpeta | Qué es |
 |---|---|
-| `app/` | El navegador. `main.js` arranca, `ventana.js` lleva ventanas y pestañas, `panel.js` los menús y avisos, `paginas/` el inicio, los ajustes y el historial |
-| `app/escudo.js`, `app/listas.js` | El escudo y la actualización de sus listas |
-| `app/descargas.js`, `app/descargas-filas.*` | La lista de descargas |
-| `app/bajar.js`, `app/avanzada.js` | Bajar vídeos y música |
-| `app/torrent.js`, `app/torrent-motor.js` | Torrents, en un proceso aparte |
-| `app/rota.js`, `app/banda.*` | El aviso de web rota |
-| `app/tor.js`, `app/proxy.js` | Ventanas con Tor y proxy |
-| `app/claude.js`, `app/mcp.js` | El control del navegador desde Claude, por MCP |
-| `fuente/` | Lo que se mete en cada página |
-| `escudo/` | El motor del escudo, en Rust, compilado a WebAssembly |
-| `tareas/` | Lo que hay detrás de cada `npm run` |
-| `contenedor/` | La imagen de Docker para las pruebas E2E y los instaladores |
-| `empaquetar/` | Los instaladores |
-| `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapta.py` lo aplica a una copia de `app/` |
-| `movil/` | Las aplicaciones de Android y iPhone, con [su propio README](movil/README.md) |
-| `pruebas/` | Pruebas automáticas con Playwright |
+| `app/` | El navegador. `main.js` lo arranca |
+| `app/windows/` | Ventanas, pestañas, menús, atajos y permisos. `window.js` crea la ventana y suma las demás partes |
+| `app/ui/` | La barra, los menús y los avisos |
+| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/`, y cada sección de Ajustes va en su archivo dentro de `settings/` |
+| `app/shield/` | El escudo, sus listas y el aviso de web rota |
+| `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
+| `app/network/` | Tor y proxy |
+| `app/claude/` | El control del navegador desde Claude, por MCP |
+| `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
+| `inject/` | Lo que se mete en cada página |
+| `shield/` | El motor del escudo, en Rust, compilado a WebAssembly |
+| `scripts/` | Lo que hay detrás de cada `npm run` |
+| `docker/` | La imagen de Docker para las pruebas E2E y los instaladores |
+| `packaging/` | Los instaladores |
+| `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapt.py` lo aplica a una copia de `app/` |
+| `mobile/` | Las aplicaciones de Android y iPhone, con [su propio README](mobile/README.md) |
+| `tests/` | Las pruebas: `e2e/` maneja Ruster con Playwright, `unit/` comprueba piezas sueltas, `smoke/` mira que se abra y `fixtures/` lleva los vídeos de ejemplo |
 
 **Archivos generados, que no se editan a mano:**
 
 | Archivo | Sale de | Con | ¿En Git? |
 |---|---|---|---|
-| `app/preload.js` | `fuente/` | `npm run montar`; `npm start` ya lo hace | No |
-| `app/webtorrent.js` | `fuente/torrent/` | `npm run torrent` | No |
-| `app/escudo.motor` | Las listas públicas de ese día | `npm run listas` | No |
-| `app/escudo.wasm` | `escudo/` | `npm run escudo` | Sí, para que no todos necesiten Rust |
-| `app/recursos.json` | uBlock Origin y Brave | `empaquetar/recursos.mjs` | Sí |
+| `app/preload.js` | `inject/` | `npm run build:inject`; `npm start` ya lo hace | No |
+| `app/downloads/webtorrent.js` | `inject/torrent/` | `npm run build:torrent` | No |
+| `app/shield/filters.dat` | Las listas públicas de ese día | `npm run build:lists` | No |
+| `app/shield/shield.wasm` | `shield/` | `npm run build:shield` | Sí, para que no todos necesiten Rust |
+| `app/shield/resources.json` | uBlock Origin y Brave | `packaging/shield-resources.mjs` | Sí |
 
 ### Versiones
 
-Electron, yt-dlp y Deno están fijados con su huella en `versiones.json`; Node, en `.nvmrc`; Rust, en `rust-toolchain.toml`; y lo de npm, en `package-lock.json`. Para actualizar algo de `versiones.json`, cambia su `version`, ejecuta `npm run versiones` y revisa el cambio.
+Electron, yt-dlp y Deno están fijados con su huella en `versions.json`; Node, en `.nvmrc`; Rust, en `rust-toolchain.toml`; y lo de npm, en `package-lock.json`. Para actualizar algo de `versions.json`, cambia su `version`, ejecuta `npm run update:versions` y revisa el cambio.
 
 No están fijadas las listas del escudo ni el FFmpeg de Windows y Mac, que se bajan en su última versión: las listas viejas bloquean peor, y el de Windows solo se conserva unos días en su web. Siempre se comprueba la huella o la firma de FFmpeg.
 
 ### Cómo se decide que una web está rota
 
-Si una web parece rota, se abre a escondidas en una sesión limpia, sin cookies, una vez sin el escudo y otra con él. El aviso sale solo si sin él va bien y con él falla. No se hace con Tor, en bancos y sitios oficiales, ni con direcciones que lleven claves. Las pruebas están en `pruebas/rota.js`, y `pruebas/calle.js` lo repite con webs de verdad.
+Si una web parece rota, se abre a escondidas en una sesión limpia, sin cookies, una vez sin el escudo y otra con él. El aviso sale solo si sin él va bien y con él falla. No se hace con Tor, en bancos y sitios oficiales, ni con direcciones que lleven claves. Las pruebas están en `tests/e2e/broken-site-ignored.js`, y `tests/e2e/real-sites.js` lo repite con webs de verdad.
 
 ## Compilar el escudo
 
-Solo si cambias algo de `escudo/`:
+Solo si cambias algo de `shield/`:
 
 ```sh
 npm run test:rust
-npm run escudo        # deja app/escudo.wasm, que sí va en Git
+npm run build:shield  # deja app/shield/shield.wasm, que sí va en Git
 ```
 
-Sin Rust instalado: `npm run contenedor -- npm run escudo`.
+Sin Rust instalado: `npm run docker -- npm run build:shield`.
 
 ## Probar
 
 ```sh
 npm run lint && npm test                          # segundos
-npm run test:humo                                 # abre Ruster en tu sistema
+npm run test:smoke                                # abre Ruster en tu sistema
 npm run test:e2e                                  # todas; necesita Docker
 npm run test:e2e -- dark                          # con el tema oscuro
-npm run test:e2e -- ventanas atajos               # solo esos grupos
-npm run test:e2e -- --sin-internet                # sin las que bajan vídeos de verdad
+npm run test:e2e -- windows shortcuts             # solo esos grupos
+npm run test:e2e -- --offline                     # sin las que bajan vídeos de verdad
 ```
 
-Las E2E abren Ruster en una pantalla invisible, dentro de un contenedor de Linux, y lo manejan con Playwright. Cada grupo acaba en `OK` o `MAL`. Lo que ha dicho y sus capturas quedan en `pruebas/fotos`: conviene mirarlas. En Linux, si tienes `xvfb imagemagick dbus gnome-keyring`, van sin Docker.
+Las E2E abren Ruster en una pantalla invisible, dentro de un contenedor de Linux, y lo manejan con Playwright. Cada grupo acaba en `OK` o `MAL`. Lo que ha dicho y sus capturas quedan en `tests/screenshots`: conviene mirarlas. En Linux, si tienes `xvfb imagemagick dbus gnome-keyring`, van sin Docker.
 
-`medios` y `avance` bajan un vídeo de Vimeo: con una conexión lenta, `avance` falla.
+`media-button` y `download-progress` bajan un vídeo de Vimeo: con una conexión lenta, `download-progress` falla.
 
 <details>
 <summary>Probar la edición de Windows 7 en Linux x64</summary>
@@ -294,38 +311,38 @@ Las E2E abren Ruster en una pantalla invisible, dentro de un contenedor de Linux
 Con su motor de Linux (`electron-v22.3.27+wvcus-linux-x64.zip`, de castLabs) descomprimido en `MOTOR`:
 
 ```sh
-python3 -I windows7/adapta.py /tmp/ruster7
-VIEJO=1 ELECTRON=MOTOR/electron APP=/tmp/ruster7 npm run test:e2e -- dark
+python3 -I windows7/adapt.py /tmp/ruster7
+LEGACY_ENGINE=1 ELECTRON=MOTOR/electron APP=/tmp/ruster7 npm run test:e2e -- dark
 ```
 
-Con ese motor, Playwright a veces pierde de vista la pestaña y `paginas` falla entero: repítelo.
+Con ese motor, Playwright a veces pierde de vista la pestaña y `internal-pages` falla entero: repítelo.
 
 </details>
 
 ## Crear los instaladores
 
 ```sh
-npm run instaladores                              # los cinco de ordenador
-npm run instaladores -- windows mac-arm64         # solo esos
-npm run instaladores -- android
-npm run instaladores -- iphone
+npm run build:installers                              # los cinco de ordenador
+npm run build:installers -- windows mac-arm64         # solo esos
+npm run build:installers -- android
+npm run build:installers -- iphone
 ```
 
-Quedan en `instaladores/`, que Git no guarda. Están `linux`, `windows`, `windows7`, `mac-arm64`, `mac-x64`, `android` e `iphone`. Se crean dentro del contenedor desde cualquier sistema, salvo el de iPhone en un Mac, que usa su Xcode. La primera vez tarda bastante, porque baja los motores y compila un FFmpeg para Windows 7. Lo propio de los móviles, como la clave de firma, está en [`movil/README.md`](movil/README.md).
+Quedan en `dist/`, que Git no guarda. Están `linux`, `windows`, `windows7`, `mac-arm64`, `mac-x64`, `android` e `iphone`. Se crean dentro del contenedor desde cualquier sistema, salvo el de iPhone en un Mac, que usa su Xcode. La primera vez tarda bastante, porque baja los motores y compila un FFmpeg para Windows 7. Lo propio de los móviles, como la clave de firma, está en [`mobile/README.md`](mobile/README.md).
 
 La versión se cambia en `app/package.json`, y tiene que ser de tres números (`X.Y.Z`), sin añadidos como `-beta`: el instalador de Windows no los admite.
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
-Para publicar, sube una etiqueta con esa misma versión (`v0.5.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
+Para publicar, sube una etiqueta con esa misma versión (`v0.6.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
 
 ## Contribuir
 
 - `main` es siempre la versión que funciona; en `develop` se junta lo nuevo.
 - Cada cambio va en su rama, que sale de `develop` y vuelve a ella con un *pull request*.
-- En los *pull request* a `develop`, GitHub no comprueba nada: hazlo tú antes, con `npm run formato`, `npm run lint` y `npm test`, y con `npm run test:e2e` si tocas la aplicación.
-- En los de `develop` a `main` se pasa todo: formato, tests, que Ruster se abra en Linux, Mac y Windows, y las pruebas E2E. No lo unas si algo está en rojo.
-- Para pasarlo todo en GitHub en cualquier rama: *Actions* > *Pruebas* > *Run workflow*.
+- GitHub comprueba en cada *pull request* a `develop` o a `main` el formato, los tests, que Ruster se abra en Linux, Mac y Windows, y las pruebas E2E. No lo unas si algo está en rojo.
+- Antes de subir nada: `npm run format`, `npm run lint` y `npm test`.
+- Para pasarlo todo en GitHub en cualquier rama: *Actions* > *Tests* > *Run workflow*.
 - No hay una rama por sistema: el código es el mismo para todos.
 - Nunca subas perfiles, contraseñas ni claves de firma. Los instaladores van en *Releases*.
 
@@ -335,7 +352,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.5.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.6.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 
@@ -343,11 +360,12 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 - Aviso de versión nueva dentro de Ruster.
 - Firma de las aplicaciones, y la VMP de castLabs (cuenta gratuita EVS) para Netflix en Windows y Mac.
-- En los móviles: bajar vídeos, listas de enlaces, torrents, Tor y el aviso de web rota.
+- Sincronizar las columnas entre equipos: hoy se llevan en un archivo.
+- En los móviles: la página de inicio por columnas, bajar vídeos, listas de enlaces, torrents, Tor y el aviso de web rota.
 - El control desde Claude fuera de Linux.
 
 ## Licencia
 
-El código propio usa la [Mozilla Public License 2.0](LICENSE). Los componentes de terceros y sus licencias están en [`LICENCIAS.txt`](LICENCIAS.txt).
+El código propio usa la [Mozilla Public License 2.0](LICENSE). Los componentes de terceros y sus licencias están en [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt).
 
 En las capturas se ve un artículo de [Wikipedia](https://es.wikipedia.org/wiki/Gallus_gallus_domesticus), con licencia CC BY-SA 4.0.

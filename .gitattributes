@@ -6,4 +6,4 @@
 *.mp4 binary
 *.png binary
 *.ico binary
-app/recursos.json -diff linguist-generated
+app/shield/resources.json -diff linguist-generated

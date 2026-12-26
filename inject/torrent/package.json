@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "El motor de torrents de Ruster en un solo archivo. Se monta con «npm run build:torrent» desde la raíz.",
+  "dependencies": {
+    "webtorrent": "2.8.5"
+  },
+  "overrides": {
+    "uint8-util": "2.2.5"
+  }
+}

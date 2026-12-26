@@ -1,0 +1,84 @@
+# Lo que tiene que pasar cada cambio antes de unirse a develop o a main. Al fusionar no se repite.
+# Para pasarlo en cualquier rama: Actions > Tests > Run workflow.
+name: Tests
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [develop, main]
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  code:
+    name: Format, lint and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run build:inject
+      - run: npm run lint
+      - run: npm test
+
+  shield:
+    name: Shield (Rust)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - run: cargo fmt --check --manifest-path shield/Cargo.toml
+      - run: cargo fmt --check --manifest-path mobile/iphone/rules/Cargo.toml
+      - run: npm run test:rust
+
+  smoke:
+    name: Opens on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run setup
+      - if: runner.os == 'Linux'
+        # Ubuntu no deja a los programas sin instalar crear las jaulas de Chromium.
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg xvfb
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run npm run test:smoke
+      - if: runner.os != 'Linux'
+        run: npm run test:smoke
+
+  e2e:
+    name: E2E (${{ matrix.theme }}, ${{ matrix.shard }} of 3)
+    needs: code
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
+        shard: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # Las que bajan vídeos de verdad no van aquí: fallan cuando la web no se fía de la conexión.
+      - run: npm run test:e2e -- ${{ matrix.theme }} --offline --shard=${{ matrix.shard }}/3
+        # Estos equipos son lentos: menos grupos a la vez y esperas más largas.
+        env: { CONCURRENCY: 2, SLOW: 2 }
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          { name: 'screenshots-${{ matrix.theme }}-${{ matrix.shard }}', path: tests/screenshots, retention-days: 7 }

@@ -1,0 +1,234 @@
+'use strict';
+// Una ventana: la barra (ui/toolbar.html), una vista por pestaña y, encima, el panel de avisos y listas.
+// Aquí se crea, se coloca y se cierra. Lo demás son partes, cada una en su archivo, que se suman a la clase.
+const { BrowserWindow, WebContentsView, session } = require('electron');
+const path = require('path'),
+  C = require('../storage/columns'),
+  D = require('../storage/data'),
+  T = require('../network/tor'),
+  S = require('./shared'),
+  { iconoDe, olvidaIconos, ponIcono, traeIconos } = require('./favicons'),
+  { guardaSesion } = require('./saved-session');
+const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
+const PARTES = [
+  require('./tabs'),
+  require('./page-events'),
+  require('./toolbar'),
+  require('./panel'),
+  require('./menus'),
+  require('./shortcuts'),
+];
+class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
+  constructor({ privada = null, emergente = false, web = null, ancho, alto, x, y } = {}) {
+    super();
+    const g = (!emergente || web) && D.datos().ventana;
+    this.privada = privada;
+    this.tor = T.es(privada);
+    this.web = web;
+    this.emergente = emergente || !!web;
+    this.pestanas = [];
+    this.actual = null;
+    this.cerradas = [];
+    this.abierto = null;
+    this.completa = false;
+    this.claude = null;
+    this.abriendo = new WeakSet(); // Páginas cuyas herramientas de desarrollador se están abriendo.
+    this.ses = privada ? session.fromPartition(privada) : session.defaultSession;
+    S.preparaSesion(this.ses, !!privada, this.tor);
+    this.w = new BrowserWindow({
+      width: ancho || g?.ancho || 1280,
+      height: alto || g?.alto || 860,
+      ...(x !== undefined ? { x, y } : {}),
+      minWidth: 380,
+      minHeight: 260,
+      show: false,
+      title: 'Ruster',
+      icon: MAC ? undefined : require('./appearance').archivo(),
+      backgroundColor: '#ffffff',
+      titleBarStyle: MAC ? 'hidden' : LINUX ? undefined : 'hidden',
+      frame: !LINUX,
+      ...(MAC
+        ? // A la altura de las pestañas, que van pegadas abajo. Sin ellas, en el centro de la barra.
+          { trafficLightPosition: { x: 14, y: this.emergente ? 13 : 16 } }
+        : LINUX
+          ? {}
+          : { titleBarOverlay: { color: '#00000000', symbolColor: '#5f6368', height: 40 } }),
+      webPreferences: PREF_UI,
+    });
+    this.w.webContents.loadFile(path.join(__dirname, '../ui/toolbar.html'), {
+      hash: [
+        process.platform,
+        privada ? 'privada' : '',
+        this.tor ? 'tor' : '',
+        this.emergente ? 'emergente' : '',
+        web ? 'web' : '',
+      ].join(','),
+    });
+    this.panel = new WebContentsView({ webPreferences: PREF_UI });
+    this.panel.setBackgroundColor('#00000000');
+    this.panel.setVisible(false);
+    this.panel.webContents.loadFile(path.join(__dirname, '../ui/panel.html'));
+    this.w.contentView.addChildView(this.panel);
+    for (const wc of [this.w.webContents, this.panel.webContents]) {
+      deWC.set(wc, { v: this });
+      this.teclas(wc);
+      wc.on('will-navigate', e => e.preventDefault());
+      wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+    }
+    this.panel.webContents.on('blur', () => {
+      if (['escudo', 'descargas', 'bajar', 'guardar'].includes(this.abierto?.tipo))
+        setTimeout(() => this.cierraPanel(['escudo', 'descargas', 'bajar', 'guardar']), 120);
+      if (this.abierto?.tipo === 'menu') {
+        this.menuCerrado = Date.now();
+        this.cierraPanel(['menu']);
+      }
+    });
+    if (g?.maximizada) this.w.maximize();
+    this.w.once('ready-to-show', () => this.w.show());
+    this.w.on('resize', () => {
+      this.cierraPanel(['menu']);
+      this.coloca();
+      if (this.enPanel) {
+        const [an, al] = this.w.getContentSize();
+        this.alPanel({ medidas: [an, al - (this.completa ? 0 : this.web ? 40 : 82)] });
+      }
+    });
+    for (const e of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'focus', 'blur'])
+      this.w.on(e, () => {
+        this.coloca();
+        this.pinta();
+      });
+    this.w.on('close', e => this.alCerrar(e));
+    this.w.on('closed', () => {
+      ventanas.delete(this);
+      this.pestanas = [];
+      for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close();
+      if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) {
+        this.ses.clearStorageData();
+        if (this.tor) T.suelta(this.ses);
+      }
+      S.alCerrarUltima(ventanas.size);
+    });
+    ventanas.add(this);
+  }
+  get wc() {
+    const p = this.actual?.vista?.webContents;
+    return p && !p.isDestroyed() ? p : null;
+  }
+  get altoBarra() {
+    return this.completa ? 0 : this.web ? 40 : this.emergente ? 84 : 84 + (this.verBarra() ? 34 : 0);
+  }
+  verBarra() {
+    return !this.emergente && D.datos().barra;
+  }
+  zona() {
+    const [w, h] = this.w.getContentSize(),
+      a = this.altoBarra,
+      c = this.claude && !this.completa ? Math.min(420, w >> 1) : 0;
+    return { x: 0, y: a, width: Math.max(1, w - c), height: Math.max(1, h - a) };
+  }
+  coloca() {
+    if (this.w.isDestroyed()) return;
+    const z = this.zona();
+    this.actual?.vista?.setBounds(z);
+    if (this.claude) {
+      const [w, h] = this.w.getContentSize();
+      this.claude.setVisible(!this.completa);
+      this.claude.setBounds({ x: z.width, y: z.y, width: w - z.width, height: h - z.y });
+    }
+    this.colocaPanel();
+    this.colocaBanda();
+  }
+  /// La banda de «puede que el escudo haya estropeado esta web», abajo y sin quitarle el sitio a la página.
+  colocaBanda() {
+    const si = !!this.actual?.rota && !this.completa;
+    if (this.w.isDestroyed() || (!si && !this.banda)) return;
+    if (!this.banda) {
+      this.banda = new WebContentsView({ webPreferences: PREF_UI });
+      this.banda.setBackgroundColor('#00000000');
+      const wc = this.banda.webContents;
+      deWC.set(wc, { v: this });
+      this.teclas(wc);
+      wc.on('will-navigate', e => e.preventDefault());
+      wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+      wc.loadFile(path.join(__dirname, '../ui/broken-site-bar.html'));
+      this.w.contentView.addChildView(this.banda);
+      this.w.contentView.addChildView(this.panel);
+    }
+    if (si) {
+      const z = this.zona();
+      this.banda.setBounds({ x: z.x, y: z.y + z.height - 44, width: z.width, height: 44 });
+    }
+    this.banda.setVisible(si);
+  }
+
+  async alCerrar(e) {
+    if ((!this.emergente || this.web) && !this.w.isFullScreen()) {
+      const b = this.w.getNormalBounds();
+      D.datos().ventana = { ancho: b.width, alto: b.height, maximizada: this.w.isMaximized() };
+      D.guardar();
+    }
+    if (this.lista || !this.pestanas.length) return;
+    e.preventDefault();
+    if (this.cerrando) return;
+    guardaSesion();
+    this.cerrando = true;
+    // Una a una: cualquiera puede avisar de que hay algo sin guardar.
+    for (const p of [...this.pestanas]) {
+      const wc = p.vista?.webContents;
+      if (!wc || wc.isDestroyed()) {
+        this.quita(p);
+        continue;
+      }
+      const r = await new Promise(s => {
+        this.queda = () => s(false);
+        wc.once('destroyed', () => s(true));
+        wc.close({ waitForBeforeUnload: true });
+        setTimeout(() => {
+          if (!wc.isDestroyed() && !this.preguntando) wc.close();
+        }, 3000);
+      });
+      if (!r) {
+        this.cerrando = false;
+        Ventana.alQuedarse?.();
+        return;
+      }
+    }
+  }
+}
+Ventana.confiadas = new Set();
+
+let numPrivada = 1;
+const privada = u => {
+  const v = new Ventana({ privada: 'privada-' + Date.now() + '-' + numPrivada++ });
+  v.nueva(u);
+  return v;
+};
+const conTor = u => {
+  const v = new Ventana({ privada: T.PREFIJO + Date.now() + '-' + numPrivada++ });
+  v.nueva(u);
+  v.conTor().catch(() => {});
+  return v;
+};
+const abreComo = (u, modo) => (modo === 'tor' ? conTor(u) : privada(u));
+Object.assign(S, { Ventana, privada, conTor, abreComo });
+C.alCambiar(() => {
+  todas();
+  S.inicios();
+});
+module.exports = {
+  Ventana,
+  ventanas,
+  deWC,
+  iconoDe,
+  traeIconos,
+  ponIcono,
+  olvidaIconos,
+  todas,
+  privada,
+  conTor,
+  abreComo,
+  INICIO,
+  conecta: ({ preparaSesion, abrirDescargas, alCerrarUltima }) =>
+    Object.assign(S, { preparaSesion, abrirDescargas, alCerrarUltima }),
+};
