@@ -2,9 +2,9 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 export const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -50,6 +50,20 @@ export async function texto(url) {
   if (!r.ok) throw Error(`${url}: ${r.status}`);
   return r.text();
 }
+/// Con https a secas: si la conexión se corta a mitad de un archivo grande, el fetch de Node puede tumbar el programa sin dejar reintentar.
+const pide = (url, saltos = 5) =>
+  new Promise((si, no) => {
+    const q = https.get(url, { headers: { 'user-agent': 'ruster-setup' } }, r => {
+      const { statusCode: c, headers: h } = r;
+      if (c === 200) return si(r);
+      r.resume();
+      if (c >= 300 && c < 400 && h.location && saltos)
+        return pide(new URL(h.location, url).href, saltos - 1).then(si, no);
+      no(Error(`${url}: ${c}`));
+    });
+    q.setTimeout(60000, () => q.destroy(Error(`${url}: no contesta`)));
+    q.on('error', no);
+  });
 /// Baja un archivo si no está ya, y comprueba su huella siempre.
 export async function baja(url, destino, sha, tipo) {
   if (!fs.existsSync(destino)) {
@@ -58,13 +72,13 @@ export async function baja(url, destino, sha, tipo) {
     const parte = `${destino}.${process.pid}.parte`;
     for (let intento = 1; ; intento++) {
       try {
-        const r = await fetch(url);
-        if (!r.ok) throw Error(`${url}: ${r.status}`);
-        await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(parte));
+        await pipeline(await pide(url), fs.createWriteStream(parte));
         break;
       } catch (e) {
         fs.rmSync(parte, { force: true });
-        if (intento === 3) throw e;
+        if (intento === 4) throw e;
+        di(`se ha cortado (${e.message}); otra vez`);
+        await new Promise(s => setTimeout(s, intento * 3000));
       }
     }
     fs.renameSync(parte, destino);
