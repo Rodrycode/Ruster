@@ -14,6 +14,7 @@ export const GRUPOS = [
   'theme',
   'home-columns',
   'home-saving',
+  'home-classic',
   'shortcuts',
   'private-access-settings',
   'private-access-modes',

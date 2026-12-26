@@ -236,6 +236,15 @@ function todas(n = 200) {
     };
   });
 }
+/// Las últimas páginas visitadas, para la página de inicio tradicional. Las ocultas en Historial, aquí tampoco.
+function recientes(n = 8) {
+  const no = new Set(columna('historial').ocultas);
+  return [...visitas().values()]
+    .reverse()
+    .filter(v => !no.has(v.url))
+    .slice(0, n)
+    .map(v => ({ url: v.url, titulo: mostrado(pagina(v.url), v) }));
+}
 /// Los marcadores, para la barra y para sacarlos a un archivo.
 const marcadores = () => {
     const m = columna('marcadores');
@@ -538,6 +547,7 @@ module.exports = {
   COLORES,
   vale,
   todas,
+  recientes,
   marcadores,
   guardadas,
   donde,
