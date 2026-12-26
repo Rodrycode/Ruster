@@ -1,4 +1,4 @@
-RUSTER 0.5.0 PARA MAC (motor Chromium, versión de prueba)
+RUSTER 0.6.0 PARA MAC (motor Chromium, versión de prueba)
 Para macOS 13 o posterior. Hay un archivo para chip Apple (M1, M2...) y otro para Intel.
 ¿Cuál es el tuyo? Menú Apple > Acerca de este Mac: si pone "Chip Apple", el primero; si pone "Intel", el segundo.
 
