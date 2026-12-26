@@ -38,8 +38,7 @@ const TRAZOS = {
   chincheta: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
   deshacer: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
 };
-const DE_COLUMNA = Object.keys(TRAZOS).slice(0, -5),
-  COLORES = ['#d93025', '#e8710a', '#c98a00', '#188038', '#12858d', '#1a73e8', '#8430ce', '#d01884', '#5f6368'];
+const DE_COLUMNA = Object.keys(TRAZOS).slice(0, -5);
 const dibujo = n => {
   const NS = 'http://www.w3.org/2000/svg',
     s = document.createElementNS(NS, 'svg'),
@@ -98,7 +97,7 @@ function avisa(texto, vuelve) {
   relojAviso = setTimeout(() => $('av').classList.remove('si'), vuelve ? 8000 : 5000);
 }
 
-// Un menú a la vez. Cada opción es { t, f }; con `sub`, abre otras en el mismo sitio. `si` pone una marca y `no` la apaga.
+// Un menú a la vez. Cada opción es { t, f }; con `sub`, abre otras en el mismo sitio, y `nodo` es algo ya hecho. `si` pone una marca y `no` la apaga.
 let menuAbierto = null;
 function cierraMenu() {
   const m = menuAbierto;
@@ -120,7 +119,8 @@ function menu(x, y, opciones) {
         ...[atras && { t: '‹ Volver', f: () => pon(opciones), dentro: true }, ...l].filter(Boolean).map(o =>
           o === '-'
             ? el('hr')
-            : el(
+            : o.nodo ||
+              el(
                 'button',
                 {
                   type: 'button',
@@ -133,7 +133,8 @@ function menu(x, y, opciones) {
               ),
         ),
       );
-      for (const b of e.children) b.setAttribute('role', b.tagName === 'HR' ? 'separator' : 'menuitem');
+      for (const b of e.children)
+        if (b.tagName !== 'DIV') b.setAttribute('role', b.tagName === 'HR' ? 'separator' : 'menuitem');
       const { width: w, height: h } = e.getBoundingClientRect();
       e.style.left = Math.max(6, Math.min(x, innerWidth - w - 6)) + 'px';
       e.style.top = Math.max(6, Math.min(y, innerHeight - h - 6)) + 'px';
@@ -219,15 +220,26 @@ function elige(t, opciones, v, f, clase = '') {
     el('div', { className: 'op ' + clase, role: 'group', ariaLabel: t }, l),
   );
 }
-const eligeColor = (t, v, f) => {
-  const nada = [['', '–', 'Sin color']],
-    muestra = k => {
-      const i = el('i');
-      i.style.background = k;
-      return i;
-    },
-    e = elige(t, [...nada, ...COLORES.map(k => [k, muestra(k), 'Color ' + k])], v, f, 'colores'),
-    otro = el('input', { type: 'color', value: v || '#1a73e8', title: 'Otro color', ariaLabel: 'Otro color' });
+/// Los colores de las columnas, para elegir uno. `antes` son opciones que van delante.
+const muestras = (t, v, f, antes = []) =>
+  elige(
+    t,
+    [
+      ...antes,
+      ...E.colores.map(([k, nombre]) => {
+        const i = el('i');
+        i.style.background = k;
+        return [k, i, nombre];
+      }),
+    ],
+    v,
+    f,
+    'colores',
+  );
+/// Y además, cualquier otro.
+const eligeColor = (t, v, f, antes) => {
+  const e = muestras(t, v, f, antes),
+    otro = el('input', { type: 'color', value: v || E.colores[0][0], title: 'Otro color', ariaLabel: 'Otro color' });
   otro.oninput = () => {
     for (const b of e.querySelectorAll('button')) b.ariaPressed = 'false';
     f(otro.value);

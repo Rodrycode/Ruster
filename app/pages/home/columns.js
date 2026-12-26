@@ -1,5 +1,5 @@
 // Las columnas y lo que se hace en ellas.
-let E = { columnas: [], vista: {}, deshacer: '' },
+let E = { columnas: [], vista: {}, colores: [], deshacer: '' },
   pendiente = false,
   /// Cuántas del historial se piden: más, según se baja.
   cuantasHistorial = 200;
@@ -45,12 +45,13 @@ async function deshaz() {
 const abre = (url, donde) => di('pagina-abre', { url, donde });
 
 function pinta() {
-  const { tema, densidad, tamano, acento, fondo } = E.vista,
+  const { tema, densidad, tamano, acento, fondo, ancho } = E.vista,
     raiz = document.documentElement;
   ponTema(tema);
   raiz.dataset.densidad = densidad;
   raiz.dataset.tamano = tamano;
   raiz.dataset.fondo = fondo;
+  raiz.style.setProperty('--ancho', ancho + 'px');
   acento ? raiz.style.setProperty('--ac', acento) : raiz.style.removeProperty('--ac');
   $('deshacer').hidden = !E.deshacer;
   $('deshacer').title = 'Deshacer: ' + E.deshacer;
@@ -93,7 +94,12 @@ function vistaColumna(id) {
     mas = boton('puntos', 'Opciones de la columna', () => menuDe(mas, opcionesColumna(v.c))),
     cab = el('div', { className: 'cab', draggable: true }, ic, nom, num, mas),
     lista = el('div', { className: 'lista', role: 'list' }),
-    tira = el('div', { className: 'tira', role: 'separator', tabIndex: 0, title: 'Arrastra para cambiar el ancho' }),
+    tira = el('div', {
+      className: 'tira',
+      role: 'separator',
+      tabIndex: 0,
+      title: 'Arrastra para cambiar el ancho de todas',
+    }),
     pie = el(
       'button',
       { type: 'button', className: 'otra', onclick: () => cuadroPagina(v.c) },
@@ -104,7 +110,7 @@ function vistaColumna(id) {
     v = { e, lista, c: null, n: TANDA, clave: '' };
   nom.setAttribute('aria-level', 2);
   tira.setAttribute('aria-orientation', 'vertical');
-  tira.setAttribute('aria-label', 'Ancho de la columna');
+  tira.setAttribute('aria-label', 'Ancho de las columnas');
   ic.onclick = () => haz('columna-ajusta', { id, contraida: !v.c.contraida });
   cab.oncontextmenu = m => {
     m.preventDefault();
@@ -128,11 +134,9 @@ function vistaColumna(id) {
   v.pinta = c => {
     v.c = c;
     e.classList.toggle('contraida', c.contraida);
-    e.classList.toggle('con-color', !!c.color);
-    e.style.maxWidth = c.ancho ? 'none' : '';
     pie.hidden = c.auto;
-    e.style.setProperty('--k', c.color || 'var(--s)');
-    e.style.flex = c.ancho ? `0 0 ${c.ancho}px` : '';
+    e.style.setProperty('--k', c.color);
+    e.style.setProperty('--tinte', c.color + '4d');
     e.ariaLabel = c.nombre;
     nom.textContent = nom.title = c.nombre;
     num.textContent = c.total.toLocaleString('es');
@@ -240,6 +244,25 @@ function opcionesPagina(p, c) {
     },
   ].filter(Boolean);
 }
+/// En cualquier hueco: crear una columna, o cambiar el aspecto.
+const opcionesFondo = () => [
+  { t: 'Añadir columna…', f: () => cuadroColumna() },
+  '-',
+  { t: 'Personalizar el inicio…', f: cuadroVista },
+  { t: 'Ancho de serie', f: () => haz('inicio-vista', { ancho: 0 }) },
+  { t: 'Deshacer', no: !E.deshacer, f: deshaz },
+];
+addEventListener('contextmenu', m => {
+  // Los campos conservan su menú, y las páginas y las cabeceras ya han abierto el suyo.
+  if (m.defaultPrevented || document.body.classList.contains('privada') || m.target.closest('input,.menu,dialog,#res'))
+    return;
+  m.preventDefault();
+  const c = vistas.get(m.target.closest('.caja')?.parentNode.dataset.id)?.c;
+  menu(m.clientX, m.clientY, [
+    ...(c && !c.auto ? [{ t: `Añadir una página a ${c.nombre}…`, f: () => cuadroPagina(c) }] : []),
+    ...opcionesFondo(),
+  ]);
+});
 const ORDEN = [
   ['manual', 'A mi manera'],
   ['nombre', 'Alfabético'],
@@ -250,6 +273,13 @@ function opcionesColumna(c) {
     ajusta = x => haz('columna-ajusta', { id: c.id, ...x }),
     mueve = antes => haz('columna-mueve', { id: c.id, antes });
   return [
+    {
+      nodo: muestras('Color', c.color, color => {
+        cierraMenu();
+        ajusta({ color });
+      }),
+    },
+    '-',
     { t: 'Nombre, icono y color…', f: () => cuadroColumna(c) },
     !c.auto && { t: 'Añadir una página…', f: () => cuadroPagina(c) },
     !c.auto && {
@@ -264,8 +294,8 @@ function opcionesColumna(c) {
       f: () => haz('columna-ocultas', c.id, 'Vuelven a verse'),
     },
     '-',
+    { t: 'Añadir columna…', f: () => cuadroColumna() },
     { t: c.contraida ? 'Expandir' : 'Contraer', f: () => ajusta({ contraida: !c.contraida }) },
-    { t: 'Ancho automático', no: !c.ancho, f: () => ajusta({ ancho: 0 }) },
     { t: 'Mover a la izquierda', no: !i, f: () => mueve(E.columnas[i - 1].id) },
     {
       t: 'Mover a la derecha',
@@ -291,7 +321,7 @@ function cuadroColumna(c, luego) {
   const x = {
       nombre: c?.nombre || '',
       icono: c?.icono || 'carpeta',
-      color: c ? c.color : COLORES[(E.columnas.length + 3) % COLORES.length],
+      color: c ? c.color : (E.colores.find(([k]) => !E.columnas.some(y => y.color === k)) || E.colores[0])[0],
     },
     nombre = el('input', { type: 'text', value: x.nombre, maxLength: 60, placeholder: 'Trabajo, Compras…' }),
     propio = el('input', {
@@ -422,7 +452,7 @@ function cuadroVista() {
       fondo => pon({ fondo }),
       'fondos',
     ),
-    eligeColor('Color de los detalles', v.acento, acento => pon({ acento })),
+    eligeColor('Color de los detalles', v.acento, acento => pon({ acento }), [['', '–', 'El de serie']]),
     el(
       'div',
       { className: 'campo' },

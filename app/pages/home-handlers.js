@@ -17,6 +17,7 @@ const ORDENES = {
   columnas: x => ({
     columnas: C.todas(Math.min(1e4, Math.max(1, +x?.n || 200))),
     vista: C.vista(),
+    colores: C.COLORES,
     deshacer: C.ultimo(),
   }),
   /// De las direcciones que se piden, el icono de las que lo tengan.

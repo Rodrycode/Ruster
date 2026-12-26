@@ -161,7 +161,33 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, tam, foto, mira, va, U, 
   await p.mouse.move(caja.x + 420, caja.y + 200, { steps: 4 });
   await p.mouse.up();
   await dor(300);
-  ok('cambiar el ancho', Math.abs((await col('Historial').boundingBox()).width - 420) < 6);
+  const anchos = () => p.locator('.col').evaluateAll(l => [...new Set(l.map(e => e.offsetWidth))]),
+    a1 = await anchos();
+  ok('cambiar el ancho, el de todas a la vez', a1.length === 1 && a1[0] > 330, a1);
+  const pinchaFondo = () => p.mouse.click(700, 760, { button: 'right' });
+  await pinchaFondo();
+  foto('menu-fondo');
+  await p.locator('.menu button').filter({ hasText: 'Ancho de serie' }).click();
+  ok('y volver al de serie', await hasta(async () => (await anchos()).join() === '292'), await anchos());
+  await pinchaFondo();
+  await p.locator('.menu button').filter({ hasText: 'Añadir columna' }).click();
+  ok('botón derecho en el fondo: añadir columna', await p.locator('dialog h2:text-is("Nueva columna")').count());
+  await p.locator('dialog button').filter({ hasText: 'Cancelar' }).click();
+  ok(
+    'cada columna, de un color',
+    await p.evaluate(() => {
+      const l = [...document.querySelectorAll('.col')].map(e => e.style.getPropertyValue('--k'));
+      return new Set(l).size === l.length;
+    }),
+  );
+  await col('Trabajo').locator('.cab').click({ button: 'right' });
+  await dor(150);
+  foto('menu-columna');
+  await p.locator('.menu .colores button[title=Pizarra]').click();
+  ok(
+    'cambiarle el color desde su menú',
+    await hasta(() => col('Trabajo').evaluate(e => e.style.getPropertyValue('--k') === '#93a1b5')),
+  );
   await col('Más visitado').locator('.ic').click();
   await dor(300);
   ok('contraer', (await col('Más visitado').locator('.caja').boundingBox()).width < 60);

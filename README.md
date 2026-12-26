@@ -149,6 +149,8 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 - **Guardar**: la estrella de la barra abre un menú para elegir en qué columnas.
 - **Arrastrar**: dentro de una columna, a otra, o un enlace desde cualquier web. Entre dos columnas tuyas pregunta si moverla o añadirla; con `Ctrl` (`⌥` en Mac) la añade sin preguntar, y con `Mayús` la mueve. De las automáticas nunca sale nada.
 - **Clic derecho** sobre una página o sobre el nombre de una columna: todo lo demás, como fijar, ocultar, cambiar el título, ordenar o poner color.
+- **Clic derecho** en un hueco: añadir una columna o personalizar el inicio.
+- **Color y ancho**: cada columna lleva el suyo, que se cambia desde su menú. El ancho es el mismo para todas: se arrastra el borde de cualquiera.
 - **Deshacer**: `Ctrl+Z` o `⌘Z`, mientras Ruster siga abierto.
 - **Llevarlo a otro equipo**: en *Personalizar el inicio* se guarda en un archivo y se trae en el otro. Junta las columnas de los dos sin repetir páginas. El historial no va en él.
 

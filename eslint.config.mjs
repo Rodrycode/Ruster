@@ -113,7 +113,7 @@ export default [
               'icono',
             ],
             ...['traeIconos', 'avisa', 'cierraMenu', 'menu', 'menuDe', 'cuadro', 'campo', 'elige'],
-            ...['eligeColor', 'alCerrarAlgo', 'trae', 'haz', 'deshaz', 'alPulsar', 'opcionesPagina'],
+            ...['eligeColor', 'muestras', 'alCerrarAlgo', 'trae', 'haz', 'deshaz', 'alPulsar', 'opcionesPagina'],
             ...['cuadroColumna', 'cuadroVista', 'arrastraPagina', 'arrastraColumna', 'recibe', 'ancho'],
           ].map(n => [n, 'readonly']),
         ),

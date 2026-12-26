@@ -5,12 +5,22 @@ const { randomUUID } = require('crypto');
 const D = require('./data');
 
 const SISTEMA = [
-    { id: 'historial', tipo: 'historial', nombre: 'Historial', icono: 'reloj', color: '#1a73e8' },
-    { id: 'frecuentes', tipo: 'frecuentes', nombre: 'Más visitado', icono: 'grafica', color: '#e8710a' },
-    { id: 'marcadores', tipo: 'marcadores', nombre: 'Marcadores', icono: 'marcador', color: '#d93025' },
+    { id: 'historial', tipo: 'historial', nombre: 'Historial', icono: 'reloj' },
+    { id: 'frecuentes', tipo: 'frecuentes', nombre: 'Más visitado', icono: 'grafica' },
+    { id: 'marcadores', tipo: 'marcadores', nombre: 'Marcadores', icono: 'marcador' },
   ],
-  /// Para las que se crean sin elegir color: una de cada, por turno.
-  COLORES = ['#188038', '#8430ce', '#12858d', '#d01884', '#c98a00'],
+  /// Suaves y que casan entre sí. Cada columna nueva coge el primero que no lleve otra.
+  COLORES = [
+    ['#7b93db', 'Azul'],
+    ['#e3a27a', 'Melocotón'],
+    ['#dc8fa3', 'Rosa'],
+    ['#82b596', 'Salvia'],
+    ['#a993d6', 'Lavanda'],
+    ['#72b3bd', 'Agua'],
+    ['#cfb36c', 'Arena'],
+    ['#c98cc0', 'Malva'],
+    ['#93a1b5', 'Pizarra'],
+  ],
   ORDENES = ['manual', 'nombre', 'fecha'],
   VISTA = {
     tema: ['sistema', 'claro', 'oscuro'],
@@ -18,7 +28,8 @@ const SISTEMA = [
     tamano: ['pequeno', 'normal', 'grande'],
     fondo: ['violeta', 'oceano', 'bosque', 'atardecer', 'cereza', 'grafito'],
   },
-  ANCHO = [200, 900],
+  /// El de todas las columnas a la vez.
+  ANCHO = { de: 220, a: 520, serie: 292 },
   /// Las que enseña Más visitado.
   TOPE = 100;
 const auto = c => c.tipo === 'historial' || c.tipo === 'frecuentes',
@@ -35,11 +46,11 @@ const nuevaColumna = ({ id = randomUUID(), tipo = 'propia', nombre, icono, color
   nombre: texto(nombre, 60) || 'Columna',
   icono: texto(icono, 16),
   color: color(k),
-  ancho: 0,
   contraida: false,
   ...(auto({ tipo }) ? { fijas: [], ocultas: [] } : { orden: 'manual', paginas: [] }),
 });
 
+const libre = l => (COLORES.find(([k]) => !l.some(c => c.color === k)) || COLORES[l.length % COLORES.length])[0];
 /// Los datos, con las columnas de serie puestas. Los favoritos de las versiones anteriores pasan a Marcadores.
 function datos() {
   const d = D.datos();
@@ -47,6 +58,7 @@ function datos() {
     d.columnas = SISTEMA.map(nuevaColumna);
     d.paginas = [];
   }
+  for (const c of d.columnas) c.color ||= libre(d.columnas);
   if (d.favoritos) {
     const l = d.favoritos;
     delete d.favoritos;
@@ -141,8 +153,8 @@ function deshace() {
   d.paginas = paginas;
   // El aspecto se queda como esté: solo vuelve la organización.
   d.columnas = columnas.map(c => {
-    const { nombre, icono, color, ancho, contraida } = ahora.get(c.id) || c;
-    return { ...c, nombre, icono, color, ancho, contraida };
+    const { nombre, icono, color, contraida } = ahora.get(c.id) || c;
+    return { ...c, nombre, icono, color, contraida };
   });
   limpia();
   D.guardar();
@@ -207,7 +219,7 @@ function todas(n = 200) {
   const m = visitas(),
     vistas = masVistas(m);
   return datos().columnas.map(c => {
-    const { id, tipo, nombre, icono, color, ancho, contraida, orden } = c,
+    const { id, tipo, nombre, icono, color, contraida, orden } = c,
       l = filas(c, m, vistas);
     return {
       id,
@@ -215,7 +227,6 @@ function todas(n = 200) {
       nombre,
       icono,
       color,
-      ancho,
       contraida,
       orden,
       auto: auto(c),
@@ -350,7 +361,7 @@ function crea(x) {
   const c = nuevaColumna({
     nombre: x?.nombre,
     icono: x?.icono ?? 'carpeta',
-    color: x?.color ?? COLORES[(datos().columnas.length - SISTEMA.length) % COLORES.length],
+    color: x?.color || libre(datos().columnas),
   });
   return cambia(`Crear ${c.nombre}`, () => {
     datos().columnas.push(c);
@@ -361,8 +372,7 @@ function crea(x) {
 function viste(c, x) {
   c.nombre = texto(x.nombre, 60) || c.nombre;
   if (x.icono !== undefined) c.icono = texto(x.icono, 16);
-  if (x.color !== undefined) c.color = color(x.color);
-  if (x.ancho !== undefined) c.ancho = +x.ancho ? Math.round(Math.max(ANCHO[0], Math.min(ANCHO[1], +x.ancho))) : 0;
+  c.color = color(x.color) || c.color;
   if (x.contraida !== undefined) c.contraida = !!x.contraida;
 }
 function ajusta(id, x) {
@@ -445,12 +455,15 @@ const vista = () => ({
   densidad: 'compacta',
   tamano: 'normal',
   fondo: 'violeta',
+  ancho: ANCHO.serie,
   acento: '',
   ...D.datos().vistaInicio,
 });
 function ponVista(x) {
   const v = vista();
   for (const k in VISTA) if (VISTA[k].includes(x?.[k])) v[k] = x[k];
+  if (x?.ancho !== undefined)
+    v.ancho = +x.ancho ? Math.round(Math.max(ANCHO.de, Math.min(ANCHO.a, +x.ancho))) : ANCHO.serie;
   if (x?.acento !== undefined) v.acento = color(x.acento);
   D.datos().vistaInicio = v;
   D.guardar();
@@ -519,6 +532,7 @@ function trae(t) {
   return n;
 }
 module.exports = {
+  COLORES,
   vale,
   todas,
   marcadores,
