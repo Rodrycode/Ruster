@@ -1,6 +1,10 @@
 // Cómo se presenta Ruster (también desde los «service workers»), privadas sin sugerencias, buscador con Tor y borrar el historial.
 const http = require('http');
 require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U }) => {
+  // El detector de webs rotas abre a escondidas la misma dirección, y en un equipo lento se cogería esa página en vez de la buena.
+  await R(() => {
+    process.mainModule.require(process.env.APP + '/shield/broken-site.js').mandos.quieta = 1e9;
+  });
   const l = [],
     h = http.createServer((q, r) => {
       l.push([q.url, q.headers['user-agent'], 'http://' + q.headers.host]);

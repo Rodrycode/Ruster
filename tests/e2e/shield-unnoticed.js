@@ -110,6 +110,10 @@ const ANUNCIOS = `<h1>Noticias</h1>${TEXTO}
   <script>fetch('https://cdn.taboola.com/datos.json').then(() => (window.dato = 'pasa'), () => (window.dato = 'cortado'))</script>
   <script src=/js/ads.js></script>`;
 require('./harness')(async ({ R, ok, hasta, dor, va, foto }) => {
+  // Como en browser-identity: que no se coja la copia que abre a escondidas el detector de webs rotas.
+  await R(() => {
+    process.mainModule.require(process.env.APP + '/shield/broken-site.js').mandos.quieta = 1e9;
+  });
   const TODO = { nota: NOTA, cartel: CARTEL, sano: SANO },
     s = http.createServer((q, r) => {
       const [, k, n] = q.url.split('/'),
