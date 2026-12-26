@@ -31,7 +31,7 @@ const u = $('u'),
 let e = {},
   tocada = false,
   lista = [],
-  marcada = -1,
+  marcada = 0,
   arrastre = null;
 
 ruster.oye('estado', d => {
@@ -57,7 +57,7 @@ ruster.oye('estado', d => {
     u.value = d.url;
     if (document.activeElement === u) u.select();
   }
-  $('candado').setAttribute('class', !d.url ? 'lupa' : d.interna ? 'lupa' : d.segura ? 'si' : 'no');
+  emblema();
   $('titulo').textContent = d.web || '';
   $('medio').classList.toggle('si', !!d.bajar);
   $('atras').disabled = !d.atras;
@@ -369,37 +369,77 @@ addEventListener('resize', () => {
   cabenBarra();
   aLaVista();
 });
-ruster.oye('enfoca', () => {
+/// Lo de la izquierda de la dirección. Mientras se escribe, adónde lleva la fila marcada; si no, si la conexión es segura.
+function emblema() {
+  const f = tocada && deTexto === escrito ? lista[marcada] : null,
+    c = $('candado');
+  $('fav').hidden = !f?.icono;
+  c.toggleAttribute('hidden', !!f?.icono);
+  if (f?.icono) $('fav').src = f.icono;
+  c.setAttribute(
+    'class',
+    f ? (/^(web|ir)$/.test(f.tipo) ? 'globo' : 'lupa') : !e.url || e.interna ? 'lupa' : e.segura ? 'si' : 'no',
+  );
+}
+/// Deja de escribir: la barra vuelve a ser la de la página.
+const suelta = () => {
   tocada = false;
+  emblema();
+};
+ruster.oye('enfoca', () => {
+  suelta();
   u.value = e.url || '';
   u.focus();
   u.select();
 });
-const sugiere = i => {
+// `escrito` es lo que ha tecleado la persona; en la casilla puede haber más, si se ha completado o se va por la lista.
+let escrito = '',
+  deTexto = '', // De qué texto es la lista que hay.
+  entera = '', // Cómo queda la dirección completa de la primera fila.
+  completar = false,
+  movida = false;
+const sugiere = () => {
   const r = $('caja').getBoundingClientRect();
-  di('escribe', { t: escrito, x: Math.round(r.left), w: Math.round(r.width), i });
+  di('escribe', { t: escrito, x: Math.round(r.left), w: Math.round(r.width), i: marcada, c: completar });
 };
-let escrito = '';
-u.onfocus = () => setTimeout(() => u.select());
+/// Pone lo que falta de la dirección, seleccionado: si se sigue escribiendo, desaparece.
+const alarga = () => {
+  if (!completar || movida || u.value !== escrito || entera.length <= escrito.length) return;
+  if (!entera.toLowerCase().startsWith(escrito.toLowerCase())) return;
+  u.value = escrito + entera.slice(escrito.length);
+  u.setSelectionRange(escrito.length, u.value.length);
+};
+let vuelve = false;
+u.onfocus = () =>
+  setTimeout(() => {
+    if (!vuelve) u.select();
+    vuelve = false;
+  });
 u.onblur = () => {
-  tocada = false;
+  suelta();
   di('cierra-sugerencias');
 };
-u.oninput = () => {
+u.oninput = v => {
   tocada = true;
   escrito = u.value;
-  marcada = -1;
-  sugiere(-1);
+  marcada = 0;
+  movida = false;
+  // Solo al teclear al final. Al borrar, al pegar o a mitad de un acento estorbaría.
+  completar = v.inputType === 'insertText' && !v.isComposing && u.selectionStart === u.value.length;
+  alarga(); // Con lo que ya se sabía, sin esperar: así no parpadea.
+  sugiere();
 };
 u.onkeydown = v => {
   if (v.isComposing) return;
   if (v.key === 'Enter') {
-    tocada = false;
+    const f = tocada && deTexto === escrito ? lista[marcada] : null,
+      t = tocada ? escrito : u.value;
     if (v.altKey) di('nueva');
-    di('ir', v.ctrlKey && /^[\w-]+$/.test(u.value) ? `www.${u.value}.com` : u.value);
+    di('ir', v.ctrlKey && /^[\w-]+$/.test(t) ? `www.${t}.com` : f ? f.va : u.value);
+    suelta();
   }
   if (v.key === 'Escape') {
-    tocada = false;
+    suelta();
     u.value = e.url || '';
     u.select();
     di('cierra-sugerencias');
@@ -407,15 +447,32 @@ u.onkeydown = v => {
   if ((v.key === 'ArrowDown' || v.key === 'ArrowUp') && tocada) {
     v.preventDefault();
     const n = lista.length;
-    if (!n) return;
-    marcada = ((marcada + (v.key === 'ArrowDown' ? 1 : -1) + n + 1 + 1) % (n + 1)) - 1;
-    u.value = marcada < 0 ? escrito : lista[marcada];
-    sugiere(marcada);
+    if (!n || deTexto !== escrito) return;
+    marcada = (marcada + (v.key === 'ArrowDown' ? 1 : -1) + n) % n;
+    movida = true;
+    const f = lista[marcada];
+    u.value = f.tipo === 'web' ? (!marcada && entera) || f.url : f.tipo === 'antes' ? f.texto : escrito;
+    emblema();
+    sugiere();
   }
 };
 // El panel devuelve la lista que ha pintado, para poder recorrerla con las flechas.
-ruster.oye('panel', l => {
-  lista = l;
+ruster.oye('panel', d => {
+  if (d.sigue) {
+    // Se ha quitado una fila desde el panel: se sigue escribiendo donde se estaba.
+    vuelve = tocada = true;
+    escrito = u.value = d.t;
+    marcada = 0;
+    movida = completar = false;
+    u.focus();
+    u.setSelectionRange(d.t.length, d.t.length);
+  }
+  if (d.t !== escrito) return;
+  lista = d.filas;
+  deTexto = d.t;
+  if (!movida) entera = d.completa;
+  alarga();
+  emblema();
 });
 addEventListener('contextmenu', v => {
   if (v.target !== u) v.preventDefault();

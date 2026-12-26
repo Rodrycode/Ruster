@@ -274,12 +274,22 @@ body:not(.emergente) #semaforo {
   flex: none;
   color: var(--s);
 }
+#candado[hidden],
+#fav[hidden] {
+  display: none;
+}
+#fav {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
 #candado path {
   display: none;
 }
 #candado.si .si,
 #candado.no .no,
-#candado.lupa .lupa {
+#candado.lupa .lupa,
+#candado.globo .globo {
   display: block;
 }
 #candado.no {

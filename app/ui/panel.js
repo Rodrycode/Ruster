@@ -539,6 +539,20 @@ function verTorrent(d) {
   );
 }
 let torr = null;
+/// El texto en trozos, con lo escrito en negrita. Lo ponen las webs: nunca se trata como HTML.
+function resalta(t, q) {
+  const l = q
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return l.length
+    ? t
+        .split(new RegExp(`(${l.join('|')})`, 'i'))
+        .map((x, i) => (i % 2 ? el('b', { textContent: x }) : x))
+        .filter(Boolean)
+    : [t];
+}
 const P = {
   defecto: d =>
     d.estado === 'feliz'
@@ -577,20 +591,29 @@ const P = {
   sugerencias: d => {
     const k = caja(
       'sug',
-      ...d.lista.map(s =>
-        el(
+      ...d.lista.map((s, i) => {
+        const web = s.tipo === 'web',
+          x =
+            s.quitar &&
+            el('button', { title: 'Quitar del historial', ariaLabel: 'Quitar del historial' }, Dibujos.svg('equis'));
+        if (x)
+          x.onmousedown = e => {
+            e.stopPropagation();
+            di('olvida-sugerencia', i);
+          };
+        return el(
           'div',
-          { onmousedown: () => di('elige-sugerencia', s.url) },
-          el('span', { textContent: s.titulo }),
-          el('i', { textContent: s.url.replace(/^https?:\/\/(www\.)?/, '') }),
-        ),
-      ),
-      el(
-        'div',
-        { onmousedown: () => di('elige-sugerencia', d.texto) },
-        el('span', { textContent: d.texto }),
-        el('i', { textContent: `Buscar en ${d.buscador}` }),
-      ),
+          { onmousedown: () => di('elige-sugerencia', i) },
+          s.icono
+            ? el('img', { src: s.icono, alt: '' })
+            : Dibujos.svg({ web: 'globo', ir: 'globo', antes: 'historial' }[s.tipo] || 'lupa'),
+          el('span', {}, ...resalta(web ? s.titulo : s.texto, d.texto)),
+          web && el('i', {}, ...resalta(s.url.replace(/^https?:\/\/(www\.)?/, ''), d.texto)),
+          s.tipo === 'busca' && el('small', { textContent: `Buscar en ${d.buscador}` }),
+          s.tipo === 'ir' && el('small', { textContent: 'Ir a esta dirección' }),
+          x,
+        );
+      }),
     );
     k.style.width = Math.max(260, d.w) + 'px';
     k.children[d.i]?.classList.add('m');

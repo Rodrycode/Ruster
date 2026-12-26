@@ -142,6 +142,10 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Ajustes | `Ctrl+,` | `⌘,` |
 | Herramientas para desarrolladores | `F12` | `⌥⌘I` |
 
+### La barra de direcciones
+
+Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hayas buscado antes. Si una empieza igual, se completa sola: *Intro* va a ella y al borrar se quita. La `×` de una fila la borra del historial. Todo sale de tu equipo: mientras escribes no se pregunta nada a ninguna web. En las ventanas privadas no sale nada.
+
 ### Los marcadores
 
 - **Barra**: clic derecho en un marcador, en una carpeta o en un hueco para añadir, editar, mover, cortar, pegar o abrirlos todos. También se arrastran, y los que no caben salen en el botón `»`.

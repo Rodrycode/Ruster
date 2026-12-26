@@ -7,7 +7,10 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, foto, tam }) => {
   });
   await barra.evaluate(() => ruster.di('escribe', { t: 'zanz', x: 100, w: 400, i: -1 }));
   await dor(300);
-  ok('en la normal sí salen los dos', (await R(() => [...R.V.ventanas][0].abierto?.datos?.lista?.length)) === 2);
+  ok(
+    'en la normal sí salen los dos',
+    (await R(() => [...R.V.ventanas][0].abierto?.datos?.lista?.filter(x => x.tipo === 'web').length)) === 2,
+  );
   await R(() => [...R.V.ventanas][0].cierraPanel());
   for (const [n, m] of [
     ['incógnito', 'privada'],
