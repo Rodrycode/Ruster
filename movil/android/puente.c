@@ -7,7 +7,7 @@ extern const uint8_t *w_construir(const uint8_t *, size_t), *w_decide(const uint
 extern _Bool w_abrir(const uint8_t *, size_t), w_recursos(const uint8_t *, size_t), w_delicada(const uint8_t *, size_t);
 
 /// que: 0 construir, 1 abrir, 2 recursos, 3 decide, 4 visual, 5 delicada. Los de sí o no devuelven un byte.
-JNIEXPORT jbyteArray JNICALL Java_com_yuanx_ruster_Escudo_llama(JNIEnv *e, jclass c, jint que, jbyteArray b) {
+JNIEXPORT jbyteArray JNICALL Java_com_yuanxrodry_ruster_Escudo_llama(JNIEnv *e, jclass c, jint que, jbyteArray b) {
     (void)c; jsize n = (*e)->GetArrayLength(e, b); uint8_t *p = reservar((size_t)n); (*e)->GetByteArrayRegion(e, b, 0, n, (jbyte *)p);
     const uint8_t *r = 0; uint8_t si = 0; size_t l = 1;
     switch (que) {

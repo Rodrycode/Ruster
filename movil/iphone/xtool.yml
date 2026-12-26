@@ -1,5 +1,5 @@
 version: 1
-bundleID: com.yuanx.ruster
+bundleID: com.yuanxrodry.ruster
 infoPath: Info.plist
 iconPath: recursos/Icono.png
 resources:

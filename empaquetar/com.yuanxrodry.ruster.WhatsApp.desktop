@@ -3,9 +3,9 @@ Type=Application
 Name=WhatsApp Web
 Comment=WhatsApp en su propia ventana, con Ruster
 Exec=/usr/bin/ruster --app=whatsapp
-Icon=com.yuanx.Ruster13.WhatsApp
+Icon=com.yuanxrodry.ruster.WhatsApp
 Terminal=false
 Categories=Network;InstantMessaging;
 StartupNotify=true
-StartupWMClass=com.yuanx.Ruster13.WhatsApp
+StartupWMClass=com.yuanxrodry.ruster.WhatsApp
 Keywords=whatsapp;chat;mensajes;

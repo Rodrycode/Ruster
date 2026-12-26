@@ -1,4 +1,4 @@
-package com.yuanx.ruster;
+package com.yuanxrodry.ruster;
 
 import android.content.Context;
 import android.util.Base64;
