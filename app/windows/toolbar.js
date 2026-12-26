@@ -87,6 +87,8 @@ module.exports = Base =>
         claude: !!this.claude,
         maximizada: this.w.isMaximized(),
         completa: this.completa,
+        entera: this.w.isFullScreen(),
+        columna: this.lateral ? this.columna() : null,
         enfocada: this.w.isFocused(),
         bajando: S.abrirDescargas(this).filter(x => x.estado === 'progressing').length,
         avance,

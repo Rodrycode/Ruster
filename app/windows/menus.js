@@ -164,7 +164,7 @@ module.exports = Base =>
           click: () => this.pestanas.filter(x => x !== p).forEach(x => this.cierra(x)),
         },
         {
-          label: 'Cerrar las de la derecha',
+          label: this.lateral ? 'Cerrar las de abajo' : 'Cerrar las de la derecha',
           click: () => this.pestanas.slice(this.pestanas.indexOf(p) + 1).forEach(x => this.cierra(x)),
         },
         { label: 'Volver a abrir la cerrada', enabled: !!this.cerradas.length, click: () => this.reabre() },
