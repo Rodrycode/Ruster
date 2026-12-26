@@ -10,6 +10,7 @@
   --ok: #0b8457;
   --okf: #0b84571f;
   --mal: #c5221f;
+  --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -23,6 +24,7 @@
     --ok: #5bd3a0;
     --okf: #5bd3a024;
     --mal: #f28b82;
+    --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a7adb4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
   }
 }
 * {
@@ -570,11 +572,14 @@ select {
   height: 34px;
   border: 1px solid var(--raya);
   border-radius: 9px;
-  background: var(--f);
   color: var(--t);
   font: inherit;
   font-size: 13px;
-  padding: 0 6px;
+  /* La flecha del sistema no respeta el relleno y queda pegada al borde: se pone una propia. */
+  appearance: none;
+  padding: 0 30px 0 10px;
+  background: var(--f) var(--flecha) no-repeat right 10px center / 13px;
+  text-overflow: ellipsis;
 }
 .def {
   text-align: center;
