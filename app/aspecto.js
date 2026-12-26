@@ -37,6 +37,12 @@ const lista = () => ({
     ...(fs.existsSync(mio()) ? [{ id: 'mio', nombre: 'El tuyo', foto: url(mio()) }] : []),
   ],
 });
+/// El icono que manda en el lanzador de Linux: lleva el identificador de la aplicación.
+const delLanzador = () =>
+  path.join(
+    process.env.XDG_DATA_HOME || path.join(app.getPath('home'), '.local/share'),
+    'icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg',
+  );
 /// En Windows y Mac se cambia al momento. En Linux el lanzador lee el icono de la carpeta del usuario, que manda sobre la del sistema.
 function pon(i) {
   D.datos().icono = i;
@@ -46,13 +52,9 @@ function pon(i) {
   if (process.platform === 'darwin') app.dock?.setIcon(im);
   else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
   if (!LINUX) return;
-  const dir = path.join(
-      process.env.XDG_DATA_HOME || path.join(app.getPath('home'), '.local/share'),
-      'icons/hicolor/scalable/apps',
-    ),
-    f = path.join(dir, 'com.yuanx.Ruster13.svg');
+  const f = delLanzador();
   if (c === SERIE) return fs.rmSync(f, { force: true });
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(
     f + '.tmp',
     c === 'mio'
@@ -91,5 +93,7 @@ module.exports = {
   valido: i => i === 'mio' || (!!NOMBRES[+i] && /^\d+$/.test(i)),
   aplica: () => {
     if (process.platform === 'darwin' && cual() !== SERIE) app.dock?.setIcon(nativeImage.createFromPath(archivo()));
+    // Con el identificador anterior, el icono elegido se guardó con otro nombre.
+    if (LINUX && cual() !== SERIE && !fs.existsSync(delLanzador())) pon(cual());
   },
 };

@@ -13,18 +13,18 @@ if [ "$1" = --mcp ]; then ELECTRON_RUN_AS_NODE=1 RUSTER_ORDEN="$0" exec $D/ruste
 unset ELECTRON_RUN_AS_NODE
 exec $D/ruster "$@"
 X
-cat > $T/usr/share/applications/com.yuanx.Ruster13.desktop <<'X'
+cat > $T/usr/share/applications/com.yuanxrodry.ruster.desktop <<'X'
 [Desktop Entry]
 Type=Application
 Name=Ruster
 Comment=Navegador web con motor Chromium
 Exec=/usr/bin/ruster %U
-Icon=com.yuanx.Ruster13
+Icon=com.yuanxrodry.ruster
 Terminal=false
 Categories=Network;WebBrowser;
 MimeType=text/html;application/xhtml+xml;application/pdf;application/x-bittorrent;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/magnet;
 StartupNotify=true
-StartupWMClass=com.yuanx.Ruster13
+StartupWMClass=com.yuanxrodry.ruster
 Keywords=navegador;internet;web;
 Actions=normal;incognito;tor;
 
@@ -40,10 +40,12 @@ Exec=/usr/bin/ruster --incognito
 Name=Nueva ventana con Tor
 Exec=/usr/bin/ruster --tor
 X
-cp empaquetar/icono.svg $T/usr/share/icons/hicolor/scalable/apps/com.yuanx.Ruster13.svg
-cp empaquetar/com.yuanx.Ruster13.WhatsApp.svg $T/usr/share/icons/hicolor/scalable/apps/; cp empaquetar/com.yuanx.Ruster13.WhatsApp.desktop $T/usr/share/applications/
-# Quien venga de la 1.2 conserva su icono anclado y su navegador predeterminado.
-for n in '' .WhatsApp; do sed '/^StartupWMClass/d; s/^Terminal=.*/&\nNoDisplay=true/' $T/usr/share/applications/com.yuanx.Ruster13$n.desktop > $T/usr/share/applications/com.yuanx.Ruster$n.desktop; done
+cp empaquetar/icono.svg $T/usr/share/icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg
+cp empaquetar/com.yuanxrodry.ruster.WhatsApp.svg $T/usr/share/icons/hicolor/scalable/apps/; cp empaquetar/com.yuanxrodry.ruster.WhatsApp.desktop $T/usr/share/applications/
+# Quien venga de una versión con otro identificador conserva su icono anclado y su navegador predeterminado.
+for viejo in com.yuanx.Ruster com.yuanx.Ruster13; do
+  for n in '' .WhatsApp; do sed '/^StartupWMClass/d; s/^Terminal=.*/&\nNoDisplay=true/' $T/usr/share/applications/com.yuanxrodry.ruster$n.desktop > $T/usr/share/applications/$viejo$n.desktop; done
+done
 cp LICENCIAS.txt $T/usr/share/doc/ruster/copyright
 cat > $T/DEBIAN/control <<X
 Package: ruster

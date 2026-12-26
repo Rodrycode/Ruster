@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.yuanx.ruster">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.yuanxrodry.ruster">
   <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
@@ -16,7 +16,7 @@
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/atajos"/>
     </activity>
     <!-- En su propio proceso y con sus propios datos, que se borran al cerrarla. -->
-    <activity android:name=".Privada" android:label="Ruster incógnito" android:exported="false" android:process=":privada" android:taskAffinity="com.yuanx.ruster.privada" android:launchMode="singleTask" android:excludeFromRecents="true" android:theme="@style/RusterPrivada" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|uiMode"/>
+    <activity android:name=".Privada" android:label="Ruster incógnito" android:exported="false" android:process=":privada" android:taskAffinity="com.yuanxrodry.ruster.privada" android:launchMode="singleTask" android:excludeFromRecents="true" android:theme="@style/RusterPrivada" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|uiMode"/>
     <activity android:name=".AbrePrivada" android:exported="true" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:taskAffinity=""/>
     <service android:name=".Listas" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
   </application>

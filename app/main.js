@@ -30,7 +30,7 @@ app.setName('Ruster');
 const COMPLETO = app.userAgentFallback.replace(/ Ruster\/[^ ]+/i, ''),
   CHROME = COMPLETO.replace(/ Electron\/[^ ]+/, '');
 app.userAgentFallback = CHROME;
-if (process.platform === 'win32') app.setAppUserModelId('com.yuanx.Ruster13');
+if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster');
 app.commandLine.appendSwitch('lang', 'es');
 // Los nombres que las webs piden por adelantado se consultan por la conexión normal aunque haya proxy o Tor: medido, y con esto no se piden.
 app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
@@ -63,7 +63,7 @@ if (web) {
     return web.web.some(w => h === w || h.endsWith('.' + w));
   };
   app.setPath('userData', path.join(app.getPath('userData'), 'aplicaciones', web.clave));
-  const id = 'com.yuanx.Ruster13.' + (web.id || web.nombre.split(' ')[0]);
+  const id = 'com.yuanxrodry.ruster.' + (web.id || web.nombre.split(' ')[0]);
   if (LINUX) app.setDesktopName?.(id + '.desktop');
   if (process.platform === 'win32') app.setAppUserModelId(id);
 }

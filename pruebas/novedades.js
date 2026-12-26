@@ -155,6 +155,17 @@ require('./base')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, va, U 
     await R(() => R.cierra([...R.V.ventanas].at(-1)));
     await dor(400);
   }
+  // El icono elegido se conserva en el lanzador al cambiar el identificador de la aplicación.
+  if (process.platform === 'linux') {
+    const f = process.env.XDG_DATA_HOME + '/icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg';
+    await R(() => {
+      R.D.datos().icono = '5';
+      process.mainModule.require(process.env.APP + '/aspecto.js').aplica();
+    });
+    ok('el icono elegido llega al lanzador', fs.existsSync(f));
+    await R(() => process.mainModule.require(process.env.APP + '/aspecto.js').pon('2'));
+    ok('y el de serie lo quita', !fs.existsSync(f));
+  }
   // 4. Con Ruster ya abierto: --incognito, --tor, --privada, con y sin dirección.
   const segunda = l =>
       R(({ app }, l) => {

@@ -2,7 +2,7 @@
 """mac.py carpeta-de-electron salida.dmg: monta Ruster.app con firma local y crea el .dmg (sin necesitar un Mac)."""
 import struct,hashlib,plistlib,os,shutil,subprocess,sys,re,json,tempfile,zlib
 A=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ORI,SAL=map(os.path.abspath,sys.argv[1:3]); H=lambda b:hashlib.sha256(b).digest(); lee=lambda f:open(f,'rb').read()
-V=json.load(open(A+'/app/package.json'))['version']; ID='com.yuanx.Ruster'; T=tempfile.mkdtemp(prefix='ruster-mac-'); os.chmod(T,0o755); R=T+'/Ruster.app'; C=R+'/Contents'
+V=json.load(open(A+'/app/package.json'))['version']; ID='com.yuanxrodry.ruster'; T=tempfile.mkdtemp(prefix='ruster-mac-'); os.chmod(T,0o755); R=T+'/Ruster.app'; C=R+'/Contents'
 shutil.copytree(ORI+'/Electron.app',R,symlinks=True)
 for d in (C+'/Resources',C+'/Frameworks/Electron Framework.framework/Versions/A/Resources'):
     for n in os.listdir(d):

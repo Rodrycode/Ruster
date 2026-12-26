@@ -1,4 +1,4 @@
-package com.yuanx.ruster;
+package com.yuanxrodry.ruster;
 
 import android.app.job.*;
 import android.content.*;
