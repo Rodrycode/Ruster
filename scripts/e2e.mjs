@@ -45,6 +45,7 @@ export const GRUPOS = [
   'shield-updating',
   'shield-unnoticed',
   'suggestions',
+  'address-menu',
   'private-suggestions',
   'startup-modes',
   'streaming-ads',

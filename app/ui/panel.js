@@ -1193,5 +1193,4 @@ ruster.oye('panel', x => {
 addEventListener('keydown', e => {
   if (e.key === 'Escape') fuera();
 });
-addEventListener('contextmenu', e => e.preventDefault());
 di('panel-listo');

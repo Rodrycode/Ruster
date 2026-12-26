@@ -299,7 +299,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
-| `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs |
+| `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |
 | `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |

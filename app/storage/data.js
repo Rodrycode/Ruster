@@ -263,6 +263,8 @@ function sugerencias(t) {
 }
 /// Con Tor se busca siempre en DuckDuckGo, como hace el navegador de Tor, y en su dirección .onion: así la búsqueda no sale de la red Tor.
 const BUSCA_TOR = 'https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/?q=';
+/// ¿Es una dirección, o se buscará?
+const esDireccion = t => /^magnet:/i.test(t.trim()) || direccion(t) !== busca(t.trim());
 /// De lo escrito en la barra a una dirección; si no lo es, se busca.
 function direccion(t, tor) {
   t = t.trim();
@@ -338,6 +340,7 @@ module.exports = {
   deBusqueda,
   ultimasWebs,
   direccion,
+  esDireccion,
   claves,
   BUSCADORES,
   PORDEFECTO,

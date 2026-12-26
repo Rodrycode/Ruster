@@ -32,8 +32,7 @@ function busquedas(t, n = 3) {
 function sugiere(t, completar) {
   if (!t.trim()) return { filas: [], completa: '' };
   const webs = D.sugerencias(t),
-    u = D.direccion(t),
-    directa = /^magnet:/i.test(t.trim()) || u !== D.busca(t.trim());
+    directa = D.esDireccion(t);
   let primera, c;
   if (completar) {
     const l = webs.map(x => [x, completa(t, x.url)]).filter(x => x[1]),
