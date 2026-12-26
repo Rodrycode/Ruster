@@ -194,6 +194,19 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await menu.allInnerTexts(),
   );
   ok('ajustes: se abre en la primera', (await elegida()).join() === 'General');
+  // La flecha va dentro del relleno, y el texto elegido no llega a ella.
+  const MONTADOS = () =>
+    [...document.querySelectorAll('select')]
+      .filter(x => x.offsetWidth)
+      .filter(x => {
+        const c = getComputedStyle(x),
+          m = document.createElement('canvas').getContext('2d');
+        m.font = c.font;
+        const texto = m.measureText(x.selectedOptions[0]?.textContent || '').width,
+          hueco = x.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+        return c.appearance !== 'none' || !/12px/.test(c.backgroundPosition) || texto > hueco + 1;
+      })
+      .map(x => x.getAttribute('aria-label') + ': ' + x.selectedOptions[0]?.textContent);
   let n = 0;
   for (const t of S) {
     await abre(t);
@@ -201,6 +214,8 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     for (const [w, h] of TAMS) {
       await tam(w, h);
       await mira(`ajustes ${t} ${w}`, p);
+      const montados = await p.evaluate(MONTADOS);
+      ok(`desplegables ${t} ${w}`, !montados.length, montados);
       if (w !== 900) foto(`ajustes-${t}-${w}`);
     }
     await tam(1200, 860);
