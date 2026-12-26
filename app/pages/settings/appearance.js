@@ -1,4 +1,4 @@
-// El icono de Ruster.
+// El tema y el icono de Ruster.
 seccion('aspecto', 'Aspecto', d => {
   return (() => {
     const caja = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px' }),
@@ -28,6 +28,18 @@ seccion('aspecto', 'Aspecto', d => {
     return el(
       'section',
       {},
+      fila(
+        txt('Tema', 'También se lo dice a las webs que tienen modo oscuro', 1),
+        el(
+          'select',
+          { ariaLabel: 'Tema', onchange: e => aj('tema', e.target.value) },
+          [
+            ['sistema', 'Automático'],
+            ['claro', 'Claro'],
+            ['oscuro', 'Oscuro'],
+          ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.tema })),
+        ),
+      ),
       fila(
         el(
           'div',

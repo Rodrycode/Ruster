@@ -1,12 +1,6 @@
 // El buscador, que mira en las páginas de todas las columnas y también en la web, y el arranque de la página.
 const q = document.querySelector('input[name=q]'),
-  res = $('res'),
-  oscuro = matchMedia('(prefers-color-scheme: dark)');
-let ponTema = t => {
-  document.documentElement.classList.toggle('oscuro', t === 'oscuro' || (t !== 'claro' && oscuro.matches));
-};
-ponTema();
-oscuro.onchange = () => ponTema(E.vista.tema);
+  res = $('res');
 
 let elegido = -1,
   relojBusca,

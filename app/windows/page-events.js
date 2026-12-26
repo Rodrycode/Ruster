@@ -21,6 +21,7 @@ module.exports = Base =>
         if (!u.startsWith('ruster://error/')) p.url = u;
         else p.url = new URL(u).searchParams.get('u') || u;
         if (nueva) {
+          mia().ponFondo(p, u);
           if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;

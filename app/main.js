@@ -23,7 +23,8 @@ const web = require('./windows/web-app');
 const D = require('./storage/data'),
   E = require('./shield/shield'),
   A = require('./windows/appearance'),
-  V = require('./windows/window');
+  V = require('./windows/window'),
+  tema = require('./windows/theme');
 const { Ventana, ventanas, todas } = V;
 const AV = require('./downloads/media-finder'),
   B = require('./downloads/media-download'),
@@ -107,6 +108,7 @@ else {
         if (!n && saliendo) app.quit();
       },
     });
+    tema.aplica(); // Antes de la primera ventana, para que no se abra en uno y cambie al otro.
     A.aplica();
     E.alAvisar(todas);
     T.alAvisar(todas);

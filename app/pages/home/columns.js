@@ -45,9 +45,8 @@ async function deshaz() {
 const abre = (url, donde) => di('pagina-abre', { url, donde });
 
 function pinta() {
-  const { tema, densidad, tamano, acento, fondo } = E.vista,
+  const { densidad, tamano, acento, fondo } = E.vista,
     raiz = document.documentElement;
-  ponTema(tema);
   raiz.dataset.densidad = densidad;
   raiz.dataset.tamano = tamano;
   raiz.dataset.fondo = fondo;
@@ -416,16 +415,6 @@ function cuadroVista() {
       trae();
     };
   const d = cuadro('Personalizar el inicio', [
-    elige(
-      'Tema',
-      [
-        ['sistema', 'El del sistema'],
-        ['claro', 'Claro'],
-        ['oscuro', 'Oscuro'],
-      ],
-      v.tema,
-      tema => pon({ tema }),
-    ),
     elige(
       'Densidad',
       [

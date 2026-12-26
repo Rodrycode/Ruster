@@ -11,6 +11,7 @@ export const GRUPOS = [
   'windows',
   'panels',
   'internal-pages',
+  'theme',
   'home-columns',
   'home-saving',
   'shortcuts',

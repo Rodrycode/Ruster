@@ -164,7 +164,7 @@ test('sacarlas y traerlas a otro equipo junta sin perder ni repetir', () => {
   C.titula(u('a'), 'Propio');
   D.visita(u('secreta'), 'S');
   C.quita(u('secreta'), 'historial');
-  C.ponVista({ tema: 'oscuro', fondo: 'bosque' });
+  C.ponVista({ densidad: 'amplia', fondo: 'bosque' });
   C.ponVista({ fondo: 'inventado' });
   const f = C.saca();
   assert.ok(!f.includes('secreta'));
@@ -175,8 +175,8 @@ test('sacarlas y traerlas a otro equipo junta sin perder ni repetir', () => {
   assert.deepEqual(urls(t), [u('b'), u('a')]);
   assert.equal(columna(t).paginas[1].titulo, 'Propio');
   assert.deepEqual(
-    [columna(t).icono, columna(t).color, C.vista().tema, C.vista().fondo],
-    ['maletin', '#112233', 'oscuro', 'bosque'],
+    [columna(t).icono, columna(t).color, C.vista().densidad, C.vista().fondo],
+    ['maletin', '#112233', 'amplia', 'bosque'],
   );
   assert.deepEqual(urls('marcadores'), [u('z'), u('a')]);
   for (const x of ['', '{}', '[]', '{"ruster":"columnas","columnas":[null,{"id":1}],"paginas":[null]}'])

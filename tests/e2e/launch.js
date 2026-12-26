@@ -1,5 +1,5 @@
 // Arranca Ruster con datos aparte para Playwright. Nunca toca el llavero, el navegador por defecto ni las descargas del usuario.
-const { app, shell, dialog } = require('electron'),
+const { app, shell, dialog, nativeTheme } = require('electron'),
   D = process.env.DATA_DIR;
 app.setPath('userData', D);
 // Con «/» en Windows, Chromium corta todas las descargas.
@@ -31,6 +31,11 @@ app.commandLine.appendSwitch(
 );
 process.on('unhandledRejection', e => R.caidas.push('rechazo ' + (e?.stack || e)));
 process.on('uncaughtException', e => R.caidas.push('excepción ' + (e?.stack || e)));
+// Con qué tema se abre la primera ventana, antes de que la prueba ponga el suyo.
+app.once('browser-window-created', (_, w) =>
+  // El aviso sale desde dentro del constructor, aún sin su fondo.
+  process.nextTick(() => (R.primera = [nativeTheme.themeSource, w.getBackgroundColor()])),
+);
 app.on('web-contents-created', (_, wc) => {
   wc.on('console-message', e => {
     if (/^(file|ruster):/.test(wc.getURL()) && e.level !== 'info')

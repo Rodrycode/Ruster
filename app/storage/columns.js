@@ -23,7 +23,6 @@ const SISTEMA = [
   ],
   ORDENES = ['manual', 'nombre', 'fecha'],
   VISTA = {
-    tema: ['sistema', 'claro', 'oscuro'],
     densidad: ['compacta', 'normal', 'amplia'],
     tamano: ['pequeno', 'normal', 'grande'],
     fondo: ['violeta', 'oceano', 'bosque', 'atardecer', 'cereza', 'grafito'],
@@ -459,7 +458,6 @@ function ponMarcadores(l) {
 
 // El aspecto de la página, y llevárselo todo a otro equipo.
 const vista = () => ({
-  tema: 'sistema',
   densidad: 'compacta',
   tamano: 'normal',
   fondo: 'violeta',
