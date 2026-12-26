@@ -178,6 +178,8 @@ Ocultar una página de una columna automática no la borra del historial.
 
 En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
 
+Ahí mismo, *Posición de las pestañas*: arriba o a la izquierda, en una columna que se ensancha por su borde y se puede dejar solo con los iconos.
+
 ## Privacidad
 
 El historial, las columnas y los ajustes se guardan en tu equipo:

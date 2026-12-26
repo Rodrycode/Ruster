@@ -1,4 +1,4 @@
-// El tema y el icono de Ruster.
+// El tema, dónde van las pestañas y el icono de Ruster.
 seccion('aspecto', 'Aspecto', d => {
   return (() => {
     const caja = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px' }),
@@ -38,6 +38,17 @@ seccion('aspecto', 'Aspecto', d => {
             ['claro', 'Claro'],
             ['oscuro', 'Oscuro'],
           ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.tema })),
+        ),
+      ),
+      fila(
+        txt('Posición de las pestañas', 'En todas las ventanas. A la izquierda dejan más alto para la página', 1),
+        el(
+          'select',
+          { ariaLabel: 'Posición de las pestañas', onchange: e => aj('ladoPestanas', e.target.value) },
+          [
+            ['arriba', 'Arriba'],
+            ['izquierda', 'A la izquierda'],
+          ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.ladoPestanas })),
         ),
       ),
       fila(

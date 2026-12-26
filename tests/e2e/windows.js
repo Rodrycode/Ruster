@@ -10,6 +10,8 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
       });
       await dor(300);
     };
+  // Con las pestañas a la izquierda (side-windows) van en vertical: dónde queda cada cosa lo mira side-tabs.
+  const LADO = !!process.env.TABS;
   // Los botones de la ventana, a la altura de las pestañas y sin pegarse a la primera.
   const m = await barra.evaluate(() => {
     const c = e => document.querySelector(e).getBoundingClientRect(),
@@ -18,8 +20,8 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
       medio = r => r.top + r.height / 2;
     return { hueco: c('.p').left - verde.right, desvio: medio(verde) - medio(titulo) };
   });
-  ok('botones separados de la primera pestaña', m.hueco === 16, m);
-  ok('botones a la altura de las pestañas', Math.abs(m.desvio) <= 0.5, m);
+  ok('botones separados de la primera pestaña', LADO || m.hueco === 16, m);
+  ok('botones a la altura de las pestañas', LADO || Math.abs(m.desvio) <= 0.5, m);
   // El icono de la pestaña. Chromium solo avisa cuando cambia: si es el mismo, hay que conservarlo.
   const icono = () =>
       barra.evaluate(() => {
@@ -140,7 +142,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
   await dor(500);
   if (bp) {
     await mira('privada', bp);
-    ok('rótulo de privada', /Privada/.test(await bp.innerText('#tira')));
+    ok('rótulo de privada', /Privada/.test(await bp.innerText('#privada')));
   }
   foto('privada');
   await cierraUlt();
@@ -160,11 +162,11 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
       const q = s => document.querySelector(s).getBoundingClientRect(),
         t = document.getElementById('pestanas'),
         n = q('#nueva');
-      t.scrollLeft = 9999;
+      t.scrollLeft = t.scrollTop = 9999;
       const u = t.lastChild.getBoundingClientRect();
       return {
         mas: n.right <= innerWidth && document.elementFromPoint(n.x + 14, n.y + 14).closest('#nueva') !== null,
-        ultima: u.right <= n.left + 6,
+        ultima: u.right <= n.left + 6 || u.bottom <= n.top + 6,
       };
     });
     ok('25 pestañas: botón + y última ' + w0, z.mas && z.ultima, z);
