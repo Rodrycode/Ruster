@@ -30,6 +30,7 @@ const ORDENES = {
     ),
   'columna-crea': x => C.crea(x),
   'columna-ajusta': x => C.ajusta(x.id, x),
+  'columnas-iguala': () => C.iguala(),
   'columna-mueve': x => C.mueve(x.id, x.antes),
   'columna-elimina': id => C.elimina(id),
   'columna-vacia': id => C.vacia(id),

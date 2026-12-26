@@ -163,12 +163,16 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, tam, foto, mira, va, U, 
   await dor(300);
   const anchos = () => p.locator('.col').evaluateAll(l => [...new Set(l.map(e => e.offsetWidth))]),
     a1 = await anchos();
-  ok('cambiar el ancho, el de todas a la vez', a1.length === 1 && a1[0] > 330, a1);
+  ok(
+    'cambiar el ancho, solo el de esa',
+    Math.abs((await col('Historial').boundingBox()).width - 420) < 6 && a1.length === 2 && a1.includes(292),
+    a1,
+  );
   const pinchaFondo = () => p.mouse.click(700, 760, { button: 'right' });
   await pinchaFondo();
   foto('menu-fondo');
-  await p.locator('.menu button').filter({ hasText: 'Ancho de serie' }).click();
-  ok('y volver al de serie', await hasta(async () => (await anchos()).join() === '292'), await anchos());
+  await p.locator('.menu button').filter({ hasText: 'Igualar el ancho' }).click();
+  ok('e igualarlas', await hasta(async () => (await anchos()).join() === '292'), await anchos());
   await pinchaFondo();
   await p.locator('.menu button').filter({ hasText: 'Añadir columna' }).click();
   ok('botón derecho en el fondo: añadir columna', await p.locator('dialog h2:text-is("Nueva columna")').count());

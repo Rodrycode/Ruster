@@ -45,13 +45,12 @@ async function deshaz() {
 const abre = (url, donde) => di('pagina-abre', { url, donde });
 
 function pinta() {
-  const { tema, densidad, tamano, acento, fondo, ancho } = E.vista,
+  const { tema, densidad, tamano, acento, fondo } = E.vista,
     raiz = document.documentElement;
   ponTema(tema);
   raiz.dataset.densidad = densidad;
   raiz.dataset.tamano = tamano;
   raiz.dataset.fondo = fondo;
-  raiz.style.setProperty('--ancho', ancho + 'px');
   acento ? raiz.style.setProperty('--ac', acento) : raiz.style.removeProperty('--ac');
   $('deshacer').hidden = !E.deshacer;
   $('deshacer').title = 'Deshacer: ' + E.deshacer;
@@ -98,7 +97,7 @@ function vistaColumna(id) {
       className: 'tira',
       role: 'separator',
       tabIndex: 0,
-      title: 'Arrastra para cambiar el ancho de todas',
+      title: 'Arrastra para cambiar el ancho',
     }),
     pie = el(
       'button',
@@ -110,7 +109,7 @@ function vistaColumna(id) {
     v = { e, lista, c: null, n: TANDA, clave: '' };
   nom.setAttribute('aria-level', 2);
   tira.setAttribute('aria-orientation', 'vertical');
-  tira.setAttribute('aria-label', 'Ancho de las columnas');
+  tira.setAttribute('aria-label', 'Ancho de la columna');
   ic.onclick = () => haz('columna-ajusta', { id, contraida: !v.c.contraida });
   cab.oncontextmenu = m => {
     m.preventDefault();
@@ -135,8 +134,9 @@ function vistaColumna(id) {
     v.c = c;
     e.classList.toggle('contraida', c.contraida);
     pie.hidden = c.auto;
+    c.ancho ? e.style.setProperty('--ancho', c.ancho + 'px') : e.style.removeProperty('--ancho');
     e.style.setProperty('--k', c.color);
-    e.style.setProperty('--tinte', c.color + '4d');
+    e.style.setProperty('--tinte', c.color + '73');
     e.ariaLabel = c.nombre;
     nom.textContent = nom.title = c.nombre;
     num.textContent = c.total.toLocaleString('es');
@@ -249,7 +249,7 @@ const opcionesFondo = () => [
   { t: 'Añadir columna…', f: () => cuadroColumna() },
   '-',
   { t: 'Personalizar el inicio…', f: cuadroVista },
-  { t: 'Ancho de serie', f: () => haz('inicio-vista', { ancho: 0 }) },
+  { t: 'Igualar el ancho de las columnas', no: !E.columnas.some(c => c.ancho), f: () => haz('columnas-iguala') },
   { t: 'Deshacer', no: !E.deshacer, f: deshaz },
 ];
 addEventListener('contextmenu', m => {
@@ -296,6 +296,7 @@ function opcionesColumna(c) {
     '-',
     { t: 'Añadir columna…', f: () => cuadroColumna() },
     { t: c.contraida ? 'Expandir' : 'Contraer', f: () => ajusta({ contraida: !c.contraida }) },
+    { t: 'Ancho de serie', no: !c.ancho, f: () => ajusta({ ancho: 0 }) },
     { t: 'Mover a la izquierda', no: !i, f: () => mueve(E.columnas[i - 1].id) },
     {
       t: 'Mover a la derecha',

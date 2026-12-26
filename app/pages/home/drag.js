@@ -117,22 +117,20 @@ function recibe(v) {
 /// Con Ctrl (⌥ en Mac) se añade sin preguntar; con Mayús, se mueve.
 const copia = m => m.ctrlKey || m.altKey;
 
-/// El borde derecho cambia el ancho, que es el mismo para todas. Con doble clic vuelve el de serie, y con el teclado, con las flechas.
+/// El borde derecho cambia el ancho de esa columna. Con doble clic vuelve el de serie, y con el teclado, con las flechas.
 function ancho(tira, v) {
-  const guarda = n => haz('inicio-vista', { ancho: n });
+  const guarda = n => haz('columna-ajusta', { id: v.c.id, ancho: n });
   let desde = null;
   tira.onpointerdown = m => {
     if (m.button) return;
     m.preventDefault();
     tira.setPointerCapture(m.pointerId);
-    // Las de su izquierda crecen con ella: se reparte entre todas para que el borde siga al ratón.
-    const l = E.columnas.filter(c => !c.contraida);
-    desde = { x: m.clientX, w: E.vista.ancho, entre: l.indexOf(v.c) + 1 };
+    desde = { x: m.clientX, w: v.e.offsetWidth };
   };
   tira.onpointermove = m => {
     if (!desde) return;
-    desde.n = Math.max(220, Math.min(520, desde.w + (m.clientX - desde.x) / desde.entre));
-    document.documentElement.style.setProperty('--ancho', desde.n + 'px');
+    desde.n = Math.max(220, Math.min(900, desde.w + m.clientX - desde.x));
+    v.e.style.setProperty('--ancho', desde.n + 'px');
   };
   tira.onpointerup = tira.onpointercancel = () => {
     const n = desde?.n;
@@ -144,6 +142,6 @@ function ancho(tira, v) {
     const n = { ArrowLeft: -20, ArrowRight: 20 }[k.key];
     if (!n) return;
     k.preventDefault();
-    guarda(E.vista.ancho + n);
+    guarda(v.e.offsetWidth + n);
   };
 }

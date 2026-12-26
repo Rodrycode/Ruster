@@ -131,16 +131,16 @@ test('eliminar y vaciar columnas, y deshacerlo sin perder el aspecto', () => {
   C.mueve(t, 'historial');
   assert.equal(C.todas()[0].id, t);
 });
-test('cada columna lleva un color distinto, y el ancho es el mismo para todas', () => {
+test('cada columna lleva un color distinto, y todas el mismo ancho mientras no se cambie el de una', () => {
   D.datos().columnas = null;
   C.todas();
   D.datos().columnas[1].color = ''; // Las que se crearon antes de que lo hubiera.
   for (let i = 0; i < 5; i++) C.crea({ nombre: 'C' + i });
   assert.equal(new Set(C.todas().map(c => c.color)).size, 8);
-  C.ponVista({ ancho: 5000 });
-  assert.equal(C.vista().ancho, 520);
-  C.ponVista({ ancho: 0 });
-  assert.equal(C.vista().ancho, 292);
+  C.ajusta('marcadores', { ancho: 5000 });
+  assert.deepEqual([columna('marcadores').ancho, columna('historial').ancho], [900, 0]);
+  C.iguala();
+  assert.ok(C.todas().every(c => c.ancho === 0));
 });
 test('el buscador mira en todas y dice dónde está cada una', () => {
   const t = C.crea({ nombre: 'Trabajo' });

@@ -8,8 +8,11 @@
   --r: #dfe2e8;
   --s: #5b6474;
   --h: #e7e9ee;
-  --lista: #fbfbfd;
-  --tarjeta: #fff;
+  /* Cristal: el velo de las columnas, su canto y el brillo de arriba. */
+  --lista: #ffffff8c;
+  --canto: #ffffff80;
+  --brillo: #ffffffb3;
+  --tarjeta: #ffffffd9;
   --sombra: 0 1px 2px #1d24331f;
   --paso: #1d243312;
   --ancho: 292px;
@@ -29,8 +32,10 @@
   --r: #3a3e49;
   --s: #a3aab8;
   --h: #343842;
-  --lista: #15171c;
-  --tarjeta: #262930;
+  --lista: #11131b73;
+  --canto: #ffffff24;
+  --brillo: #ffffff3d;
+  --tarjeta: #1f222bbf;
   --sombra: 0 1px 2px #0006;
   --paso: #ffffff17;
   --ac: #8ab4f8;
@@ -83,7 +88,10 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(var(--velo), var(--velo)), var(--g);
+  background:
+    linear-gradient(var(--velo), var(--velo)), radial-gradient(circle at 12% 88%, #ffffff47, transparent 38%),
+    radial-gradient(circle at 62% 22%, #ffffff3d, transparent 34%),
+    radial-gradient(circle at 92% 70%, #ffd9c23d, transparent 36%), var(--g);
   color: var(--t);
   font:
     14px/1.4 'DM Sans',
@@ -240,14 +248,19 @@ body:not(.lista-ya) #cols {
   position: relative;
 }
 .caja {
+  --s: #414a5a; /* Más oscuro que fuera: aquí va sobre el cristal. */
   container-type: inline-size;
   max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: linear-gradient(var(--tinte), var(--tinte)), var(--lista);
-  border-radius: 16px;
-  box-shadow: 0 10px 28px #1b203229;
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid var(--canto);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 var(--brillo),
+    0 12px 32px #1b203233;
 }
 .cab {
   flex: none;
@@ -383,6 +396,9 @@ body:not(.lista-ya) #cols {
   width: 13px;
   height: 13px;
 }
+.oscuro .caja {
+  --s: #bcc3d0;
+}
 @container (max-width: 340px) {
   .fila a > small {
     display: none;
@@ -394,7 +410,7 @@ body:not(.lista-ya) #cols {
   right: 5px;
   width: 26px;
   height: 26px;
-  background: var(--tarjeta);
+  background: var(--c);
   opacity: 0;
 }
 .col .fila:hover .ib,

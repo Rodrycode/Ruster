@@ -28,8 +28,7 @@ const SISTEMA = [
     tamano: ['pequeno', 'normal', 'grande'],
     fondo: ['violeta', 'oceano', 'bosque', 'atardecer', 'cereza', 'grafito'],
   },
-  /// El de todas las columnas a la vez.
-  ANCHO = { de: 220, a: 520, serie: 292 },
+  ANCHO = [220, 900],
   /// Las que enseña Más visitado.
   TOPE = 100;
 const auto = c => c.tipo === 'historial' || c.tipo === 'frecuentes',
@@ -46,6 +45,7 @@ const nuevaColumna = ({ id = randomUUID(), tipo = 'propia', nombre, icono, color
   nombre: texto(nombre, 60) || 'Columna',
   icono: texto(icono, 16),
   color: color(k),
+  ancho: 0, // El de serie, igual para todas.
   contraida: false,
   ...(auto({ tipo }) ? { fijas: [], ocultas: [] } : { orden: 'manual', paginas: [] }),
 });
@@ -153,8 +153,8 @@ function deshace() {
   d.paginas = paginas;
   // El aspecto se queda como esté: solo vuelve la organización.
   d.columnas = columnas.map(c => {
-    const { nombre, icono, color, contraida } = ahora.get(c.id) || c;
-    return { ...c, nombre, icono, color, contraida };
+    const { nombre, icono, color, ancho, contraida } = ahora.get(c.id) || c;
+    return { ...c, nombre, icono, color, ancho, contraida };
   });
   limpia();
   D.guardar();
@@ -219,7 +219,7 @@ function todas(n = 200) {
   const m = visitas(),
     vistas = masVistas(m);
   return datos().columnas.map(c => {
-    const { id, tipo, nombre, icono, color, contraida, orden } = c,
+    const { id, tipo, nombre, icono, color, ancho, contraida, orden } = c,
       l = filas(c, m, vistas);
     return {
       id,
@@ -227,6 +227,7 @@ function todas(n = 200) {
       nombre,
       icono,
       color,
+      ancho,
       contraida,
       orden,
       auto: auto(c),
@@ -373,6 +374,7 @@ function viste(c, x) {
   c.nombre = texto(x.nombre, 60) || c.nombre;
   if (x.icono !== undefined) c.icono = texto(x.icono, 16);
   c.color = color(x.color) || c.color;
+  if (x.ancho !== undefined) c.ancho = +x.ancho ? Math.round(Math.max(ANCHO[0], Math.min(ANCHO[1], +x.ancho))) : 0;
   if (x.contraida !== undefined) c.contraida = !!x.contraida;
 }
 function ajusta(id, x) {
@@ -387,6 +389,12 @@ function ajusta(id, x) {
     return true;
   });
 }
+/// Todas al ancho de serie.
+const iguala = () =>
+  cambia('', () => {
+    for (const c of datos().columnas) c.ancho = 0;
+    return true;
+  });
 /// La pone delante de la columna `antes`, o la última.
 function mueve(id, antes) {
   const c = columna(id);
@@ -455,15 +463,12 @@ const vista = () => ({
   densidad: 'compacta',
   tamano: 'normal',
   fondo: 'violeta',
-  ancho: ANCHO.serie,
   acento: '',
   ...D.datos().vistaInicio,
 });
 function ponVista(x) {
   const v = vista();
   for (const k in VISTA) if (VISTA[k].includes(x?.[k])) v[k] = x[k];
-  if (x?.ancho !== undefined)
-    v.ancho = +x.ancho ? Math.round(Math.max(ANCHO.de, Math.min(ANCHO.a, +x.ancho))) : ANCHO.serie;
   if (x?.acento !== undefined) v.acento = color(x.acento);
   D.datos().vistaInicio = v;
   D.guardar();
@@ -545,6 +550,7 @@ module.exports = {
   titula,
   crea,
   ajusta,
+  iguala,
   mueve,
   elimina,
   vacia,
