@@ -28,7 +28,8 @@ if (location.protocol === 'ruster:') {
       enumerable: true,
     });
   });
-  if (huesped === 'challenges.cloudflare.com')
+  // Lo mismo que dice la cabecera: a qué webs, en app/network/honest-sites.js.
+  if (ipcRenderer.sendSync('con-escudo', 'sincera'))
     mundo(
       v => {
         const u = navigator.userAgent.replace(/ Safari\//, ` Electron/${v} Safari/`);

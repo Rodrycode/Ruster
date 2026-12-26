@@ -6,7 +6,7 @@ const AV = require('../downloads/media-finder'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   P = require('./proxy'),
-  { CHROME, COMPLETO } = require('./user-agent'),
+  { CHROME, nombra } = require('./user-agent'),
   { LIBRES, clavePermiso, permiso } = require('../windows/permissions'),
   { deWC } = require('../windows/window'),
   { interna } = require('../pages/serve'),
@@ -54,7 +54,7 @@ function prepara(ses, esPrivada, tor) {
   listas.add(ses);
   (tor ? (P.aplicaTor(ses), P.espera(ses)) : P.aplica(ses)).catch(e => console.error('Proxy:', e.message));
   // A las webs, como cualquier Chromium: WhatsApp echa a quien lleva un nombre que no conoce, y Zara o El Corte Inglés, a Electron.
-  // Pero la comprobación de Cloudflare toma por robot a quien lo calla y deja a medias la web que la usa: a ella se le dice (aquí y en preload.js).
+  // Las pocas que rechazan a quien lo calla, como el acceso de Google, están en honest-sites.js: a esas se les dice, en la cabecera (más abajo) y en preload.js.
   ses.setUserAgent(CHROME, 'es-ES,es,en');
   // Con Tor, ni consultas de nombres por adelantado, ni ubicación, ni otras aplicaciones: todo eso sale por la conexión normal.
   if (tor)
@@ -98,8 +98,7 @@ function prepara(ses, esPrivada, tor) {
   });
   ses.webRequest.onBeforeSendHeaders((d, sigue) => {
     d.requestHeaders['Sec-GPC'] = '1';
-    if (d.url.startsWith('https://challenges.cloudflare.com/'))
-      for (const k in d.requestHeaders) if (/^user-agent$/i.test(k)) d.requestHeaders[k] = COMPLETO;
+    nombra(d.url, d.requestHeaders);
     sigue({ requestHeaders: d.requestHeaders });
   });
   ses.setPermissionRequestHandler((wc, k, sigue, d) =>

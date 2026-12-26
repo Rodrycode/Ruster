@@ -3,7 +3,11 @@ const http = require('http');
 require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U }) => {
   const l = [],
     h = http.createServer((q, r) => {
-      l.push([q.url, q.headers['user-agent']]);
+      l.push([q.url, q.headers['user-agent'], 'http://' + q.headers.host]);
+      if (q.url.startsWith('/ir?')) {
+        r.writeHead(302, { location: q.url.slice(4) });
+        return r.end();
+      }
       const js = q.url.startsWith('/s.js');
       r.writeHead(200, { 'content-type': js ? 'text/javascript' : 'text/html' });
       r.end(
@@ -40,6 +44,74 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
     );
   };
   await mira(await va(S), 'normal');
+  // A las webs de honest-sites.js se les dice Electron, en la cabecera y en la página. Aquí, a una inventada: no depende de Google.
+  const SI = `http://sincera.test:${h.address().port}/`,
+    NO = `http://sincera.test.otra.test:${h.address().port}/`,
+    VERDAD = / Chrome\/\S+ Electron\/\S+ Safari\//;
+  await R(() => {
+    R.H.SINCERAS.add('sincera.test');
+  });
+  const dice = async (n, dir, donde) => {
+    const p = await hasta(() => donde(dir)),
+      j = p && (await p.evaluate(() => navigator.userAgent)),
+      c = l.find(y => y[2] + y[0] === dir)?.[1],
+      verdad = dir.startsWith(SI);
+    ok(
+      `${n}: ${verdad ? 'Electron' : 'Chrome'}, igual en la cabecera y en la página`,
+      j && c === j && !/Ruster/.test(j) && VERDAD.test(j) === verdad && /Electron/.test(j) === verdad,
+      [dir, c, j],
+    );
+  };
+  const pestana = u => a.windows().findLast(p => !p.isClosed() && p.url() === u),
+    marco = u =>
+      a
+        .windows()
+        .flatMap(p => p.frames())
+        .findLast(f => f.url() === u);
+  const sinceras = async (n, carga) => {
+    const k = encodeURIComponent(n);
+    for (const u of [SI + 'a' + k, NO + 'b' + k]) {
+      await carga(u);
+      await dice(n, u, pestana);
+    }
+    // Al saltar de una a otra no se queda puesto el nombre de la anterior.
+    for (const [de, u] of [
+      [S, SI + 'c' + k],
+      [SI, S + 'd' + k],
+    ]) {
+      await carga(de + 'ir?' + u);
+      await dice(n + ', redirigida', u, pestana);
+    }
+    const p = await hasta(() => pestana(S + 'd' + k));
+    for (const u of [SI + 'e' + k, NO + 'f' + k]) {
+      await p.evaluate(u => {
+        document.body.append(Object.assign(document.createElement('iframe'), { src: u }));
+      }, u);
+      await dice(n + ', en un marco', u, marco);
+    }
+    // Lo mismo con lo que pide la página, no solo con la página.
+    const im = S + 'i' + k;
+    await p.evaluate(
+      u => {
+        new Image().src = u;
+      },
+      SI + 'ir?' + im,
+    );
+    const c = (await hasta(() => l.find(y => y[2] + y[0] === im)))?.[1];
+    ok(n + ', imagen redirigida: Chrome', c && !/Electron/.test(c), c);
+    for (const u of [SI + 'g' + k, S + 'h' + k]) {
+      // Con un clic de verdad: sin él, Chromium no deja abrir ventanas.
+      await p.evaluate(u => {
+        document.body.innerHTML = '<button>abrir</button>';
+        document.querySelector('button').onclick = () => open(u, 'x' + Math.random(), 'width=400,height=300');
+      }, u);
+      await p.click('button');
+      await dice(n + ', emergente', u, pestana);
+    }
+  };
+  await sinceras('normal', va);
+  await R(() => R.cierra(...[...R.V.ventanas].slice(1)));
+  await dor(400);
   // Visitas de mentira para que haya algo que sugerir.
   await R(() => {
     for (const n of ['uno', 'dos', 'tres']) R.D.visita(`https://zanzibar-${n}.test/`, 'Zanzibar ' + n);
@@ -94,6 +166,14 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
     if (n === 'incógnito') {
       const p = a.windows().findLast(p => p.url() === S);
       await mira(p, n);
+      await sinceras(n, u =>
+        R((_, u) => {
+          const v = [...R.V.ventanas].find(v => v.privada && !v.emergente);
+          v.carga(v.actual, u);
+        }, u),
+      );
+      await R(() => R.cierra(...[...R.V.ventanas].filter(v => v.emergente)));
+      await dor(400);
       await R(() => {
         [...R.V.ventanas].at(-1).nueva();
       });
@@ -127,7 +207,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
     ok(
       n + ': no queda en el historial',
       !(await R(() =>
-        R.D.datos().historial.some(x => /gatos|localhost/.test(x.url) && !/localhost:\d+\/$/.test(x.url)),
+        R.D.datos().historial.some(x => /gatos|localhost|sincera/.test(x.url) && !/:\d+\/(\wnormal)?$/.test(x.url)),
       )),
     );
     await cierra();
