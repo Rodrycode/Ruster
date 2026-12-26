@@ -10,6 +10,7 @@ const A = require('../windows/appearance'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   K = require('../storage/clipboard'),
+  N = require('../updates/updates'),
   P = require('../network/proxy'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
@@ -35,6 +36,7 @@ const elige = async (v, title, ext) => {
 const ORDENES = {
   ...require('./home-handlers'),
   ...require('./extension-handlers'),
+  ...require('../updates/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
     const l = previa.pestanas;
@@ -117,6 +119,7 @@ const ORDENES = {
       permisos,
       claudeManda,
       listasSolas,
+      versionesSolas,
       sinCookies,
       patrocinados,
       sinAnunciosMedios,
@@ -124,10 +127,12 @@ const ORDENES = {
       proxy,
       tema,
       tipoInicio,
+      ladoPestanas,
     } = D.datos();
     return {
       tema,
       tipoInicio,
+      ladoPestanas,
       sinAnunciosMedios,
       carpetaTor,
       carpetaIncognito,
@@ -137,6 +142,8 @@ const ORDENES = {
       gestores: GESTORES().map(({ id, nombre }) => ({ id, nombre })),
       claudeManda,
       listasSolas,
+      versionesSolas,
+      versiones: N.estado(),
       sinCookies,
       patrocinados,
       listas: E.estadoListas(),
@@ -168,6 +175,7 @@ const ORDENES = {
         preguntar: 1,
         claudeManda: 1,
         listasSolas: 1,
+        versionesSolas: 1,
         sinCookies: 1,
         patrocinados: 1,
         sinAnunciosMedios: 1,
@@ -188,6 +196,10 @@ const ORDENES = {
       for (const v of ventanas)
         for (const { url, vista } of v.pestanas)
           if (url === V.INICIO && vista && !vista.webContents.isDestroyed()) vista.webContents.reload();
+    }
+    if (x.k === 'ladoPestanas' && ['arriba', 'izquierda'].includes(x.v)) {
+      d.ladoPestanas = x.v;
+      for (const v of ventanas) v.ponBotones();
     }
     D.guardar();
     for (const v of ventanas) v.coloca();

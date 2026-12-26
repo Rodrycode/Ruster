@@ -1,0 +1,3 @@
+# Con qué clave se comprueba que una versión nueva es de quien publica Ruster (Ed25519). La escribe «npm run release:key».
+# Una por línea; las que empiezan por # no cuentan. Sin ninguna, Ruster avisa de las versiones, pero no baja ni instala nada.
+MCowBQYDK2VwAyEAUbbyhz+Ufojoatele9aik8/9RkL1+mW4LX2sHVT1Xss=

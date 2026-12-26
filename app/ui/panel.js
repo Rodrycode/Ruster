@@ -588,6 +588,27 @@ const P = {
               onclick: () => di('defecto', 'nunca'),
             }),
           ),
+  version: d =>
+    caja(
+      'def',
+      el('h2', { textContent: d.lista ? `Ruster ${d.version} está lista` : '¡Nueva versión!' }),
+      el('p', {
+        textContent: d.lista
+          ? 'Ruster se cerrará y se volverá a abrir con tus pestañas.'
+          : `Ya está Ruster ${d.version}. ¿Quieres instalarla?`,
+      }),
+      el(
+        'div',
+        { className: 'b' },
+        bot(d.lista ? 'Luego' : 'Ahora no', () => di('version', 'luego')),
+        d.lista
+          ? bot('Reiniciar y actualizar', () => di('version', 'reiniciar'), true)
+          : bot(d.dentro ? 'Instalar' : 'Cómo instalarla', () => di('version', d.dentro ? 'instalar' : 'ver'), true),
+      ),
+      !d.lista &&
+        d.dentro &&
+        el('a', { className: 'nunca', textContent: 'Ver las novedades', onclick: () => di('version', 'ver') }),
+    ),
   sugerencias: d => {
     const k = caja(
       'sug',

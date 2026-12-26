@@ -11,6 +11,7 @@ __pycache__/
 *.apk
 *.ipa
 *.keystore
+*.pem
 *.xip
 clave.txt
 .idea/

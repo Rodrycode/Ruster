@@ -21,6 +21,8 @@ const PARTES = [
   require('./extensions-bar'),
   require('./shortcuts'),
 ];
+/// Entre 180 y 400, o el de siempre si no es un número.
+const anchoColumna = n => (Number.isFinite(+n) ? Math.min(400, Math.max(180, Math.round(+n))) : 220);
 class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   constructor({ privada = null, emergente = false, web = null, ancho, alto, x, y } = {}) {
     super();
@@ -52,10 +54,10 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       frame: !LINUX,
       ...(MAC
         ? // A la altura de las pestañas, que van pegadas abajo. Sin ellas, en el centro de la barra.
-          { trafficLightPosition: { x: 14, y: this.emergente ? 13 : 16 } }
+          { trafficLightPosition: this.semaforo }
         : LINUX
           ? {}
-          : { titleBarOverlay: tema.botones(privada) }),
+          : { titleBarOverlay: tema.botones(privada, this.lateral ? 44 : 40) }),
       webPreferences: PREF_UI,
     });
     this.w.webContents.loadFile(path.join(__dirname, '../ui/toolbar.html'), {
@@ -64,6 +66,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
         privada ? 'privada' : '',
         this.tor ? 'tor' : '',
         this.emergente ? 'emergente' : '',
+        this.lateral ? 'lado' : '',
         web ? 'web' : '',
       ].join(','),
     });
@@ -94,7 +97,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.coloca();
       if (this.enPanel) {
         const [an, al] = this.w.getContentSize();
-        this.alPanel({ medidas: [an, al - (this.completa ? 0 : this.web ? 40 : 82)] });
+        this.alPanel({ medidas: [an, al - this.altoPanel] });
       }
     });
     for (const e of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'focus', 'blur'])
@@ -120,15 +123,42 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   ponTema() {
     if (this.w.isDestroyed()) return;
     this.w.setBackgroundColor(tema.fondoVentana(this.privada));
-    if (!MAC && !LINUX) this.w.setTitleBarOverlay(tema.botones(this.privada));
+    if (!MAC) this.ponBotones();
     for (const p of this.pestanas) this.ponFondo(p);
+  }
+  /// Los tres botones, a la altura de la fila donde van: la de las pestañas o, si están a un lado, la de la dirección.
+  ponBotones() {
+    if (this.w.isDestroyed()) return;
+    if (MAC) this.w.setWindowButtonPosition(this.semaforo);
+    else if (!LINUX) this.w.setTitleBarOverlay(tema.botones(this.privada, this.lateral ? 44 : 40));
+  }
+  get semaforo() {
+    return { x: 14, y: this.emergente ? 13 : this.lateral ? 15 : 16 };
   }
   get wc() {
     const p = this.actual?.vista?.webContents;
     return p && !p.isDestroyed() ? p : null;
   }
   get altoBarra() {
-    return this.completa ? 0 : this.web ? 40 : this.emergente ? 84 : 84 + (this.verBarra() ? 34 : 0);
+    if (this.completa) return 0;
+    return this.web ? 40 : this.emergente ? 84 : (this.lateral ? 44 : 84) + (this.verBarra() ? 34 : 0);
+  }
+  /// Desde dónde salen los menús y las listas: justo bajo la fila de la dirección, tapando la de marcadores.
+  get altoPanel() {
+    return this.completa ? 0 : this.web ? 40 : this.lateral ? 42 : 82;
+  }
+  /// Las pestañas, en una columna a la izquierda. Las emergentes y las de una sola web no las enseñan.
+  get lateral() {
+    return !this.emergente && D.datos().ladoPestanas === 'izquierda';
+  }
+  /// Lo que ocupa la columna. Si a la página le quedaría muy poco, se contrae sola.
+  columna() {
+    if (!this.lateral || this.completa) return { ancho: 0 };
+    const d = D.datos(),
+      ancho = anchoColumna(d.anchoPestanas),
+      sola = this.w.getContentSize()[0] - ancho < 380,
+      contraida = sola || !!d.pestanasContraidas;
+    return { ancho: contraida ? 48 : ancho, contraida, sola };
   }
   /// La de marcadores: si se quiere y hay algo que enseñar.
   verBarra() {
@@ -137,17 +167,31 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   zona() {
     const [w, h] = this.w.getContentSize(),
       a = this.altoBarra,
-      c = this.claude && !this.completa ? Math.min(420, w >> 1) : 0;
-    return { x: 0, y: a, width: Math.max(1, w - c), height: Math.max(1, h - a) };
+      x = this.columna().ancho,
+      c = this.claude && !this.completa ? Math.min(420, (w - x) >> 1) : 0;
+    return { x, y: a, width: Math.max(1, w - x - c), height: Math.max(1, h - a) };
+  }
+  /// Lo que se hace desde la columna: `ancho` al arrastrar su borde, o contraerla. `fin`: se ha soltado, y se guarda.
+  cambiaColumna({ ancho, contrae, fin }) {
+    const d = D.datos();
+    if (ancho !== undefined) d.anchoPestanas = anchoColumna(ancho);
+    if (contrae) d.pestanasContraidas = !d.pestanasContraidas;
+    if (contrae || fin) D.guardar();
+    for (const v of ventanas) if (v.lateral) v.coloca();
+    todas();
   }
   coloca() {
     if (this.w.isDestroyed()) return;
     const z = this.zona();
     this.actual?.vista?.setBounds(z);
+    if (this.xVista !== z.x) {
+      this.xVista = z.x;
+      this.pinta(); // La barra tiene que saber si la columna se ha contraído sola.
+    }
     if (this.claude) {
       const [w, h] = this.w.getContentSize();
       this.claude.setVisible(!this.completa);
-      this.claude.setBounds({ x: z.width, y: z.y, width: w - z.width, height: h - z.y });
+      this.claude.setBounds({ x: z.x + z.width, y: z.y, width: w - z.x - z.width, height: h - z.y });
     }
     this.colocaPanel();
     this.colocaBanda();
