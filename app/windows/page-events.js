@@ -21,7 +21,7 @@ module.exports = Base =>
         if (!u.startsWith('ruster://error/')) p.url = u;
         else p.url = new URL(u).searchParams.get('u') || u;
         if (nueva) {
-          if (mia().actual === p) mia().cierraPanel(['avanzada']);
+          if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;
           p.yendo = null;
@@ -39,7 +39,10 @@ module.exports = Base =>
           p.pedidos = p.pedidos.filter(x => x.sigue || (x.fin(null), false));
           mia().muestra();
         }
-        if (!this.privada) D.visita(u, wc.getTitle());
+        if (!this.privada) {
+          D.visita(u, wc.getTitle());
+          S.inicios();
+        }
         guardaSesion();
         pinta();
       };
@@ -60,6 +63,7 @@ module.exports = Base =>
         if (!this.privada && h?.url === p.url) {
           h.titulo = t;
           D.guardar();
+          S.inicios();
         }
         pinta();
       });
@@ -71,6 +75,7 @@ module.exports = Base =>
         if (wc.isDestroyed() || p.turnoIcono !== turno) return;
         p.ultimoIcono = i;
         p.icono = D.origen(wc.getURL()) ? i : '';
+        S.inicios();
         pinta();
       });
       wc.on('did-start-loading', () => {

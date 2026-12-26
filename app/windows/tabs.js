@@ -76,6 +76,7 @@ module.exports = Base =>
       else p.vista.webContents.focus();
       this.pinta();
       this.muestra();
+      S.avisaInicio(this); // Mientras no se veía no se le ha avisado.
       S.Ventana.alVer?.(this, p);
     }
     mueve(p, i) {

@@ -117,6 +117,7 @@ module.exports = Base =>
           menu: w - an,
           descargas: w - an - 40,
           bajar: w - an - 80,
+          guardar: w - an - 90,
           avanzada: w - an - 40,
           lista: w - an - 40,
           torrent: w - an - 40,

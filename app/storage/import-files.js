@@ -1,5 +1,5 @@
 'use strict';
-// Lee los archivos de favoritos y contraseñas que exportan otros navegadores.
+// Lee los archivos de marcadores y contraseñas que exportan otros navegadores.
 const D = require('./data');
 function leeFavoritos(t) {
   if (t.trimStart().startsWith('{'))

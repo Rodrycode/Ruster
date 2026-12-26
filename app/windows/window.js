@@ -3,6 +3,7 @@
 // Aquí se crea, se coloca y se cierra. Lo demás son partes, cada una en su archivo, que se suman a la clase.
 const { BrowserWindow, WebContentsView, session } = require('electron');
 const path = require('path'),
+  C = require('../storage/columns'),
   D = require('../storage/data'),
   T = require('../network/tor'),
   S = require('./shared'),
@@ -75,8 +76,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     }
     this.panel.webContents.on('blur', () => {
-      if (['escudo', 'descargas', 'bajar'].includes(this.abierto?.tipo))
-        setTimeout(() => this.cierraPanel(['escudo', 'descargas', 'bajar']), 120);
+      if (['escudo', 'descargas', 'bajar', 'guardar'].includes(this.abierto?.tipo))
+        setTimeout(() => this.cierraPanel(['escudo', 'descargas', 'bajar', 'guardar']), 120);
       if (this.abierto?.tipo === 'menu') {
         this.menuCerrado = Date.now();
         this.cierraPanel(['menu']);
@@ -211,6 +212,10 @@ const conTor = u => {
 };
 const abreComo = (u, modo) => (modo === 'tor' ? conTor(u) : privada(u));
 Object.assign(S, { Ventana, privada, conTor, abreComo });
+C.alCambiar(() => {
+  todas();
+  S.inicios();
+});
 module.exports = {
   Ventana,
   ventanas,

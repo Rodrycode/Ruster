@@ -5,6 +5,7 @@ const { app, clipboard, dialog, ipcMain, session } = require('electron'),
   path = require('path');
 const A = require('../windows/appearance'),
   B = require('../downloads/media-download'),
+  C = require('../storage/columns'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
@@ -30,12 +31,7 @@ const elige = async (v, title, ext) => {
   return r.filePaths[0];
 };
 const ORDENES = {
-  // En una privada no se enseña nada de lo visitado.
-  inicio: (_, { v }) => ({
-    sitios: v.privada ? [] : D.frecuentes().map(o => ({ url: o + '/', nombre: D.huesped(o), icono: V.iconoDe(o) })),
-    anterior: v.privada ? 0 : previa.pestanas.length,
-    buscador: v.tor ? 'DuckDuckGo' : D.datos().buscador,
-  }),
+  ...require('./home-handlers'),
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
     const l = previa.pestanas;
@@ -56,16 +52,10 @@ const ORDENES = {
   'historial-quita': x => {
     const d = D.datos();
     d.historial = d.historial.filter(h => !(x.url ? h.url === x.url && h.t === x.t : h.t >= x.desde && h.t < x.hasta));
-    D.guardar();
+    C.olvidaVisitas();
   },
-  favoritos: () => D.datos().favoritos.map(f => ({ ...f, icono: V.iconoDe(f.url) })),
-  'favoritos-pon': l => {
-    D.datos().favoritos = l
-      .filter(f => /^(https?|ruster):/.test(f.url))
-      .map(f => ({ url: String(f.url), titulo: String(f.titulo) }));
-    D.guardar();
-    todas();
-  },
+  favoritos: () => C.marcadores().map(f => ({ ...f, icono: V.iconoDe(f.url) })),
+  'favoritos-pon': l => C.ponMarcadores(l),
   descargas: (x, { v }) => G.lista(v),
   bajada: (x, { v }) => G.haceCon(v, x.o, x.id),
   'carpeta-descargas': (x, { v }) => abreCarpeta(Ventana.carpetaDescargas(v.privada)),
@@ -225,7 +215,7 @@ const ORDENES = {
     }
     D.datos().listaMayores = x && [...m.values()];
     D.olvidaReservadas();
-    D.guardar();
+    C.olvidaVisitas();
     return '';
   },
   'mayores-si': x => {
@@ -296,23 +286,23 @@ const ORDENES = {
   predeterminado: (x, { v }) => ponDefecto(v),
   pollo: (x, { v }) => v.abre('defecto', { estado: 'feliz' }),
   'favoritos-trae': async (_, { v }) => {
-    const f = await elige(v, 'Archivo de favoritos', ['html', 'htm', 'json']);
+    const f = await elige(v, 'Archivo de marcadores', ['html', 'htm', 'json']);
     return f && anade(leeFavoritos(fs.readFileSync(f, 'utf8')));
   },
   'favoritos-ruster': () => anade(leeFavoritos(fs.readFileSync(rutaRuster(), 'utf8'))),
   'favoritos-saca': async (_, { v }) => {
-    const r = await dialog.showSaveDialog(v.w, { defaultPath: 'favoritos-ruster.html' });
+    const r = await dialog.showSaveDialog(v.w, { defaultPath: 'marcadores-ruster.html' });
     if (!r.filePath) return;
     const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     fs.writeFileSync(
       r.filePath,
-      '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Favoritos</TITLE>\n<DL><p>\n' +
-        D.datos()
-          .favoritos.map(f => `<DT><A HREF="${h(f.url)}">${h(f.titulo)}</A>`)
+      '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Marcadores</TITLE>\n<DL><p>\n' +
+        C.marcadores()
+          .map(f => `<DT><A HREF="${h(f.url)}">${h(f.titulo)}</A>`)
           .join('\n') +
         '\n</DL><p>\n',
     );
-    return 'Favoritos guardados';
+    return 'Marcadores guardados';
   },
   certificado: async (_, { v, p }) => {
     const f = await elige(v, 'Certificado digital', ['p12', 'pfx']);
@@ -336,7 +326,7 @@ const ORDENES = {
       D.datos().historial = [];
       previa.pestanas = [];
       for (const y of ventanas) if (!y.privada) y.cerradas = [];
-      D.guardar();
+      C.olvidaVisitas();
       V.olvidaIconos();
     }
     if (x.cookies) {
@@ -365,14 +355,10 @@ const ORDENES = {
 };
 const rutaRuster = () => path.join(app.getPath('home'), '.local/share/ruster/datos.json');
 const anade = l => {
-  const f = D.datos().favoritos,
-    n = l.filter(x => D.origen(x.url) && !f.some(y => y.url === x.url));
-  f.push(...n.map(({ url, titulo }) => ({ url, titulo })));
-  D.guardar();
+  const n = C.anade(l.filter(x => D.origen(x.url)));
   for (const x of l) if (x.icono) V.ponIcono(x.url, x.icono);
-  todas();
   V.traeIconos(true);
-  return n.length ? `Favoritos añadidos: ${n.length}` : 'No hay favoritos nuevos en ese archivo';
+  return n ? `Marcadores añadidos: ${n}` : 'No hay marcadores nuevos en ese archivo';
 };
 ipcMain.handle('pagina', (e, o, x) => {
   const y = interno(e);

@@ -27,7 +27,7 @@ seccion('general', 'General', d => {
     ),
     int(d, 'restaurar', 'Seguir donde lo dejé', 'Al abrir, vuelve a las pestañas de la última vez'),
     fila(txt('Página de inicio'), ini),
-    int(d, 'barra', 'Barra de favoritos'),
+    int(d, 'barra', 'Barra de marcadores'),
     d.linux &&
       int(
         d,

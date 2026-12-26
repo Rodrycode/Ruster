@@ -40,8 +40,9 @@ Baja solo aquello para lo que tengas permiso.
 
 **Día a día**
 
-- Pestañas, favoritos, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
-- Importa favoritos y contraseñas desde los archivos que exportan otros navegadores.
+- **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra.
+- Pestañas, marcadores, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
+- Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
 - Varios iconos para la aplicación, o una imagen tuya.
@@ -64,7 +65,8 @@ Baja solo aquello para lo que tengas permiso.
 
 | | Linux | Windows 10/11 | Windows 7/8 | Mac | Android | iPhone |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Escudo, incógnito, favoritos e historial | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Escudo, incógnito, marcadores e historial | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Inicio por columnas | ✅ | ✅ | ✅ | ✅ | — | — |
 | Descargar archivos | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Vídeo, música y listas de enlaces | ✅ | ✅ | ✅ | ✅ | — | — |
 | Torrents y magnet | ✅ | ✅ | ✅ | ✅ | — | — |
@@ -134,15 +136,27 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Ventana con Tor | `Alt+Mayús+N` | `⌥⇧N` |
 | Ir a la barra de direcciones | `Ctrl+L` | `⌘L` |
 | Buscar en la página | `Ctrl+F` | `⌘F` |
-| Añadir a favoritos | `Ctrl+D` | `⌘D` |
+| Guardar la página en una columna | `Ctrl+D` | `⌘D` |
 | Historial | `Ctrl+H` | `⌘Y` |
 | Descargas | `Ctrl+J` | `⌥⌘L` |
 | Ajustes | `Ctrl+,` | `⌘,` |
 | Herramientas para desarrolladores | `F12` | `⌥⌘I` |
 
+### La página de inicio
+
+*Historial* y *Más visitado* se llenan solas. *Marcadores* y las columnas que crees las ordenas tú, y una página puede estar en varias.
+
+- **Guardar**: la estrella de la barra abre un menú para elegir en qué columnas.
+- **Arrastrar**: dentro de una columna, a otra, o un enlace desde cualquier web. Entre dos columnas tuyas pregunta si moverla o añadirla; con `Ctrl` (`⌥` en Mac) la añade sin preguntar, y con `Mayús` la mueve. De las automáticas nunca sale nada.
+- **Clic derecho** sobre una página o sobre el nombre de una columna: todo lo demás, como fijar, ocultar, cambiar el título, ordenar o poner color.
+- **Deshacer**: `Ctrl+Z` o `⌘Z`, mientras Ruster siga abierto.
+- **Llevarlo a otro equipo**: en *Personalizar el inicio* se guarda en un archivo y se trae en el otro. Junta las columnas de los dos sin repetir páginas. El historial no va en él.
+
+Ocultar una página de una columna automática no la borra del historial. En las ventanas privadas solo sale el buscador.
+
 ## Privacidad
 
-El historial, los favoritos y los ajustes se guardan en tu equipo:
+El historial, las columnas y los ajustes se guardan en tu equipo:
 
 | Sistema | Carpeta |
 |---|---|
@@ -155,7 +169,7 @@ Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 - actualizar las listas del escudo (GitHub, EasyList y Adblock Plus);
-- pedir los iconos de tus favoritos a sus propias webs;
+- pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
 - poner al día yt-dlp cuando bajas vídeos o música;
@@ -228,12 +242,12 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/` | El navegador. `main.js` lo arranca |
 | `app/windows/` | Ventanas, pestañas, menús, atajos y permisos. `window.js` crea la ventana y suma las demás partes |
 | `app/ui/` | La barra, los menús y los avisos |
-| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, favoritos, descargas y contraseñas. `serve.js` las monta, y cada sección de Ajustes va en su archivo dentro de `settings/` |
+| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/`, y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor y proxy |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
-| `app/storage/` | Lo que se guarda en el equipo y las listas de webs que vienen de serie |
+| `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
 | `shield/` | El motor del escudo, en Rust, compilado a WebAssembly |
 | `scripts/` | Lo que hay detrás de cada `npm run` |
@@ -344,7 +358,8 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 - Aviso de versión nueva dentro de Ruster.
 - Firma de las aplicaciones, y la VMP de castLabs (cuenta gratuita EVS) para Netflix en Windows y Mac.
-- En los móviles: bajar vídeos, listas de enlaces, torrents, Tor y el aviso de web rota.
+- Sincronizar las columnas entre equipos: hoy se llevan en un archivo.
+- En los móviles: la página de inicio por columnas, bajar vídeos, listas de enlaces, torrents, Tor y el aviso de web rota.
 - El control desde Claude fuera de Linux.
 
 ## Licencia

@@ -1,11 +1,11 @@
-// Lo que comparten las páginas internas: historial, favoritos, descargas, contraseñas y ajustes.
+// Lo que comparten las páginas internas: historial, marcadores, descargas, contraseñas y ajustes.
 // serve.js junta este archivo con el de cada una. Son guiones normales, sin módulos: lo de aquí lo ven los demás.
 const di = ruster.di,
   main = document.querySelector('main'),
   qui = location.hostname,
   T = {
     historial: 'Historial',
-    favoritos: 'Favoritos',
+    favoritos: 'Marcadores',
     descargas: 'Descargas',
     claves: 'Contraseñas',
     ajustes: 'Ajustes',

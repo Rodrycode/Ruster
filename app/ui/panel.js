@@ -747,6 +747,49 @@ const P = {
     );
   },
   avanzada: d => avanzada(d),
+  guardar: d => {
+    const nombre = el('input', {
+        placeholder: 'Nueva columna…',
+        ariaLabel: 'Nombre de la nueva columna',
+        maxLength: 60,
+      }),
+      k = caja(
+        'gua',
+        el('h2', { textContent: 'Guardar en' }),
+        el('p', { textContent: d.titulo }),
+        el(
+          'div',
+          { className: 'lis' },
+          ...d.lista.map(x => {
+            const i = el('input', {
+                type: 'checkbox',
+                id: 'c-' + x.id,
+                checked: x.si,
+                onchange: () => di('guarda-en', { c: x.id, si: i.checked }),
+              }),
+              m = el('i');
+            if (x.color) m.style.background = x.color;
+            return el('label', { className: x.si ? 'si' : '' }, i, el('span', { textContent: x.nombre }), m);
+          }),
+        ),
+        el(
+          'form',
+          {
+            onsubmit: e => {
+              e.preventDefault();
+              if (nombre.value.trim()) di('guarda-en', { nueva: nombre.value });
+            },
+          },
+          nombre,
+          el('button', { textContent: 'Crear' }),
+        ),
+        el('div', { className: 'b' }, bot('Hecho', fuera, true)),
+      ),
+      // Al marcar una se vuelve a pintar: el foco sigue donde estaba.
+      antes = document.activeElement?.id;
+    setTimeout(() => (document.getElementById(antes) || k.querySelector('input')).focus(), 30);
+    return k;
+  },
   buscar: () => {
     const i = el('input', { placeholder: 'Buscar en la página', value: busca || '' }),
       n = el('span', { id: 'n' }),

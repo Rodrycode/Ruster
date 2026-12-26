@@ -1,9 +1,10 @@
 'use strict';
-// Los menús: el de los tres puntos, el de la página, el de la pestaña y el de los favoritos. Y guardar la página.
+// Los menús: el de los tres puntos, el de la página, el de la pestaña y el de los marcadores. Y guardar la página.
 const { Menu, clipboard, dialog, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
-const D = require('../storage/data'),
+const C = require('../storage/columns'),
+  D = require('../storage/data'),
   S = require('./shared');
 const { MAC, ventanas } = S;
 /// Las teclas, como las escribe cada sistema.
@@ -170,30 +171,22 @@ module.exports = Base =>
       ]).popup({ window: this.w });
     }
     menuFavorito(i) {
-      const f = D.datos().favoritos,
+      const f = C.marcadores(),
         x = f[i];
       if (!x) return;
-      const mueve = n => {
-        f.splice(i, 1);
-        f.splice(i + n, 0, x);
-        D.guardar();
-        S.todas();
-      };
+      /// Delante de la que esté en ese sitio; pasada la última, al final.
+      const mueve = n => C.pon({ url: x.url, a: 'marcadores', antes: f[n]?.url ?? null });
       Menu.buildFromTemplate([
         { label: 'Abrir en una pestaña nueva', click: () => this.nueva(x.url) },
         { label: 'Abrir en una ventana privada', click: () => S.privada(x.url) },
         { type: 'separator' },
-        { label: 'Mover a la izquierda', enabled: i > 0, click: () => mueve(-1) },
-        { label: 'Mover a la derecha', enabled: i < f.length - 1, click: () => mueve(1) },
+        { label: 'Mover a la izquierda', enabled: i > 0, click: () => mueve(i - 1) },
+        { label: 'Mover a la derecha', enabled: i < f.length - 1, click: () => mueve(i + 2) },
         { type: 'separator' },
         { label: 'Editar…', click: () => this.abreInterna('ruster://favoritos/') },
         {
           label: 'Quitar',
-          click: () => {
-            f.splice(i, 1);
-            D.guardar();
-            S.todas();
-          },
+          click: () => C.quita(x.url, 'marcadores'),
         },
       ]).popup({ window: this.w });
     }
@@ -210,8 +203,8 @@ module.exports = Base =>
         a('Volver a abrir la cerrada', 'CmdOrCtrl+Shift+T', () => this.reabre(), { no: !this.cerradas.length }),
         sep,
         a('Historial', MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),
-        a('Favoritos', 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),
-        a('Barra de favoritos', 'CmdOrCtrl+Shift+B', () => this.cambiaBarra(), { si: !!D.datos().barra }),
+        a('Marcadores', 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),
+        a('Barra de marcadores', 'CmdOrCtrl+Shift+B', () => this.cambiaBarra(), { si: !!D.datos().barra }),
         a('Descargas', MAC ? 'Alt+Cmd+L' : 'Ctrl+J', () => this.abreInterna('ruster://descargas/')),
         a('Contraseñas', undefined, () => this.abreInterna('ruster://claves/')),
         sep,

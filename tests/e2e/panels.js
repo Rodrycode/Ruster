@@ -44,12 +44,17 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
         [t, d],
       );
   await pasa('escudo interno', bar('escudo'));
-  await va(U + '/');
+  // Se guarda la de ahora: el detector de webs rotas abre a escondidas otra con la misma dirección.
+  let w = await va(U + '/');
   await dor(400);
   await pasa('escudo', bar('escudo'));
+  await R(() => {
+    for (let i = 0; i < 12; i++)
+      R.C.crea({ nombre: 'Columna ' + i + (i ? '' : ' con un nombre larguísimo que no cabe de ninguna manera') });
+  });
+  await pasa('guardar', bar('estrella'));
   await pasa('menu', bar('menu'));
   await pasa('descargas vacío', bar('bajar'));
-  let w = await pag(U);
   await w.click('#baja');
   await w.click('#lenta');
   await dor(500);

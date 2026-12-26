@@ -16,6 +16,12 @@ const HOJAS = ['internal.css'],
     'about',
     'menu',
   ];
+/// La de inicio tiene su propio armazón, sin el lateral ni lo de common.js.
+const INICIO = {
+  base: 'home.html',
+  guiones: ['base', 'columns', 'drag', 'start'].map(n => `home/${n}.js`),
+  hojas: ['home/home.css'],
+};
 /// En el orden en que se cargan: cada guion ve lo que han dejado los de antes. El de Ajustes es también el del menú.
 const PAGINAS = {
   historial: { guiones: ['history.js'] },
@@ -28,13 +34,12 @@ const lee = f => fs.readFileSync(path.join(__dirname, f), 'utf8'),
   junta = (l, e) => l.map(f => `<${e}>\n${lee(f)}</${e}>`).join('\n');
 
 function monta(h) {
-  if (h === 'inicio') return lee('home.html');
   if (h === 'error') return lee('error.html');
-  if (!Object.hasOwn(PAGINAS, h)) return null;
-  const { guiones, hojas = HOJAS } = PAGINAS[h];
-  return lee('internal.html')
+  if (h !== 'inicio' && !Object.hasOwn(PAGINAS, h)) return null;
+  const { base = 'internal.html', guiones, hojas = HOJAS } = h === 'inicio' ? INICIO : PAGINAS[h];
+  return lee(base)
     .replace('<!--__CSS__-->', () => junta(hojas, 'style'))
-    .replace('<!--__JS__-->', () => junta(['common.js', ...guiones], 'script'));
+    .replace('<!--__JS__-->', () => junta(base === INICIO.base ? guiones : ['common.js', ...guiones], 'script'));
 }
 /// Contesta a ruster://. Nada puede cargar cosas de fuera, y ninguna web puede meterlas en un marco.
 function interna(r) {

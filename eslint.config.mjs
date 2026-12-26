@@ -55,7 +55,7 @@ export default [
   // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.
   {
     files: ['app/pages/**/*.js'],
-    ignores: ['app/pages/serve.js'],
+    ignores: ['app/pages/{serve,handlers,home-handlers}.js', 'app/pages/home/'],
     languageOptions: {
       sourceType: 'script',
       globals: {
@@ -88,6 +88,42 @@ export default [
   {
     files: ['app/pages/common.js', 'app/pages/settings/common.js'],
     rules: { 'no-unused-vars': 'off', 'no-redeclare': 'off' },
+  },
+  // La de inicio, igual, pero con sus propias piezas: cada una usa lo de las otras.
+  {
+    files: ['app/pages/home/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        ...globals.browser,
+        ...Object.fromEntries(
+          [
+            ...[
+              'ruster',
+              'di',
+              '$',
+              'el',
+              'TRAZOS',
+              'COLORES',
+              'DE_COLUMNA',
+              'dibujo',
+              'icoColumna',
+              'boton',
+              'dominio',
+              'icono',
+            ],
+            ...['traeIconos', 'avisa', 'cierraMenu', 'menu', 'menuDe', 'cuadro', 'campo', 'elige'],
+            ...['eligeColor', 'alCerrarAlgo', 'trae', 'haz', 'deshaz', 'alPulsar', 'opcionesPagina'],
+            ...['cuadroColumna', 'cuadroVista', 'arrastraPagina', 'arrastraColumna', 'recibe', 'ancho'],
+          ].map(n => [n, 'readonly']),
+        ),
+        E: 'writable',
+        arrastre: 'writable',
+        menuAbierto: 'writable',
+        ponTema: 'writable',
+      },
+    },
+    rules: { ...reglas, 'no-unused-vars': 'off', 'no-redeclare': 'off' },
   },
   // Las piezas que junta scripts/inject-bundle.mjs: sueltas no están enteras.
   {
