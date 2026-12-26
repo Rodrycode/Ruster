@@ -58,7 +58,7 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, va, U }) => {
   await va(O + '/dos');
   await dor(400);
   ok('antes de estar en la lista, sí queda', await R((_, s) => JSON.stringify(R.D.datos().historial).includes(s), S));
-  let p = await va('ruster://ajustes/');
+  let p = await va('ruster://ajustes/#acceso-privado');
   await dor(500);
   const f = p
     .locator('section')

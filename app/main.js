@@ -85,7 +85,8 @@ const B = require('./downloads/media-download'),
   G = require('./downloads/downloads'),
   O = require('./downloads/torrent'),
   X = require('./shield/broken-site'),
-  { paginaDe } = require('./shield/request-page');
+  { paginaDe } = require('./shield/request-page'),
+  { interna } = require('./pages/serve');
 Ventana.bajable = (u, todas, p) =>
   todas ? B.posible() && !!D.origen(u) : B.conocida(u) || (B.posible() && AV.lleva(p));
 protocol.registerSchemesAsPrivileged([
@@ -453,25 +454,6 @@ function prepara(ses, esPrivada, tor) {
 }
 
 // --- páginas internas ---
-const PAGINAS = ['historial', 'favoritos', 'descargas', 'claves', 'ajustes'];
-function interna(r) {
-  const h = new URL(r.url).hostname,
-    f = h === 'inicio' ? 'home.html' : h === 'error' ? 'error.html' : PAGINAS.includes(h) ? 'internal.html' : null;
-  if (!f || new URL(r.url).pathname !== '/') return new Response('No existe', { status: 404 });
-  let t = fs.readFileSync(path.join(__dirname, 'pages', f), 'utf8');
-  for (const [k, x] of [
-    ['CSS', 'css'],
-    ['JS', 'js'],
-  ])
-    t = t.replace(`/*__FILAS_${k}__*/`, () => fs.readFileSync(path.join(__dirname, 'ui/download-rows.' + x), 'utf8'));
-  return new Response(t, {
-    headers: {
-      'content-type': 'text/html; charset=utf-8',
-      'content-security-policy':
-        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
-    },
-  });
-}
 const interno = e => {
   const f = e.senderFrame;
   return f && f === e.sender.mainFrame && f.url.startsWith('ruster://') ? deWC.get(e.sender) : null;

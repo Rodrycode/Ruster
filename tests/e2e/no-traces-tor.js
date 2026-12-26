@@ -10,7 +10,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, 
     X = U.replace('localhost', S + '.test'),
     D = process.env.DATA_DIR,
     abre = async () => {
-      const p = await va('ruster://ajustes/');
+      const p = await va('ruster://ajustes/#acceso-privado');
       await dor(500);
       await p.locator('.tor .f').filter({ hasText: S }).locator('button:has-text("Abrir")').click();
       ok(
@@ -51,7 +51,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, 
   await dor(400);
   ok('la normal sí queda en el historial', /localhost/.test(await todoTexto()));
   {
-    const p = await va('ruster://ajustes/');
+    const p = await va('ruster://ajustes/#busqueda');
     await dor(500);
     const c = p.getByLabel('Carpeta de descargas ' + CON),
       g = async t => {

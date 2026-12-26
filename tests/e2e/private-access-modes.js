@@ -17,7 +17,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
     'de serie, todas de incógnito',
     await R(() => R.D.mayores().length === 41 && R.D.mayores().every(x => x.modo === 'incognito')),
   );
-  let p = await va('ruster://ajustes/');
+  let p = await va('ruster://ajustes/#acceso-privado');
   await dor(600);
   const pie = p.locator('section').filter({ has: p.locator('.tor') }),
     nu = pie.locator('form').last(),
@@ -54,6 +54,8 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
   ok('cambiar el modo se guarda', (await R((_, x) => R.D.deLista(x).modo, XT + '/')) === 'incognito');
   await fi('conthor').getByLabel('Cómo se abre').selectOption('tor');
   await dor(450);
+  p = await va('ruster://ajustes/#busqueda');
+  await dor(400);
   for (const [q, c] of [
     ['con Tor', '~/.uno/tor'],
     ['de incógnito', '~/.dos/inc'],
@@ -112,7 +114,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
       (await hasta(() => fs.existsSync(dir + 'archivo.zip'))) && !fs.existsSync(N + 'archivo.zip'),
     );
     await cierra();
-    p = await va('ruster://ajustes/');
+    p = await va('ruster://ajustes/#acceso-privado');
     await dor(600);
     await fi(x.slice(7, 15)).locator('button:has-text("Abrir")').click();
     ok(
@@ -131,7 +133,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
     const en = x =>
         R((_, x) => process.mainModule.require(process.env.APP + '/shield/shield.js').encendido(x), x + '/'),
       bo = async t => {
-        p = await va('ruster://ajustes/');
+        p = await va('ruster://ajustes/#acceso-privado');
         await dor(500);
         return fi(t).getByLabel('Escudo en');
       };
