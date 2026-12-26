@@ -22,6 +22,8 @@
     "lint": "prettier --check --log-level warn . && eslint .",
     "build:installers": "node scripts/installers.mjs",
     "docker": "node scripts/docker.mjs",
+    "release:key": "node scripts/release-key.mjs",
+    "release:sign": "node scripts/release-sign.mjs",
     "update:versions": "node scripts/versions.mjs"
   },
   "devDependencies": {

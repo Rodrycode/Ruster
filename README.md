@@ -255,6 +255,8 @@ Según lo que vayas a hacer, puede que necesites algo más:
 | `npm run build:lists` | Pone al día las listas de serie del escudo |
 | `npm run build:installers` | Crea los instaladores |
 | `npm run docker -- ORDEN` | Ejecuta algo dentro del contenedor |
+| `npm run release:key` | Crea la clave con la que se firman las versiones. Una sola vez |
+| `npm run release:sign` | Firma los instaladores del borrador |
 | `npm run update:versions` | Apunta las huellas de las versiones de `versions.json` |
 
 ## Cómo está hecho
@@ -270,6 +272,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs |
+| `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
@@ -356,7 +359,18 @@ La versión se cambia en `app/package.json`, y tiene que ser de tres números (`
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
-Para publicar, sube una etiqueta con esa misma versión (`v0.7.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*, al que hay que añadir los de móvil a mano.
+### Publicar una versión
+
+1. Sube una etiqueta con esa misma versión (`v0.7.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+2. Añade los de móvil a mano.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.7.0` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
+
+**La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
+
+- La privada queda en `~/.config/ruster-firma/actualizaciones.pem`, junto a la de Android (se cambia con `SIGNING_KEY_DIR`). **No va en Git ni en GitHub**, tampoco en sus *secrets*: guarda una copia en otro sitio y pásala en privado a quien vaya a publicar.
+- La pública se apunta en `app/updates/public-key.txt`, que sí va en Git. Vale a partir de la primera versión que la lleve dentro.
+- Para cambiarla, publica antes una versión, firmada con la vieja, que lleve las dos en ese archivo.
 
 ## Contribuir
 
