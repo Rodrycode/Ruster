@@ -1,0 +1,273 @@
+'use strict';
+// Lo que avisa cada página: que cambia de dirección, de título o de icono, que falla, que abre ventanas o que pide pantalla completa.
+const { dialog } = require('electron');
+const D = require('../storage/data'),
+  P = require('../network/proxy'),
+  S = require('./shared'),
+  { icono } = require('./favicons'),
+  { guardaSesion } = require('./saved-session');
+const { deWC, esInterna } = S;
+
+module.exports = Base =>
+  class Paginas extends Base {
+    vigila(p) {
+      const wc = p.vista.webContents;
+      deWC.set(wc, { v: this, p });
+      const mia = () => deWC.get(wc)?.v || this,
+        pinta = () => mia().pinta();
+      this.teclas(wc);
+      P.webrtc(wc);
+      const cambia = (u, nueva) => {
+        if (!u.startsWith('ruster://error/')) p.url = u;
+        else p.url = new URL(u).searchParams.get('u') || u;
+        if (nueva) {
+          if (mia().actual === p) mia().cierraPanel(['avanzada']);
+          p.quitados = p.yendo?.quitados || 0;
+          p.cortados = p.yendo?.cortados || 0;
+          p.yendo = null;
+          p.rota = '';
+          p.vuelta = (p.vuelta || 0) + 1;
+          p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
+          p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]);
+          // Dentro de la misma web se deja: si es el mismo, Chromium no vuelve a avisar.
+          const o = D.origen(p.url);
+          if (!o || o !== p.deQuien) p.icono = '';
+          p.deQuien = o; // «p.url» no sirve para comparar: cambia nada más pedir otra dirección.
+          // Al recargar tampoco avisa del título si no cambia.
+          if (u !== p.yaEra) p.titulo = '';
+          p.yaEra = u;
+          p.pedidos = p.pedidos.filter(x => x.sigue || (x.fin(null), false));
+          mia().muestra();
+        }
+        if (!this.privada) D.visita(u, wc.getTitle());
+        guardaSesion();
+        pinta();
+      };
+      // El motor de Windows 7 da los datos sueltos; los nuevos, dentro del aviso.
+      const va = (e, u, dentro, principal) => {
+        if ((e.isMainFrame ?? principal) && !(e.isSameDocument ?? dentro))
+          p.yendo = { url: e.url ?? u, quitados: 0, cortados: 0 };
+      };
+      wc.on('did-start-navigation', va);
+      wc.on('did-redirect-navigation', va);
+      wc.on('did-navigate', (_, u) => cambia(u, true));
+      wc.on('did-navigate-in-page', (_, u, principal) => {
+        if (principal) cambia(u, false);
+      });
+      wc.on('page-title-updated', (_, t) => {
+        p.titulo = t;
+        const h = D.datos().historial.at(-1);
+        if (!this.privada && h?.url === p.url) {
+          h.titulo = t;
+          D.guardar();
+        }
+        pinta();
+      });
+      wc.on('page-favicon-updated', async (_, l) => {
+        const turno = (p.turnoIcono = (p.turnoIcono || 0) + 1);
+        p.ultimoIcono = '';
+        const i = await icono(l, this.ses, D.origen(p.url));
+        // Si mientras tanto ha llegado otro aviso, vale el último.
+        if (wc.isDestroyed() || p.turnoIcono !== turno) return;
+        p.ultimoIcono = i;
+        p.icono = D.origen(wc.getURL()) ? i : '';
+        pinta();
+      });
+      wc.on('did-start-loading', () => {
+        p.cargando = true;
+        pinta();
+      });
+      wc.on('did-stop-loading', () => {
+        p.cargando = false;
+        // Otra web con el mismo icono: tampoco avisa.
+        if (!p.icono && D.origen(wc.getURL())) p.icono = p.ultimoIcono || '';
+        p.titulo ||= wc.getTitle();
+        pinta();
+        S.Ventana.alParar?.(mia(), p);
+      });
+      wc.on('audio-state-changed', e => {
+        p.suena = e.audible;
+        pinta();
+      });
+      wc.on('did-fail-load', (_, c, texto, u, principal) => {
+        if (!principal || c === -3 || !/^https?:/.test(u)) return;
+        // «https» se supuso al escribirla sin él: si no contesta, se prueba sin cifrar, una vez.
+        if (p.supuesta === u) {
+          p.supuesta = null;
+          if (c > -200) return mia().carga(p, u.replace('https:', 'http:'));
+        }
+        wc.loadURL(`ruster://error/?c=${c}&t=${encodeURIComponent(texto)}&u=${encodeURIComponent(u)}`).catch(() => {});
+      });
+      wc.on('render-process-gone', (_, d) => {
+        if (d.reason !== 'clean-exit' && !wc.isDestroyed())
+          wc.loadURL(`ruster://error/?c=caida&u=${encodeURIComponent(p.url)}`).catch(() => {});
+      });
+      wc.on('unresponsive', async () => {
+        const v = mia();
+        const { response } = await dialog.showMessageBox(v.w, {
+          message: 'Esta página no responde',
+          detail: p.titulo,
+          buttons: ['Esperar', 'Cerrar la página'],
+          defaultId: 0,
+        });
+        if (response && !wc.isDestroyed()) wc.forcefullyCrashRenderer();
+      });
+      // Una web no puede entrar en las páginas internas: tienen los ajustes y las contraseñas.
+      wc.on('will-frame-navigate', e => {
+        if (/^magnet:/i.test(e.url)) {
+          e.preventDefault();
+          if (Date.now() - p.gesto < 10000) S.Ventana.magnet?.(mia(), e.url);
+          return;
+        }
+        if (esInterna(e.url) && !(e.frame?.url || '').startsWith('ruster://')) e.preventDefault();
+      });
+      // En una web usada como aplicación, los enlaces de fuera van al navegador.
+      wc.on('will-navigate', e => {
+        const w = mia().web;
+        if (w && /^https?:/.test(e.url) && !w.suya(e.url) && D.huesped(wc.getURL()) && w.suya(wc.getURL())) {
+          e.preventDefault();
+          S.Ventana.fuera(e.url);
+        }
+      });
+      wc.on('input-event', (_, i) => {
+        if (/^(mouseDown|mouseUp|keyDown|rawKeyDown|gestureTap|touchEnd)$/.test(i.type)) p.gesto = Date.now();
+      });
+      wc.setWindowOpenHandler(d => {
+        if (esInterna(d.url) && !esInterna(wc.getURL())) return { action: 'deny' };
+        const v = mia();
+        if (/^magnet:/i.test(d.url)) {
+          if (Date.now() - p.gesto < 10000) S.Ventana.magnet?.(v, d.url);
+          return { action: 'deny' };
+        }
+        if (v.web) {
+          if (!v.web.suya(d.url)) {
+            if (/^https?:/.test(d.url)) S.Ventana.fuera(d.url);
+            return { action: 'deny' };
+          }
+          if (v.web.ventanas)
+            return {
+              action: 'allow',
+              createWindow: o => new S.Ventana({ web: v.web }).nueva(d.url, { opciones: o }).vista.webContents,
+            };
+        }
+        // Ventanas que nadie ha pedido con un clic: se avisa y se dejan elegir, como en Chrome.
+        if (Date.now() - p.gesto > 5000) {
+          v.avisa(
+            'Se ha bloqueado una ventana emergente',
+            /^https?:/.test(d.url) ? { texto: 'Abrirla', hacer: () => v.nueva(d.url, { tras: p }) } : null,
+          );
+          return { action: 'deny' };
+        }
+        return {
+          action: 'allow',
+          createWindow: o => {
+            if (d.disposition === 'new-window' && d.features) {
+              const n = new S.Ventana({
+                privada: v.privada,
+                emergente: true,
+                ancho: Math.max(420, o.width || 620),
+                alto: Math.max(360, (o.height || 640) + 84),
+              });
+              return n.nueva(d.url, { opciones: o }).vista.webContents;
+            }
+            const t = v.nueva(d.url, { delante: d.disposition !== 'background-tab', opciones: o, tras: p });
+            t.madre = p.id;
+            return t.vista.webContents;
+          },
+        };
+      });
+      wc.on('will-prevent-unload', e => {
+        const v = mia();
+        v.elige(p);
+        v.preguntando = true;
+        const r = dialog.showMessageBoxSync(v.w, {
+          type: 'question',
+          message: '¿Salir de esta página?',
+          detail: 'Puede que no se guarden los cambios que has hecho.',
+          buttons: ['Salir', 'Quedarme'],
+          defaultId: 1,
+          cancelId: 1,
+        });
+        v.preguntando = false;
+        if (r === 0) e.preventDefault();
+        else v.queda?.();
+      });
+      // La página se cierra a sí misma (pagos, inicio de sesión): Chromium solo avisa, hay que hacerlo.
+      wc.on('close', () => {
+        if (!wc.isDestroyed()) wc.close();
+      });
+      wc.on('destroyed', () => {
+        const v = mia();
+        deWC.delete(wc);
+        v.quita(p);
+      });
+      // Al cerrar, Chromium aún manda avisos sueltos cuando la ventana ya no está.
+      const si = f => (_, x) => {
+        const v = mia();
+        if (!v.w.isDestroyed()) f(v, x);
+      };
+      wc.on(
+        'enter-html-full-screen',
+        si(v => v.pantallaCompleta(true)),
+      );
+      wc.on(
+        'leave-html-full-screen',
+        si(v => v.pantallaCompleta(false)),
+      );
+      wc.on(
+        'found-in-page',
+        si((v, r) => v.alPanel({ encontrado: [r.activeMatchOrdinal, r.matches] })),
+      );
+      wc.on(
+        'zoom-changed',
+        si((v, s) => v.zoom(s === 'in' ? 1 : -1)),
+      );
+      wc.on(
+        'update-target-url',
+        si((v, u) => v.w.webContents.send('enlace', u)),
+      );
+      wc.on(
+        'context-menu',
+        si((v, c) => v.menuPagina(p, c)),
+      );
+    }
+    pantallaCompleta(si) {
+      if (this.completa === si) return;
+      this.completa = si;
+      if (si) {
+        this.yaCompleta = this.w.isFullScreen();
+        this.w.setFullScreen(true);
+      } else {
+        if (!this.yaCompleta) this.w.setFullScreen(false);
+        if (this.wc?.isCurrentlyAudible !== undefined)
+          this.wc?.executeJavaScript('document.fullscreenElement&&document.exitFullscreen()').catch(() => {});
+      }
+      this.coloca();
+      this.pinta();
+    }
+    zoom(n) {
+      const wc = this.wc;
+      if (!wc) return;
+      wc.setZoomLevel(n ? Math.max(-6, Math.min(8, wc.getZoomLevel() + n * 0.5)) : 0);
+      this.avisa('Zoom: ' + Math.round(wc.getZoomFactor() * 100) + ' %');
+      this.pinta();
+    }
+    /// Las herramientas para desarrolladores. Cerradas cuando aún se están abriendo, a veces se caía el motor entero.
+    herramientas() {
+      const wc = this.wc;
+      if (!wc) return;
+      if (!wc.isDevToolsOpened()) {
+        this.abriendo.add(wc);
+        // El aviso llega desde dentro de su apertura: se espera un poco a que acabe del todo.
+        wc.once('devtools-opened', () => setTimeout(() => this.abriendo.delete(wc), 300));
+        return wc.openDevTools();
+      }
+      if (!this.abriendo.has(wc)) return wc.closeDevTools();
+      // Pedido mientras se abren: se cierran en cuanto se pueda.
+      const reloj = setInterval(() => {
+        if (!wc.isDestroyed() && this.abriendo.has(wc)) return;
+        clearInterval(reloj);
+        if (!wc.isDestroyed()) wc.closeDevTools();
+      }, 100);
+    }
+  };

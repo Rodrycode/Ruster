@@ -1,0 +1,39 @@
+'use strict';
+// Lo que comparten las partes de una ventana. La clase entera, y lo que hace falta de fuera, se ponen aquí al arrancar:
+// así cada parte puede abrir otra ventana sin que unos archivos se pidan a otros en círculo.
+const path = require('path');
+const S = {
+  MAC: process.platform === 'darwin',
+  LINUX: process.platform === 'linux',
+  INICIO: 'ruster://inicio/',
+  /// Todas las abiertas, en el orden en que se abrieron.
+  ventanas: new Set(),
+  /// De los contenidos de una vista, a su ventana y su pestaña.
+  deWC: new Map(),
+  PREF: {
+    preload: path.join(__dirname, '../preload.js'),
+    sandbox: true,
+    contextIsolation: true,
+    nodeIntegration: false,
+    nodeIntegrationInSubFrames: true,
+    plugins: true,
+    spellcheck: true,
+    safeDialogs: true,
+    focusOnNavigation: false,
+  },
+  PREF_UI: { preload: path.join(__dirname, '../ui/preload-ui.js'), sandbox: true, contextIsolation: true },
+  esInterna: u => u.startsWith('ruster://'),
+  todas: () => {
+    for (const v of S.ventanas) v.pinta();
+  },
+  /// Lo pone window.js.
+  Ventana: null,
+  privada: null,
+  conTor: null,
+  abreComo: null,
+  /// Lo pone main.js con `conecta`.
+  preparaSesion: () => {},
+  abrirDescargas: () => [],
+  alCerrarUltima: () => {},
+};
+module.exports = S;

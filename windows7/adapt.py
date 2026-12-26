@@ -8,7 +8,13 @@ def cambia(f, *l):
     for a, b in l: assert t.count(a) == 1, (f, t.count(a), a); t = t.replace(a, b)
     open(f'{D}/{f}', 'w', encoding='utf-8').write(t)
 cambia('main.js', ("'use strict';\n", "'use strict';\nrequire('./compat');\n"))
-cambia('windows/window.js', ('const { BrowserWindow, WebContentsView, Menu,', "const { WebContentsView } = require('../compat'), { BrowserWindow, Menu,"))
+cambia('windows/window.js', ('const { BrowserWindow, WebContentsView, session }', "const { WebContentsView } = require('../compat'), { BrowserWindow, session }"))
+for f in ('windows/tabs.js', 'windows/panel.js'): cambia(f, ("const { WebContentsView } = require('electron');", "const { WebContentsView } = require('../compat');"))
+# Si otra parte empieza a crear vistas, que no se quede con las del motor nuevo.
+for p, _, fs in os.walk(D):
+    for f in fs:
+        if f.endswith('.js') and f not in ('compat.js', 'webtorrent.js'):
+            t = open(f'{p}/{f}', encoding='utf-8').read(); assert not re.search(r"\{[^}]*WebContentsView[^}]*\} = require\('electron'\)", t), f
 # Este motor no tiene executeInMainWorld. Lo que se pasa como función va por un puente con nombre al azar.
 cambia('preload.js', ("contextBridge.executeInMainWorld({ func, args });", """const a = args.map(x => {
       if (typeof x !== 'function') return JSON.stringify(x);
