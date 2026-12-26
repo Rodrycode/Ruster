@@ -1,6 +1,6 @@
 'use strict';
 // Lo que piden las páginas de Ruster: ajustes, historial, favoritos, contraseñas… Solo contesta a ellas, nunca a una web.
-const { app, clipboard, dialog, ipcMain, session } = require('electron'),
+const { app, dialog, ipcMain, session } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const A = require('../windows/appearance'),
@@ -9,13 +9,14 @@ const A = require('../windows/appearance'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
+  K = require('../storage/clipboard'),
   P = require('../network/proxy'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
-  { leeCSV, leeFavoritos } = require('../storage/import-files'),
+  { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
   { ponDefecto } = require('../windows/default-browser');
 const { Ventana, ventanas, deWC, todas } = V;
 const LINUX = process.platform === 'linux';
@@ -55,8 +56,14 @@ const ORDENES = {
     d.historial = d.historial.filter(h => !(x.url ? h.url === x.url && h.t === x.t : h.t >= x.desde && h.t < x.hasta));
     C.olvidaVisitas();
   },
-  favoritos: () => C.marcadores().map(f => ({ ...f, icono: V.iconoDe(f.url) })),
+  favoritos: () => ({
+    lista: C.marcadores().map(f => ({ ...f, icono: V.iconoDe(f.url) })),
+    carpetas: C.carpetas(),
+  }),
   'favoritos-pon': l => C.ponMarcadores(l),
+  'carpeta-crea': n => C.creaCarpeta(n),
+  'carpeta-nombra': x => C.nombraCarpeta(x.id, x.nombre),
+  'carpeta-quita': (id, { v }) => v.quitaCarpeta(id),
   descargas: (x, { v }) => G.lista(v),
   bajada: (x, { v }) => G.haceCon(v, x.o, x.id),
   'carpeta-descargas': (x, { v }) => abreCarpeta(Ventana.carpetaDescargas(v.privada)),
@@ -76,10 +83,8 @@ const ORDENES = {
     if (response) return false;
     const p = D.claves.pide(x.o, x.u)?.p;
     if (!p) return false;
-    clipboard.writeText(p);
-    setTimeout(() => {
-      if (clipboard.readText() === p) clipboard.clear();
-    }, 40000);
+    await K.escribe(p);
+    setTimeout(() => K.borra(p), 40000);
     return true;
   },
   'clave-quita': x => D.claves.quita(x.o, x.u),
@@ -309,15 +314,7 @@ const ORDENES = {
   'favoritos-saca': async (_, { v }) => {
     const r = await dialog.showSaveDialog(v.w, { defaultPath: 'marcadores-ruster.html' });
     if (!r.filePath) return;
-    const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    fs.writeFileSync(
-      r.filePath,
-      '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Marcadores</TITLE>\n<DL><p>\n' +
-        C.marcadores()
-          .map(f => `<DT><A HREF="${h(f.url)}">${h(f.titulo)}</A>`)
-          .join('\n') +
-        '\n</DL><p>\n',
-    );
+    fs.writeFileSync(r.filePath, escribeFavoritos(C.marcadores(), C.carpetas()));
     return 'Marcadores guardados';
   },
   certificado: async (_, { v, p }) => {

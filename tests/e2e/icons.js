@@ -65,6 +65,52 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, foto, tam, va }) => {
   await p.reload();
   await dor(500);
   foto('favoritos');
+  // Las pestañas: ninguna se queda sin icono.
+  const ficha = () =>
+      barra.evaluate(() => {
+        const f = document.querySelector('.p.si'),
+          ve = e => !!e && getComputedStyle(e).display !== 'none',
+          i = f.querySelector('img'),
+          d = f.querySelector('.dib');
+        return ve(i) ? 'favicon' : ve(d) ? d.k : ve(f.querySelector('.g')) ? 'cargando' : 'nada';
+      }),
+    es = q => hasta(async () => (await ficha()) === q);
+  for (const h of ['inicio', 'historial', 'favoritos', 'descargas', 'claves', 'ajustes']) {
+    await va(`ruster://${h}/`);
+    ok('pestaña de ' + h, await es(h), await ficha());
+    if (h === 'ajustes') foto('pestana-ajustes');
+  }
+  await va(`http://solofavicon.test:${P}/`);
+  ok('pestaña con favicon', await es('favicon'), await ficha());
+  await va(`http://sinicono.test:${P}/`);
+  ok('pestaña sin favicon, un globo', await es('globo'), await ficha());
+  await va('ruster://ajustes/');
+  ok('y de vuelta a Ajustes, el suyo', await es('ajustes'), await ficha());
+  await R((_, u) => {
+    const v = [...R.V.ventanas][0];
+    v.carga(v.actual, u);
+  }, 'http://nohay.invalid/');
+  ok('página de error', await es('error'), await ficha());
+  await R((_, P) => {
+    const v = [...R.V.ventanas][0];
+    v.nueva(`http://delarchivo.test:${P}/a`, { delante: false, dormida: true, titulo: 'Dormida' });
+    for (let i = 0; i < 40; i++) v.nueva('https://otra.test/', { delante: false, dormida: true, titulo: 'Otra' });
+  }, P);
+  ok('estrechas', await hasta(() => barra.evaluate(() => document.querySelectorAll('.p.estrecha').length > 30)));
+  const l = await barra.evaluate(() =>
+    [...document.querySelectorAll('.p:not(.si)')].map(f => {
+      const i = f.querySelector('img');
+      return i.style.display !== 'none' ? 'favicon' : f.querySelector('.dib svg') ? 'dibujo' : 'nada';
+    }),
+  );
+  ok('una dormida lleva el guardado', l[0] === 'favicon', l[0]);
+  ok('y ninguna está en blanco', !l.includes('nada'));
+  await dor(300);
+  foto('muchas-pestanas');
+  await R(() => {
+    const v = [...R.V.ventanas][0];
+    for (const p of v.pestanas.slice(1)) v.cierra(p);
+  });
   // El icono elegido se conserva en el lanzador al cambiar el identificador de la aplicación.
   if (process.platform === 'linux') {
     const f = process.env.XDG_DATA_HOME + '/icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg';

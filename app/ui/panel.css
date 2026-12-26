@@ -10,6 +10,7 @@
   --ok: #0b8457;
   --okf: #0b84571f;
   --mal: #c5221f;
+  --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -23,6 +24,7 @@
     --ok: #5bd3a0;
     --okf: #5bd3a024;
     --mal: #f28b82;
+    --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a7adb4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
   }
 }
 * {
@@ -129,30 +131,73 @@ input:focus {
 }
 .sug div {
   display: flex;
-  gap: 10px;
-  align-items: baseline;
-  padding: 8px 12px;
+  gap: 12px;
+  align-items: center;
+  height: 36px;
+  padding: 0 6px 0 12px;
   border-radius: 9px;
   white-space: nowrap;
   overflow: hidden;
 }
-.sug div:hover,
+.sug div:hover {
+  background: var(--campo);
+}
 .sug .m {
   background: color-mix(in srgb, var(--ac) 15%, transparent);
 }
-.sug span {
+.sug img,
+.sug svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.sug svg {
+  fill: none;
+  stroke: var(--s);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sug span,
+.sug i {
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 0 1 auto;
 }
-.sug i {
+.sug i,
+.sug small {
   font-style: normal;
+  font-size: 13px;
+  margin-left: -4px;
+}
+.sug i::before,
+.sug small::before {
+  content: '– ';
+  color: var(--s);
+}
+.sug i {
   color: var(--ac);
-  font-size: 12.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1 1 40%;
   min-width: 60px;
+}
+.sug small {
+  color: var(--s);
+}
+.sug button {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  margin-left: auto;
+  flex: none;
+  background: none;
+  opacity: 0;
+}
+.sug div:hover button,
+.sug .m button {
+  opacity: 1;
+}
+.sug button:hover {
+  background: color-mix(in srgb, var(--t) 12%, transparent);
+  filter: none;
 }
 .av {
   width: auto;
@@ -570,11 +615,14 @@ select {
   height: 34px;
   border: 1px solid var(--raya);
   border-radius: 9px;
-  background: var(--f);
   color: var(--t);
   font: inherit;
   font-size: 13px;
-  padding: 0 6px;
+  /* La flecha del sistema no respeta el relleno y queda pegada al borde: se pone una propia. */
+  appearance: none;
+  padding: 0 30px 0 10px;
+  background: var(--f) var(--flecha) no-repeat right 10px center / 13px;
+  text-overflow: ellipsis;
 }
 .def {
   text-align: center;
@@ -1025,4 +1073,25 @@ button:disabled {
   min-width: 0;
   height: 34px;
   margin: 0;
+}
+.mar label {
+  display: block;
+  margin-top: 10px;
+}
+.mar label span {
+  font-size: 12.5px;
+  color: var(--s);
+}
+.mar label input {
+  margin: 3px 0 0;
+}
+.mar label select {
+  display: block;
+  width: 100%;
+  height: 38px;
+  margin-top: 3px;
+}
+.mar .mal {
+  color: var(--mal);
+  margin: 6px 0 0;
 }

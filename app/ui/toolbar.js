@@ -31,7 +31,7 @@ const u = $('u'),
 let e = {},
   tocada = false,
   lista = [],
-  marcada = -1,
+  marcada = 0,
   arrastre = null;
 
 ruster.oye('estado', d => {
@@ -57,7 +57,7 @@ ruster.oye('estado', d => {
     u.value = d.url;
     if (document.activeElement === u) u.select();
   }
-  $('candado').setAttribute('class', !d.url ? 'lupa' : d.interna ? 'lupa' : d.segura ? 'si' : 'no');
+  emblema();
   $('titulo').textContent = d.web || '';
   $('medio').classList.toggle('si', !!d.bajar);
   $('atras').disabled = !d.atras;
@@ -85,43 +85,141 @@ ruster.oye('estado', d => {
   $('bajar').classList.toggle('hecho', d.hecho > 0);
   if (d.hecho && !(d.avance >= 0))
     $('bajar').title = d.hecho === 1 ? 'Descarga terminada' : `${d.hecho} descargas terminadas`;
-  const f = $('favoritos');
-  f.classList.toggle('si', !!d.barra);
-  if (d.barra) {
-    const k = JSON.stringify(d.barra);
-    if (f.k !== k) {
-      f.k = k;
-      f.replaceChildren(
-        ...(d.barra.length
-          ? d.barra.map((x, i) => {
-              const a = el(
-                'a',
-                { title: x.titulo + '\n' + x.url },
-                x.icono ? el('img', { src: x.icono, alt: '' }) : letra(x),
-                el('span', { textContent: x.titulo }),
-              );
-              a.onclick = v => di(v.ctrlKey || v.metaKey ? 'nueva-en' : 'ir', x.url);
-              a.onauxclick = v => {
-                if (v.button === 1) di('nueva-en', x.url);
-              };
-              a.oncontextmenu = v => {
-                v.preventDefault();
-                di('menu-favorito', { i });
-              };
-              return a;
-            })
-          : [el('i', { className: 'vacia', textContent: 'Pulsa la estrella para tener aquí tus webs' })]),
+  $('favoritos').classList.toggle('si', !!d.barra);
+  if (d.barra) pintaBarra(d.barra);
+});
+/// La barra de marcadores: las carpetas, los sueltos y, si no caben todos, un botón con los demás.
+const bar = $('favoritos'),
+  resto = el('button', {
+    id: 'resto',
+    title: 'Los demás marcadores',
+    ariaLabel: 'Los demás marcadores',
+    textContent: '»',
+  });
+let barraVista = '';
+const debajo = e => {
+  const r = e.getBoundingClientRect();
+  return { x: r.left, y: r.bottom + 2 };
+};
+function pintaBarra(d) {
+  const k = JSON.stringify(d);
+  if (k === barraVista) return;
+  barraVista = k;
+  const cosa = (e, menu) => {
+    e.draggable = true;
+    e.oncontextmenu = v => {
+      v.preventDefault();
+      v.stopPropagation();
+      menu();
+    };
+    return e;
+  };
+  const carpetas = d.carpetas.map(x => {
+      const b = cosa(
+        el(
+          'button',
+          { className: 'car', title: `${x.nombre} (${x.n})` },
+          Dibujos.svg('carpeta'),
+          el('span', { textContent: x.nombre }),
+        ),
+        () => di('menu-carpeta', x.id),
       );
-    }
+      b.carpeta = x.id;
+      b.onclick = () => di('abre-carpeta', { id: x.id, ...debajo(b) });
+      b.ondragstart = v => v.dataTransfer.setData('ruster/carpeta', x.id);
+      return b;
+    }),
+    sueltas = d.sueltas.map(x => {
+      const a = cosa(
+        el(
+          'a',
+          { title: x.titulo + '\n' + x.url, tabIndex: 0 },
+          x.icono ? el('img', { src: x.icono, alt: '', draggable: false }) : letra(x),
+          el('span', { textContent: x.titulo }),
+        ),
+        () => di('menu-favorito', x.url),
+      );
+      a.setAttribute('role', 'link');
+      a.url = x.url;
+      a.onclick = v => di(v.ctrlKey || v.metaKey ? 'nueva-en' : 'ir', x.url);
+      a.onkeydown = v => {
+        if (v.key === 'Enter') a.onclick(v);
+      };
+      a.onauxclick = v => {
+        if (v.button === 1) di('nueva-en', x.url);
+      };
+      a.ondragstart = v => {
+        v.dataTransfer.setData('text/uri-list', x.url);
+        v.dataTransfer.setData('text/plain', x.url);
+        v.dataTransfer.effectAllowed = 'copyMove';
+      };
+      return a;
+    });
+  bar.replaceChildren(...carpetas, ...sueltas, resto);
+  cabenBarra();
+}
+const cosasBarra = () => [...bar.children].filter(e => e.carpeta || e.url);
+/// Esconde las que se salen, y el botón del final enseña cuántas son.
+function cabenBarra() {
+  const l = cosasBarra();
+  for (const e of l) e.hidden = false;
+  resto.hidden = true;
+  const fin = bar.getBoundingClientRect().right - 10;
+  if (!l.length || l.at(-1).getBoundingClientRect().right <= fin) return;
+  resto.hidden = false;
+  const caben = l.filter(e => e.getBoundingClientRect().right <= fin - 32).length;
+  l.forEach((e, i) => (e.hidden = i >= caben));
+}
+resto.onclick = () => di('abre-resto', { n: cosasBarra().filter(e => e.hidden).length, ...debajo(resto) });
+bar.oncontextmenu = v => {
+  v.preventDefault();
+  di('menu-barra');
+};
+// Al arrastrar: encima de una carpeta entra en ella; entre dos cosas, se queda ahí.
+const marcaSitio = e => {
+  for (const x of bar.querySelectorAll('.antes,.tras,.dentro')) x.classList.remove('antes', 'tras', 'dentro');
+  if (e) e[0].classList.add(e[1]);
+};
+function sitioBarra(v) {
+  const esCarpeta = v.dataTransfer.types.includes('ruster/carpeta'),
+    l = cosasBarra().filter(e => !e.hidden && (esCarpeta ? e.carpeta : true));
+  for (const e of l) {
+    const r = e.getBoundingClientRect();
+    if (v.clientX > r.right) continue;
+    if (e.carpeta && !esCarpeta) return { e: [e, 'dentro'], carpeta: e.carpeta };
+    if (v.clientX < r.left + r.width / 2) return { e: [e, 'antes'], antes: e.carpeta || e.url };
   }
+  const sig = cosasBarra().filter(e => (esCarpeta ? e.carpeta : e.url) && !l.includes(e))[0];
+  return { e: l.length ? [l.at(-1), 'tras'] : null, antes: sig ? sig.carpeta || sig.url : null };
+}
+bar.addEventListener('dragover', v => {
+  v.preventDefault();
+  marcaSitio(sitioBarra(v).e);
+});
+bar.addEventListener('dragleave', v => {
+  if (!bar.contains(v.relatedTarget)) marcaSitio();
+});
+bar.addEventListener('drop', v => {
+  v.preventDefault();
+  const { antes, carpeta } = sitioBarra(v),
+    mueve = v.dataTransfer.getData('ruster/carpeta'),
+    url = v.dataTransfer
+      .getData('text/uri-list')
+      .split(/\r?\n/)
+      .find(x => x && !x.startsWith('#')),
+    // De un enlace de una página, su texto.
+    titulo = new DOMParser().parseFromString(v.dataTransfer.getData('text/html'), 'text/html').body.textContent.trim();
+  marcaSitio();
+  if (mueve || url) di('suelta-marcador', { mueve, url, titulo, antes, carpeta });
 });
 function ficha(id) {
   const ic = el('img', { alt: '' }),
+    dib = el('i', { className: 'dib' }),
     g = el('div', { className: 'g' }),
     s = el('span'),
     a = el('button', { className: 'a', title: 'Silenciar o activar' }),
     x = el('button', { className: 'x', title: 'Cerrar' }, equis()),
-    f = el('div', { className: 'p' }, g, ic, s, a, x);
+    f = el('div', { className: 'p' }, g, ic, dib, s, a, x);
   f.setAttribute('role', 'tab');
   f.pinta = (p, si) => {
     if (si && !f.classList.contains('si')) setTimeout(aLaVista);
@@ -131,6 +229,11 @@ function ficha(id) {
     g.style.display = p.cargando ? '' : 'none';
     ic.style.display = p.cargando || !p.icono ? 'none' : '';
     if (p.icono && ic.src !== p.icono) ic.src = p.icono;
+    dib.style.display = p.cargando || p.icono ? 'none' : '';
+    if (dib.k !== p.dibujo) {
+      dib.k = p.dibujo;
+      dib.replaceChildren(...(p.dibujo ? [Dibujos.svg(p.dibujo)] : []));
+    }
     s.textContent = p.titulo;
     f.title = p.titulo;
     a.style.display = p.suena || p.mudo ? '' : 'none';
@@ -259,39 +362,80 @@ $('pestanas').addEventListener(
 );
 addEventListener('resize', () => {
   estrecha();
+  cabenBarra();
   aLaVista();
 });
-ruster.oye('enfoca', () => {
+/// Lo de la izquierda de la dirección. Mientras se escribe, adónde lleva la fila marcada; si no, si la conexión es segura.
+function emblema() {
+  const f = tocada && deTexto === escrito ? lista[marcada] : null,
+    c = $('candado');
+  $('fav').hidden = !f?.icono;
+  c.toggleAttribute('hidden', !!f?.icono);
+  if (f?.icono) $('fav').src = f.icono;
+  c.setAttribute(
+    'class',
+    f ? (/^(web|ir)$/.test(f.tipo) ? 'globo' : 'lupa') : !e.url || e.interna ? 'lupa' : e.segura ? 'si' : 'no',
+  );
+}
+/// Deja de escribir: la barra vuelve a ser la de la página.
+const suelta = () => {
   tocada = false;
+  emblema();
+};
+ruster.oye('enfoca', () => {
+  suelta();
   u.value = e.url || '';
   u.focus();
   u.select();
 });
-const sugiere = i => {
+// `escrito` es lo que ha tecleado la persona; en la casilla puede haber más, si se ha completado o se va por la lista.
+let escrito = '',
+  deTexto = '', // De qué texto es la lista que hay.
+  entera = '', // Cómo queda la dirección completa de la primera fila.
+  completar = false,
+  movida = false;
+const sugiere = () => {
   const r = $('caja').getBoundingClientRect();
-  di('escribe', { t: escrito, x: Math.round(r.left), w: Math.round(r.width), i });
+  di('escribe', { t: escrito, x: Math.round(r.left), w: Math.round(r.width), i: marcada, c: completar });
 };
-let escrito = '';
-u.onfocus = () => setTimeout(() => u.select());
+/// Pone lo que falta de la dirección, seleccionado: si se sigue escribiendo, desaparece.
+const alarga = () => {
+  if (!completar || movida || u.value !== escrito || entera.length <= escrito.length) return;
+  if (!entera.toLowerCase().startsWith(escrito.toLowerCase())) return;
+  u.value = escrito + entera.slice(escrito.length);
+  u.setSelectionRange(escrito.length, u.value.length);
+};
+let vuelve = false;
+u.onfocus = () =>
+  setTimeout(() => {
+    if (!vuelve) u.select();
+    vuelve = false;
+  });
 u.onblur = () => {
-  tocada = false;
+  suelta();
   di('cierra-sugerencias');
 };
-u.oninput = () => {
+u.oninput = v => {
   tocada = true;
   escrito = u.value;
-  marcada = -1;
-  sugiere(-1);
+  marcada = 0;
+  movida = false;
+  // Solo al teclear al final. Al borrar, al pegar o a mitad de un acento estorbaría.
+  completar = v.inputType === 'insertText' && !v.isComposing && u.selectionStart === u.value.length;
+  alarga(); // Con lo que ya se sabía, sin esperar: así no parpadea.
+  sugiere();
 };
 u.onkeydown = v => {
   if (v.isComposing) return;
   if (v.key === 'Enter') {
-    tocada = false;
+    const f = tocada && deTexto === escrito ? lista[marcada] : null,
+      t = tocada ? escrito : u.value;
     if (v.altKey) di('nueva');
-    di('ir', v.ctrlKey && /^[\w-]+$/.test(u.value) ? `www.${u.value}.com` : u.value);
+    di('ir', v.ctrlKey && /^[\w-]+$/.test(t) ? `www.${t}.com` : f ? f.va : u.value);
+    suelta();
   }
   if (v.key === 'Escape') {
-    tocada = false;
+    suelta();
     u.value = e.url || '';
     u.select();
     di('cierra-sugerencias');
@@ -299,15 +443,32 @@ u.onkeydown = v => {
   if ((v.key === 'ArrowDown' || v.key === 'ArrowUp') && tocada) {
     v.preventDefault();
     const n = lista.length;
-    if (!n) return;
-    marcada = ((marcada + (v.key === 'ArrowDown' ? 1 : -1) + n + 1 + 1) % (n + 1)) - 1;
-    u.value = marcada < 0 ? escrito : lista[marcada];
-    sugiere(marcada);
+    if (!n || deTexto !== escrito) return;
+    marcada = (marcada + (v.key === 'ArrowDown' ? 1 : -1) + n) % n;
+    movida = true;
+    const f = lista[marcada];
+    u.value = f.tipo === 'web' ? (!marcada && entera) || f.url : f.tipo === 'antes' ? f.texto : escrito;
+    emblema();
+    sugiere();
   }
 };
 // El panel devuelve la lista que ha pintado, para poder recorrerla con las flechas.
-ruster.oye('panel', l => {
-  lista = l;
+ruster.oye('panel', d => {
+  if (d.sigue) {
+    // Se ha quitado una fila desde el panel: se sigue escribiendo donde se estaba.
+    vuelve = tocada = true;
+    escrito = u.value = d.t;
+    marcada = 0;
+    movida = completar = false;
+    u.focus();
+    u.setSelectionRange(d.t.length, d.t.length);
+  }
+  if (d.t !== escrito) return;
+  lista = d.filas;
+  deTexto = d.t;
+  if (!movida) entera = d.completa;
+  alarga();
+  emblema();
 });
 addEventListener('contextmenu', v => {
   if (v.target !== u) v.preventDefault();

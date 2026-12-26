@@ -17,6 +17,7 @@ const PARTES = [
   require('./toolbar'),
   require('./panel'),
   require('./menus'),
+  require('./bookmarks-bar'),
   require('./shortcuts'),
 ];
 class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
@@ -126,8 +127,9 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   get altoBarra() {
     return this.completa ? 0 : this.web ? 40 : this.emergente ? 84 : 84 + (this.verBarra() ? 34 : 0);
   }
+  /// La de marcadores: si se quiere y hay algo que enseñar.
   verBarra() {
-    return !this.emergente && D.datos().barra;
+    return !this.emergente && !!D.datos().barra && C.hayMarcadores();
   }
   zona() {
     const [w, h] = this.w.getContentSize(),
@@ -224,6 +226,7 @@ tema.alCambiar(() => {
   for (const v of ventanas) v.ponTema();
 });
 C.alCambiar(() => {
+  for (const v of ventanas) v.coloca(); // Con el primer marcador sale la barra, y con el último se va.
   todas();
   S.inicios();
 });

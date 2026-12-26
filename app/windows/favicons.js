@@ -7,7 +7,7 @@ const D = require('../storage/data'),
   C = require('../storage/columns'),
   { inicios, todas } = require('./shared');
 const iconos = new Map();
-// Los iconos de las páginas guardadas, las más visitadas y las últimas del historial se guardan, para que ni la barra ni el inicio salgan con letras al abrir.
+// Los iconos de las páginas guardadas, las más visitadas y las últimas webs del historial se guardan, para que ni la barra, ni el inicio, ni las sugerencias salgan sin ellos al abrir.
 const archivoIconos = () => path.join(D.carpeta(), 'iconos.json'),
   guardados = {};
 let relojIconos;
@@ -21,11 +21,12 @@ function recuerda(o, d) {
 }
 function guardaIconos() {
   relojIconos = null;
-  const s = new Set(
-    C.todas(300)
+  const s = new Set([
+    ...C.todas(300)
       .flatMap(c => c.paginas)
       .map(p => D.huesped(p.url)),
-  );
+    ...D.ultimasWebs(400),
+  ]);
   try {
     fs.writeFileSync(
       archivoIconos() + '.tmp',
