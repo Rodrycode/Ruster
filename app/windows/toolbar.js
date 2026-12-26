@@ -8,6 +8,16 @@ const D = require('../storage/data'),
   { iconoDe } = require('./favicons');
 const { INICIO, ventanas } = S;
 
+/// El icono de una pestaña. Las dormidas de la última sesión llevan el que Ruster guardara de su web; en una privada no se mira.
+const iconoPestana = (x, privada) => x.icono || (!x.vista && !privada ? iconoDe(x.url) : ''),
+  /// Y si no hay, qué dibujo va en su lugar: el de cada página de Ruster o un globo. Vacío mientras aún puede llegar el favicon.
+  dibujoPestana = x => {
+    const wc = x.vista?.webContents;
+    if (wc && !wc.isDestroyed() && wc.getURL().startsWith('ruster://error/')) return 'error';
+    if (S.esInterna(x.url)) return new URL(x.url).hostname;
+    return x.sinIcono || !x.vista ? 'globo' : '';
+  };
+
 module.exports = Base =>
   class Barra extends Base {
     pinta() {
@@ -44,7 +54,8 @@ module.exports = Base =>
         pestanas: this.pestanas.map(x => ({
           id: x.id,
           titulo: x.titulo || (x.url === INICIO ? 'Nueva pestaña' : x.url.replace(/^https?:\/\/(www\.)?/, '')),
-          icono: x.icono,
+          icono: iconoPestana(x, this.privada),
+          dibujo: dibujoPestana(x),
           cargando: x.cargando,
           suena: x.suena,
           mudo: x.mudo,

@@ -117,11 +117,12 @@ ruster.oye('estado', d => {
 });
 function ficha(id) {
   const ic = el('img', { alt: '' }),
+    dib = el('i', { className: 'dib' }),
     g = el('div', { className: 'g' }),
     s = el('span'),
     a = el('button', { className: 'a', title: 'Silenciar o activar' }),
     x = el('button', { className: 'x', title: 'Cerrar' }, equis()),
-    f = el('div', { className: 'p' }, g, ic, s, a, x);
+    f = el('div', { className: 'p' }, g, ic, dib, s, a, x);
   f.setAttribute('role', 'tab');
   f.pinta = (p, si) => {
     if (si && !f.classList.contains('si')) setTimeout(aLaVista);
@@ -131,6 +132,11 @@ function ficha(id) {
     g.style.display = p.cargando ? '' : 'none';
     ic.style.display = p.cargando || !p.icono ? 'none' : '';
     if (p.icono && ic.src !== p.icono) ic.src = p.icono;
+    dib.style.display = p.cargando || p.icono ? 'none' : '';
+    if (dib.k !== p.dibujo) {
+      dib.k = p.dibujo;
+      dib.replaceChildren(...(p.dibujo ? [Dibujos.svg(p.dibujo)] : []));
+    }
     s.textContent = p.titulo;
     f.title = p.titulo;
     a.style.display = p.suena || p.mudo ? '' : 'none';
