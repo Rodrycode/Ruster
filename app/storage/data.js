@@ -40,6 +40,7 @@ const PORDEFECTO = {
   patrocinados: false,
   gestor: '',
   icono: '2',
+  tema: 'sistema', // O «claro», u «oscuro».
   mayores: false,
   listaMayores: null,
   ordenMayores: 'categoria',
@@ -101,11 +102,20 @@ function anterior() {
     return {};
   }
 }
+/// El tema se elegía en la página de inicio y solo para ella: el que hubiera pasa a ser el de todo Ruster.
+function temaDelInicio(g) {
+  if (!g?.vistaInicio?.tema) return false;
+  const { tema, ...vista } = g.vistaInicio;
+  g.vistaInicio = vista;
+  if (!g.tema && ['claro', 'oscuro'].includes(tema)) g.tema = tema;
+  return true;
+}
 const datos = () => {
   if (!d) {
-    const g = leer(path.join(carpeta(), 'datos.json'));
+    const g = leer(path.join(carpeta(), 'datos.json')),
+      pasado = temaDelInicio(g);
     d = { ...PORDEFECTO, ...(g || anterior()) };
-    if (olvidaReservadas() || !g) guardar();
+    if (olvidaReservadas() || pasado || !g) guardar();
   }
   return d;
 };

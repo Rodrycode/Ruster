@@ -121,7 +121,7 @@ module.exports = async cuerpo => {
     ],
     env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
     timeout: 20000,
-    colorScheme: TEMA,
+    colorScheme: null, // Que no imponga el suyo: manda el de Ruster.
   });
   a.process().on('exit', (c, s) => console.log('· sale', c, s));
   // Si se cae el motor, lo que dijo antes de caerse. Se cambia el «:» para que no lo quite el filtro de errores normales.

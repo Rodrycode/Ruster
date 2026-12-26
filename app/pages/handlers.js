@@ -12,6 +12,7 @@ const A = require('../windows/appearance'),
   P = require('../network/proxy'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
+  tema = require('../windows/theme'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { leeCSV, leeFavoritos } = require('../storage/import-files'),
@@ -115,8 +116,10 @@ const ORDENES = {
       sinAnunciosMedios,
       gestor,
       proxy,
+      tema,
     } = D.datos();
     return {
+      tema,
       sinAnunciosMedios,
       carpetaTor,
       carpetaIncognito,
@@ -167,6 +170,10 @@ const ORDENES = {
     if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
     if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
+    if (x.k === 'tema' && tema.valido(x.v)) {
+      d.tema = x.v;
+      tema.aplica();
+    }
     D.guardar();
     for (const v of ventanas) v.coloca();
     todas();

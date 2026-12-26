@@ -156,6 +156,10 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 
 Ocultar una página de una columna automática no la borra del historial. En las ventanas privadas solo sale el buscador.
 
+### El tema
+
+En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
+
 ## Privacidad
 
 El historial, las columnas y los ajustes se guardan en tu equipo:

@@ -4,6 +4,7 @@ const { WebContentsView } = require('electron');
 const P = require('../network/proxy'),
   T = require('../network/tor'),
   S = require('./shared'),
+  tema = require('./theme'),
   { guardaSesion } = require('./saved-session');
 const { INICIO, PREF, deWC, esInterna } = S;
 let siguiente = 1;
@@ -37,11 +38,16 @@ module.exports = Base =>
           ? { ...opciones, webPreferences: { ...opciones.webPreferences, ...PREF } }
           : { webPreferences: { ...PREF, session: this.ses } },
       );
-      p.vista.setBackgroundColor('#ffffff');
+      this.ponFondo(p, p.url);
       p.vista.setVisible(false);
       this.vigila(p);
       this.w.contentView.addChildView(p.vista, 0);
       if (!opciones) this.carga(p, p.url);
+    }
+    /// El fondo de lo que se está viendo, que al ir a otra página no es aún el de la dirección pedida.
+    ponFondo(p, url) {
+      const wc = p.vista?.webContents;
+      if (wc && !wc.isDestroyed()) p.vista.setBackgroundColor(tema.fondoPagina(url || wc.getURL() || p.url));
     }
     carga(p, u) {
       p.url = u;
