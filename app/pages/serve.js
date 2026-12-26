@@ -29,6 +29,7 @@ const PAGINAS = {
   favoritos: { guiones: ['bookmarks.js'] },
   descargas: { guiones: ['../ui/download-rows.js', 'downloads.js'], hojas: ['../ui/download-rows.css', ...HOJAS] },
   claves: { guiones: ['passwords.js'] },
+  extensiones: { guiones: ['extensions.js'] },
   ajustes: { guiones: AJUSTES.map(n => `settings/${n}.js`) },
 };
 const lee = f => fs.readFileSync(path.join(__dirname, f), 'utf8'),

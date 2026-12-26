@@ -54,6 +54,7 @@ const PORDEFECTO = {
   proxy: { modo: 'sistema' },
   descargas: [],
   torrents: [],
+  extensiones: [], // Las lleva extensions.js: identificador, versión, si está encendida y si está fijada, en su orden.
   sinAnunciosMedios: true,
 };
 const BUSCADORES = {

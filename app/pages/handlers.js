@@ -35,6 +35,7 @@ const elige = async (v, title, ext) => {
 };
 const ORDENES = {
   ...require('./home-handlers'),
+  ...require('./extension-handlers'),
   ...require('../updates/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
