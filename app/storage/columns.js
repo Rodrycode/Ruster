@@ -254,6 +254,11 @@ const marcadores = () => {
     const m = columna('marcadores');
     return m.paginas.length ? filas(m, new Map()) : [];
   },
+  /// Si hay algo que enseñar en la barra: un marcador o una carpeta, aunque esté vacía.
+  hayMarcadores = () => {
+    const m = columna('marcadores');
+    return m.paginas.length > 0 || !!m.carpetas?.length;
+  },
   /// Todo lo guardado, esté en la columna que esté.
   guardadas = () => {
     const ids = new Set(datos().columnas.flatMap(c => (auto(c) ? [] : c.paginas.map(r => r.p))));
@@ -650,6 +655,7 @@ module.exports = {
   todas,
   recientes,
   marcadores,
+  hayMarcadores,
   guardadas,
   donde,
   busca,

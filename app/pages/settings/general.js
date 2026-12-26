@@ -43,7 +43,7 @@ seccion('general', 'General', d => {
       ),
     ),
     fila(txt('Página de inicio', 'La dirección que se abre al empezar y con el botón de la casa', 1), ini),
-    int(d, 'barra', 'Barra de marcadores'),
+    int(d, 'barra', 'Barra de marcadores', 'Sale cuando hay algún marcador'),
     d.linux &&
       int(
         d,

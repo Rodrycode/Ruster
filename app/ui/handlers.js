@@ -115,7 +115,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     bajada: () => G.haceCon(v, x.o, x.id),
     lista_enlaces: () => v.abre('lista', { posible: B.posible() }),
     'lista-mira': () => v.alPanel({ mira: G.cuenta(x) }),
-    'lista-pega': () => v.alPanel({ pega: G.pega() }),
+    'lista-pega': async () => v.alPanel({ pega: await G.pega() }),
     'lista-baja': () => {
       v.cierraPanel();
       G.bajaLista(v, x);

@@ -1,8 +1,9 @@
 'use strict';
 // La barra de marcadores: sus menús, abrir varios a la vez, cortar y pegar, y los cuadros para editarlos.
-const { Menu, clipboard, dialog, nativeImage } = require('electron');
+const { Menu, dialog, nativeImage } = require('electron');
 const C = require('../storage/columns'),
   D = require('../storage/data'),
+  K = require('../storage/clipboard'),
   S = require('./shared'),
   { iconoDe, traeIconos } = require('./favicons');
 /// Lo cortado sigue en su sitio hasta que se pega.
@@ -11,8 +12,8 @@ const SEP = { type: 'separator' },
   corto = (t, n = 48) => (t.length > n ? t.slice(0, n - 1) + '…' : t).replace(/&/g, '&&'),
   dentro = id => C.marcadores().filter(x => (x.carpeta || '') === id),
   /// Lo copiado, si es una dirección.
-  copiado = () => {
-    const t = clipboard.readText().trim();
+  copiado = async () => {
+    const t = (await K.lee()).trim();
     return D.origen(t) && !/\s/.test(t) ? t : '';
   };
 /// Escrita a mano, con https:// o sin él. Una búsqueda no vale.
@@ -31,6 +32,7 @@ const dibujo = url => {
 module.exports = Base =>
   class Marcadores extends Base {
     saca(m, p) {
+      if (this.w.isDestroyed()) return;
       Menu.buildFromTemplate(m).popup({ window: this.w, ...(p ? { x: Math.round(p.x), y: Math.round(p.y) } : {}) });
     }
     /// En una pestaña nueva de esta ventana, salvo las de Acceso privado, que van a la suya.
@@ -85,12 +87,13 @@ module.exports = Base =>
         },
       ];
     }
-    pegar(sitio) {
+    /// `hay`: si al abrir el menú había una dirección copiada. Al pulsar se vuelve a mirar, por si ha cambiado.
+    pegar(hay, sitio) {
       return {
         label: 'Pegar',
-        enabled: !!copiado(),
-        click: () => {
-          const url = copiado();
+        enabled: hay,
+        click: async () => {
+          const url = await copiado();
           if (!url) return;
           C.pon({ url, a: 'marcadores', antes: null, ...sitio });
           if (cortado === url) cortado = '';
@@ -98,17 +101,19 @@ module.exports = Base =>
         },
       };
     }
-    menuBarra() {
-      this.saca([...this.abrirTodos(dentro('')), SEP, this.pegar({ carpeta: '' }), SEP, ...this.comunes()]);
+    async menuBarra() {
+      const hay = !!(await copiado());
+      this.saca([...this.abrirTodos(dentro('')), SEP, this.pegar(hay, { carpeta: '' }), SEP, ...this.comunes()]);
     }
-    menuFavorito(url) {
+    async menuFavorito(url) {
+      const hay = !!(await copiado());
       const x = C.marcadores().find(f => f.url === url);
       if (!x) return;
       const l = dentro(x.carpeta || ''),
         i = l.findIndex(f => f.url === url),
         /// Delante del que esté en ese sitio; pasado el último, al final.
         mueve = n => C.pon({ url, a: 'marcadores', antes: l[n]?.url ?? null }),
-        copia = () => clipboard.writeText(url);
+        copia = () => K.escribe(url);
       this.saca([
         { label: 'Abrir en una pestaña nueva', click: () => this.abreMarcador(url) },
         {
@@ -147,14 +152,15 @@ module.exports = Base =>
           },
         },
         { label: 'Copiar', click: copia },
-        this.pegar({ antes: url, carpeta: x.carpeta || '' }),
+        this.pegar(hay, { antes: url, carpeta: x.carpeta || '' }),
         SEP,
         { label: 'Quitar', click: () => C.quita(url, 'marcadores') },
         SEP,
         ...this.comunes(x.carpeta),
       ]);
     }
-    menuCarpeta(id) {
+    async menuCarpeta(id) {
+      const hay = !!(await copiado());
       const l = C.carpetas(),
         i = l.findIndex(k => k.id === id);
       if (i < 0) return;
@@ -165,7 +171,7 @@ module.exports = Base =>
         { label: 'Mover a la izquierda', enabled: i > 0, click: () => C.mueveCarpeta(id, l[i - 1].id) },
         { label: 'Mover a la derecha', enabled: i < l.length - 1, click: () => C.mueveCarpeta(id, l[i + 2]?.id) },
         SEP,
-        this.pegar({ carpeta: id }),
+        this.pegar(hay, { carpeta: id }),
         SEP,
         { label: 'Quitar', click: () => this.quitaCarpeta(id) },
         SEP,

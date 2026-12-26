@@ -650,11 +650,6 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
   color: #fff;
   background: #8a9099;
 }
-#favoritos i.vacia {
-  color: var(--s);
-  font-style: normal;
-  padding: 0 8px;
-}
 .emergente #pestanas,
 .emergente #nueva,
 .emergente #casa,

@@ -2,7 +2,7 @@
 require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, va, U, TAMS }) => {
   await tam(1200, 860);
   // Los menús son del sistema y no se pueden pulsar desde aquí: se guarda lo que llevan y se elige por su nombre.
-  await R(({ Menu, dialog, clipboard }) => {
+  await R(({ Menu, dialog }) => {
     Menu.buildFromTemplate = t => {
       R.menu = t;
       return { popup: o => (R.donde = o) };
@@ -11,10 +11,6 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
       R.dialogos.push(o.message);
       return { response: R.responde || 0 };
     };
-    // El portapapeles del equipo no se toca.
-    let t = '';
-    clipboard.writeText = x => (t = x);
-    clipboard.readText = () => t;
   });
   const elige = (...l) =>
       R((_, l) => {
@@ -27,6 +23,7 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
         }
         return true;
       }, l),
+    copia = t => R(({ clipboard }, t) => clipboard.writeText(t), t),
     nombres = () => R(() => R.menu.map(x => x.label || '-').join('|')),
     abre = async (sel, f = 'right') => {
       await R(() => {
@@ -59,17 +56,73 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
     tipo = t => hasta(() => R((_, t) => [...R.V.ventanas][0].enPanel?.tipo === t, t)),
     pestanas = () => R(() => [...R.V.ventanas].map(v => v.pestanas.length).join());
 
-  // Vacía: el menú sale igual, y se añade la página que se está viendo.
+  // Sin marcadores no hay barra, y la línea queda bajo la de direcciones.
+  const alto = () => R(() => [...R.V.ventanas][0].actual.vista.getBounds().y),
+    linea = s => barra.evaluate(s => getComputedStyle(document.querySelector(s)).borderBottomWidth, s),
+    seVe = () => barra.evaluate(() => !!document.querySelector('#favoritos.si'));
   await va(U + '/dos');
   await dor(300);
+  ok('vacía no sale', !(await seVe()) && (await alto()) === 84, await alto());
+  ok('ni su texto', !/estrella/i.test(await barra.innerText('body')));
+  ok('la línea, bajo la dirección', (await linea('#nav')) === '1px');
+  foto('vacia');
+  await R(() => {
+    new R.V.Ventana().nueva();
+  });
+  await dor(800);
+  // La primera, desde la página de Marcadores; una carpeta vacía también cuenta.
+  await R(() => {
+    R.C.creaCarpeta('Vacía');
+  });
+  ok('una carpeta ya la enseña', (await es('Vacía')) && (await alto()) === 118, await alto());
+  await R(() => {
+    R.C.quitaCarpeta(R.C.carpetas()[0].id);
+  });
+  ok('y sin ella se va', await hasta(async () => !(await seVe()) && (await alto()) === 84));
+  await R((_, u) => {
+    R.C.pon({ url: u, titulo: 'Quita', a: 'marcadores' });
+  }, U + '/quita');
+  ok('con el primero sale, y baja la página', (await es('QQuita')) && (await alto()) === 118, await alto());
+  ok('en todas las ventanas', await R(() => [...R.V.ventanas].every(v => v.actual.vista.getBounds().y === 118)));
+  ok('la línea, bajo ella', (await linea('#favoritos')) === '1px' && (await linea('#nav')) === '0px');
+  await R(() => R.cierra([...R.V.ventanas].at(-1)));
+
+  // El menú sale con lo que sea que haya copiado.
+  for (const [n, t] of [
+    ['nada', ''],
+    ['un texto', 'no es una web'],
+    ['una dirección', 'https://copiada.test/x'],
+  ]) {
+    await copia(t);
+    for (const [k, f] of [
+      ['hueco', hueco],
+      ['marcador', () => abre('#favoritos a')],
+    ]) {
+      await f();
+      ok(
+        `menú de ${k} con ${n} copiado`,
+        await R((_, si) => R.menu?.find(x => x.label === 'Pegar')?.enabled === si, /^https/.test(t)),
+        await nombres().catch(String),
+      );
+    }
+  }
+  await R(({ clipboard }) => {
+    R.lee = clipboard.readText;
+    clipboard.readText = () => Promise.reject(Error('de prueba'));
+  });
+  await hueco();
+  ok('y aunque no se pueda leer', await R(() => R.menu?.find(x => x.label === 'Pegar')?.enabled === false));
+  await R(({ clipboard }) => {
+    clipboard.readText = R.lee;
+  });
+  await copia('');
   await hueco();
   ok(
     'menú en el hueco',
     (await nombres()) ===
-      'Abrir todos (0)|Abrir todos (0) en una ventana nueva|Abrir todos (0) en una ventana privada|-|Pegar|-|Añadir página…|Añadir carpeta…|-|Administrar marcadores|Mostrar la barra de marcadores',
+      'Abrir todos (1)|Abrir todos (1) en una ventana nueva|Abrir todos (1) en una ventana privada|-|Pegar|-|Añadir página…|Añadir carpeta…|-|Administrar marcadores|Mostrar la barra de marcadores',
     await nombres(),
   );
-  ok('sin nada que abrir ni que pegar', !(await elige('Abrir todos')) && !(await elige('Pegar')));
   await elige('Añadir página');
   ok('cuadro para añadir', await tipo('marcador'));
   await dor(300);
@@ -80,8 +133,11 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
   await panel.locator('.mar input').nth(0).fill('Mía');
   await panel.locator('.mar input').nth(1).fill('mia.test/a');
   await panel.click('.mar .si');
-  ok('añadido, con el https:// puesto', await hasta(() => R(() => R.C.marcadores()[0]?.url === 'https://mia.test/a')));
-  ok('sale en la barra', await es('MMía'), await vista());
+  ok('añadido, con el https:// puesto', await hasta(() => R(() => R.C.donde('https://mia.test/a').length > 0)));
+  ok('sale en la barra', await es('QQuita,MMía'), await vista());
+  await abre('#favoritos a');
+  await elige('Quitar');
+  ok('quitar', await es('MMía'), await vista());
 
   // Carpetas.
   await hueco();
@@ -153,11 +209,11 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
   await abre('#favoritos .car');
   await elige('Pegar');
   ok('pegar en la carpeta lo mueve', (await es('Trabajo')) && /Trabajo\/Mía/.test(await dato()), await dato());
-  await R(({ clipboard }) => clipboard.writeText('https://copiada.test/x'));
+  await copia('https://copiada.test/x');
   await hueco();
   await elige('Pegar');
   ok('pegar una dirección copiada la añade', await hasta(() => R(() => R.C.donde('https://copiada.test/x').length)));
-  await R(({ clipboard }) => clipboard.writeText('no es una web'));
+  await copia('no es una web');
   await hueco();
   ok('lo que no es una web no se pega', !(await elige('Pegar')));
 
@@ -275,7 +331,6 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
   ok('o quitarlo todo', await hasta(async () => (await dato()).split(',').length === antes - 1), await dato());
 
   // La línea de abajo, con la barra y sin ella.
-  const linea = s => barra.evaluate(s => getComputedStyle(document.querySelector(s)).borderBottomWidth, s);
   ok('línea bajo la barra', (await linea('#favoritos')) === '1px' && (await linea('#nav')) === '0px');
   await hueco();
   await elige('Mostrar la barra');

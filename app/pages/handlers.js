@@ -1,6 +1,6 @@
 'use strict';
 // Lo que piden las páginas de Ruster: ajustes, historial, favoritos, contraseñas… Solo contesta a ellas, nunca a una web.
-const { app, clipboard, dialog, ipcMain, session } = require('electron'),
+const { app, dialog, ipcMain, session } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const A = require('../windows/appearance'),
@@ -9,6 +9,7 @@ const A = require('../windows/appearance'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
+  K = require('../storage/clipboard'),
   P = require('../network/proxy'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
@@ -82,10 +83,8 @@ const ORDENES = {
     if (response) return false;
     const p = D.claves.pide(x.o, x.u)?.p;
     if (!p) return false;
-    clipboard.writeText(p);
-    setTimeout(() => {
-      if (clipboard.readText() === p) clipboard.clear();
-    }, 40000);
+    await K.escribe(p);
+    setTimeout(() => K.borra(p), 40000);
     return true;
   },
   'clave-quita': x => D.claves.quita(x.o, x.u),

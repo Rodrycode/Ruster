@@ -1,5 +1,5 @@
 // Arranca Ruster con datos aparte para Playwright. Nunca toca el llavero, el navegador por defecto ni las descargas del usuario.
-const { app, shell, dialog, nativeTheme } = require('electron'),
+const { app, clipboard, shell, dialog, nativeTheme } = require('electron'),
   D = process.env.DATA_DIR;
 app.setPath('userData', D);
 // Con «/» en Windows, Chromium corta todas las descargas.
@@ -25,6 +25,14 @@ for (const k of ['showMessageBoxSync', 'showOpenDialogSync', 'showSaveDialogSync
     R.dialogos.push([k, a.at(-1)?.message || '']);
     return k === 'showMessageBoxSync' ? 0 : undefined;
   };
+// En Linux las pruebas tienen su propia pantalla, con su portapapeles. En Mac y Windows sería el del usuario: se pone otro que contesta
+// como el del motor, con promesas.
+if (process.platform !== 'linux') {
+  let copiado = '';
+  clipboard.readText = async () => copiado;
+  clipboard.writeText = async t => void (copiado = t);
+  clipboard.clear = async () => void (copiado = '');
+}
 app.commandLine.appendSwitch(
   'host-resolver-rules',
   'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND',

@@ -148,7 +148,7 @@ Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hay
 
 ### Los marcadores
 
-- **Barra**: clic derecho en un marcador, en una carpeta o en un hueco para añadir, editar, mover, cortar, pegar o abrirlos todos. También se arrastran, y los que no caben salen en el botón `»`.
+- **Barra**: sale cuando hay algún marcador o alguna carpeta. Clic derecho en un marcador, en una carpeta o en un hueco para añadir, editar, mover, cortar, pegar o abrirlos todos. También se arrastran, y los que no caben salen en el botón `»`.
 - **Carpetas**: se crean desde ese menú o en la página de *Marcadores*, y son de un solo nivel. Al importar de otro navegador, las subcarpetas se juntan en la de fuera.
 
 ### La página de inicio
