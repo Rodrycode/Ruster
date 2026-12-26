@@ -7,6 +7,20 @@ const D = require('../storage/data'),
   S = require('./shared'),
   { iconoDe } = require('./favicons');
 const { INICIO, ventanas } = S;
+const INTERNAS = ['inicio', 'historial', 'favoritos', 'descargas', 'claves', 'ajustes'];
+
+/// Lo que va a la izquierda del título: el favicon o, si no hay, el nombre de un dibujo de ui/drawings.js.
+function iconoPestana(p, privada) {
+  const wc = p.vista?.webContents,
+    // La de error guarda en `p.url` la dirección que ha fallado.
+    u = (wc && !wc.isDestroyed() && wc.getURL()) || p.url,
+    interna = /^ruster:\/\/(\w+)\//.exec(u.startsWith('ruster://error/') ? u : p.url)?.[1];
+  if (interna) return { dibujo: INTERNAS.includes(interna) ? interna : 'error' };
+  // Sin abrir aún, el que se tenga guardado de esa web. En una privada no: sale de lo visitado en la normal.
+  const icono = p.icono || (!p.vista && !privada && iconoDe(p.url));
+  // Mientras se baja no se pone el globo, para que no parpadee.
+  return icono ? { icono } : { dibujo: p.bajaIcono ? '' : 'globo' };
+}
 
 module.exports = Base =>
   class Barra extends Base {
@@ -44,7 +58,7 @@ module.exports = Base =>
         pestanas: this.pestanas.map(x => ({
           id: x.id,
           titulo: x.titulo || (x.url === INICIO ? 'Nueva pestaña' : x.url.replace(/^https?:\/\/(www\.)?/, '')),
-          icono: x.icono,
+          ...iconoPestana(x, this.privada),
           cargando: x.cargando,
           suena: x.suena,
           mudo: x.mudo,

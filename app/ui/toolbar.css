@@ -169,6 +169,7 @@ body:not(.emergente) #semaforo {
   background: color-mix(in srgb, var(--t) 22%, transparent);
 }
 .p img,
+.p .dib,
 .p .g {
   width: 16px;
   height: 16px;
@@ -215,7 +216,8 @@ body:not(.emergente) #semaforo {
 .p.estrecha:not(.si) .x {
   display: none;
 }
-.p.estrecha.si img {
+.p.estrecha.si img,
+.p.estrecha.si .dib {
   display: none;
 }
 #nueva {

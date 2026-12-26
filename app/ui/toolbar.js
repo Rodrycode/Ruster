@@ -122,15 +122,33 @@ function ficha(id) {
     a = el('button', { className: 'a', title: 'Silenciar o activar' }),
     x = el('button', { className: 'x', title: 'Cerrar' }, equis()),
     f = el('div', { className: 'p' }, g, ic, s, a, x);
+  let dib = null,
+    ultima = null,
+    roto = false; // Lo que ha mandado la web no es una imagen.
+  ic.onerror = () => {
+    roto = true;
+    if (ultima) f.pinta(...ultima);
+  };
   f.setAttribute('role', 'tab');
   f.pinta = (p, si) => {
+    ultima = [p, si];
     if (si && !f.classList.contains('si')) setTimeout(aLaVista);
     f.classList.toggle('si', si);
     f.setAttribute('aria-selected', si);
     g.hidden = !p.cargando;
     g.style.display = p.cargando ? '' : 'none';
-    ic.style.display = p.cargando || !p.icono ? 'none' : '';
-    if (p.icono && ic.src !== p.icono) ic.src = p.icono;
+    if (p.icono && ic.src !== p.icono) {
+      roto = false;
+      ic.src = p.icono;
+    }
+    const con = p.icono && !roto,
+      cual = p.cargando || con ? '' : p.dibujo || (roto ? 'globo' : '');
+    ic.style.display = p.cargando || !con ? 'none' : '';
+    if (cual !== (dib?.dataset.de || '')) {
+      dib?.remove();
+      dib = cual ? dibujo(cual) : null;
+      if (dib) s.before(dib);
+    }
     s.textContent = p.titulo;
     f.title = p.titulo;
     a.style.display = p.suena || p.mudo ? '' : 'none';

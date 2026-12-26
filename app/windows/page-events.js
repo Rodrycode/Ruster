@@ -71,9 +71,11 @@ module.exports = Base =>
       wc.on('page-favicon-updated', async (_, l) => {
         const turno = (p.turnoIcono = (p.turnoIcono || 0) + 1);
         p.ultimoIcono = '';
+        p.bajaIcono = true;
         const i = await icono(l, this.ses, D.origen(p.url));
         // Si mientras tanto ha llegado otro aviso, vale el último.
         if (wc.isDestroyed() || p.turnoIcono !== turno) return;
+        p.bajaIcono = false;
         p.ultimoIcono = i;
         p.icono = D.origen(wc.getURL()) ? i : '';
         S.inicios();
