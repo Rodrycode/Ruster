@@ -155,11 +155,7 @@ function pintaBarra(d) {
       };
       return a;
     });
-  bar.replaceChildren(
-    ...(carpetas.length || sueltas.length
-      ? [...carpetas, ...sueltas, resto]
-      : [el('i', { className: 'vacia', textContent: 'Pulsa la estrella para tener aquí tus webs' })]),
-  );
+  bar.replaceChildren(...carpetas, ...sueltas, resto);
   cabenBarra();
 }
 const cosasBarra = () => [...bar.children].filter(e => e.carpeta || e.url);

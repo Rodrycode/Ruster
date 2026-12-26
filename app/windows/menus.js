@@ -1,9 +1,10 @@
 'use strict';
 // Los menús: el de los tres puntos, el de la página, el de la pestaña y el de los marcadores. Y guardar la página.
-const { Menu, clipboard, dialog, shell } = require('electron'),
+const { Menu, dialog, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const D = require('../storage/data'),
+  K = require('../storage/clipboard'),
   S = require('./shared');
 const { MAC, ventanas } = S;
 /// Las teclas, como las escribe cada sistema.
@@ -49,11 +50,11 @@ module.exports = Base =>
               wc.downloadURL(c.linkURL);
             },
           },
-          { label: 'Copiar dirección del enlace', click: () => clipboard.writeText(c.linkURL) },
+          { label: 'Copiar dirección del enlace', click: () => K.escribe(c.linkURL) },
         );
         sep();
       } else if (c.linkURL) {
-        m.push({ label: 'Copiar enlace', click: () => clipboard.writeText(c.linkURL.replace(/^(mailto|tel):/, '')) });
+        m.push({ label: 'Copiar enlace', click: () => K.escribe(c.linkURL.replace(/^(mailto|tel):/, '')) });
         sep();
       }
       if (c.mediaType === 'image') {
@@ -71,7 +72,7 @@ module.exports = Base =>
             },
           },
           { label: 'Copiar imagen', click: () => wc.copyImageAt(c.x, c.y) },
-          { label: 'Copiar dirección de la imagen', click: () => clipboard.writeText(c.srcURL) },
+          { label: 'Copiar dirección de la imagen', click: () => K.escribe(c.srcURL) },
         );
         sep();
       }

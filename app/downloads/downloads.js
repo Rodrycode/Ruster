@@ -1,9 +1,10 @@
 'use strict';
 // Todo lo que se baja, en una sola lista: archivos, música, vídeo, listas de enlaces y torrents.
-const { app, BrowserWindow, Notification, clipboard, dialog, session, shell } = require('electron'),
+const { app, BrowserWindow, Notification, dialog, session, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const D = require('../storage/data'),
+  K = require('../storage/clipboard'),
   V = require('../windows/window'),
   B = require('./media-download'),
   AV = require('./media-finder'),
@@ -916,5 +917,5 @@ module.exports = {
   borra,
   guarda,
   avisa,
-  pega: () => clipboard.readText().slice(0, 5e5),
+  pega: async () => (await K.lee()).slice(0, 5e5),
 };

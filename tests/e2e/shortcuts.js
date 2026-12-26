@@ -95,10 +95,14 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
     ok('menú ' + t, await hasta(f, 3500));
     await limpia();
   }
+  await R(() => {
+    R.C.anade([{ url: 'https://a.test/', titulo: 'Uno' }]);
+  });
+  ok('con un marcador sale la barra', await R(() => [...R.V.ventanas][0].verBarra()));
   await abre();
   await panel.locator('.men button').filter({ hasText: 'Barra de marcadores' }).click();
   await dor(300);
-  ok('menú barra', (await R(() => [...R.V.ventanas][0].verBarra())) !== true);
+  ok('menú barra', (await R(() => [...R.V.ventanas][0].verBarra())) === false);
   await limpia();
   // Botones de la barra.
   await va(U + '/');
