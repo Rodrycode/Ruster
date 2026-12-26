@@ -28,7 +28,7 @@ module.exports = Base =>
             f: () => v.abre('buscar'),
             p: () => v.wc?.print(),
             s: s ? null : () => v.guardaPagina(),
-            d: () => v.favorito(),
+            d: () => v.guardar(),
             0: () => v.zoom(0),
             '+': () => v.zoom(1),
             '=': () => v.zoom(1),

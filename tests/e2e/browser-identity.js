@@ -101,7 +101,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
     }
     const ini = await hasta(() => a.windows().findLast(p => p.url().startsWith('ruster://inicio'))),
       t = await ini.evaluate(() => [
-        document.querySelectorAll('nav a').length,
+        document.querySelectorAll('.col, .fila').length,
         document.querySelector('input').placeholder,
         document.getElementById('r').hidden,
       ]);

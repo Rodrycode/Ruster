@@ -2,6 +2,7 @@
 // Lo que comparten las partes de una ventana. La clase entera, y lo que hace falta de fuera, se ponen aquí al arrancar:
 // así cada parte puede abrir otra ventana sin que unos archivos se pidan a otros en círculo.
 const path = require('path');
+let relojInicios;
 const S = {
   MAC: process.platform === 'darwin',
   LINUX: process.platform === 'linux',
@@ -25,6 +26,17 @@ const S = {
   esInterna: u => u.startsWith('ruster://'),
   todas: () => {
     for (const v of S.ventanas) v.pinta();
+  },
+  /// Las páginas de inicio a la vista vuelven a pedir sus columnas. Varios cambios seguidos, un solo aviso.
+  inicios: () => {
+    relojInicios ||= setTimeout(() => {
+      relojInicios = null;
+      for (const v of S.ventanas) S.avisaInicio(v);
+    }, 200);
+  },
+  avisaInicio: ({ actual: p, privada }) => {
+    const wc = p?.vista?.webContents;
+    if (!privada && p?.url === S.INICIO && wc && !wc.isDestroyed()) wc.send('pagina', { columnas: true });
   },
   /// Lo pone window.js.
   Ventana: null,

@@ -1,8 +1,8 @@
-// De incógnito y con Tor no se sugiere ni lo buscado antes ni los favoritos.
+// De incógnito y con Tor no se sugiere ni lo buscado antes ni lo guardado.
 require('./harness')(async ({ a, R, ok, dor, hasta, barra, foto, tam }) => {
   await tam(1200, 860);
   await R(() => {
-    R.D.datos().favoritos.push({ url: 'https://zanzibar-favorita.test/', titulo: 'Zanzibar favorita' });
+    R.C.anade([{ url: 'https://zanzibar-favorita.test/', titulo: 'Zanzibar favorita' }]);
     R.D.visita('https://zanzibar-visitada.test/', 'Zanzibar visitada');
   });
   await barra.evaluate(() => ruster.di('escribe', { t: 'zanz', x: 100, w: 400, i: -1 }));

@@ -41,6 +41,7 @@ app.on('web-contents-created', (_, wc) => {
 require(process.env.APP + '/main.js');
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');
+R.C = require(process.env.APP + '/storage/columns.js');
 /// Cierra una ventana como lo hace Ruster, pestaña a pestaña. Con destroy() y páginas cargando se caía el motor.
 R.cierra = (...l) =>
   Promise.all(

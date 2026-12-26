@@ -1,12 +1,13 @@
 'use strict';
-// Los iconos de las webs: bajarlos, recordarlos y dárselos a las pestañas y a los favoritos.
+// Los iconos de las webs: bajarlos, recordarlos y dárselos a las pestañas, a la barra y a las columnas.
 const { session } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const D = require('../storage/data'),
-  { todas } = require('./shared');
+  C = require('../storage/columns'),
+  { inicios, todas } = require('./shared');
 const iconos = new Map();
-// Los iconos de los favoritos y de las webs más visitadas se guardan, para que la barra no salga con letras grises al abrir.
+// Los iconos de las páginas guardadas, las más visitadas y las últimas del historial se guardan, para que ni la barra ni el inicio salgan con letras al abrir.
 const archivoIconos = () => path.join(D.carpeta(), 'iconos.json'),
   guardados = {};
 let relojIconos;
@@ -20,7 +21,11 @@ function recuerda(o, d) {
 }
 function guardaIconos() {
   relojIconos = null;
-  const s = new Set([...D.datos().favoritos.map(f => f.url), ...D.frecuentes()].map(D.huesped));
+  const s = new Set(
+    C.todas(300)
+      .flatMap(c => c.paginas)
+      .map(p => D.huesped(p.url)),
+  );
   try {
     fs.writeFileSync(
       archivoIconos() + '.tmp',
@@ -32,9 +37,9 @@ function guardaIconos() {
     console.error('Iconos:', e.message);
   }
 }
-/// Al borrar el historial solo quedan los de los favoritos.
+/// Al borrar el historial solo quedan los de las páginas guardadas.
 function olvidaIconos() {
-  const s = new Set(D.datos().favoritos.map(f => D.huesped(f.url)));
+  const s = new Set(C.guardadas().map(f => D.huesped(f.url)));
   for (const h in guardados) if (!s.has(h)) delete guardados[h];
   iconos.clear();
   guardaIconos();
@@ -45,7 +50,7 @@ const ponIcono = (u, d) => {
   const o = D.origen(u);
   if (o && !iconoDe(o)) recuerda(o, d);
 };
-/// Al arrancar se leen los guardados, y a los favoritos que no tengan se les pide el suyo una vez al día como mucho.
+/// Al arrancar se leen los guardados, y a las páginas guardadas que no tengan se les pide el suyo una vez al día como mucho.
 /// Recién importados se piden todos en el momento y varios a la vez, para que salgan con su color sin tener que entrar en cada web.
 async function traeIconos(ya) {
   if (!ya)
@@ -57,8 +62,8 @@ async function traeIconos(ya) {
   const s = session.defaultSession;
   const cola = [
     ...new Set(
-      D.datos()
-        .favoritos.map(f => D.origen(f.url))
+      C.guardadas()
+        .map(f => D.origen(f.url))
         .filter(Boolean),
     ),
   ].filter(o => !iconoDe(o) && !pidiendo.has(o) && (ya || Date.now() - (guardados[D.huesped(o)]?.t || 0) > 864e5));
@@ -84,8 +89,10 @@ async function traeIconos(ya) {
         .filter(Boolean)
         .map(x => new URL(x.replace(/&amp;/g, '&'), r.url || o).href);
     } catch {}
-    if (await icono([...l.slice(0, 2), o + '/favicon.ico'], s, o)) todas();
-    else {
+    if (await icono([...l.slice(0, 2), o + '/favicon.ico'], s, o)) {
+      todas();
+      inicios();
+    } else {
       guardados[h] = { d: '', t: Date.now() };
       relojIconos ||= setTimeout(guardaIconos, 3000);
     }

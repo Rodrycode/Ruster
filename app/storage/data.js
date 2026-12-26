@@ -1,5 +1,5 @@
 'use strict';
-// Lo que se guarda en disco: ajustes, historial, favoritos, sesión y contraseñas (cifradas con el llavero del sistema).
+// Lo que se guarda en disco: ajustes, historial, columnas, sesión y contraseñas (cifradas con el llavero del sistema).
 const { app, safeStorage } = require('electron'),
   fs = require('fs'),
   path = require('path');
@@ -17,7 +17,9 @@ function crea(d, mode = 0o777) {
 }
 const PORDEFECTO = {
   historial: [],
-  favoritos: [],
+  columnas: null, // Las lleva columns.js, con sus páginas y el aspecto de la página de inicio.
+  paginas: [],
+  vistaInicio: {},
   sesion: [],
   barra: true,
   buscador: 'Google',
@@ -193,8 +195,14 @@ function visita(url, titulo) {
   if (!origen(url) || reservada(url)) return;
   const h = datos().historial,
     i = h.slice(-300).findIndex(x => x.url === url);
-  if (i >= 0) h.splice(Math.max(0, h.length - 300) + i, 1);
-  h.push({ url, titulo: titulo || url, t: Date.now() });
+  let n = 1;
+  if (i >= 0) {
+    // Recargar o moverse dentro de la misma página no es otra visita.
+    const otra = h.at(-1).url !== url,
+      [x] = h.splice(Math.max(0, h.length - 300) + i, 1);
+    n = (x.n || 1) + (otra ? 1 : 0);
+  }
+  h.push({ url, titulo: titulo || url, t: Date.now(), n });
   if (h.length > 10000) h.splice(0, h.length - 10000);
   guardar();
 }
@@ -225,7 +233,7 @@ function sugerencias(t) {
       peso + (u.replace(/^https?:\/\/(www\.)?/, '').startsWith(q) ? 20 : 0) + (new URL(x.url).pathname === '/' ? 3 : 0);
     v.set(k, y);
   };
-  for (const x of datos().favoritos) mira(x, 15);
+  for (const x of require('./columns').guardadas()) mira(x, 15); // Aquí dentro: columns.js necesita este archivo.
   for (const x of datos().historial.slice(-4000)) mira(x, 1);
   return [...v.values()].sort((a, b) => b.n - a.n).slice(0, 6);
 }

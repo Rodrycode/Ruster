@@ -1,6 +1,7 @@
 'use strict';
-// Lo que enseña la barra y lo que se hace desde ella: ir a una dirección, atrás, recargar, favoritos.
+// Lo que enseña la barra y lo que se hace desde ella: ir a una dirección, atrás, recargar, guardarla en una columna.
 const D = require('../storage/data'),
+  C = require('../storage/columns'),
   E = require('../shield/shield'),
   T = require('../network/tor'),
   S = require('./shared'),
@@ -27,8 +28,7 @@ module.exports = Base =>
       if (this.w.isDestroyed()) return;
       const p = this.actual,
         h = this.wc?.navigationHistory,
-        o = p && D.origen(p.url),
-        d = D.datos();
+        o = p && D.origen(p.url);
       this.w.setTitle(
         this.web
           ? p?.titulo || this.web.nombre
@@ -62,8 +62,8 @@ module.exports = Base =>
         escudo: E.encendido(p?.url || ''),
         quitados: p?.quitados || 0,
         listas: E.avisoListas(),
-        favorita: d.favoritos.some(f => f.url === p?.url),
-        barra: this.verBarra() ? d.favoritos.map(f => ({ ...f, icono: iconoDe(f.url) })) : null,
+        favorita: !!p && C.donde(p.url).length > 0,
+        barra: this.verBarra() ? C.marcadores().map(({ url, titulo }) => ({ url, titulo, icono: iconoDe(url) })) : null,
         claude: !!this.claude,
         maximizada: this.w.isMaximized(),
         completa: this.completa,
@@ -128,15 +128,30 @@ module.exports = Base =>
       if (wc.getURL().startsWith('ruster://error/')) this.carga(this.actual, this.actual.url);
       else todo ? wc.reloadIgnoringCache() : wc.reload();
     }
-    favorito() {
-      const d = D.datos(),
-        p = this.actual;
-      if (!p || !D.origen(p.url)) return;
-      const i = d.favoritos.findIndex(f => f.url === p.url);
-      if (i >= 0) d.favoritos.splice(i, 1);
-      else d.favoritos.push({ url: p.url, titulo: p.titulo || p.url });
-      D.guardar();
-      S.todas();
+    /// La estrella: en qué columnas está esta página, para ponerla o quitarla.
+    guardar() {
+      if (this.abierto?.tipo === 'guardar') return this.cierraPanel();
+      const p = this.actual;
+      if (!p || !D.origen(p.url) || this.emergente) return;
+      this.abre('guardar', this.sitios({ url: p.url, titulo: p.titulo || p.url }));
+    }
+    sitios({ url, titulo }) {
+      const en = C.donde(url);
+      return {
+        url,
+        titulo,
+        lista: C.propias().map(({ id, nombre, color }) => ({ id, nombre, color, si: en.includes(id) })),
+      };
+    }
+    /// Lo marcado en ese menú. Se queda abierto, por si va a varias. Con `nueva`, primero se crea la columna.
+    guardaEn({ c, si, nueva }) {
+      if (this.abierto?.tipo !== 'guardar') return;
+      const { url, titulo } = this.abierto.datos,
+        a = nueva ? C.crea({ nombre: nueva }) : c;
+      if (nueva || si) C.pon({ url, titulo, a });
+      else C.quita(url, a);
+      this.abierto.datos = this.sitios({ url, titulo });
+      this.muestra();
     }
     cambiaBarra() {
       D.datos().barra = !D.datos().barra;

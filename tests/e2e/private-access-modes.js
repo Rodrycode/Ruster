@@ -211,13 +211,13 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
   ok('de incógnito pasa a Tor', (await ult()).n === 3 && (await ult()).tor);
   await cierra();
   await R((_, x) => {
-    R.D.datos().favoritos.push({ url: x, titulo: 'fav' });
+    R.C.anade([{ url: x, titulo: 'fav' }]);
     [...R.V.ventanas][0].pinta();
   }, XI + '/dos');
   await dor(400);
   await barra.click('#favoritos a');
   ok(
-    'un favorito también',
+    'un marcador también',
     await hasta(async () => {
       const u = await ult();
       return u.n === 2 && u.privada && !u.tor;

@@ -51,6 +51,6 @@ pagina(async () => {
             return r;
           }),
         )
-      : nada('Pulsa la estrella de la barra para guardar una web'),
+      : nada('Pulsa la estrella de la barra y marca Marcadores para tener aquí una web'),
   ];
 });

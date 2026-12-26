@@ -118,7 +118,8 @@ ipcMain.on('interfaz', (e, o, x) => {
       v.cierraPanel();
       if (a && B.posible() && D.origen(a.url)) G.bajaMedio(v, a, { mp3: !!x.mp3, calidad: Math.max(0, x.calidad | 0) });
     },
-    favorito: () => v.favorito(),
+    guardar: () => v.guardar(),
+    'guarda-en': () => v.guardaEn(x),
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
     'menu-hace': () => v.menuHace(x),

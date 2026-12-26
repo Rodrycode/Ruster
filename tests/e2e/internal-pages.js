@@ -18,10 +18,10 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   await dor(300);
   await R(() => {
     const D = R.D.datos();
-    D.favoritos.push(
-      ...Array.from({ length: 24 }, (_, i) => ({
+    R.C.anade(
+      Array.from({ length: 24 }, (_, i) => ({
         titulo:
-          'Favorito número ' +
+          'Marcador número ' +
           i +
           (i % 5 ? '' : ' con un título larguísimo que no cabe en ningún sitio por mucho que se intente'),
         url: 'https://web' + i + '.test/' + 'ruta/'.repeat(i),
@@ -44,7 +44,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   let p = await va('ruster://ajustes/');
   for (const [t, k] of [
     ['Historial', 'historial'],
-    ['Favoritos', 'favoritos'],
+    ['Marcadores', 'favoritos'],
     ['Descargas', 'descargas'],
     ['Contraseñas', 'claves'],
     ['Ajustes', 'ajustes'],
@@ -132,21 +132,21 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await dor(500);
     ok('historial: borrar un mes', (await nm())[3] < c[3] - c[0]);
   }
-  // Favoritos: editar, subir y quitar.
+  // Marcadores: editar, subir y quitar.
   p = await va('ruster://favoritos/');
   await dor(300);
   await p.locator('text=Editar').first().click();
-  await mira('favoritos editando', p);
+  await mira('marcadores editando', p);
   await p.locator('main input').first().fill('Cambiado');
   await p.click('button:has-text("Guardar"):not(:has-text("archivo"))');
   await dor(300);
-  ok('editar favorito', (await R(() => R.D.datos().favoritos[0].titulo)) === 'Cambiado');
+  ok('editar marcador', (await R(() => R.C.marcadores()[0].titulo)) === 'Cambiado');
   await p.locator('text=Subir').nth(1).click();
   await dor(300);
-  ok('subir favorito', (await R(() => R.D.datos().favoritos[1].titulo)) === 'Cambiado');
+  ok('subir marcador', (await R(() => R.C.marcadores()[1].titulo)) === 'Cambiado');
   await p.locator('.q:has-text("Quitar")').first().click();
   await dor(300);
-  ok('quitar favorito', (await R(() => R.D.datos().favoritos.length)) === 23);
+  ok('quitar marcador', (await R(() => R.C.marcadores().length)) === 23);
   // Descargas.
   p = await va('ruster://descargas/');
   await dor(300);

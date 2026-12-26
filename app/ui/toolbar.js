@@ -77,7 +77,7 @@ ruster.oye('estado', d => {
   $('n').textContent = d.escudo && d.quitados ? (d.quitados > 999 ? '999+' : d.quitados) : '';
   escudo(d);
   $('estrella').classList.toggle('si', d.favorita);
-  $('estrella').title = d.favorita ? 'Quitar de favoritos' : 'Añadir a favoritos';
+  $('estrella').title = d.favorita ? 'Guardada: cambiar dónde' : 'Guardar esta página';
   $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : '';
   $('claude').classList.toggle('si', d.claude);
   avance(d.avance);

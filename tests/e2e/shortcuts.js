@@ -45,7 +45,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
     ['privada', 'N', S, dos],
     ['historial', 'H', C, url('ruster://historial')],
     ['descargas', 'J', C, url('ruster://descargas')],
-    ['favoritos', 'O', S, url('ruster://favoritos')],
+    ['marcadores', 'O', S, url('ruster://favoritos')],
     ['ajustes', ',', C, url('ruster://ajustes')],
     ['buscar', 'F', C, pan('buscar')],
     ['código', 'U', C, url('view-source:')],
@@ -73,7 +73,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
     ['Nueva ventanaCtrl', dos],
     ['Nueva ventana privadaCtrl', dos],
     ['Historial', url('ruster://historial')],
-    ['Favoritos', url('ruster://favoritos')],
+    ['Marcadores', url('ruster://favoritos')],
     ['Descargas', url('ruster://descargas')],
     ['Contraseñas', url('ruster://claves')],
     ['Pantalla completa', () => R(() => [...R.V.ventanas][0].w.isFullScreen())],
@@ -96,7 +96,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
     await limpia();
   }
   await abre();
-  await panel.locator('.men button').filter({ hasText: 'Barra de favoritos' }).click();
+  await panel.locator('.men button').filter({ hasText: 'Barra de marcadores' }).click();
   await dor(300);
   ok('menú barra', (await R(() => [...R.V.ventanas][0].verBarra())) !== true);
   await limpia();
@@ -112,10 +112,12 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
   ok('adelante', await hasta(() => R((_, u) => [...R.V.ventanas][0].wc.getURL() === u, U + '/dos')));
   await barra.click('#recarga');
   await dor(300);
-  const f0 = await R(() => R.D.datos().favoritos.length);
+  await tecla('D', C);
+  ok('tecla guardar', await hasta(pan('guardar')));
+  await limpia();
   await barra.click('#estrella');
-  await dor(300);
-  ok('estrella', (await R(() => R.D.datos().favoritos.length)) !== f0);
+  ok('estrella', await hasta(pan('guardar')));
+  await limpia();
   await barra.click('#casa');
   ok('inicio', await hasta(url('ruster://inicio')));
   await barra.click('#claude');
