@@ -60,4 +60,35 @@ function archivo(x, version, ed) {
     throw Error('update.json no se entiende');
   return { nombre: a.nombre, tam: a.tam, sha256: a.sha256 };
 }
-module.exports = { REPO, EDICIONES, numeros, mayor, edicion, nombre, claves, abre, archivo };
+/// De la lista de Releases, la más nueva que sirva aquí. Con ella vienen también las previas, que es como se publican por ahora.
+/// Si a una le falta el instalador de este equipo, no cuenta. `ed` vacía: no hay ninguno para él, y se avisa de cualquiera.
+function laNueva(lista, actual, ed) {
+  let n = null;
+  for (const r of Array.isArray(lista) ? lista : []) {
+    const tag = r?.tag_name,
+      version = numeros(tag)?.join('.');
+    if (r?.draft || !mayor(version, n?.version || actual)) continue;
+    if (ed && !r.assets?.some(a => a?.name === nombre(version, ed))) continue;
+    n = { version, tag, fecha: r.published_at || '', notas: limpia(r.body) };
+  }
+  return n;
+}
+/// Las novedades se enseñan como texto: fuera las marcas de Markdown, y no más de lo que se lee.
+const limpia = t =>
+  String(t || '')
+    .replace(/<!--.*?-->/gs, '')
+    .replace(/\r/g, '')
+    .replace(/^#+ */gm, '')
+    .replace(/\*\*/g, '')
+    .replace(/^\* /gm, '• ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, 4000);
+const HORA = 3600e3;
+/// Al abrir Ruster, si no se acaba de mirar, y una vez al día. Si ha fallado, no antes de una hora.
+function toca({ mirado = 0, intento = 0, abriendo }, ahora = Date.now()) {
+  const hace = t => (t > ahora ? Infinity : ahora - t); // Con el reloj atrasado, como si nunca se hubiera mirado.
+  return hace(intento) > HORA && hace(mirado) > (abriendo ? HORA : 24 * HORA);
+}
+module.exports = { REPO, EDICIONES, numeros, mayor, edicion, nombre, claves, abre, archivo, laNueva, toca };

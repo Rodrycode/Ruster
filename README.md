@@ -46,6 +46,7 @@ Baja solo aquello para lo que tengas permiso.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
 - Varios iconos para la aplicación, o una imagen tuya.
+- Aviso cuando hay una versión nueva.
 
 **Además**
 
@@ -110,7 +111,9 @@ Las aplicaciones no van firmadas con un certificado de pago, así que Windows y 
 - **Android**: abre el `.apk` y permite instalar aplicaciones desconocidas.
 - **iPhone**: hay que firmarlo antes con tu cuenta de Apple. Se explica en [`mobile/README.md`](mobile/README.md#firma).
 
-Ruster no avisa todavía de las versiones nuevas. Conviene mirar *Releases* de vez en cuando, porque los parches de seguridad de Chromium llegan con cada versión.
+### Versiones nuevas
+
+Ruster mira si hay una al abrirse y una vez al día, y avisa una sola vez de cada una. En *Ajustes* > *Acerca de* están sus novedades, el botón para buscarla en el momento y el interruptor para que no mire solo. Conviene ponerla: los parches de seguridad de Chromium llegan con cada versión.
 
 ## Uso
 
@@ -193,6 +196,7 @@ Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 - actualizar las listas del escudo (GitHub, EasyList y Adblock Plus);
+- preguntar a GitHub si hay una versión nueva de Ruster, sin cookies ni ningún dato tuyo. Se apaga en *Ajustes* > *Acerca de*;
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
@@ -394,7 +398,6 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Añadir**
 
-- Aviso de versión nueva dentro de Ruster.
 - Firma de las aplicaciones, y la VMP de castLabs (cuenta gratuita EVS) para Netflix en Windows y Mac.
 - Sincronizar las columnas entre equipos: hoy se llevan en un archivo.
 - En los móviles: la página de inicio por columnas, bajar vídeos, listas de enlaces, torrents, Tor y el aviso de web rota.

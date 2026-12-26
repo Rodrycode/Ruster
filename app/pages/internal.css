@@ -376,6 +376,15 @@ input.i:checked::after {
   text-align: center;
   color: var(--s);
 }
+/* Las novedades de una versión. */
+.f .notas {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: 13px;
+}
 progress {
   width: 100%;
   height: 4px;

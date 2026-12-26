@@ -97,3 +97,45 @@ test('crear la clave y firmar los instaladores, de principio a fin', async t => 
   await assert.rejects(firmaTodo(d, '0.7.0', path.join(d, 'otra.pem'), publica), /no aceptaría/);
   assert.ok(!fs.existsSync(path.join(d, 'update.json')), 'con una clave que no es la pareja no deja nada');
 });
+
+const publicada = (tag, x = {}) => ({
+  tag_name: tag,
+  prerelease: true,
+  body: '',
+  assets: M.EDICIONES.map(e => ({ name: M.nombre(tag.replace(/^v/, ''), e) })),
+  ...x,
+});
+test('de la lista de Releases se coge la más nueva que sirva aquí', () => {
+  const n = (l, ed = 'Linux.deb') => M.laNueva(l, '0.6.0', ed)?.version;
+  assert.equal(n([publicada('v0.9.0'), publicada('v0.10.0'), publicada('v0.7.0')]), '0.10.0', 'da igual el orden');
+  assert.equal(n([publicada('v0.6.0'), publicada('v0.5.0')]), undefined, 'ni la misma ni las de antes');
+  assert.equal(n([publicada('v0.8.0', { draft: true }), publicada('v0.7.0')]), '0.7.0', 'los borradores no cuentan');
+  assert.equal(n([publicada('v0.8.0', { assets: [] }), publicada('v0.7.0')]), '0.7.0', 'sin el instalador de aquí, no');
+  assert.equal(
+    n([publicada('v0.8.0', { assets: [] })], ''),
+    '0.8.0',
+    'si no hay ninguno para este equipo, avisa igual',
+  );
+  assert.equal(n([publicada('v0.7.0-beta'), publicada('nightly'), null, {}]), undefined);
+  for (const l of [null, {}, 'x', { message: 'rate limit' }]) assert.equal(n(l), undefined, 'otra respuesta');
+});
+test('las novedades se enseñan como texto', () => {
+  const body = '<!-- generado -->\r\n## Cambios\r\n* **Uno** en [la web](https://a.test)\r\n\r\n\r\n\r\n* <b>Dos</b>';
+  assert.equal(
+    M.laNueva([publicada('v0.7.0', { body })], '0.6.0', '').notas,
+    'Cambios\n• Uno en la web\n\n• <b>Dos</b>',
+  );
+  assert.equal(M.laNueva([publicada('v0.7.0', { body: null })], '0.6.0', '').notas, '');
+});
+test('cuándo toca preguntar', () => {
+  const HORA = 3600e3,
+    t = Date.now(),
+    toca = x => M.toca(x, t);
+  assert.ok(toca({}), 'nunca se ha mirado');
+  assert.ok(!toca({ mirado: t - 2 * HORA }), 'ya se ha mirado hoy');
+  assert.ok(toca({ mirado: t - 2 * HORA, abriendo: true }), 'al abrir');
+  assert.ok(!toca({ mirado: t - HORA / 2, abriendo: true }), 'al abrir, pero se acaba de mirar');
+  assert.ok(toca({ mirado: t - 25 * HORA }), 'ha pasado un día');
+  assert.ok(!toca({ mirado: t - 25 * HORA, intento: t - HORA / 2 }), 'acaba de fallar');
+  assert.ok(toca({ mirado: t + 99 * HORA }), 'con el reloj cambiado');
+});
