@@ -80,6 +80,11 @@ module.exports = {
     privada: !!v.privada,
     anterior: v.privada ? 0 : previa.pestanas.length,
     buscador: v.tor ? 'DuckDuckGo' : D.datos().buscador,
+    // Solo las usa la tradicional.
+    recientes:
+      v.privada || D.datos().tipoInicio !== 'tradicional'
+        ? []
+        : C.recientes().map(p => ({ ...p, icono: V.iconoDe(p.url) })),
   }),
   ...Object.fromEntries(Object.entries(ORDENES).map(([k, f]) => [k, (x, y) => (y.v.privada ? null : f(x, y))])),
 };

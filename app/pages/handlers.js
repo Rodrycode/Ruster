@@ -117,9 +117,11 @@ const ORDENES = {
       gestor,
       proxy,
       tema,
+      tipoInicio,
     } = D.datos();
     return {
       tema,
+      tipoInicio,
       sinAnunciosMedios,
       carpetaTor,
       carpetaIncognito,
@@ -173,6 +175,13 @@ const ORDENES = {
     if (x.k === 'tema' && tema.valido(x.v)) {
       d.tema = x.v;
       tema.aplica();
+    }
+    if (x.k === 'tipoInicio' && ['avanzada', 'tradicional'].includes(x.v) && d.tipoInicio !== x.v) {
+      d.tipoInicio = x.v;
+      // Las que ya estén abiertas cambian también.
+      for (const v of ventanas)
+        for (const { url, vista } of v.pestanas)
+          if (url === V.INICIO && vista && !vista.webContents.isDestroyed()) vista.webContents.reload();
     }
     D.guardar();
     for (const v of ventanas) v.coloca();

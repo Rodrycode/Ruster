@@ -182,3 +182,16 @@ test('sacarlas y traerlas a otro equipo junta sin perder ni repetir', () => {
   for (const x of ['', '{}', '[]', '{"ruster":"columnas","columnas":[null,{"id":1}],"paginas":[null]}'])
     assert.ok(!C.trae(x), x);
 });
+
+test('las recientes: ocho, la última primero, sin repetir y sin las ocultas', () => {
+  for (let i = 0; i < 12; i++) D.visita(u('p' + i), 'Página ' + i);
+  D.visita(u('p5'), 'Página 5');
+  C.quita(u('p11'), 'historial');
+  C.titula(u('p10'), 'La mía');
+  const l = C.recientes();
+  assert.deepEqual(
+    l.map(p => p.url),
+    ['p5', 'p10', 'p9', 'p8', 'p7', 'p6', 'p4', 'p3'].map(u),
+  );
+  assert.equal(l[1].titulo, 'La mía');
+});

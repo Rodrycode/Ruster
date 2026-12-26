@@ -2,6 +2,7 @@
 // Las páginas de Ruster: ruster://inicio/, ruster://ajustes/… Se mandan enteras en un solo archivo, con su estilo y sus guiones dentro.
 const fs = require('fs'),
   path = require('path');
+const D = require('../storage/data');
 const HOJAS = ['internal.css'],
   AJUSTES = [
     'common',
@@ -16,7 +17,7 @@ const HOJAS = ['internal.css'],
     'about',
     'menu',
   ];
-/// La de inicio tiene su propio armazón, sin el lateral ni lo de common.js.
+/// La de inicio avanzada tiene su propio armazón, sin el lateral ni lo de common.js.
 const INICIO = {
   base: 'home.html',
   guiones: ['base', 'columns', 'drag', 'start'].map(n => `home/${n}.js`),
@@ -35,6 +36,8 @@ const lee = f => fs.readFileSync(path.join(__dirname, f), 'utf8'),
 
 function monta(h) {
   if (h === 'error') return lee('error.html');
+  // Hay dos de inicio, y se elige en Ajustes. La tradicional va entera en su archivo.
+  if (h === 'inicio' && D.datos().tipoInicio === 'tradicional') return lee('home-classic.html');
   if (h !== 'inicio' && !Object.hasOwn(PAGINAS, h)) return null;
   const { base = 'internal.html', guiones, hojas = HOJAS } = h === 'inicio' ? INICIO : PAGINAS[h];
   return lee(base)

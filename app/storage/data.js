@@ -41,6 +41,7 @@ const PORDEFECTO = {
   gestor: '',
   icono: '2',
   tema: 'sistema', // O «claro», u «oscuro».
+  tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
   mayores: false,
   listaMayores: null,
   ordenMayores: 'categoria',
@@ -216,17 +217,6 @@ function visita(url, titulo) {
   if (h.length > 10000) h.splice(0, h.length - 10000);
   guardar();
 }
-function frecuentes() {
-  const m = new Map();
-  for (const x of datos().historial.slice(-3000)) {
-    const o = origen(x.url);
-    if (o) m.set(o, (m.get(o) || 0) + 1);
-  }
-  return [...m]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
-    .map(x => x[0]);
-}
 /// Lo que se ofrece mientras se escribe, primero lo que empieza igual.
 function sugerencias(t) {
   const q = t.trim().toLowerCase(),
@@ -320,7 +310,6 @@ module.exports = {
   deLista,
   reservada,
   olvidaReservadas,
-  frecuentes,
   sugerencias,
   direccion,
   claves,

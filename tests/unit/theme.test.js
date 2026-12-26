@@ -27,3 +27,7 @@ test('el tema elegido en el inicio pasa a ser el de todo, y queda guardado', () 
 test('lo que ya se eligió en Ajustes no lo cambia el del inicio', () => {
   assert.equal(abre({ tema: 'claro', vistaInicio: { tema: 'oscuro' } })[0].tema, 'claro');
 });
+test('un perfil nuevo, y uno de antes, empiezan con la página de inicio avanzada', () => {
+  assert.equal(abre()[0].tipoInicio, 'avanzada');
+  assert.equal(abre({ barra: false })[0].tipoInicio, 'avanzada');
+});
