@@ -1,4 +1,8 @@
 require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto, mira, va, U, TAMS }) => {
+  // El detector de webs rotas abre a escondidas la misma dirección, y según el momento se cogería esa página en vez de la buena.
+  await R(() => {
+    process.mainModule.require(process.env.APP + '/shield/broken-site.js').mandos.quieta = 1e9;
+  });
   const nv = () => R(() => R.V.ventanas.size),
     cierraUlt = async () => {
       await R(() => {

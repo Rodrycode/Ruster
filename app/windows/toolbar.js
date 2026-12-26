@@ -8,6 +8,25 @@ const D = require('../storage/data'),
   { iconoDe } = require('./favicons');
 const { INICIO, ventanas } = S;
 
+/// El icono de una pestaña. Las dormidas de la última sesión llevan el que Ruster guardara de su web; en una privada no se mira.
+const iconoPestana = (x, privada) => x.icono || (!x.vista && !privada ? iconoDe(x.url) : ''),
+  /// Y si no hay, qué dibujo va en su lugar: el de cada página de Ruster o un globo. Vacío mientras aún puede llegar el favicon.
+  dibujoPestana = x => {
+    const wc = x.vista?.webContents;
+    if (wc && !wc.isDestroyed() && wc.getURL().startsWith('ruster://error/')) return 'error';
+    if (S.esInterna(x.url)) return new URL(x.url).hostname;
+    return x.sinIcono || !x.vista ? 'globo' : '';
+  };
+
+/// La barra de marcadores: primero las carpetas y luego lo suelto.
+const deLaBarra = () => {
+  const m = C.marcadores();
+  return {
+    carpetas: C.carpetas().map(k => ({ ...k, n: m.filter(x => x.carpeta === k.id).length })),
+    sueltas: m.filter(x => !x.carpeta).map(({ url, titulo }) => ({ url, titulo, icono: iconoDe(url) })),
+  };
+};
+
 module.exports = Base =>
   class Barra extends Base {
     pinta() {
@@ -44,7 +63,8 @@ module.exports = Base =>
         pestanas: this.pestanas.map(x => ({
           id: x.id,
           titulo: x.titulo || (x.url === INICIO ? 'Nueva pestaña' : x.url.replace(/^https?:\/\/(www\.)?/, '')),
-          icono: x.icono,
+          icono: iconoPestana(x, this.privada),
+          dibujo: dibujoPestana(x),
           cargando: x.cargando,
           suena: x.suena,
           mudo: x.mudo,
@@ -63,7 +83,7 @@ module.exports = Base =>
         quitados: p?.quitados || 0,
         listas: E.avisoListas(),
         favorita: !!p && C.donde(p.url).length > 0,
-        barra: this.verBarra() ? C.marcadores().map(({ url, titulo }) => ({ url, titulo, icono: iconoDe(url) })) : null,
+        barra: this.verBarra() ? deLaBarra() : null,
         claude: !!this.claude,
         maximizada: this.w.isMaximized(),
         completa: this.completa,
@@ -82,9 +102,10 @@ module.exports = Base =>
       this.w.webContents.send('enfoca');
     }
     /// Una web de la lista privada, escrita en otra clase de ventana, se abre en la suya. De Tor nunca se baja a incógnito.
-    porLista(u) {
+    /// `en`: la clase de ventana donde se iba a abrir, si no es esta.
+    porLista(u, en = this) {
       const x = !this.web && D.datos().mayores === true && D.deLista(u);
-      if (!x || (x.modo === 'tor' ? this.tor : this.privada)) return null;
+      if (!x || (x.modo === 'tor' ? en.tor : en.privada)) return null;
       const n = S.abreComo(u, x.modo);
       n.avisa(x.modo === 'tor' ? 'Se abre con Tor: está en tu lista' : 'Se abre de incógnito: está en tu lista');
       return n;

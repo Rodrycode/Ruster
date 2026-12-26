@@ -41,7 +41,7 @@ Baja solo aquello para lo que tengas permiso.
 **Día a día**
 
 - **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra. Si prefieres algo más simple, hay uno tradicional.
-- Pestañas, marcadores, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
+- Pestañas, marcadores con carpetas, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
@@ -141,6 +141,15 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Descargas | `Ctrl+J` | `⌥⌘L` |
 | Ajustes | `Ctrl+,` | `⌘,` |
 | Herramientas para desarrolladores | `F12` | `⌥⌘I` |
+
+### La barra de direcciones
+
+Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hayas buscado antes. Si una empieza igual, se completa sola: *Intro* va a ella y al borrar se quita. La `×` de una fila la borra del historial. Todo sale de tu equipo: mientras escribes no se pregunta nada a ninguna web. En las ventanas privadas no sale nada.
+
+### Los marcadores
+
+- **Barra**: clic derecho en un marcador, en una carpeta o en un hueco para añadir, editar, mover, cortar, pegar o abrirlos todos. También se arrastran, y los que no caben salen en el botón `»`.
+- **Carpetas**: se crean desde ese menú o en la página de *Marcadores*, y son de un solo nivel. Al importar de otro navegador, las subcarpetas se juntan en la de fuera.
 
 ### La página de inicio
 

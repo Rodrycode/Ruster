@@ -71,9 +71,12 @@ module.exports = Base =>
       wc.on('page-favicon-updated', async (_, l) => {
         const turno = (p.turnoIcono = (p.turnoIcono || 0) + 1);
         p.ultimoIcono = '';
+        p.bajandoIcono = true;
         const i = await icono(l, this.ses, D.origen(p.url));
         // Si mientras tanto ha llegado otro aviso, vale el último.
         if (wc.isDestroyed() || p.turnoIcono !== turno) return;
+        p.bajandoIcono = false;
+        p.sinIcono = !i;
         p.ultimoIcono = i;
         p.icono = D.origen(wc.getURL()) ? i : '';
         S.inicios();
@@ -81,6 +84,8 @@ module.exports = Base =>
       });
       wc.on('did-start-loading', () => {
         p.cargando = true;
+        p.sinIcono = false;
+        clearTimeout(p.relojIcono);
         pinta();
       });
       wc.on('did-stop-loading', () => {
@@ -89,6 +94,13 @@ module.exports = Base =>
         if (!p.icono && D.origen(wc.getURL())) p.icono = p.ultimoIcono || '';
         p.titulo ||= wc.getTitle();
         pinta();
+        // El aviso del favicon puede llegar un poco después que la página: el globo espera, para no parpadear.
+        clearTimeout(p.relojIcono);
+        p.relojIcono = setTimeout(() => {
+          if (p.icono || p.bajandoIcono || wc.isDestroyed()) return;
+          p.sinIcono = true;
+          pinta();
+        }, 400);
         S.Ventana.alParar?.(mia(), p);
       });
       wc.on('audio-state-changed', e => {

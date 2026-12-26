@@ -3,8 +3,7 @@
 const { Menu, clipboard, dialog, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
-const C = require('../storage/columns'),
-  D = require('../storage/data'),
+const D = require('../storage/data'),
   S = require('./shared');
 const { MAC, ventanas } = S;
 /// Las teclas, como las escribe cada sistema.
@@ -168,26 +167,6 @@ module.exports = Base =>
           click: () => this.pestanas.slice(this.pestanas.indexOf(p) + 1).forEach(x => this.cierra(x)),
         },
         { label: 'Volver a abrir la cerrada', enabled: !!this.cerradas.length, click: () => this.reabre() },
-      ]).popup({ window: this.w });
-    }
-    menuFavorito(i) {
-      const f = C.marcadores(),
-        x = f[i];
-      if (!x) return;
-      /// Delante de la que esté en ese sitio; pasada la última, al final.
-      const mueve = n => C.pon({ url: x.url, a: 'marcadores', antes: f[n]?.url ?? null });
-      Menu.buildFromTemplate([
-        { label: 'Abrir en una pestaña nueva', click: () => this.nueva(x.url) },
-        { label: 'Abrir en una ventana privada', click: () => S.privada(x.url) },
-        { type: 'separator' },
-        { label: 'Mover a la izquierda', enabled: i > 0, click: () => mueve(i - 1) },
-        { label: 'Mover a la derecha', enabled: i < f.length - 1, click: () => mueve(i + 2) },
-        { type: 'separator' },
-        { label: 'Editar…', click: () => this.abreInterna('ruster://favoritos/') },
-        {
-          label: 'Quitar',
-          click: () => C.quita(x.url, 'marcadores'),
-        },
       ]).popup({ window: this.w });
     }
     /// Va en el panel y no en un menú del sistema: esos no dicen cuánto miden y se salían de la ventana.

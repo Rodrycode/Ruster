@@ -127,6 +127,9 @@ function limpia() {
     usadas = new Set(d.columnas.flatMap(c => (auto(c) ? [] : c.paginas.map(r => r.p)))),
     visto = new Set(d.historial.map(h => h.url));
   d.paginas = d.paginas.filter(p => usadas.has(p.id) || (p.propio && visto.has(p.url)));
+  const m = d.columnas.find(c => c.id === 'marcadores'),
+    hay = new Set((m.carpetas || []).map(k => k.id));
+  for (const r of m.paginas) if (r.c && !hay.has(r.c)) delete r.c;
   for (const c of d.columnas) if (auto(c)) for (const k of ['fijas', 'ocultas']) c[k] = c[k].filter(u => visto.has(u));
 }
 /// Sin `dice`, el cambio no se puede deshacer: es solo de aspecto.
@@ -187,6 +190,7 @@ const mostrado = (p, v) => p?.propio || p?.titulo || v?.titulo || p?.url || v?.u
     n: v?.n || 0,
     puesta: r?.t || 0,
     fija: !!r?.fija,
+    ...(r?.c ? { carpeta: r.c } : {}),
   });
 const masVistas = m => [...m.values()].sort((a, b) => b.n - a.n || b.t - a.t).slice(0, TOPE);
 /// Las relaciones de una columna, en el orden en que se ven: las fijadas, siempre antes.
@@ -301,7 +305,8 @@ function busca(q) {
 const nombreDe = url => `«${texto(mostrado(pagina(url), visitas().get(url)) || url, 40)}»`;
 /// La pone en una columna del usuario, una sola vez. `antes`: la dirección de la que tendrá debajo, o null para el final.
 /// Sin `antes`, si ya estaba no se mueve. Con `de`, sale de esa otra columna; de las automáticas no sale nunca.
-function pon({ url, titulo, a, de, antes }) {
+/// `carpeta` solo cuenta en Marcadores: la suya, o vacía para dejarla suelta. Si no viene, sigue donde estuviera.
+function pon({ url, titulo, a, de, antes, carpeta }) {
   const c = organizativa(a),
     o = de && de !== a ? organizativa(de) : null;
   if (!c || !vale(url)) return false;
@@ -318,6 +323,11 @@ function pon({ url, titulo, a, de, antes }) {
         j = antes ? c.paginas.findIndex(r => dePagina(r.p).url === antes) : -1;
       c.paginas.splice(j < 0 ? c.paginas.length : j, 0, r);
     }
+    if (carpeta !== undefined && c.id === 'marcadores')
+      enCarpeta(
+        c.paginas.find(r => r.p === p.id),
+        carpeta,
+      );
     if (o) o.paginas = o.paginas.filter(r => r.p !== p.id);
     return true;
   });
@@ -428,6 +438,7 @@ function vacia(id) {
   if (!c) return false;
   return cambia(`Vaciar ${c.nombre}`, () => {
     c.paginas = [];
+    if (c.carpetas) c.carpetas = [];
     return true;
   });
 }
@@ -440,8 +451,88 @@ function ensenaOcultas(id) {
   });
 }
 
-/// Los de un archivo de otro navegador.
-const anade = l => cambia('Importar marcadores', () => junta(columna('marcadores'), l));
+// Las carpetas de los marcadores, de un solo nivel. Las páginas siguen todas en la columna, y cada una apunta en `c` a la suya.
+const carpetas = () => (columna('marcadores').carpetas || []).map(({ id, nombre }) => ({ id, nombre })),
+  carpeta = id => columna('marcadores').carpetas?.find(k => k.id === id);
+function enCarpeta(r, id) {
+  if (id && carpeta(id)) r.c = id;
+  else delete r.c;
+}
+/// La que tenga ese nombre o, si no hay ninguna, una nueva.
+function carpetaDe(nombre) {
+  const n = texto(nombre, 60) || 'Carpeta',
+    l = (columna('marcadores').carpetas ||= []);
+  let k = l.find(x => x.nombre === n);
+  if (!k) l.push((k = { id: randomUUID(), nombre: n }));
+  return k.id;
+}
+const creaCarpeta = nombre => cambia(`Crear la carpeta ${texto(nombre, 40)}`, () => carpetaDe(nombre));
+function nombraCarpeta(id, nombre) {
+  const k = carpeta(id),
+    n = texto(nombre, 60);
+  if (!k || !n) return false;
+  return cambia(`Cambiar el nombre de ${k.nombre}`, () => {
+    k.nombre = n;
+    return true;
+  });
+}
+/// Lo que lleva dentro se queda suelto o, con `todo`, se quita también.
+function quitaCarpeta(id, todo) {
+  const k = carpeta(id),
+    m = columna('marcadores');
+  if (!k) return false;
+  return cambia(`Quitar la carpeta ${k.nombre}`, () => {
+    if (todo) m.paginas = m.paginas.filter(r => r.c !== id);
+    m.carpetas = m.carpetas.filter(x => x !== k);
+    return true;
+  });
+}
+/// Delante de la carpeta `antes`, o la última.
+function mueveCarpeta(id, antes) {
+  const k = carpeta(id),
+    m = columna('marcadores');
+  if (!k || id === antes) return false;
+  return cambia(`Mover la carpeta ${k.nombre}`, () => {
+    const l = m.carpetas.filter(x => x !== k),
+      i = l.findIndex(x => x.id === antes);
+    l.splice(i < 0 ? l.length : i, 0, k);
+    m.carpetas = l;
+    return true;
+  });
+}
+/// Cambia el nombre, la dirección o la carpeta de un marcador, sin moverlo de sitio.
+function editaMarcador(url, { titulo, url: nueva = url, carpeta: a }) {
+  const m = columna('marcadores'),
+    r = m.paginas.find(r => r.p === pagina(url)?.id);
+  if (!r || !vale(nueva)) return false;
+  return cambia(`Editar ${nombreDe(url)}`, () => {
+    const p = asegura(nueva, titulo),
+      t = texto(titulo, 500);
+    // Si la dirección nueva ya estaba en otro marcador, se queda solo este.
+    m.paginas = m.paginas.filter(x => x === r || x.p !== p.id);
+    r.p = p.id;
+    if (t && t !== mostrado(p)) {
+      delete p.propio;
+      if (t !== p.titulo) p.propio = t;
+    }
+    if (a !== undefined) enCarpeta(r, a);
+    return true;
+  });
+}
+
+/// Los de un archivo de otro navegador, cada uno en la carpeta que diga. Los que ya estuvieran se quedan donde estaban.
+const anade = l =>
+  cambia('Importar marcadores', () => {
+    const c = columna('marcadores'),
+      habia = new Set(c.paginas),
+      n = junta(c, l),
+      nuevas = new Map(c.paginas.filter(r => !habia.has(r)).map(r => [r.p, r]));
+    for (const x of l) {
+      const r = x.carpeta && nuevas.get(pagina(x.url)?.id);
+      if (r && !r.c) r.c = carpetaDe(x.carpeta);
+    }
+    return n;
+  });
 /// Lo que deja la página de Marcadores: la lista entera, con los títulos y las direcciones que se hayan cambiado.
 function ponMarcadores(l) {
   return cambia('Cambiar los marcadores', () => {
@@ -460,7 +551,9 @@ function ponMarcadores(l) {
         delete p.propio;
         if (t !== p.titulo) p.propio = t;
       }
-      c.paginas.push(antes.get(p.id) || { p: p.id, t: Date.now(), fija: false });
+      const r = antes.get(p.id) || { p: p.id, t: Date.now(), fija: false };
+      if (x.carpeta !== undefined) enCarpeta(r, x.carpeta);
+      c.paginas.push(r);
     }
   });
 }
@@ -524,7 +617,14 @@ function trae(t) {
       viste(c, y);
       if (auto(c) || !Array.isArray(y.paginas)) continue;
       if (ORDENES.includes(y.orden)) c.orden = y.orden;
-      const l = y.paginas.map(r => [r, suyas.get(r?.p)]).filter(([, p]) => p);
+      const l = y.paginas.map(r => [r, suyas.get(r?.p)]).filter(([, p]) => p),
+        habia = new Set(c.paginas),
+        // Las carpetas se juntan por su nombre.
+        suya = new Map(
+          c.id === 'marcadores' && Array.isArray(y.carpetas)
+            ? y.carpetas.filter(k => texto(k?.nombre, 60)).map(k => [k.id, carpetaDe(k.nombre)])
+            : [],
+        );
       n += junta(
         c,
         l.map(([, p]) => p),
@@ -533,6 +633,7 @@ function trae(t) {
         const q = pagina(p.url),
           z = c.paginas.find(z => z.p === q.id);
         if (r.fija === true) z.fija = true;
+        if (!habia.has(z) && suya.has(r.c)) z.c = suya.get(r.c);
         if (+r.t > 0) z.t = Math.min(z.t, +r.t);
         if (p.propio && !q.propio) q.propio = texto(p.propio, 500);
       }
@@ -565,6 +666,12 @@ module.exports = {
   ensenaOcultas,
   anade,
   ponMarcadores,
+  carpetas,
+  creaCarpeta,
+  nombraCarpeta,
+  quitaCarpeta,
+  mueveCarpeta,
+  editaMarcador,
   vista,
   ponVista,
   saca,

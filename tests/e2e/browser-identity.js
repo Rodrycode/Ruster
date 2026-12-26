@@ -47,7 +47,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
   const sug = () =>
     R(() => {
       const v = [...R.V.ventanas].at(-1);
-      return v.abierto?.tipo === 'sugerencias' ? v.abierto.datos.lista.length : null;
+      return v.abierto?.tipo === 'sugerencias' ? v.abierto.datos.lista.filter(x => x.tipo === 'web').length : null;
     });
   await barra.evaluate(() => ruster.di('escribe', { t: 'zanz', x: 100, w: 400, i: -1 }));
   await dor(300);

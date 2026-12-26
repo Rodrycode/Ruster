@@ -4,12 +4,27 @@ const { ipcMain } = require('electron');
 const B = require('../downloads/media-download'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
+  F = require('../storage/suggestions'),
   G = require('../downloads/downloads'),
   X = require('../shield/broken-site'),
-  { INICIO, Ventana, ventanas } = require('../windows/window'),
+  { INICIO, Ventana, iconoDe, ventanas } = require('../windows/window'),
   { abreCarpeta } = require('../downloads/folders'),
   { avanzada, bajaElegidos } = require('../downloads/media-picker'),
   { ponDefecto } = require('../windows/default-browser');
+/// Pinta las sugerencias y se las da a la barra, para recorrerlas con las flechas. Los iconos, solo los que ya haya:
+/// pedirlos avisaría a esas webs de lo que se está escribiendo. `sigue`: se ha quitado una y hay que volver a la barra.
+function sugiere(v, x, sigue) {
+  const t = String(x.t),
+    manda = d => v.w.webContents.send('panel', { t, filas: [], completa: '', sigue, ...d });
+  if (v.privada) return manda();
+  const r = F.sugiere(t, !!x.c),
+    lista = r.filas.map(y => (y.tipo === 'web' ? { ...y, icono: iconoDe(y.url) } : y));
+  v.escribiendo = x;
+  if (lista.length)
+    v.abre('sugerencias', { texto: t.trim(), lista, buscador: D.datos().buscador, x: x.x, w: x.w, i: x.i || 0 });
+  else v.cierraPanel(['sugerencias']);
+  manda({ filas: lista, completa: r.completa });
+}
 ipcMain.on('interfaz', (e, o, x) => {
   const v = [...ventanas].find(
     v => e.sender === v.w.webContents || e.sender === v.panel.webContents || e.sender === v.banda?.webContents,
@@ -43,18 +58,24 @@ ipcMain.on('interfaz', (e, o, x) => {
       v.actual && v.carga(v.actual, i);
     },
     ir: () => v.ir(String(x)),
-    escribe: () => {
-      if (v.privada) return v.w.webContents.send('panel', []);
-      const l = D.sugerencias(String(x.t));
-      if (String(x.t).trim()) {
-        v.abre('sugerencias', { texto: x.t, lista: l, buscador: D.datos().buscador, x: x.x, w: x.w, i: x.i ?? -1 });
-        v.w.webContents.send('panel', [...l.map(y => y.url), String(x.t)]);
-      } else v.cierraPanel(['sugerencias']);
+    escribe: () => sugiere(v, x),
+    'cierra-sugerencias': () =>
+      setTimeout(() => {
+        if (!(Date.now() < v.sigueHasta)) v.cierraPanel(['sugerencias']);
+      }, 150),
+    'olvida-sugerencia': () => {
+      const f = v.abierto?.tipo === 'sugerencias' && v.abierto.datos.lista[x];
+      if (!f?.quitar) return;
+      // Pulsar en el panel le quita el foco a la barra, y eso cerraría la lista.
+      v.sigueHasta = Date.now() + 500;
+      F.olvida(f);
+      v.w.webContents.focus();
+      sugiere(v, { ...v.escribiendo, c: false, i: 0 }, true);
     },
-    'cierra-sugerencias': () => setTimeout(() => v.cierraPanel(['sugerencias']), 150),
     'elige-sugerencia': () => {
+      const f = v.abierto?.tipo === 'sugerencias' && v.abierto.datos.lista[x];
       v.cierraPanel();
-      v.ir(String(x));
+      if (f) v.ir(f.va);
     },
     escudo: () =>
       v.abierto?.tipo === 'escudo'
@@ -123,7 +144,14 @@ ipcMain.on('interfaz', (e, o, x) => {
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
     'menu-hace': () => v.menuHace(x),
-    'menu-favorito': () => v.menuFavorito(x.i),
+    'menu-favorito': () => v.menuFavorito(String(x)),
+    'menu-barra': () => v.menuBarra(),
+    'menu-carpeta': () => v.menuCarpeta(x),
+    'abre-carpeta': () => v.abreCarpeta(x),
+    'abre-resto': () => v.abreResto(x),
+    'suelta-marcador': () => v.sueltaEnBarra(x),
+    'guarda-marcador': () => v.guardaMarcador(x),
+    'guarda-carpeta': () => v.guardaCarpeta(x),
     'nueva-en': () => v.porLista(String(x)) || v.nueva(String(x), { delante: false, tras: v.actual }),
     busca: () => {
       if (x.t) v.wc?.findInPage(x.t, { forward: !x.atras, findNext: !x.sigue });

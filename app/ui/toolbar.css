@@ -169,6 +169,7 @@ body:not(.emergente) #semaforo {
   background: color-mix(in srgb, var(--t) 22%, transparent);
 }
 .p img,
+.p .dib,
 .p .g {
   width: 16px;
   height: 16px;
@@ -179,6 +180,14 @@ body:not(.emergente) #semaforo {
   border-top-color: transparent;
   border-radius: 50%;
   animation: g 0.8s linear infinite;
+}
+.p .dib {
+  display: grid;
+  color: var(--s);
+}
+.p .dib svg {
+  width: 16px;
+  height: 16px;
 }
 @keyframes g {
   to {
@@ -215,7 +224,8 @@ body:not(.emergente) #semaforo {
 .p.estrecha:not(.si) .x {
   display: none;
 }
-.p.estrecha.si img {
+.p.estrecha.si img,
+.p.estrecha.si .dib {
   display: none;
 }
 #nueva {
@@ -264,12 +274,22 @@ body:not(.emergente) #semaforo {
   flex: none;
   color: var(--s);
 }
+#candado[hidden],
+#fav[hidden] {
+  display: none;
+}
+#fav {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
 #candado path {
   display: none;
 }
 #candado.si .si,
 #candado.no .no,
-#candado.lupa .lupa {
+#candado.lupa .lupa,
+#candado.globo .globo {
   display: block;
 }
 #candado.no {
@@ -535,31 +555,82 @@ input {
   display: none;
   height: 34px;
   align-items: center;
-  padding: 0 10px 4px;
+  padding: 0 10px 3px;
   gap: 2px;
   overflow: hidden;
+}
+/* Lo que separa la barra de la página. Va dentro del alto de siempre. */
+#favoritos,
+body:not(.web) #nav:not(:has(+ #favoritos.si)) {
+  border-bottom: 1px solid var(--raya);
 }
 #favoritos.si {
   display: flex;
 }
-#favoritos a {
+#favoritos a,
+#favoritos .car {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
   height: 26px;
   max-width: 170px;
-  flex: 0 1 auto;
-  min-width: 32px;
+  flex: none;
+  width: auto;
   padding: 0 9px;
   border-radius: 13px;
   color: var(--t);
   white-space: nowrap;
   overflow: hidden;
 }
+#favoritos a:focus-visible,
+#favoritos button:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+}
+#favoritos [hidden] {
+  display: none;
+}
+#favoritos .car svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--s);
+}
+#favoritos .dentro {
+  background: color-mix(in srgb, var(--ac) 22%, transparent);
+}
+#favoritos .antes,
+#favoritos .tras {
+  overflow: visible;
+}
+#favoritos .antes::before,
+#favoritos .tras::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ac);
+}
+#favoritos .tras::after {
+  left: auto;
+  right: -2px;
+}
+#resto {
+  width: 28px;
+  height: 26px;
+  border-radius: 13px;
+  margin-left: auto;
+  font-size: 16px;
+}
 #favoritos a:hover {
   background: color-mix(in srgb, var(--t) 9%, transparent);
 }
-#favoritos a span {
+#favoritos a span,
+#favoritos .car span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
