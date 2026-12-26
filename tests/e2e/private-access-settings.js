@@ -1,6 +1,6 @@
 // El apartado privado: categorías, orden, añadir, editar y quitar.
 require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, mira, va, U, TAMS }) => {
-  let p = await va('ruster://ajustes/');
+  let p = await va('ruster://ajustes/#acceso-privado');
   await dor(500);
   await p.click('button:has-text("Soy mayor de 18")');
   await dor(400);
@@ -153,7 +153,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await dor(400);
     ok('mayores: quitar una de serie', (await n()) === n0);
     p = await va('ruster://historial/');
-    p = await va('ruster://ajustes/');
+    p = await va('ruster://ajustes/#acceso-privado');
     await dor(700);
     ok('mayores: se guarda', (await cat('https://otra.test/')) === 'Zeta');
     await p.click('button:has-text("Restaurar")');

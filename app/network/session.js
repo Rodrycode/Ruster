@@ -1,0 +1,147 @@
+'use strict';
+// Lo que lleva cada sesión, la normal y las privadas: nombre, escudo, permisos, descargas y páginas de Ruster.
+const { desktopCapturer, protocol } = require('electron');
+const AV = require('../downloads/media-finder'),
+  D = require('../storage/data'),
+  E = require('../shield/shield'),
+  G = require('../downloads/downloads'),
+  P = require('./proxy'),
+  { CHROME, COMPLETO } = require('./user-agent'),
+  { LIBRES, clavePermiso, permiso } = require('../windows/permissions'),
+  { deWC } = require('../windows/window'),
+  { interna } = require('../pages/serve'),
+  { paginaDe } = require('../shield/request-page');
+const MAC = process.platform === 'darwin',
+  WAYLAND = process.platform === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland';
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'ruster', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  {
+    scheme: 'ruster-pieza',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, bypassCSP: true },
+  },
+]);
+// Lo que el escudo pone en lugar de lo bloqueado. Una dirección data: la frenaría la política de seguridad de la web, y con ella la web se rompe.
+// Los nombres cambian en cada arranque: así una página no puede preguntar por ellos para saber qué navegador es.
+const piezas = new Map(),
+  nombrePieza = new Map();
+const pieza = d => {
+  let n = nombrePieza.get(d);
+  if (!n) {
+    n = require('crypto').randomUUID();
+    nombrePieza.set(d, n);
+    piezas.set(n, d);
+  }
+  return `ruster-pieza://${n}/`;
+};
+function daPieza(r) {
+  const d = piezas.get(new URL(r.url).hostname),
+    m = d && /^data:([^;,]+);base64,(.*)$/s.exec(d);
+  if (!m) return new Response('', { status: 404 });
+  const o = r.headers.get('origin');
+  return new Response(Buffer.from(m[2], 'base64'), {
+    headers: {
+      'content-type': m[1] + (/^text|script|json/.test(m[1]) ? '; charset=utf-8' : ''),
+      'cache-control': 'no-store',
+      'access-control-allow-origin': o || '*',
+      ...(o ? { 'access-control-allow-credentials': 'true' } : {}),
+      'cross-origin-resource-policy': 'cross-origin',
+    },
+  });
+}
+const listas = new WeakSet();
+function prepara(ses, esPrivada, tor) {
+  if (listas.has(ses)) return;
+  listas.add(ses);
+  (tor ? (P.aplicaTor(ses), P.espera(ses)) : P.aplica(ses)).catch(e => console.error('Proxy:', e.message));
+  // A las webs, como cualquier Chromium: WhatsApp echa a quien lleva un nombre que no conoce, y Zara o El Corte Inglés, a Electron.
+  // Pero la comprobación de Cloudflare toma por robot a quien lo calla y deja a medias la web que la usa: a ella se le dice (aquí y en preload.js).
+  ses.setUserAgent(CHROME, 'es-ES,es,en');
+  // Con Tor, ni consultas de nombres por adelantado, ni ubicación, ni otras aplicaciones: todo eso sale por la conexión normal.
+  if (tor)
+    ses.webRequest.onHeadersReceived((d, sigue) => {
+      const h = d.responseHeaders || {};
+      for (const k in h) if (/^x-dns-prefetch-control$/i.test(k)) delete h[k];
+      h['X-DNS-Prefetch-Control'] = ['off'];
+      sigue({ responseHeaders: h });
+    });
+  if (!MAC) {
+    const l = ses.availableSpellCheckerLanguages;
+    ses.setSpellCheckerLanguages(['es-ES', 'es', 'en-US'].filter(x => l.includes(x)).slice(0, 2));
+  }
+  ses.webRequest.onBeforeRequest((d, sigue) => {
+    if (d.resourceType === 'mainFrame' || !/^(https?|wss?):/.test(d.url)) return sigue({});
+    const y = d.webContents && deWC.get(d.webContents);
+    let pagina = '';
+    try {
+      pagina = d.webContents?.getURL() || d.frame?.top?.url || '';
+    } catch {}
+    const yendo = y?.p?.yendo;
+    pagina = paginaDe(pagina, yendo?.url, d.referrer);
+    const q = pagina && E.decide(d.url, pagina, d.resourceType);
+    if (!q) {
+      if (y?.p && AV.apunta(y.p, d, pagina || y.p.url)) (deWC.get(d.webContents)?.v || y.v).pinta();
+      return sigue({});
+    }
+    if (y?.p) {
+      const corta = ['script', 'xhr', 'stylesheet', 'subFrame'].includes(d.resourceType) ? 1 : 0;
+      y.p.quitados++;
+      y.p.cortados = (y.p.cortados || 0) + corta;
+      // Lo de una página que aún no ha llegado se le guarda para cuando llegue.
+      if (yendo && D.origen(pagina) === D.origen(yendo.url)) {
+        yendo.quitados++;
+        yendo.cortados += corta;
+      }
+      clearTimeout(y.p.relojQ);
+      y.p.relojQ = setTimeout(() => (deWC.get(d.webContents)?.v || y.v).pinta(), 200);
+    }
+    sigue(q === '-' ? { cancel: true } : { redirectURL: pieza(q) });
+  });
+  ses.webRequest.onBeforeSendHeaders((d, sigue) => {
+    d.requestHeaders['Sec-GPC'] = '1';
+    if (d.url.startsWith('https://challenges.cloudflare.com/'))
+      for (const k in d.requestHeaders) if (/^user-agent$/i.test(k)) d.requestHeaders[k] = COMPLETO;
+    sigue({ requestHeaders: d.requestHeaders });
+  });
+  ses.setPermissionRequestHandler((wc, k, sigue, d) =>
+    tor ? sigue(LIBRES.includes(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),
+  );
+  ses.setPermissionCheckHandler((wc, k, o, d) => {
+    if (LIBRES.includes(k)) return true;
+    if (tor) return false;
+    const g = D.datos().permisos,
+      x = D.origen(o || d.requestingUrl || '');
+    return !!x && clavePermiso(x, k, d).every(y => g[y]);
+  });
+  ses.setDisplayMediaRequestHandler(
+    async (r, sigue) => {
+      try {
+        const wc = require('electron').webContents.fromFrame(r.frame),
+          y = deWC.get(wc);
+        if (!y?.p) return sigue({});
+        // En Wayland elige el propio escritorio; en los demás, una lista con miniaturas.
+        const l = await desktopCapturer.getSources({
+          types: ['screen', 'window'],
+          thumbnailSize: { width: 240, height: 150 },
+        });
+        if (!l.length) return sigue({});
+        const i = WAYLAND
+          ? 0
+          : await y.v.pide(y.p, 'pantalla', {
+              origen: D.huesped(r.securityOrigin),
+              lista: l.map(s => ({ nombre: s.name, foto: s.thumbnail.toDataURL() })),
+            });
+        if (i === null || !l[i]) return sigue({});
+        sigue({ video: l[i], ...(r.audioRequested && process.platform === 'win32' ? { audio: 'loopback' } : {}) });
+      } catch {
+        try {
+          sigue({});
+        } catch {}
+      }
+    },
+    { useSystemPicker: true },
+  );
+  ses.on('will-download', G.alBajar);
+  ses.protocol.handle('ruster', interna);
+  ses.protocol.handle('ruster-pieza', daPieza);
+}
+module.exports = { prepara, pieza, daPieza };

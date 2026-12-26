@@ -1,0 +1,162 @@
+'use strict';
+// Las órdenes de la barra, del panel y del aviso de web rota.
+const { ipcMain } = require('electron');
+const B = require('../downloads/media-download'),
+  D = require('../storage/data'),
+  E = require('../shield/shield'),
+  G = require('../downloads/downloads'),
+  X = require('../shield/broken-site'),
+  { INICIO, Ventana, ventanas } = require('../windows/window'),
+  { abreCarpeta } = require('../downloads/folders'),
+  { avanzada, bajaElegidos } = require('../downloads/media-picker'),
+  { ponDefecto } = require('../windows/default-browser');
+ipcMain.on('interfaz', (e, o, x) => {
+  const v = [...ventanas].find(
+    v => e.sender === v.w.webContents || e.sender === v.panel.webContents || e.sender === v.banda?.webContents,
+  );
+  if (!v || e.senderFrame !== e.sender.mainFrame) return;
+  const p = v.pestanas.find(p => p.id === (x?.id ?? x)),
+    b = v.enPanel;
+  ({
+    lista: () => v.pintaYa(),
+    'panel-listo': () => v.muestra(),
+    elige: () => v.elige(p),
+    cierra: () => p && v.cierra(p),
+    nueva: () => v.nueva(),
+    mueve: () => p && v.mueve(p, x.i),
+    suelta: () => {
+      if (p && v.pestanas.length > 1) v.lleva(p, new Ventana({ privada: v.privada }));
+    },
+    'menu-pestana': () => p && v.menuPestana(p),
+    mudo: () => {
+      if (p?.vista) {
+        p.mudo = !p.mudo;
+        p.vista.webContents.setAudioMuted(p.mudo);
+        v.pinta();
+      }
+    },
+    atras: () => v.atras(),
+    adelante: () => v.wc?.navigationHistory.goForward(),
+    recarga: () => (v.actual?.cargando ? v.wc?.stop() : v.recarga()),
+    inicio: () => {
+      const i = D.datos().inicio || INICIO;
+      v.actual && v.carga(v.actual, i);
+    },
+    ir: () => v.ir(String(x)),
+    escribe: () => {
+      if (v.privada) return v.w.webContents.send('panel', []);
+      const l = D.sugerencias(String(x.t));
+      if (String(x.t).trim()) {
+        v.abre('sugerencias', { texto: x.t, lista: l, buscador: D.datos().buscador, x: x.x, w: x.w, i: x.i ?? -1 });
+        v.w.webContents.send('panel', [...l.map(y => y.url), String(x.t)]);
+      } else v.cierraPanel(['sugerencias']);
+    },
+    'cierra-sugerencias': () => setTimeout(() => v.cierraPanel(['sugerencias']), 150),
+    'elige-sugerencia': () => {
+      v.cierraPanel();
+      v.ir(String(x));
+    },
+    escudo: () =>
+      v.abierto?.tipo === 'escudo'
+        ? v.cierraPanel()
+        : v.abre('escudo', {
+            host: D.huesped(v.actual?.url || ''),
+            si: E.encendido(v.actual?.url || ''),
+            quitados: v.actual?.quitados || 0,
+            delicada: E.delicada(v.actual?.url || ''),
+            vale: !!D.origen(v.actual?.url || ''),
+            patrocinados: E.buscador(v.actual?.url || '') ? D.datos().patrocinados === true : null,
+            listas: E.estadoListas(),
+          }),
+    'cambia-escudo': () => {
+      if (v.actual) {
+        E.cambiar(v.actual.url, !!v.privada);
+        v.cierraPanel();
+        v.recarga();
+      }
+    },
+    'cambia-patrocinados': () => {
+      const d = D.datos();
+      d.patrocinados = !d.patrocinados;
+      D.guardar();
+      v.cierraPanel();
+      v.recarga();
+    },
+    descargas: () => (v.abierto?.tipo === 'descargas' ? v.cierraPanel() : G.ensena(v)),
+    'todas-descargas': () => {
+      v.cierraPanel();
+      v.abreInterna('ruster://descargas/');
+    },
+    'carpeta-descargas': () => {
+      v.cierraPanel();
+      abreCarpeta(Ventana.carpetaDescargas(v.privada));
+    },
+    bajada: () => G.haceCon(v, x.o, x.id),
+    lista_enlaces: () => v.abre('lista', { posible: B.posible() }),
+    'lista-mira': () => v.alPanel({ mira: G.cuenta(x) }),
+    'lista-pega': () => v.alPanel({ pega: G.pega() }),
+    'lista-baja': () => {
+      v.cierraPanel();
+      G.bajaLista(v, x);
+    },
+    'lista-torrent': () => {
+      G.eligeTorrent(v);
+    },
+    'torrent-carpeta': () => {
+      G.carpetaTorrent(v);
+    },
+    'baja-torrent': () => G.bajaTorrent(v, x),
+    'rota-recarga': () => X.arregla(v),
+    'rota-no': () => X.deja(v),
+    bajar: () => (v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' })),
+    avanzada: () => {
+      avanzada(v);
+    },
+    'baja-elegidos': () => bajaElegidos(v, x),
+    'baja-medio': () => {
+      const a = v.actual;
+      v.cierraPanel();
+      if (a && B.posible() && D.origen(a.url)) G.bajaMedio(v, a, { mp3: !!x.mp3, calidad: Math.max(0, x.calidad | 0) });
+    },
+    favorito: () => v.favorito(),
+    claude: () => v.panelClaude(),
+    menu: () => v.menuPrincipal(),
+    'menu-hace': () => v.menuHace(x),
+    'menu-favorito': () => v.menuFavorito(x.i),
+    'nueva-en': () => v.porLista(String(x)) || v.nueva(String(x), { delante: false, tras: v.actual }),
+    busca: () => {
+      if (x.t) v.wc?.findInPage(x.t, { forward: !x.atras, findNext: !x.sigue });
+      else {
+        v.wc?.stopFindInPage('clearSelection');
+        v.alPanel({ encontrado: [0, 0] });
+      }
+    },
+    defecto: () => {
+      if (x === 'si') return ponDefecto(v);
+      D.datos().defecto = x === 'nunca' ? -1 : Date.now() + 14 * 864e5;
+      D.guardar();
+      v.cierraPanel();
+    },
+    cierra_panel: () => {
+      if (v.abierto) v.cierraPanel();
+      else b?.fin?.(null);
+      v.wc?.focus();
+    },
+    responde: () => {
+      if (b?.fin) b.fin(x);
+    },
+    boton: () => {
+      const h = b?.hacer;
+      v.abierto = null;
+      v.muestra();
+      h?.();
+    },
+    mide: () => {
+      v.medida = { w: Math.ceil(+x.w), h: Math.ceil(+x.h), x: x.x };
+      v.colocaPanel();
+    },
+    minimiza: () => v.w.minimize(),
+    agranda: () => (v.w.isMaximized() ? v.w.unmaximize() : v.w.maximize()),
+    cierra_ventana: () => v.w.close(),
+  })[o]?.();
+});

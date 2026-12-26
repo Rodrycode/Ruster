@@ -1,0 +1,129 @@
+'use strict';
+// El panel que va encima de la página: sugerencias, escudo, descargas, buscar, avisos y preguntas de las webs. Y el de Claude, al lado.
+const { WebContentsView } = require('electron');
+const P = require('../network/proxy'),
+  S = require('./shared');
+const { PREF, deWC } = S;
+
+module.exports = Base =>
+  class Panel extends Base {
+    panelClaude() {
+      if (this.claude) {
+        const c = this.claude;
+        this.claude = null;
+        this.w.contentView.removeChildView(c);
+        c.webContents.close();
+      } else {
+        this.claude = new WebContentsView({ webPreferences: { ...PREF, session: this.ses } });
+        const wc = this.claude.webContents;
+        deWC.set(wc, { v: this });
+        this.teclas(wc);
+        this.w.contentView.addChildView(this.claude, 0);
+        P.espera(this.ses).then(() => {
+          if (!wc.isDestroyed()) wc.loadURL('https://claude.ai/new').catch(() => {});
+        });
+        wc.setWindowOpenHandler(d => {
+          if (/^https?:/.test(d.url)) this.nueva(d.url);
+          return { action: 'deny' };
+        });
+        wc.on('context-menu', (_, c) => this.menuPagina(null, c, wc));
+      }
+      this.coloca();
+      this.pinta();
+    }
+    abre(tipo, datos = {}) {
+      if (this.abierto?.tipo === 'torrent' && tipo !== 'torrent') this.mirando?.cancela();
+      this.abierto = { tipo, datos };
+      this.muestra();
+      if (!['sugerencias', 'aviso', 'defecto'].includes(tipo)) this.panel.webContents.focus();
+    }
+    cierraPanel(tipos) {
+      if (this.abierto && (!tipos || tipos.includes(this.abierto.tipo))) {
+        if (this.abierto.tipo === 'buscar') this.wc?.stopFindInPage('keepSelection');
+        if (this.abierto.tipo === 'torrent') this.mirando?.cancela();
+        this.abierto = null;
+        this.muestra();
+      }
+    }
+    avisa(texto, boton) {
+      if (this.w.isDestroyed()) return;
+      const a = { tipo: 'aviso', datos: { texto, boton: boton?.texto }, hacer: boton?.hacer };
+      if (this.abierto && this.abierto.tipo !== 'aviso') return;
+      this.abierto = a;
+      this.muestra();
+      setTimeout(
+        () => {
+          if (this.abierto === a) {
+            this.abierto = null;
+            this.muestra();
+          }
+        },
+        boton ? 12000 : 2500,
+      );
+    }
+    /// Pregunta de una web; responde `null` si se cierra o se cambia de página.
+    pide(p, tipo, datos, sigue) {
+      return new Promise(s => {
+        if (p.pedidos.length > 8) return s(null);
+        const x = {
+          tipo,
+          datos,
+          sigue,
+          fin: r => {
+            p.pedidos = p.pedidos.filter(y => y !== x);
+            s(r);
+            deWC.get(p.vista?.webContents)?.v.muestra();
+          },
+        };
+        p.pedidos.push(x);
+        const v = deWC.get(p.vista?.webContents)?.v;
+        if (v) {
+          v.muestra();
+          if (v.actual === p && !['permiso', 'guardar-clave'].includes(tipo)) v.panel.webContents.focus();
+        }
+      });
+    }
+    muestra() {
+      if (this.w.isDestroyed()) return;
+      this.colocaBanda();
+      const x = this.abierto || this.actual?.pedidos[0];
+      this.enPanel = x;
+      if (!x) {
+        if (this.panel.webContents.isFocused()) this.wc?.focus();
+        this.medida = null;
+        this.panel.setVisible(false);
+        return this.alPanel(null);
+      }
+      const [an, al] = this.w.getContentSize();
+      this.alPanel({ tipo: x.tipo, datos: x.datos, ancho: an, alto: al - (this.completa ? 0 : this.web ? 40 : 82) });
+    }
+    alPanel(d) {
+      if (!this.panel.webContents.isDestroyed()) this.panel.webContents.send('panel', d);
+    }
+    colocaPanel() {
+      const m = this.medida,
+        x = this.enPanel;
+      if (!m || !x) return;
+      const [w, h] = this.w.getContentSize(),
+        a = this.completa ? 0 : this.web ? 40 : 82,
+        an = Math.min(m.w, w),
+        al = Math.min(m.h, h - a);
+      const izq =
+        {
+          sugerencias: Math.min(m.x ?? 120, w - an),
+          aviso: (w - an) >> 1,
+          permiso: 90,
+          escudo: w - an - 90,
+          menu: w - an,
+          descargas: w - an - 40,
+          bajar: w - an - 80,
+          avanzada: w - an - 40,
+          lista: w - an - 40,
+          torrent: w - an - 40,
+          buscar: w - an - 60,
+          'guardar-clave': w - an - 60,
+        }[x.tipo] ?? (w - an) >> 1;
+      this.panel.setBounds({ x: Math.max(0, izq), y: x.tipo === 'aviso' ? h - al - 16 : a, width: an, height: al });
+      this.panel.setVisible(true);
+    }
+  };

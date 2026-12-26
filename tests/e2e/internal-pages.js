@@ -168,17 +168,63 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
   await p.click('.q:has-text("Borrar")');
   await dor(300);
   ok('borrar contraseña', !/banco\.test/.test(await p.innerText('main')));
-  // Ajustes: interruptores, conexión, iconos, mayores, importar.
+  // Ajustes: el menú de secciones.
   p = await va('ruster://ajustes/');
-  await dor(600);
-  const N = await p.locator('input.i').count();
-  for (let i = 0; i < N; i++) {
-    const l = p.locator('input.i').nth(i),
-      a = await l.isChecked();
-    await l.click();
-    ok('interruptor ' + i, (await l.isChecked()) !== a);
-    await l.click();
+  await dor(500);
+  const S = [
+      'General',
+      'Aspecto',
+      'Búsqueda y descargas',
+      'Escudo',
+      'Privacidad',
+      'Acceso privado',
+      'Conexión',
+      'Traer mis cosas',
+      'Acerca de',
+    ],
+    menu = p.locator('aside nav a'),
+    abre = async t => {
+      await menu.filter({ hasText: t }).click();
+      await hasta(async () => (await p.locator('h2').first().innerText()) === t);
+    },
+    elegida = () => p.locator('aside nav [aria-current=page]').allInnerTexts();
+  ok(
+    'ajustes: están todas las secciones',
+    (await menu.allInnerTexts()).join() === S.join(),
+    await menu.allInnerTexts(),
+  );
+  ok('ajustes: se abre en la primera', (await elegida()).join() === 'General');
+  let n = 0;
+  for (const t of S) {
+    await abre(t);
+    ok('ajustes, sección ' + t, (await elegida()).join() === t && (await p.locator('main section').count()) > 0);
+    for (const [w, h] of TAMS) {
+      await tam(w, h);
+      await mira(`ajustes ${t} ${w}`, p);
+      if (w !== 900) foto(`ajustes-${t}-${w}`);
+    }
+    await tam(1200, 860);
+    for (let i = 0; i < (await p.locator('input.i').count()); i++) {
+      const l = p.locator('input.i').nth(i),
+        a = await l.isChecked();
+      await l.click();
+      ok('interruptor ' + n++, (await l.isChecked()) !== a);
+      await l.click();
+    }
   }
+  await R(() => [...R.V.ventanas][0].atras());
+  ok(
+    'ajustes: atrás vuelve a la sección de antes',
+    await hasta(async () => (await elegida()).join() === 'Traer mis cosas'),
+  );
+  p = await va('ruster://ajustes/#escudo');
+  ok('ajustes: la dirección lleva a su sección', await hasta(async () => (await elegida()).join() === 'Escudo'));
+  await p.locator('section:has-text("tres.test") .q').click();
+  ok(
+    'ajustes: quitar una excepción del escudo',
+    await hasta(async () => !/tres\.test/.test(await p.innerText('main'))),
+  );
+  await abre('Conexión');
   const con = p.locator('section').filter({ hasText: 'Vale para todo Ruster' });
   for (const m of ['no', 'manual', 'auto', 'sistema']) {
     await con.locator('select').first().selectOption(m);
@@ -194,13 +240,22 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     }
   }
   await tam(1200, 860);
+  await abre('Aspecto');
+  await hasta(async () => (await p.locator('section button img').count()) > 0);
   ok('iconos', (await p.locator('section button img').count()) === 11);
   await p.locator('section button:has(img)').nth(3).click();
   await dor(500);
   ok('cambiar icono', (await p.locator('[aria-pressed=true]').count()) === 1);
   await p.locator('section button:has(img)').first().click();
   await tam(1200, 860);
-  for (const t of ['Cambiar…', 'Elegir…', 'Importar…', 'Instalar…'])
+  for (const [t, s] of [
+    ['Elegir…', 'Aspecto'],
+    ['Cambiar…', 'Búsqueda y descargas'],
+    ['Elegir…', 'Búsqueda y descargas'],
+    ['Importar…', 'Traer mis cosas'],
+    ['Instalar…', 'Traer mis cosas'],
+  ]) {
+    await abre(s);
     for (const b of await p.locator(`button:has-text("${t}")`).all()) {
       const n = await R(() => R.dialogos.length);
       await b.click();
@@ -208,6 +263,8 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       ok('abre su ventana ' + t, (await R(() => R.dialogos.length)) > n);
       p = await pag('ruster://ajustes/');
     }
+  }
+  await abre('General');
   await p.click('button:has-text("Saludar al pollo")');
   await dor(500);
   ok('saludar al pollo', (await panel.locator('.pollo.feliz').count()) === 1);

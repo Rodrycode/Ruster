@@ -226,9 +226,9 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | Carpeta | Qué es |
 |---|---|
 | `app/` | El navegador. `main.js` lo arranca |
-| `app/windows/` | Ventanas, pestañas y el icono de la aplicación |
+| `app/windows/` | Ventanas, pestañas, menús, atajos y permisos. `window.js` crea la ventana y suma las demás partes |
 | `app/ui/` | La barra, los menús y los avisos |
-| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, favoritos, descargas y contraseñas |
+| `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, favoritos, descargas y contraseñas. `serve.js` las monta, y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor y proxy |

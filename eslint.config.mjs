@@ -52,6 +52,43 @@ export default [
   },
   { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
   { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly' } } },
+  // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.
+  {
+    files: ['app/pages/**/*.js'],
+    ignores: ['app/pages/serve.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        ...globals.browser,
+        ruster: 'readonly',
+        Filas: 'readonly',
+        di: 'readonly',
+        main: 'readonly',
+        qui: 'readonly',
+        T: 'readonly',
+        el: 'readonly',
+        avisa: 'readonly',
+        fila: 'readonly',
+        txt: 'readonly',
+        bot: 'readonly',
+        quita: 'readonly',
+        nada: 'readonly',
+        web: 'readonly',
+        ico: 'readonly',
+        ver: 'readonly',
+        pagina: 'readonly',
+        SECCIONES: 'readonly',
+        seccion: 'readonly',
+        aj: 'readonly',
+        int: 'readonly',
+      },
+    },
+    rules: reglas,
+  },
+  {
+    files: ['app/pages/common.js', 'app/pages/settings/common.js'],
+    rules: { 'no-unused-vars': 'off', 'no-redeclare': 'off' },
+  },
   // Las piezas que junta scripts/inject-bundle.mjs: sueltas no están enteras.
   {
     files: ['inject/*.js'],
