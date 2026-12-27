@@ -3,7 +3,9 @@
 const { app, nativeImage, dialog, BrowserWindow } = require('electron'),
   fs = require('fs'),
   path = require('path'),
-  D = require('../storage/data');
+  D = require('../storage/data'),
+  { ponAccesos } = require('./shortcut-icon'),
+  web = require('./web-app');
 const NOMBRES = [
     'El de siempre',
     'Planeta con carácter',
@@ -19,6 +21,8 @@ const NOMBRES = [
   ],
   SERIE = '2';
 const LINUX = process.platform === 'linux',
+  MAC = process.platform === 'darwin',
+  WINDOWS = process.platform === 'win32',
   mio = () => path.join(app.getPath('userData'), 'icono-mio.png'),
   suyo = (i, e) => path.join(__dirname, '../icons', i + '.' + e);
 const cual = () => {
@@ -43,17 +47,45 @@ const delLanzador = () =>
     process.env.XDG_DATA_HOME || path.join(app.getPath('home'), '.local/share'),
     'icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg',
   );
-/// En Windows y Mac se cambia al momento. En Linux el lanzador lee el icono de la carpeta del usuario, que manda sobre la del sistema.
+/// Avisa al escritorio de que hay iconos nuevos. La fecha de la carpeta es la que dice que han cambiado, pero GNOME no la mira
+/// hasta que se mueve algo en la de aplicaciones: sin eso, con Ruster cerrado enseñaba el anterior hasta volver a entrar. Medido.
+const avisaLanzador = (otra = true) => {
+  try {
+    const hicolor = path.join(delLanzador(), '../../..'),
+      apps = path.join(hicolor, '../../applications'),
+      aviso = path.join(apps, `.ruster-icono-${process.pid}`);
+    fs.utimesSync(hicolor, new Date(), new Date());
+    fs.mkdirSync(apps, { recursive: true });
+    fs.writeFileSync(aviso, '');
+    fs.rmSync(aviso, { force: true });
+  } catch {} // Sin esas carpetas no hay nada que avisar.
+  // Si la de aplicaciones no existía, GNOME tarda un momento en empezar a mirarla.
+  if (otra) setTimeout(avisaLanzador, 2000, false);
+};
+/// Los accesos directos de Windows. Si falla, Ruster sigue con el icono de sus ventanas.
+const accesos = () => {
+  try {
+    ponAccesos(cual() === SERIE ? null : archivo());
+  } catch (e) {
+    console.error('Icono de los accesos directos:', e.message);
+  }
+};
+/// Se cambia al momento. Con Ruster cerrado lo guardan los accesos directos en Windows y la carpeta de iconos del usuario
+/// en Linux, que manda sobre la del sistema. En Mac vuelve el del paquete: el Dock no hace caso del que se le ponga a Ruster.app (#4).
 function pon(i) {
   D.datos().icono = i;
   D.guardar();
   const c = cual(),
     im = nativeImage.createFromPath(archivo(c));
-  if (process.platform === 'darwin') app.dock?.setIcon(im);
+  if (MAC) app.dock?.setIcon(im);
   else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
+  if (WINDOWS) accesos();
   if (!LINUX) return;
   const f = delLanzador();
-  if (c === SERIE) return fs.rmSync(f, { force: true });
+  if (c === SERIE) {
+    fs.rmSync(f, { force: true });
+    return avisaLanzador();
+  }
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(
     f + '.tmp',
@@ -62,6 +94,7 @@ function pon(i) {
       : fs.readFileSync(suyo(c, 'svg')),
   );
   fs.renameSync(f + '.tmp', f);
+  avisaLanzador();
 }
 /// Una imagen del usuario: se recorta en cuadrado por el centro.
 async function elige(w) {
@@ -92,7 +125,13 @@ module.exports = {
   archivo,
   valido: i => i === 'mio' || (!!NOMBRES[+i] && /^\d+$/.test(i)),
   aplica: () => {
-    if (process.platform === 'darwin' && cual() !== SERIE) app.dock?.setIcon(nativeImage.createFromPath(archivo()));
+    if (MAC && cual() !== SERIE) app.dock?.setIcon(nativeImage.createFromPath(archivo()));
+    // Al instalar otra versión, los accesos directos vuelven a ser los de serie. Se mira después de abrir, para no retrasarlo.
+    // Y al cerrar, por si se ha anclado mientras estaba abierto: Windows le pone el del programa.
+    if (WINDOWS && !web) {
+      setTimeout(accesos, 1500);
+      app.on('will-quit', accesos);
+    }
     // Con el identificador anterior, el icono elegido se guardó con otro nombre.
     if (LINUX && cual() !== SERIE && !fs.existsSync(delLanzador())) pon(cual());
   },
