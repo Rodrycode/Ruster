@@ -13,6 +13,7 @@ app.setName('Ruster');
 const { CHROME, nombra } = require('./network/user-agent');
 if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster');
 app.commandLine.appendSwitch('lang', 'es');
+require('./network/languages').sinRepetir();
 // Los nombres que las webs piden por adelantado se consultan por la conexión normal aunque haya proxy o Tor: medido, y con esto no se piden.
 app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
 // Con NVIDIA en Linux, cada fotograma de vídeo fallaba al compartirse por memoria de la gráfica y había que repetirlo.
