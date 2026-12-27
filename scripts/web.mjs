@@ -99,7 +99,7 @@ export function descargas(r) {
   });
   return {
     boton,
-    lista: `<p class="version">Versión ${h(n)}.${desarrollo ? ' Ruster está en desarrollo: puede fallar, y todavía no avisa de las versiones nuevas.' : ''} <a href="${h(r.html_url)}">Qué cambia</a></p>
+    lista: `<p class="version">Versión ${h(n)}.${desarrollo ? ' Ruster está en desarrollo: puede fallar. Cuando haya una versión nueva, te avisará.' : ''} <a href="${h(r.html_url)}">Qué cambia</a></p>
         <ul class="lista">
           ${filas.join('\n          ')}
         </ul>`,
@@ -147,11 +147,16 @@ if (directo(import.meta)) {
     };
     http
       .createServer((q, s) => {
-        const f = path.join(
-          SALIDA,
-          path.normalize(decodeURIComponent(q.url.split(/[?#]/)[0])).replace(/[\\/]$/, '/index.html'),
-        );
-        if (!f.startsWith(SALIDA) || !fs.existsSync(f)) return s.writeHead(404).end('No existe');
+        // Solo archivos de dist/web. Una dirección mal escrita o una carpeta no pueden tirar el servidor.
+        let f = '';
+        try {
+          f = path.join(
+            SALIDA,
+            path.normalize(decodeURIComponent(q.url.split(/[?#]/)[0])).replace(/[\\/]$/, '/index.html'),
+          );
+        } catch {}
+        if (!f.startsWith(SALIDA + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile())
+          return s.writeHead(404).end('No existe');
         s.writeHead(200, {
           'content-type': TIPOS[path.extname(f).slice(1)] || 'text/plain',
           'cache-control': 'no-store',

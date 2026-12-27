@@ -258,12 +258,19 @@ a {
 .portada {
   position: relative;
   margin-top: -64px;
-  padding: calc(64px + clamp(28px, 6vh, 72px)) 0 clamp(110px, 15vw, 270px);
   overflow: clip;
 }
-.cielo {
+.fondo {
   position: absolute;
   inset: 0;
+}
+/* El paisaje se queda quieto en la pantalla mientras dura la portada; lo dicho y la ventana van por encima. */
+.cielo {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
   background: linear-gradient(var(--cielo1), var(--cielo2) 44%, var(--cielo3) 68%);
 }
 .capa {
@@ -305,8 +312,8 @@ a {
   fill: var(--medio);
 }
 .cerca {
-  bottom: -60px;
-  height: calc(28% + 60px);
+  bottom: -120px;
+  height: calc(24% + 120px);
   fill: var(--cerca);
 }
 .dicho,
@@ -315,6 +322,9 @@ a {
   width: calc(100% - 2 * clamp(16px, 4vw, 48px));
   max-width: 1180px;
   margin-inline: auto;
+}
+.dicho {
+  padding-top: calc(64px + clamp(28px, 6vh, 72px));
 }
 .dicho h1 {
   max-width: 10.6em;
@@ -363,8 +373,21 @@ a {
   color: var(--dicho);
 }
 .ventana {
-  margin-top: clamp(40px, 4.4vw, 64px);
+  position: sticky;
+  top: var(--tope, auto);
+  transform-origin: 50% 100%;
   will-change: transform;
+}
+/* Lo que la ventana acompaña al bajar: page.js pone el tramo (--tramo) según lo que mida la pantalla. */
+.recorrido {
+  position: relative;
+  margin-top: clamp(40px, 4.4vw, 64px);
+  padding-bottom: clamp(120px, 15vw, 250px);
+}
+.recorrido::after {
+  content: '';
+  display: block;
+  height: var(--tramo, 0);
 }
 .ventana img {
   display: block;
@@ -377,6 +400,7 @@ a {
 }
 /* El gallo, posado en la ventana. De día lleva gafas; de noche se las quita y vigila. */
 .canta {
+  transform-origin: 78% 100%;
   position: absolute;
   right: clamp(10px, 5%, 70px);
   bottom: calc(100% - 3px);
@@ -1486,6 +1510,11 @@ main > section:not(.parte) {
 .privacidad .cabeza p {
   max-width: 38em;
 }
+@media (min-width: 1041px) {
+  .privacidad .conecta {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
 .privacidad h3 {
   margin: clamp(48px, 6vw, 80px) 0 24px;
 }
@@ -1624,7 +1653,7 @@ footer nav {
   .dos {
     grid-template-columns: 1fr;
   }
-  .ventana {
+  .recorrido {
     margin-top: 150px;
   }
   .astro {

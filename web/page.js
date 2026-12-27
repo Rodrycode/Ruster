@@ -26,28 +26,33 @@ pinta(raiz.dataset.tema || 'auto');
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'),
   portada = document.querySelector('.portada'),
   barra = document.querySelector('.barra'),
-  // Cuánto baja cada capa por cada punto que se baja: las de delante, menos. La ventana sube, y se lleva al gallo.
+  recorrido = document.querySelector('.recorrido'),
+  ventana = document.querySelector('.ventana'),
+  canta = ventana.querySelector('.canta'),
+  /// Lo que encoge el gallo cuando la ventana se para.
+  GALLO = 0.65,
+  // Cuánto sube cada capa por cada punto que se baja: el paisaje está quieto, y lo de delante se mueve más.
   capas = [
-    ['.estrellas', 0.5],
-    ['.astro', 0.55],
-    ['.lejos', 0.3],
-    ['.medio', 0.17],
-    ['.cerca', 0.05],
-    ['.ventana', -0.1],
+    ['.estrellas', -0.02],
+    ['.astro', -0.075],
+    ['.lejos', -0.012],
+    ['.medio', -0.03],
+    ['.cerca', -0.055],
   ].map(([s, k]) => [document.querySelector(s), k]),
-  // Los anuncios, en el orden en que salen: a cuántos puntos de haber bajado, hacia dónde (en anchos de la ventana) y cuánto giran.
+  // Los anuncios, en el orden en que salen: hacia dónde (en anchos de la pantalla) y cuánto giran.
   anuncios = [
-    ['.premio', 10, -0.75, -0.12, -75],
-    ['.oferta', 50, 0.7, -0.16, 80],
-    ['.banner', 100, -0.1, -0.6, -28],
-    ['.virus', 150, 0.75, 0.1, 95],
-    ['.spot', 200, -0.8, 0.12, -85],
-    ['.galletas', 250, 0.12, 0.55, 22],
+    ['.premio', -0.75, -0.12, -75],
+    ['.oferta', 0.7, -0.16, 80],
+    ['.banner', -0.1, -0.6, -28],
+    ['.virus', 0.75, 0.1, 95],
+    ['.spot', -0.8, 0.12, -85],
+    ['.galletas', 0.12, 0.55, 22],
   ].map(([s, ...l]) => [document.querySelector(s), ...l]),
   sueltos = $$('[data-p]').map(e => [e, +e.dataset.p]),
   compara = document.querySelector('.compara'),
   rango = compara.querySelector('input');
 let pedido = false,
+  sitio = { inicio: 0, encoge: 1, ritmo: 1, salen: [] },
   tocado = false;
 /// De -1, cuando asoma por abajo, a 1, cuando se va por arriba. 0 es justo en medio.
 const paso = e => {
@@ -55,6 +60,28 @@ const paso = e => {
   return (innerHeight / 2 - r.top - r.height / 2) / (innerHeight / 2 + r.height / 2);
 };
 const corta = n => compara.style.setProperty('--corte', n + '%');
+/// Dónde se para la ventana y cuánto encoge, para que se vean enteros ella y el gallo. Se queda quieta mientras se van los anuncios.
+function mide() {
+  if (quieto.matches) {
+    ventana.style.removeProperty('--tope');
+    recorrido.style.removeProperty('--tramo');
+    ventana.style.transform = canta.style.transform = '';
+    return;
+  }
+  // La ventana, justo en medio de lo que deja libre el menú; el gallo, más pequeño, tiene que caber en el hueco de encima.
+  const alto = ventana.offsetHeight,
+    hueco = innerHeight - 64,
+    encoge = Math.min(1, Math.max(0.45, (hueco / 2 - 8) / (canta.offsetHeight * GALLO + alto / 2))),
+    abajo = (hueco - alto * encoge) / 2,
+    y = recorrido.getBoundingClientRect().top + scrollY,
+    tope = Math.min(y, innerHeight - abajo - alto),
+    ritmo = innerWidth < 860 ? 0.6 : 1;
+  // En un móvil hay menos: solo cuentan los que se ven. Sale uno cada 120 puntos, y tarda 230 en irse.
+  const salen = anuncios.filter(([e]) => e.offsetParent !== null);
+  sitio = { inicio: y - tope, encoge, ritmo, salen };
+  ventana.style.setProperty('--tope', tope + 'px');
+  recorrido.style.setProperty('--tramo', (120 * salen.length + 260) * ritmo + 'px');
+}
 function mueve() {
   pedido = false;
   const y = scrollY,
@@ -62,10 +89,15 @@ function mueve() {
   barra.classList.toggle('baja', y > 24);
   if (quieto.matches) return;
   if (y <= portada.offsetHeight) {
-    for (const [e, k] of capas) e.style.transform = `translate3d(0, ${(y * k * menos).toFixed(1)}px, 0)`;
+    for (const [e, k] of capas) e.style.transform = `translate3d(0, ${(y * k).toFixed(1)}px, 0)`;
+    const { inicio, encoge, ritmo, salen } = sitio,
+      t = Math.min(1, y / Math.max(160, inicio)),
+      va = t * t * (3 - 2 * t);
+    ventana.style.transform = `scale(${(1 + (encoge - 1) * va).toFixed(4)})`;
+    canta.style.transform = `scale(${(1 + (GALLO - 1) * va).toFixed(4)})`;
     const w = portada.offsetWidth;
-    for (const [e, desde, x, z, giro] of anuncios) {
-      const t = Math.max(0, Math.min(1, (y - desde * menos) / (230 * menos))),
+    for (const [i, [e, x, z, giro]] of salen.entries()) {
+      const t = Math.max(0, Math.min(1, (y - inicio - (30 + 120 * i) * ritmo) / (230 * ritmo))),
         // Un tironcito hacia atrás y luego deprisa: como si los soplaran.
         v = t * t * (2.2 * t - 1.2);
       e.style.transform = t
@@ -92,21 +124,25 @@ const pide = () => {
   pedido = true;
 };
 addEventListener('scroll', pide, { passive: true });
-addEventListener('resize', pide);
+addEventListener('resize', () => {
+  mide();
+  pide();
+});
 quieto.addEventListener('change', () => {
   for (const [e] of [...capas, ...sueltos]) e.style.transform = '';
+  mide();
   pide();
 });
 rango.oninput = () => {
   tocado = true;
   corta(rango.value);
 };
+mide();
 mueve();
 
 // El gallo canta al llegar, y los anuncios tiemblan. Si se le pulsa, los echa de golpe; al rato vuelven, como en la vida.
-const gallo = document.querySelector('.canta'),
-  relojes = [];
-const canta = echa => {
+const relojes = [];
+const cantar = echa => {
   relojes.forEach(clearTimeout);
   relojes.length = 0;
   portada.classList.remove('cantando');
@@ -118,8 +154,8 @@ const canta = echa => {
     setTimeout(() => portada.classList.remove('cantando'), 3500),
   );
 };
-gallo.onclick = () => canta(true);
-if (!quieto.matches) setTimeout(canta, 900, false);
+canta.onclick = () => cantar(true);
+if (!quieto.matches) setTimeout(cantar, 900, false);
 
 // La muestra: las páginas del historial se añaden a la otra columna, como en Ruster. Del historial no sale nada.
 const mia = document.querySelector('.mia'),
