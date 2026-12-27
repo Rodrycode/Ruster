@@ -134,8 +134,20 @@ const mapas = exe => {
   const d = path.join(path.dirname(exe), '../data');
   return ['--GeoIPFile', path.join(d, 'geoip'), '--GeoIPv6File', path.join(d, 'geoip6')];
 };
+/// A veces no pasa del principio: insiste con el mismo punto de entrada, que tiene guardado y no contesta, y al volver a abrirlo sigue igual.
+/// Entonces se cierra, se olvida y se prueba con otro. En las ventanas con Tor no: cambiar de entrada a menudo quita anonimato.
+const mandos = { atasco: 20000, veces: 3 };
 /// Otro Tor, que no tiene nada que ver con el de las ventanas: el que comprueba países y el de la VPN. Cada uno, en su carpeta.
-async function aparte(carpeta, args, { va = () => {}, nace = () => {} } = {}) {
+async function aparte(carpeta, args, avisos = {}) {
+  for (let vez = 1; ; vez++)
+    try {
+      return await abre(carpeta, args, avisos, vez < mandos.veces);
+    } catch (e) {
+      if (!e.atasco) throw e;
+      fs.rmSync(path.join(base(), carpeta, 'state'), { force: true });
+    }
+}
+async function abre(carpeta, args, { va = () => {}, nace = () => {} }, puedeOtra) {
   const exe = await programa(),
     px = porProxy();
   if (!px) throw Error('Tor no puede salir por el proxy que tienes puesto');
@@ -161,12 +173,26 @@ async function aparte(carpeta, args, { va = () => {}, nace = () => {} } = {}) {
   nace(p);
   return new Promise((si, no) => {
     let t = '',
-      hecho = false;
+      hecho = false,
+      cerrando = false;
     const mal = e => {
         clearTimeout(reloj);
+        clearTimeout(parado);
+        if (cerrando) return;
         p.kill();
         no(e);
       },
+      // Se espera a que se cierre: al salir guarda otra vez lo que se quiere olvidar.
+      parado = puedeOtra
+        ? setTimeout(() => {
+            cerrando = true;
+            clearTimeout(reloj);
+            const ya = () => no(Object.assign(Error('Tor no pasa del principio'), { atasco: true }));
+            p.once('exit', ya);
+            p.kill();
+            setTimeout(() => p.kill('SIGKILL'), 2000).unref();
+          }, mandos.atasco)
+        : null,
       reloj = setTimeout(mal, 120000, Error('Tor no ha conseguido conectar'));
     p.on('error', mal);
     p.on('exit', () => mal(Error('Tor se ha cerrado')));
@@ -179,9 +205,11 @@ async function aparte(carpeta, args, { va = () => {}, nace = () => {} } = {}) {
         mando = conMando ? puerto('Control') : 0,
         n = [...t.matchAll(/Bootstrapped (\d+)%/g)].at(-1)?.[1];
       if (n && n !== '100') va(n);
+      if (+n > 14) clearTimeout(parado); // Ya ha hablado con alguien: si va despacio, es la conexión.
       if (!socks || (conMando && !mando) || n !== '100') return;
       hecho = true;
       clearTimeout(reloj);
+      clearTimeout(parado);
       si({ proceso: p, socks, mando, datos });
     });
   });
@@ -329,6 +357,7 @@ module.exports = {
   programa,
   porProxy,
   aparte,
+  mandos,
   abreTar,
   ponPais,
   reinicia,
