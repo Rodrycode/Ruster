@@ -11,7 +11,7 @@ const AV = require('../downloads/media-finder'),
   T = require('./tor'),
   S = require('../shield/decoys'),
   { CHROME, nombra, conPistas } = require('./user-agent'),
-  { LIBRES, clavePermiso, permiso } = require('../windows/permissions'),
+  { libre, clavePermiso, permiso } = require('../windows/permissions'),
   { deWC } = require('../windows/window'),
   { cuentas } = require('../windows/passkeys'),
   { interna } = require('../pages/serve'),
@@ -115,10 +115,10 @@ function prepara(ses, esPrivada, tor) {
   if (!tor) ses.webRequest.onCompleted(L.apunta);
   ses.on('select-webauthn-account', (_, d, sigue) => cuentas(d, sigue));
   ses.setPermissionRequestHandler((wc, k, sigue, d) =>
-    tor ? sigue(LIBRES.includes(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),
+    tor ? sigue(libre(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),
   );
   ses.setPermissionCheckHandler((wc, k, o, d) => {
-    if (LIBRES.includes(k)) return true;
+    if (libre(k)) return true;
     if (tor) return false;
     const g = D.datos().permisos,
       x = D.origen(o || d.requestingUrl || '');

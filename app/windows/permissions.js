@@ -1,6 +1,7 @@
 'use strict';
 // Lo que piden las webs: cámara, micrófono, ubicación… Se pregunta una vez y se recuerda, salvo en las privadas.
 const D = require('../storage/data'),
+  T = require('../network/third-party'),
   { deWC } = require('./window');
 const PERMISOS = {
   media: 'usar la cámara o el micrófono',
@@ -30,6 +31,9 @@ const LIBRES = [
   'storage-access',
   'top-level-storage-access',
 ];
+/// Con las cookies de terceros bloqueadas, a la web de dentro que pide las suyas se le dice que no. El motor deja contestar que sí,
+/// pero no se las da: así sabe que tiene que ofrecer otra cosa.
+const libre = k => LIBRES.includes(k) && !(T.activo && /storage-access$/.test(k));
 const clavePermiso = (o, k, d) =>
   k === 'media'
     ? [...new Set(d.mediaTypes?.length ? d.mediaTypes : [d.mediaType || 'audio'])].map(
@@ -49,7 +53,7 @@ function sinDecidir(o, nombre) {
   return !!o && Object.hasOwn(PERMISOS, k) && D.datos().permisos[`${o}|${medio || k}`] === undefined;
 }
 async function permiso(wc, k, d, privadaSes) {
-  if (LIBRES.includes(k)) return true;
+  if (libre(k)) return true;
   const y = deWC.get(wc),
     o = D.origen(d.requestingUrl || d.securityOrigin || wc.getURL());
   if (!y?.p || !o || !PERMISOS[k]) return false;
@@ -82,4 +86,4 @@ async function permiso(wc, k, d, privadaSes) {
   }
   return !!r;
 }
-module.exports = { PERMISOS, LIBRES, clavePermiso, permiso, sinDecidir };
+module.exports = { PERMISOS, libre, clavePermiso, permiso, sinDecidir };

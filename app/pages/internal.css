@@ -300,6 +300,13 @@ input[type='search'] {
   border-radius: 21px;
   padding: 0 18px;
 }
+.f input[type='search'] {
+  width: 220px;
+  margin: 0;
+}
+.sigue > .f:first-child {
+  border-top: 1px solid var(--r);
+}
 button.b {
   height: 34px;
   padding: 0 16px;

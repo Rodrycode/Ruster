@@ -45,6 +45,10 @@ const PORDEFECTO = {
   versionesSolas: true,
   versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
   sinCookies: true,
+  alSalir: { historial: false, cookies: false, cache: false }, // Lo que se borra al cerrar: clear-data.js.
+  conservan: [], // Las webs que al cerrar se quedan con sus cookies.
+  sinLimpiar: false, // Hay algo que borrar y aún no se ha hecho.
+  bloqueaTerceros: false, // Vale desde que se vuelve a abrir: network/third-party.js.
   patrocinados: false,
   gestor: '',
   icono: '2',

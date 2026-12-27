@@ -1,6 +1,6 @@
 'use strict';
 // Lo que piden las páginas de Ruster: ajustes, historial, favoritos, contraseñas… Solo contesta a ellas, nunca a una web.
-const { app, dialog, ipcMain, session } = require('electron'),
+const { app, dialog, ipcMain } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const A = require('../windows/appearance'),
@@ -10,16 +10,18 @@ const A = require('../windows/appearance'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   K = require('../storage/clipboard'),
-  L = require('../network/learned-sites'),
   N = require('../updates/updates'),
   O = require('../network/countries'),
   P = require('../network/proxy'),
+  Q = require('../storage/clear-data'),
+  W = require('../network/third-party'),
   T = require('../network/tor'),
   M = require('../network/own-vpn'),
   R = require('../network/vpn'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
+  { dominio } = require('../storage/domain'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
@@ -134,8 +136,15 @@ const ORDENES = {
       tema,
       tipoInicio,
       ladoPestanas,
+      alSalir,
+      conservan,
+      bloqueaTerceros,
     } = D.datos();
     return {
+      alSalir,
+      conservan,
+      bloqueaTerceros,
+      terceros: { posible: W.posible, activo: W.activo },
       tema,
       tipoInicio,
       ladoPestanas,
@@ -186,6 +195,7 @@ const ORDENES = {
         sinCookies: 1,
         patrocinados: 1,
         sinAnunciosMedios: 1,
+        bloqueaTerceros: 1,
       }
     )
       d[x.k] = !!x.v;
@@ -414,29 +424,30 @@ const ORDENES = {
     );
   },
   borrar: async (x, { v }) => {
-    const ses = session.defaultSession;
-    if (x.historial) {
-      G.borra();
-      D.datos().historial = [];
-      previa.pestanas = [];
-      for (const y of ventanas) if (!y.privada) y.cerradas = [];
-      L.olvida();
-      C.olvidaVisitas();
-      V.olvidaIconos();
-    }
-    if (x.cookies) {
-      await ses.clearStorageData();
-      await ses.clearAuthCache();
-    }
-    if (x.cache) {
-      await ses.clearCache();
-      await ses.clearHostResolverCache();
-    }
-    if (x.permisos) {
-      D.datos().permisos = {};
-      D.guardar();
-    }
+    await Q.borra(x);
     v.avisa('Datos borrados');
+  },
+  /// Las webs que han dejado cookies, y cuáles se conservan al cerrar.
+  'webs-datos': () => Q.webs(),
+  'web-borra': async (x, { v }) => {
+    await Q.borraWeb(String(x));
+    v.avisa('Datos borrados');
+  },
+  'al-salir': x => {
+    const d = D.datos();
+    if (['historial', 'cookies', 'cache'].includes(x.k)) d.alSalir = { ...d.alSalir, [x.k]: !!x.v };
+    Q.apunta();
+    D.guardar();
+  },
+  /// Dice cómo queda, o nada si no es una web.
+  conserva: ({ web, si }) => {
+    const d = D.datos(),
+      n = D.esDireccion(String(web)) ? dominio(D.huesped(D.direccion(String(web)))) : '';
+    if (!n) return '';
+    d.conservan = d.conservan.filter(x => x !== n);
+    if (si) d.conservan = [...d.conservan, n].sort();
+    D.guardar();
+    return n;
   },
   reintenta: (_, { v }) => v.recarga(),
   volver: (_, { v }) => v.atras(),

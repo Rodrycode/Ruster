@@ -5,6 +5,10 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 ## Sin publicar
 
 - **Vídeo flotante**: saca un vídeo a una ventana pequeña, siempre encima. Con su botón de la barra o con el botón derecho sobre el vídeo, aunque la web lo tape o lo prohíba (#100).
+- **Borrar los datos de una web**, sin cerrar la sesión en las demás: desde el escudo o en *Ajustes* > *Privacidad* (#96).
+- **Borrar al cerrar** el historial, las cookies o los archivos temporales, menos en las webs que digas (#96).
+- **Bloquear las cookies de terceros**, si se quiere. Vale para todas las webs, sin excepciones (#96).
+- Al borrar las cookies se perdía también lo que guardaban las extensiones (#96).
 
 ## 0.8.3
 

@@ -35,6 +35,8 @@ const AV = require('./downloads/media-finder'),
   N = require('./updates/updates'),
   O = require('./downloads/torrent'),
   T = require('./network/tor'),
+  W = require('./network/third-party'),
+  Q = require('./storage/clear-data'),
   R = require('./network/vpn'),
   X = require('./shield/broken-site'),
   previa = require('./storage/previous-session'),
@@ -75,6 +77,8 @@ Ventana.alQuedarse = () => {
 };
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  // Solo en el primero: otro Ruster que se abre y se va no puede borrar lo de este.
+  if (!web && D.datos().bloqueaTerceros) W.bloquea();
   app.on('second-instance', (_, a, dir) => {
     const l = direcciones(a.map(x => (/^[\w-]+:|^--/.test(x) ? x : path.resolve(dir, x))));
     if (!web && modo(a)) return abreModo(modo(a), l);
@@ -98,6 +102,7 @@ else {
   app.on('window-all-closed', () => {
     if (!MAC || saliendo) app.quit();
   });
+  if (!web) app.on('will-quit', Q.sale);
   app.on('before-quit', () => {
     saliendo = true;
     D.ya();
@@ -105,7 +110,7 @@ else {
     R.para();
     O.para();
   });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     V.conecta({
       preparaSesion: prepara,
       abrirDescargas: v => G.bajadas.filter(b => b.de === (v?.privada || null)),
@@ -148,6 +153,7 @@ else {
             (e.errors || []).map(x => `${x.message} ${x.code ?? ''} ${JSON.stringify(x)}`).join('; '),
           ),
       );
+    if (!web) await Q.abre();
     menuDeMac();
     if (web) return abre([]);
     previa.pestanas = D.datos().sesion.filter(p => D.origen(p.url));

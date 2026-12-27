@@ -553,6 +553,30 @@ function resalta(t, q) {
         .filter(Boolean)
     : [t];
 }
+/// Se pregunta ahí mismo: cerrar la sesión de una web sin querer molesta.
+const borraWeb = web => {
+  const c = el('div', { className: 'borra' }),
+    pon = (...h) => {
+      c.replaceChildren(...h);
+      if (c.isConnected) mide(); // El panel crece con lo que lleva.
+    },
+    pregunta = () =>
+      pon(
+        el('p', {
+          textContent: `Se borran las cookies y lo guardado de ${web} y de todas sus direcciones. Si has entrado con tu cuenta, tendrás que volver a entrar.`,
+        }),
+        el(
+          'div',
+          { className: 'b' },
+          bot('Cancelar', empieza),
+          bot('Borrar y recargar', () => di('borra-web'), true),
+        ),
+      ),
+    empieza = () =>
+      pon(el('button', { className: 'ava', textContent: 'Borrar los datos de esta web…', onclick: pregunta }));
+  empieza();
+  return c;
+};
 const P = {
   defecto: d =>
     d.estado === 'feliz'
@@ -766,6 +790,7 @@ const P = {
                   ? `Listas al día: ${new Date(d.listas.mirado).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`
                   : 'Listas: las que venían con Ruster',
           }),
+          borraWeb(d.dominio),
         ),
   descargas: d => verDescargas(d),
   lista: d => verLista(d),
