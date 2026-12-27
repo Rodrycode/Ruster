@@ -146,6 +146,7 @@ else {
     T.alAvisar(todas);
     R.alAvisar(todas);
     E.iniciar();
+    require('./shield/phishing').iniciar();
     prepara(session.defaultSession, false);
     R.listo().catch(e => console.error('VPN:', e.message));
     if (!web)

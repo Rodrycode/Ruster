@@ -1179,6 +1179,21 @@ const P = {
         bot('Cancelar', () => resp(null)),
       ),
     ),
+  'clave-ajena': d =>
+    caja(
+      '',
+      el('h2', { textContent: `Esa es tu contraseña de ${d.de}` }),
+      el('p', { textContent: `Estás en ${d.origen}, donde no habías entrado antes. No se ha enviado.` }),
+      el('p', {
+        textContent: `Si creías estar en ${d.de}, es un engaño: cierra la página. Si te estás registrando, mejor pon otra.`,
+      }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Usarla igualmente', () => resp(true)),
+        bot('No enviarla', () => resp(null), true),
+      ),
+    ),
   'guardar-clave': d =>
     caja(
       '',

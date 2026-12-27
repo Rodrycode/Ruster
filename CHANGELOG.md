@@ -25,6 +25,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - La primera vez que Claude quiera usar el navegador, Ruster te lo pregunta (#158).
 - Código QR de cualquier página o enlace, para abrirlo en el móvil: con el botón derecho en la página, en un enlace o en la barra de direcciones. Se hace en el equipo, sin pasar por ninguna web (#150).
 - Administrador de tareas: cuánta memoria y procesador gasta cada pestaña, las extensiones y Ruster, y cerrar la que sobre. En el menú o con Mayús+Esc (#151).
+- Antiphishing: Ruster avisa de las webs que imitan a tu banco o a otra web, de las denunciadas y de las que piden la contraseña de otra, las palabras de una cartera o que pegues una orden. Se decide en tu equipo, sin mandar a nadie lo que visitas (#161, #93).
 
 ## 0.8.3
 

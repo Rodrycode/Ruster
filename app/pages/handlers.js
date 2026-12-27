@@ -9,6 +9,7 @@ const A = require('../windows/appearance'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
+  H = require('../shield/phishing'),
   K = require('../storage/clipboard'),
   L = require('../windows/tasks'),
   N = require('../updates/updates'),
@@ -142,11 +143,13 @@ const ORDENES = {
       alSalir,
       conservan,
       bloqueaTerceros,
+      antifraude,
     } = D.datos();
     return {
       alSalir,
       conservan,
       bloqueaTerceros,
+      antifraude,
       terceros: { posible: W.posible, activo: W.activo },
       tema,
       tipoInicio,
@@ -199,6 +202,7 @@ const ORDENES = {
         patrocinados: 1,
         sinAnunciosMedios: 1,
         bloqueaTerceros: 1,
+        antifraude: 1,
       }
     )
       d[x.k] = !!x.v;
@@ -463,6 +467,12 @@ const ORDENES = {
     T.sinCifrar.add(new URL(u).host);
     v.carga(p, u.replace('https:', 'http:'));
   },
+  'fraude-entra': (_, { v, p }) => {
+    if (!p.fraude) return;
+    H.deja(p.fraude.u);
+    v.carga(p, p.fraude.u);
+  },
+  'fraude-buena': (_, { v, p }) => p.fraude?.real && v.carga(p, `https://${p.fraude.real}/`),
   confiar: (u, { v, p }) => {
     const h = D.huesped(u);
     if (p.malCertificado === h) {

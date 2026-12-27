@@ -233,6 +233,7 @@ Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 - actualizar las listas del escudo (GitHub, EasyList y Adblock Plus);
+- bajar varias veces al día las listas de webs fraudulentas, y cada media hora las novedades (GitHub y GitLab). Se consultan en tu equipo: no se manda a nadie lo que visitas;
 - preguntar a GitHub si hay una versión nueva de Ruster, sin cookies ni ningún dato tuyo, y bajarla si pulsas *Instalar*. Se apaga en *Ajustes* > *Acerca de*;
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
