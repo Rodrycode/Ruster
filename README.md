@@ -251,7 +251,7 @@ En *Ajustes* > *Sincronizar*. No hay cuentas ni servidor de Ruster: eliges una c
 2. En los demás, *Unir este equipo a otro*, con la frase y la misma carpeta.
 
 - **Se sincronizan** las columnas, los marcadores y los ajustes de aspecto y de uso. El historial, solo si lo activas.
-- **No salen del equipo** las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni *Acceso privado*.
+- **No salen del equipo** las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni nada de *Acceso privado*, tampoco sus marcadores.
 - Al empezar se guarda una copia: *Volver a como estaba* la recupera.
 - Quitar un equipo no borra lo que ya tenía copiado. Si lo has perdido, cambia también la frase.
 

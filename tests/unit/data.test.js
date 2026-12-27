@@ -54,3 +54,32 @@ test('la sesión de antes, sin ventanas, pasa a ser una', () => {
   ])
     assert.deepEqual(D.ventanasDe(mal), []);
 });
+test('lo que se guarda solo no pisa lo que se guarda después, y no deja restos', async () => {
+  const fs = require('node:fs'),
+    path = require('node:path'),
+    f = path.join(D.carpeta(), 'datos.json'),
+    de = fs.fsync;
+  let sigue;
+  fs.fsync = (h, f) => (sigue = () => de(h, f)); // Un disco lento.
+  try {
+    D.datos().inicio = 'https://primero.test/';
+    D.guardar();
+    await new Promise(n => setTimeout(n, 900));
+    assert.ok(sigue);
+    D.datos().inicio = 'https://segundo.test/';
+    D.ya();
+    sigue();
+    await new Promise(n => setTimeout(n, 100));
+  } finally {
+    fs.fsync = de;
+  }
+  assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).inicio, 'https://segundo.test/');
+  D.datos().inicio = 'https://tercero.test/';
+  D.guardar();
+  await new Promise(n => setTimeout(n, 1000));
+  assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).inicio, 'https://tercero.test/');
+  assert.deepEqual(
+    fs.readdirSync(D.carpeta()).filter(n => n.endsWith('.tmp')),
+    [],
+  );
+});

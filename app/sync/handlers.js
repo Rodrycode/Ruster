@@ -82,6 +82,7 @@ const ordenes = {
     )
       await S.apaga();
   },
+  'sincro-olvida': () => S.olvidaBorrado(),
   'sincro-vuelve': async (cual, { v }) => {
     const antes = cual === 'antes';
     if (!antes && cual !== 'borrado') return;
@@ -90,8 +91,8 @@ const ordenes = {
       antes ? '¿Volver a como estaba antes de sincronizar?' : '¿Recuperar lo que se quitó?',
       antes
         ? 'Las columnas, los marcadores y los ajustes vuelven a ser los de aquel día: lo que hayas añadido después se pierde en este equipo. Se deja de sincronizar aquí, y los demás no cambian.'
-        : 'Las columnas y los marcadores vuelven a como estaban antes de que otro equipo quitara tantos a la vez, y vuelven en todos.',
-      'Volver',
+        : 'Las páginas que quitó otro equipo vuelven a su columna o a su carpeta, en todos. Lo que hayas añadido o cambiado después se queda.',
+      antes ? 'Volver' : 'Recuperar',
     );
     if (si) await S.vuelve(cual);
   },

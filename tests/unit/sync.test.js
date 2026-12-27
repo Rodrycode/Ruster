@@ -82,7 +82,7 @@ function alAzar(r) {
     if (r() < 0.3) continue;
     const f = {};
     for (const n of ['_', 'titulo', 'sitio'])
-      if (r() < 0.7) f[n] = [n === '_' ? 'x' : 'v' + Math.floor(r() * 3), ...momento()];
+      if (r() < 0.7) f[n] = [n === '_' ? ['c', 'https://x.test'] : 'v' + Math.floor(r() * 3), ...momento()];
     // Pasa por donde pasa todo lo que llega.
     const [[k, x] = []] = M.mete([[clave(i), r() < 0.4 ? momento() : 0, f]]);
     if (k) e.set(k, x);
@@ -153,21 +153,38 @@ test('entre dos sitios siempre cabe otro, y el orden se respeta', () => {
 });
 test('de un archivo solo entra lo que se entiende', () => {
   const t = [1, 0, EQ[0]],
-    bien = ['r:' + 'a'.repeat(22), 0, { _: ['x', ...t] }];
+    P = ['marcadores', 'https://x.test'],
+    bien = ['r:' + 'a'.repeat(22), 0, { _: [P, ...t] }];
   assert.equal(M.mete([bien]).size, 1);
   const malo = [
     null,
     [],
     ['z:' + 'a'.repeat(22), 0, {}],
-    ['__proto__', 0, { _: ['x', ...t] }],
-    ['r:corta', 0, { _: ['x', ...t] }],
+    ['__proto__', 0, { _: [P, ...t] }],
+    ['r:corta', 0, { _: [P, ...t] }],
     ['r:' + 'b'.repeat(22), [1, 2], {}],
-    ['r:' + 'b'.repeat(22), 0, { _: ['x', 1e300, 0, EQ[0]] }],
-    ['r:' + 'b'.repeat(22), 0, { _: ['x', 1, 0, 'otro'] }],
+    ['r:' + 'b'.repeat(22), 0, { _: [P, 1e300, 0, EQ[0]] }],
+    ['r:' + 'b'.repeat(22), 0, { _: [P, 1, 0, 'otro'] }],
     ['r:' + 'b'.repeat(22), 0, { sitio: ['../', ...t] }],
     ['r:' + 'b'.repeat(22), 0, JSON.parse('{"__proto__":["x",1,0,"aaaaaaaaaaaaaaaa"]}')],
   ];
   assert.equal(M.mete([...malo, bien]).size, 1);
+  // Cada campo, solo con lo que puede llevar.
+  const k = 'k:' + 'a'.repeat(22),
+    raro = { toString: 1, valueOf: 1 };
+  for (const [n, v] of [
+    ['nombre', raro],
+    ['nombre', null],
+    ['t', '1'],
+    ['fija', 1],
+    ['n', 1.5],
+    ['n', -1],
+    ['v', raro],
+    ['m', ['tor']],
+  ])
+    assert.deepEqual(Object.keys(M.mete([[k, 0, { _: ['x', ...t], [n]: [v, ...t] }]]).get(k).f), ['_'], n);
+  assert.deepEqual(M.mete([[k, 0, { _: ['x', ...t], n: [37, ...t] }]]).get(k).f.n[0], 37);
+  assert.equal(M.mete([['r:' + 'a'.repeat(22), 0, { _: ['x', ...t] }]]).size, 0);
   for (const x of [null, {}, 'hola']) assert.throws(() => M.mete(x));
 });
 
@@ -546,4 +563,360 @@ test('tres equipos a la vez, al azar y viéndose a ratos: acaban igual', async (
   assert.ok(a.flatMap(x => x.paginas).length > 10);
   assert.deepEqual(b, a);
   assert.deepEqual(c, a);
+});
+
+// --- lo que encontró la revisión ---
+const conf = e => e('return JSON.parse(require("fs").readFileSync(carpeta + "/sincronizar.json"))'),
+  dentroDe = c => path.join(c, 'Ruster sincronizado'),
+  veinte = (p, n = 40) => Array.from({ length: n }, (_, i) => `${p}${i}.test`),
+  /// Si no acaba, se dice.
+  aTiempo = (p, ms) => Promise.race([p.then(() => true), new Promise(s => setTimeout(s, ms, false))]);
+test('recuperar lo que otro quitó no quita lo de después, ni cambia los ajustes', async () => {
+  const a = equipo(),
+    b = equipo();
+  await a.pon(...veinte('a'));
+  await a('C.pon({ url: "https://viaje.test", titulo: "viaje", a: C.crea({ nombre: "Viajes" }) })');
+  await grupo(a, b);
+  await a('C.elimina(C.propias().at(-1).id)');
+  await a('C.vacia("marcadores")');
+  await todos(a, b);
+  await a.pon('despues-a.test', 'a3.test');
+  await b.pon('despues-b.test');
+  await a('D.datos().tema = "oscuro"; D.guardar(); return 1');
+  await todos(a, b);
+  await b('return S.vuelve("borrado")');
+  await todos(b, a);
+  for (const e of [a, b]) {
+    const u = (await e.urls()).split(' ');
+    assert.equal(u.length, 43);
+    assert.ok(u.includes('despues-a.test') && u.includes('despues-b.test') && u.includes('viaje.test'));
+    assert.equal(await e('C.propias().at(-1).nombre'), 'Viajes');
+    assert.equal(await e('D.datos().tema'), 'oscuro');
+  }
+  assert.equal((await b('S.ficha()')).borrado, 0);
+});
+test('la copia cuenta lo quitado aunque se ponga otro tanto, y una segunda vez no pisa la primera', async () => {
+  const a = equipo(),
+    b = equipo();
+  await a.pon(...veinte('a', 60));
+  await grupo(a, b);
+  await a('C.vacia("marcadores")');
+  await a.pon(...veinte('z', 50));
+  await todos(a, b);
+  assert.ok((await b('S.ficha()')).borrado > 0);
+  for (const de of [0, 15, 30]) {
+    await a('for (let i = x; i < x + 15; i++) C.quita("https://z" + i + ".test", "marcadores"); return 1', de);
+    await todos(a, b);
+  }
+  // Pasar una de columna no es quitarla.
+  await a('C.pon({ url: "https://z49.test", a: C.crea({ nombre: "Otra" }), de: "marcadores" })');
+  await todos(a, b);
+  await b('return S.vuelve("borrado")');
+  await todos(b, a);
+  assert.equal(await a('C.guardadas().length'), 110);
+  assert.deepEqual((await a('C.donde("https://z49.test")')).length, 1);
+});
+test('un enlace en la carpeta no hace escribir en otro sitio', { skip: process.platform === 'win32' }, async () => {
+  const a = equipo(),
+    { c } = await grupo(a),
+    d = dentroDe(c),
+    victima = path.join(c, 'victima.txt'),
+    { id } = await conf(a);
+  fs.writeFileSync(victima, 'valioso');
+  const pid = await a('return process.pid');
+  for (const n of [`.${id}.${pid}.tmp`, id + '.rus.tmp']) fs.symlinkSync(victima, path.join(d, n));
+  fs.rmSync(path.join(d, id + '.rus'));
+  fs.symlinkSync(victima, path.join(d, id + '.rus'));
+  await a.pon('uno.test');
+  await a.ya();
+  assert.equal(fs.readFileSync(victima, 'utf8'), 'valioso');
+  assert.ok(fs.lstatSync(path.join(d, id + '.rus')).isFile(), 'el enlace se cambia por el archivo');
+  assert.deepEqual(
+    fs.readdirSync(d).filter(n => /^\.[0-9a-f]{24}/.test(n)),
+    [],
+  );
+  // La propia carpeta, cambiada por un enlace a otra.
+  const otra = comun();
+  fs.renameSync(d, d + '-');
+  fs.symlinkSync(otra, d);
+  await a.pon('dos.test');
+  await a.ya();
+  assert.equal(await a.avisos(), 'falta');
+  assert.deepEqual(fs.readdirSync(otra), []);
+});
+test(
+  'una tubería, un aparato o una carpeta con nombre de equipo no cuelgan nada',
+  { skip: process.platform === 'win32' },
+  async () => {
+    const a = equipo(),
+      b = equipo();
+    await b.pon('uno.test');
+    const { c } = await grupo(a, b),
+      d = dentroDe(c);
+    require('node:child_process').execFileSync('mkfifo', [path.join(d, 'f'.repeat(16) + '.rus')]);
+    fs.symlinkSync('/dev/zero', path.join(d, 'e'.repeat(16) + '.rus'));
+    fs.mkdirSync(path.join(d, 'd'.repeat(16) + '.rus'));
+    await b.pon('dos.test');
+    await b.ya();
+    assert.ok(await aTiempo(a.ya(), 5000));
+    assert.equal(await a.urls(), 'dos.test uno.test');
+    // Cambiado por una tubería justo después de mirarlo.
+    const F = app('sync/folder.js'),
+      f = path.join(d, 'f'.repeat(16) + '.rus'),
+      ve = fs.promises.lstat;
+    fs.promises.lstat = async () => ({ isFile: () => true, size: 10 });
+    try {
+      assert.ok(await aTiempo(assert.rejects(F.lee(f)), 3000));
+    } finally {
+      fs.promises.lstat = ve;
+    }
+  },
+);
+test('una carpeta que no responde no para Ruster, y luego sigue', async () => {
+  const a = equipo(),
+    b = equipo(),
+    { c } = await grupo(a, b);
+  await b(
+    'const F = require(x); F.mandos.corto = F.mandos.largo = 300; return 1',
+    path.join(__dirname, '../../app/sync/folder.js'),
+  );
+  // Ni una sola llamada de las que paran el hilo principal toca la carpeta común.
+  await b(
+    `const fs = require('fs'); globalThis.mal = [];
+     for (const k of Object.keys(fs)) if (/Sync$/.test(k)) { const de = fs[k]; fs[k] = (...a) => { if (a.some(y => typeof y === 'string' && y.startsWith(x))) mal.push(k); return de(...a); }; }
+     globalThis.de = { ...fs.promises }; for (const k of ['lstat', 'readdir', 'open']) fs.promises[k] = () => new Promise(n => (globalThis.suelta = n));
+     return 1`,
+    c,
+  );
+  await b.pon('uno.test');
+  const t = Date.now();
+  await b.ya();
+  assert.equal(await b.avisos(), 'colgada');
+  await b.pon('dos.test');
+  await b.ya();
+  assert.equal(await b.avisos(), 'colgada');
+  assert.ok(Date.now() - t < 3000);
+  assert.match(await b('return S.ponFrase(S.frase())'), /no responde/);
+  await b('S.alSalir(); return 1');
+  assert.deepEqual(await b('mal'), []);
+  await b(
+    'Object.assign(require("fs").promises, de); suelta({ isDirectory: () => true }); return new Promise(n => setTimeout(n, 50, 1))',
+  );
+  await todos(b, a);
+  assert.equal(await a.urls(), 'dos.test uno.test');
+  assert.deepEqual(await b('mal'), []);
+});
+test('perder el estado de un equipo no devuelve lo viejo a los demás', async () => {
+  const a = equipo(),
+    b = equipo();
+  await a.pon('uno.test', 'dos.test');
+  const { c } = await grupo(a, b);
+  await a('C.titula("https://uno.test", "Nuevo de a")');
+  await a('C.quita("https://dos.test", "marcadores")');
+  await a('D.datos().tema = "oscuro"; D.guardar(); return 1');
+  await a.ya();
+  const pierde =
+    'D.ya(); require("fs").rmSync(carpeta + "/sincronizar-estado.json", { force: true }); enciende(); return 1';
+  await b(pierde);
+  // Con la carpeta sin conectar no hay a quién preguntar: se espera.
+  fs.renameSync(dentroDe(c), dentroDe(c) + '-');
+  await b.ya();
+  fs.renameSync(dentroDe(c) + '-', dentroDe(c));
+  await todos(b, a);
+  for (const e of [a, b]) {
+    assert.equal(await e.urls(), 'uno.test');
+    assert.equal(await e('C.marcadores()[0].titulo'), 'Nuevo de a');
+    assert.equal(await e('D.datos().tema'), 'oscuro');
+  }
+  // Solo queda el archivo propio: también vale.
+  await b('C.titula("https://uno.test", "De b")');
+  await todos(b, a);
+  fs.rmSync(path.join(dentroDe(c), (await conf(a)).id + '.rus'));
+  await b('D.datos().paginas[0].propio = "Viejo"; return 1');
+  await b(pierde);
+  await b.ya();
+  assert.equal(await b('C.marcadores()[0].titulo'), 'De b');
+});
+test('un corte al unirse deja el equipo como si no hubiera empezado', async () => {
+  const a = equipo(),
+    b = equipo();
+  await a.pon('uno.test');
+  const { c, frase } = await grupo(a);
+  await b.pon('dos.test');
+  const r = await b(
+    `const fs = require('fs'), de = fs.renameSync; fs.renameSync = (a, f) => { if (/estado\\.json$/.test(f)) throw Error('corte'); return de(a, f); };
+     const r = await S.une(x[0], x[1]); fs.renameSync = de; enciende(); return [r, S.activo(), fs.existsSync(carpeta + '/sincronizar.json')]`,
+    [c, frase],
+  );
+  assert.ok(r[0]);
+  assert.deepEqual(r.slice(1), [false, false]);
+  assert.equal(archivos(c).length, 1);
+});
+test('poner la frase mientras salta la ronda del reloj', async () => {
+  const a = equipo(),
+    b = equipo();
+  await b.pon('uno.test');
+  const { c } = await grupo(a, b);
+  const vieja = await b('S.frase()'),
+    n = await a('return S.cambiaFrase()');
+  await b.pon('dos.test');
+  // La ronda empieza con la frase vieja mientras se comprueba la nueva, y acaba después: sus cálculos tardan más.
+  await b(
+    `const X = require(x[2]), de = X.clave, viejo = X.lee(x[1]).toString('hex'); let va;
+     X.clave = async (s, sal) => {
+       va ||= S.sincroniza();
+       const r = await de(s, sal);
+       if (Buffer.from(s).toString('hex') === viejo) await new Promise(n => setTimeout(n, 1500));
+       return r;
+     };
+     await S.ponFrase(x[0]); await va; X.clave = de; return S.sincroniza(true)`,
+    [n, vieja, path.join(__dirname, '../../app/sync/crypto.js')],
+  );
+  const { id } = await conf(b),
+    f = fs.readFileSync(path.join(dentroDe(c), id + '.rus'));
+  X.abre(await X.clave(X.lee(n), X.salDe(f)), id, f);
+  await a.ya();
+  assert.equal(await a.urls(), 'dos.test uno.test');
+});
+test('con el reloj en otro año no se toca el historial, y al arreglarlo se pone al día', async () => {
+  const a = equipo(),
+    b = equipo(),
+    ve = e => e('return D.datos().historial.map(h => h.url.slice(8, -1) + new Date(h.t).getFullYear()).join(" ")'),
+    visita = (e, u) => e('return D.visita("https://" + x + "/", x)', u),
+    hoy = new Date().getFullYear();
+  await grupo(a, b);
+  await a('S.ponHistorial(true)');
+  await b('S.ponHistorial(true)');
+  await a(
+    'D.datos().historial.push({ url: "https://muchas.test/", titulo: "m", t: Date.now(), n: 37 }); D.guardar(); return 1',
+  );
+  await visita(a, 'uno.test');
+  await todos(a, b);
+  assert.equal(await b('D.datos().historial[0].n'), 37, 'cuántas veces se ha visto');
+  await visita(b, 'uno.test');
+  await todos(b, a);
+  const antes = await ve(b);
+  await visita(a, 'tres.test');
+  await a.ya();
+  await b('globalThis.r = Date.now; Date.now = () => r() - 25 * 365 * 864e5; await S.sincroniza(true); return 1');
+  assert.equal(await ve(b), antes);
+  await b('Date.now = r; await S.sincroniza(true); return 1');
+  assert.equal(await ve(b), `${antes} tres.test${hoy}`);
+  await todos(b, a);
+  assert.match(await ve(a), /uno\.test.*tres\.test/);
+});
+test('los marcadores de Acceso privado no salen, ni se pierden, ni se borran en otro', async () => {
+  const a = equipo(),
+    b = equipo();
+  await a.pon('uno.test', 'www.pornhub.com/x', 'dos.test');
+  await a('C.pon({ url: "https://www.pornhub.com/y", titulo: "y", a: C.crea({ nombre: "Otra" }) })');
+  const { c, frase } = await grupo(a, b);
+  assert.equal(await b.urls(), 'dos.test uno.test');
+  for (const f of archivos(c)) {
+    const l = fs.readFileSync(f),
+      t = require('node:zlib').gunzipSync(X.abre(await X.clave(X.lee(frase), X.salDe(l)), path.basename(f, '.rus'), l));
+    assert.equal(t.includes('pornhub'), false);
+  }
+  await b.pon('tres.test');
+  await todos(b, a);
+  assert.deepEqual(await a('C.marcadores().map(m => m.url.slice(8))'), [
+    'uno.test',
+    'www.pornhub.com/x',
+    'dos.test',
+    'tres.test',
+  ]);
+  // Una que estaba sincronizada y se mete luego en la lista: aquí se queda, y en el otro también.
+  await a('D.datos().listaMayores = [{ url: "https://uno.test/", modo: "tor", cat: "" }]; D.guardar(); return 1');
+  await a('C.quita("https://dos.test", "marcadores")');
+  await todos(a, b);
+  assert.match(await b.urls(), /uno\.test/);
+  assert.match(await a.urls(), /uno\.test/);
+  // La columna que la llevaba, borrada en otro: pasa a Marcadores.
+  await b('C.elimina(C.propias().at(-1).id)');
+  await a('D.datos().listaMayores = null; D.guardar(); return 1');
+  await todos(b, a);
+  assert.deepEqual(await a('C.donde("https://www.pornhub.com/y")'), ['marcadores']);
+});
+test('quien controla la carpeta no puede llenarla de equipos ni dejar fuera a uno', async () => {
+  const a = equipo(),
+    b = equipo();
+  await a.pon('uno.test');
+  const { c, frase } = await grupo(a, b),
+    d = dentroDe(c),
+    { id } = await conf(a),
+    f = path.join(d, id + '.rus'),
+    viejo = fs.readFileSync(f);
+  // El nuestro, de hace mucho.
+  await a(
+    'const f = carpeta + "/sincronizar.json", fs = require("fs"); D.escribir(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f)), n: 5000, testigo: "t0", anterior: Array.from({ length: 200 }, (_, i) => "t" + i) })); enciende(); return 1',
+  );
+  for (let i = 0; i < 3; i++) {
+    fs.writeFileSync(f, viejo);
+    await a.ya();
+    assert.equal(await a.avisos(), 'viejo');
+  }
+  assert.equal((await conf(a)).id, id);
+  assert.equal(archivos(c).length, 2);
+  // Relleno que va delante por nombre, uno de ellos con buena pinta.
+  const relleno = i => path.join(d, String(i).padStart(16, '0') + '.rus');
+  for (let i = 0; i < 80; i++) fs.writeFileSync(relleno(i), 'x');
+  for (let i = 0; i < 5; i++)
+    fs.writeFileSync(relleno(i), X.cierra(crypto.randomBytes(32), X.nuevaSal(), 'x', Buffer.from('x')));
+  await a.pon('nuevo.test');
+  await todos(a, b);
+  assert.equal(await b.urls(), 'nuevo.test uno.test');
+  const e = equipo();
+  await e.pon('tercero.test');
+  assert.equal(await e('return S.une(x[0], x[1])', [c, frase]), '');
+  for (let i = 0; i < 6; i++) await todos(a);
+  assert.match(await a.urls(), /tercero/, 'uno nuevo acaba entrando');
+  assert.ok((await a('S.ficha()')).avisos.length <= 3);
+  assert.ok(JSON.stringify(await conf(a)).length < 12000, 'el relleno no se apunta');
+});
+test('si un archivo se va y vuelve más viejo, se dice', async () => {
+  const a = equipo(),
+    b = equipo();
+  await b.pon('uno.test');
+  const { c } = await grupo(a, b),
+    f = path.join(dentroDe(c), (await conf(b)).id + '.rus'),
+    viejo = fs.readFileSync(f);
+  await b.pon('dos.test');
+  await todos(b, a);
+  fs.rmSync(f);
+  await a.ya();
+  assert.equal((await a('S.ficha()')).equipos.length, 0);
+  fs.writeFileSync(f, viejo);
+  await a.ya();
+  assert.equal(await a.avisos(), 'viejo');
+  assert.equal(await a.urls(), 'dos.test uno.test');
+});
+test('una dirección torcida no entra ni a mano ni de otro equipo', async () => {
+  const a = equipo();
+  await a.pon('uno.test');
+  assert.equal(await a('C.pon({ url: "http://[", titulo: "x", a: "marcadores" })'), false);
+  const { c, frase } = await grupo(a),
+    f = archivos(c)[0],
+    b = fs.readFileSync(f),
+    sec = X.lee(frase),
+    zlib = require('node:zlib'),
+    j = JSON.parse(zlib.gunzipSync(X.abre(await X.clave(sec, X.salDe(b)), path.basename(f, '.rus'), b))),
+    id = 'e'.repeat(16),
+    t = [Date.now(), 0, id],
+    g = Buffer.from(j.grupo, 'base64'),
+    raro = { toString: 1, valueOf: 1 },
+    u = ['marcadores', 'http://['],
+    sal = X.nuevaSal();
+  j.estado = [
+    [X.nombra(g, 'r', ...u), 0, { _: [u, ...t], sitio: ['V', ...t] }],
+    [X.nombra(g, 'k', 'carp'), 0, { _: ['carp', ...t], nombre: [raro, ...t] }],
+    [X.nombra(g, 'c', 'col'), 0, { _: ['col', ...t], tipo: ['propia', ...t], nombre: [raro, ...t] }],
+  ];
+  fs.writeFileSync(
+    path.join(dentroDe(c), id + '.rus'),
+    X.cierra(await X.clave(sec, sal), sal, id, zlib.gzipSync(JSON.stringify({ ...j, n: 1, testigo: 'x' }))),
+  );
+  await a.ya();
+  assert.equal(await a.avisos(), '');
+  assert.equal(await a.urls(), 'uno.test');
+  assert.equal(await a('D.sugerencias("http").length'), 1);
 });
