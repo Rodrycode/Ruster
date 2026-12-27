@@ -1,6 +1,7 @@
 'use strict';
 // Los atajos de teclado: los mismos que Chrome.
-const S = require('./shared');
+const S = require('./shared'),
+  Z = require('../extensions/extensions');
 const { INICIO, MAC, deWC } = S;
 
 module.exports = Base =>
@@ -75,6 +76,8 @@ module.exports = Base =>
             F6: () => v.enfocaBarra(),
             F3: () => v.abre('buscar'),
           }[k];
+        // Los de las extensiones, solo si Ruster no usa esa combinación.
+        f ||= Z.atajo(v, i);
         if (
           f &&
           !(v.emergente && ['t', 'T'].includes(i.key)) &&

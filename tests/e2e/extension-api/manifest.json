@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "De prueba (funciones)",
+  "version": "1.0",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "contextMenus",
+    "offscreen",
+    "scripting",
+    "downloads",
+    "identity",
+    "sidePanel",
+    "privacy",
+    "proxy",
+    "nativeMessaging",
+    "tabCapture",
+    "tabGroups",
+    "bookmarks",
+    "history",
+    "browsingData"
+  ],
+  "host_permissions": ["http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "La de las funciones" },
+  "commands": {
+    "marca": { "suggested_key": { "default": "Alt+Shift+K" }, "description": "Marca" },
+    "ruster": { "suggested_key": { "default": "Ctrl+T" }, "description": "La usa Ruster" }
+  },
+  "omnibox": { "keyword": "prueba" },
+  "side_panel": { "default_path": "panel.html" },
+  "options_page": "page.html"
+}

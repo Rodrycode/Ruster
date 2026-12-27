@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  --f: #f3f4f7;
+  --t: #2b2f38;
+  --b: #0000001a;
+  --r: #00000024;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --f: #23262d;
+    --t: #e8eaf0;
+    --b: #ffffff24;
+    --r: #ffffff24;
+  }
+}
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+body {
+  margin: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 12px;
+  overflow: hidden;
+  background: var(--f);
+  color: var(--t);
+  border-left: 1px solid var(--r);
+  border-bottom: 1px solid var(--r);
+  font:
+    600 13px 'DM Sans',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: inherit;
+}
+button:hover {
+  background: var(--b);
+}
+button:focus-visible {
+  outline: 2px solid currentColor;
+}
+svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}

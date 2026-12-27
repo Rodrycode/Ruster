@@ -23,6 +23,7 @@ export const GRUPOS = [
   'clipboard',
   'extensions',
   'extensions-background',
+  'extensions-api',
   'shortcuts',
   'private-access-settings',
   'private-access-modes',

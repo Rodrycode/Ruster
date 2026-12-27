@@ -194,11 +194,17 @@ En el menú, *Extensiones* > *Ir a la Web Store*. Antes de añadir una, Ruster c
 
 **Una extensión puede leer lo que ves y escribes en las webs, contraseñas incluidas.** También actúa en el panel de Claude. No puede entrar en las páginas de Ruster, ni en las ventanas de incógnito o con Tor.
 
-| Abren bien en Linux | Fallan |
-|---|---|
-| Dark Reader (probada entera), Bitwarden, Vimium, Stylus, SponsorBlock, Traductor de Google | uBlock Origin Lite no arranca; Tampermonkey abre, pero no puede ejecutar guiones |
+Probadas a la vez las 100 más usadas con más de 4 estrellas: 63 van sin un error, 13 dan errores que no vienen de Ruster, a 16 les falta algo de lo de abajo, 2 no abren bien y 6 son de quitar anuncios. Está probado que se abren, no todo lo que hacen: en las que piden una cuenta, por ejemplo, no se ha entrado.
 
-Las que bloquean anuncios no pueden hacerlo: en Ruster manda el escudo. De las demás está probado que se abren, no todo lo que hacen: en Bitwarden, por ejemplo, falta entrar con una cuenta. No funcionan los atajos de teclado de las extensiones, el panel lateral, los marcadores ni el historial. Tampoco hay extensiones en Windows 7 ni en los móviles.
+| Funciona | No funciona |
+|---|---|
+| Ventanita, opciones, menús, avisos y atajos de teclado | Cambiar la conexión: **una VPN de extensión no protege** |
+| Panel lateral, en el sitio del de Claude | Guiones propios (Tampermonkey abre, pero no los ejecuta) |
+| Capturar la pestaña y descargar | Grabar el sonido de una pestaña |
+| Entrar con la cuenta de una web | Entrar con la cuenta de Google del navegador |
+| Guardar sus ajustes, sin sincronizarlos con otros equipos | Marcadores, historial y programas del equipo |
+
+**Las de quitar anuncios no se instalan**: de eso se encarga el escudo. Las que solo cortan ventanas emergentes, sí. Tampoco hay extensiones en Windows 7 ni en los móviles.
 
 ### El tema
 

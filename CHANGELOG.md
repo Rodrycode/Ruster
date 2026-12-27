@@ -4,7 +4,18 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 
 ## Sin publicar
 
+### Nuevo
+
 - **VPN para todo Ruster**, también en las ventanas normales: un país por la red Tor o una VPN tuya, de WireGuard o SOCKS5. Se recuerda al volver a abrir, y el botón *VPN* de la barra dice si está encendida (#111).
+
+### Extensiones
+
+- **Las de quitar anuncios ya no se instalan**: Ruster lo hace con su escudo, y lo dice. Las que ya estuvieran puestas se quedan (#116).
+- **Panel lateral, capturas, descargas, atajos de teclado** y entrar con la cuenta de una web (#115).
+- Una extensión podía cerrar Ruster entero (#112).
+- Muchas no arrancaban, como 1Password, NordPass o Video Download Helper (#113).
+- No se enteraban de los errores y mezclaban sus ajustes. Los que ya tuvieran se conservan (#114).
+- La ficha de una VPN dice que no protege: antes prometía cambiar la conexión (#114).
 
 ## 0.8.2
 

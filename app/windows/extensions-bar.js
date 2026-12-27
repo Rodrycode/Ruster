@@ -2,12 +2,15 @@
 // Las extensiones en la ventana: su línea del menú, la lista del puzle, los iconos fijados y la ventanita de cada una.
 const { WebContentsView } = require('electron');
 const { Menu, dialog } = require('electron');
+const path = require('path');
 const S = require('./shared'),
   tema = require('./theme'),
   Z = require('../extensions/extensions');
 /// Lo que mide una ventanita, como en Chrome.
 const MAX = [800, 600],
-  MIN = [40, 30];
+  MIN = [40, 30],
+  /// La cabecera del panel lateral.
+  CABEZA = 36;
 
 module.exports = Base =>
   class Extensiones extends Base {
@@ -48,6 +51,9 @@ module.exports = Base =>
       const era = this.burbuja?.id === id || (this.cerrada?.id === id && Date.now() - this.cerrada.t < 300);
       this.cierraBurbuja();
       if (era) return;
+      Z.toca(id, wc);
+      const lado = Z.panelAlPulsar(id, wc.id);
+      if (lado) return this.panelExtension?.id === id ? this.cierraLateral() : this.abreLateral(id, lado);
       const u = Z.ventanita(id, wc.id);
       if (u) this.abreBurbuja(id, u, de);
       else Z.avisaPulsada(id, wc.id);
@@ -121,6 +127,71 @@ module.exports = Base =>
       if (b.vista.webContents.isFocused() && !this.w.isDestroyed()) this.wc?.focus();
       if (!this.w.isDestroyed()) this.w.contentView.removeChildView(b.vista);
       if (!b.vista.webContents.isDestroyed()) b.vista.webContents.close();
+    }
+    /// El panel lateral de una extensión (`chrome.sidePanel`), donde el de Claude: o uno u otro.
+    abreLateral(id, url) {
+      if (this.privada || this.w.isDestroyed()) return;
+      if (this.panelExtension?.id === id) {
+        if (this.panelExtension.wc.getURL() !== url) this.panelExtension.wc.loadURL(url).catch(() => {});
+        return;
+      }
+      if (this.claude) this.panelClaude();
+      this.cierraLateral();
+      const vista = new WebContentsView({
+          webPreferences: { session: this.ses, sandbox: true, contextIsolation: true },
+        }),
+        cabeza = new WebContentsView({ webPreferences: S.PREF_UI }),
+        wc = vista.webContents,
+        y = (this.panelExtension = { id, vista, cabeza, wc });
+      vista.setBackgroundColor(tema.fondoPagina(url));
+      this.w.contentView.addChildView(vista, 0);
+      this.w.contentView.addChildView(cabeza, 0);
+      for (const x of [wc, cabeza.webContents]) {
+        S.deWC.set(x, { v: this });
+        this.teclas(x);
+      }
+      cabeza.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      cabeza.webContents.on('will-navigate', e => e.preventDefault());
+      cabeza.webContents.loadFile(path.join(__dirname, '../ui/side-panel-bar.html'), {
+        hash: Z.busca(id)?.nombre || '',
+      });
+      wc.on('will-navigate', e => {
+        if (e.url.startsWith(`chrome-extension://${id}/`)) return;
+        e.preventDefault();
+        if (/^https?:/.test(e.url)) this.nueva(e.url);
+      });
+      wc.setWindowOpenHandler(d => {
+        if (/^https?:/.test(d.url) || d.url.startsWith(`chrome-extension://${id}/`)) this.nueva(d.url);
+        return { action: 'deny' };
+      });
+      wc.on('context-menu', (_, c) => this.menuPagina(null, c, wc));
+      const cierra = () => this.panelExtension === y && this.cierraLateral();
+      wc.on('close', cierra); // window.close()
+      wc.on('render-process-gone', cierra);
+      wc.loadURL(url).catch(() => {});
+      this.coloca();
+      this.pinta();
+    }
+    colocaLateral(z) {
+      const y = this.panelExtension;
+      if (!y) return;
+      const [w, h] = this.w.getContentSize(),
+        x = z.x + z.width;
+      for (const v of [y.vista, y.cabeza]) v.setVisible(!this.completa);
+      y.cabeza.setBounds({ x, y: z.y, width: w - x, height: CABEZA });
+      y.vista.setBounds({ x, y: z.y + CABEZA, width: w - x, height: Math.max(1, h - z.y - CABEZA) });
+    }
+    cierraLateral() {
+      const y = this.panelExtension;
+      if (!y) return;
+      this.panelExtension = null;
+      for (const v of [y.vista, y.cabeza]) {
+        if (!this.w.isDestroyed()) this.w.contentView.removeChildView(v);
+        if (!v.webContents.isDestroyed()) v.webContents.close();
+      }
+      if (this.w.isDestroyed()) return;
+      this.coloca();
+      this.pinta();
     }
     /// El botón derecho en su icono.
     menuExtension(id) {
