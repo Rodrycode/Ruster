@@ -102,6 +102,8 @@
     const h = document.documentElement,
       b = document.body;
     if (window !== top || !b || document.readyState !== 'complete') return;
+    // De fondo no se sabe qué la tapa: si no se ha mirado nunca mide cero, y parecería que no hay ningún aviso.
+    if (document.hidden || !innerWidth || !innerHeight) return;
     const fija = e => /hidden|clip/.test(getComputedStyle(e).overflowY),
       // Algunos gestores de cookies, además, clavan la página entera en su sitio.
       clavada = getComputedStyle(b).position === 'fixed' && b.offsetHeight > innerHeight + 400;
@@ -268,7 +270,12 @@
           mirar();
           luego();
           setTimeout(luego, 1200);
-          if (!entera) for (const t of [2500, 5000, 10000, 20000]) setTimeout(suelta, t);
+          if (entera) return;
+          for (const t of [2500, 5000, 10000, 20000]) setTimeout(suelta, t);
+          // Muchos avisos esperan a que se mire la pestaña para salir y bloquearla, cuando esos intentos ya han pasado.
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) for (const t of [300, 1500, 4000]) setTimeout(suelta, t);
+          });
         });
       })
       .catch(() => {});
