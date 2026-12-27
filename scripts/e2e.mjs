@@ -49,6 +49,8 @@ export const GRUPOS = [
   'shield-updating',
   'shield-unnoticed',
   'suggestions',
+  'site-data',
+  'third-party-cookies',
   'address-menu',
   'private-suggestions',
   'startup-modes',

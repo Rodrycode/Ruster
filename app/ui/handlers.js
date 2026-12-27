@@ -6,6 +6,7 @@ const B = require('../downloads/media-download'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
   W = require('../windows/floating-video'),
+  Q = require('../storage/clear-data'),
   G = require('../downloads/downloads'),
   N = require('../updates/updates'),
   X = require('../shield/broken-site'),
@@ -14,6 +15,7 @@ const B = require('../downloads/media-download'),
   { abreCarpeta } = require('../downloads/folders'),
   { avanzada, bajaElegidos } = require('../downloads/media-picker'),
   { reinicia } = require('../updates/handlers'),
+  { dominio } = require('../storage/domain'),
   { ponDefecto } = require('../windows/default-browser');
 /// Pinta las sugerencias y se las da a la barra, para recorrerlas con las flechas. Los iconos, solo los que ya haya:
 /// pedirlos avisaría a esas webs de lo que se está escribiendo. `sigue`: se ha quitado una y hay que volver a la barra.
@@ -93,6 +95,7 @@ ipcMain.on('interfaz', (e, o, x) => {
             quitados: v.actual?.quitados || 0,
             delicada: E.delicada(v.actual?.url || ''),
             vale: !!D.origen(v.actual?.url || ''),
+            dominio: dominio(D.huesped(v.actual?.url || '')),
             patrocinados: E.buscador(v.actual?.url || '') ? D.datos().patrocinados === true : null,
             listas: E.estadoListas(),
           }),
@@ -102,6 +105,17 @@ ipcMain.on('interfaz', (e, o, x) => {
         v.cierraPanel();
         v.recarga();
       }
+    },
+    /// Lo de la web que se ve, en la sesión de su ventana: también vale en una privada.
+    'borra-web': async () => {
+      const a = v.actual,
+        u = a && D.origen(a.url);
+      v.cierraPanel();
+      if (!u) return;
+      await a.vista?.webContents.executeJavaScript('sessionStorage.clear()').catch(() => {});
+      await Q.borraWeb(D.huesped(u), v.ses);
+      if (v.actual === a) v.recarga();
+      v.avisa('Datos borrados');
     },
     'cambia-patrocinados': () => {
       const d = D.datos();

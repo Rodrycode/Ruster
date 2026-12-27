@@ -27,6 +27,7 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 - **Ventanas de incógnito** y **ventanas con Tor**. Si Tor se cae, esas ventanas se quedan sin red: no salen por la conexión normal. En *Ajustes* > *General* se elige cuál sale al abrir Ruster: normal, de incógnito o con Tor.
 - **VPN**: navegar desde otro país, gratis y sin cuenta, por la red Tor, o con una VPN tuya (un archivo de WireGuard o un servidor SOCKS5). Los países salen de diez en diez, y con la estrella se quedan arriba. Se enciende con el botón *VPN* de la barra o en *Ajustes* > *Seguridad*, vale para las ventanas normales y las de incógnito, y se queda puesta hasta que la apagues. Si se cae, esas ventanas se quedan sin red.
 - En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
+- **Cookies**: se borran las de una sola web, todas, o al cerrar Ruster menos en las que elijas. Se pueden bloquear las de terceros.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
 
