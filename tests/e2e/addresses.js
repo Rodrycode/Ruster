@@ -41,6 +41,8 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, va, panel, tam, foto, mira
   await p.getByText('Añadir…').click();
   const c = n => p.locator('.edita').getByLabel(n, { exact: true });
   await hasta(() => c('Ciudad').isVisible());
+  // El foco va solo a la primera casilla, un momento después de salir.
+  await hasta(() => p.evaluate(() => !!document.activeElement?.closest('.edita')));
   ok('el país empieza en España', (await c('País').inputValue()) === 'ES');
   for (const [k, v] of Object.entries({
     'Nombre de la ficha': 'Casa',
