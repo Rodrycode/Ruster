@@ -114,7 +114,7 @@ ipcMain.on('interfaz', (e, o, x) => {
       if (!u) return;
       await a.vista?.webContents.executeJavaScript('sessionStorage.clear()').catch(() => {});
       await Q.borraWeb(D.huesped(u), v.ses);
-      if (v.actual === a) v.recarga();
+      if (v.actual === a && D.origen(a.url) === u) v.recarga(); // Si mientras tanto se ha ido a otra, no.
       v.avisa('Datos borrados');
     },
     'cambia-patrocinados': () => {

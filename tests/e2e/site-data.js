@@ -51,6 +51,8 @@ require('./harness')(async ({ R, ok, dor, hasta, va, panel, barra, pag, mira, fo
     'borra y recarga',
     await hasta(() => p.evaluate(() => !document.cookie && !localStorage.length && !sessionStorage.length)),
   );
+  // La página se queda vacía antes de que se acabe con las demás direcciones: se espera al aviso.
+  ok('avisa al terminar', await hasta(() => R(() => [...R.V.ventanas][0].abierto?.datos.texto === 'Datos borrados')));
   ok('también sus otras direcciones', (await queda('cuenta.uno.test')) === NADA);
   ok('las demás webs, no', (await queda('dos.test')) === TODO);
 
