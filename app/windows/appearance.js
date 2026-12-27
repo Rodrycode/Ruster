@@ -5,7 +5,6 @@ const { app, nativeImage, dialog, BrowserWindow } = require('electron'),
   path = require('path'),
   D = require('../storage/data'),
   { ponAccesos } = require('./shortcut-icon'),
-  { ponPaquete, puesto } = require('./mac-icon'),
   web = require('./web-app');
 const NOMBRES = [
     'El de siempre',
@@ -71,17 +70,15 @@ const accesos = () => {
     console.error('Icono de los accesos directos:', e.message);
   }
 };
-/// Se cambia al momento. Con Ruster cerrado lo guardan los accesos directos en Windows, Ruster.app en Mac y la carpeta de iconos
-/// del usuario en Linux, que manda sobre la del sistema.
+/// Se cambia al momento. Con Ruster cerrado lo guardan los accesos directos en Windows y la carpeta de iconos del usuario
+/// en Linux, que manda sobre la del sistema. En Mac vuelve el del paquete: el Dock no hace caso del que se le ponga a Ruster.app (#4).
 function pon(i) {
   D.datos().icono = i;
   D.guardar();
   const c = cual(),
     im = nativeImage.createFromPath(archivo(c));
-  if (MAC) {
-    app.dock?.setIcon(im);
-    ponPaquete(c === SERIE ? '' : archivo(c));
-  } else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
+  if (MAC) app.dock?.setIcon(im);
+  else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
   if (WINDOWS) accesos();
   if (!LINUX) return;
   const f = delLanzador();
@@ -128,10 +125,7 @@ module.exports = {
   archivo,
   valido: i => i === 'mio' || (!!NOMBRES[+i] && /^\d+$/.test(i)),
   aplica: () => {
-    if (MAC && cual() !== SERIE) {
-      app.dock?.setIcon(nativeImage.createFromPath(archivo()));
-      if (!web && !puesto()) ponPaquete(archivo()); // Al instalar otra versión, Ruster.app llega sin él.
-    }
+    if (MAC && cual() !== SERIE) app.dock?.setIcon(nativeImage.createFromPath(archivo()));
     // Al instalar otra versión, los accesos directos vuelven a ser los de serie. Se mira después de abrir, para no retrasarlo.
     // Y al cerrar, por si se ha anclado mientras estaba abierto: Windows le pone el del programa.
     if (WINDOWS && !web) {
