@@ -8,6 +8,10 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 
 - **VPN para todo Ruster**, también en las ventanas normales: un país por la red Tor o una VPN tuya, de WireGuard o SOCKS5. Se recuerda al volver a abrir, y el botón *VPN* de la barra dice si está encendida (#111).
 
+### Passkeys
+
+- En Linux y Mac, las webs que piden una passkey se quedaban esperando sin decir nada. Ahora Ruster dice qué hacer, deja cancelar y pregunta la cuenta si la llave tiene varias. Con el móvil y un código QR aún no se puede (#108, #120).
+
 ### Extensiones
 
 - **Las de quitar anuncios ya no se instalan**: Ruster lo hace con su escudo, y lo dice. Las que ya estuvieran puestas se quedan (#116).
