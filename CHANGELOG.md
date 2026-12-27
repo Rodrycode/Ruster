@@ -2,6 +2,11 @@
 
 Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versiones anteriores están en [Releases](https://github.com/Rodrycode/Ruster/releases).
 
+## 0.8.2
+
+- En Mac, Ruster bajaba la versión nueva, pero no podía instalarla: «No se ha podido preparar la versión nueva». El fallo estaba en el `.dmg`, así que la 0.8.0 y la 0.8.1 ya pueden instalar esta.
+- En Linux, se caía al abrir un enlace desde Discord (#89).
+
 ## 0.8.1
 
 ### Nuevo

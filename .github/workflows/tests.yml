@@ -58,6 +58,9 @@ jobs:
           xvfb-run npm run test:smoke
       - if: runner.os != 'Linux'
         run: npm run test:smoke
+      # Solo un Mac sabe si su hdiutil abre el .dmg, que se crea en Linux.
+      - if: runner.os == 'macOS'
+        run: node --test tests/unit/mac-dmg.test.js
 
   e2e:
     name: E2E (${{ matrix.theme }}, ${{ matrix.shard }} of 3)

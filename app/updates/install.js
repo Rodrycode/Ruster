@@ -90,7 +90,10 @@ const PREPARA = {
       await corre('/bin/sh', ['-c', MAC_SACA, 'ruster', f, nueva]);
     } catch (e) {
       fs.rmSync(nueva, { recursive: true, force: true });
-      throw Object.assign(falla('No se ha podido preparar la versión nueva. ¿Queda sitio en el disco?'), { cause: e });
+      throw Object.assign(
+        falla('No se ha podido preparar la versión nueva. Puedes bajarla desde GitHub e instalarla a mano.'),
+        { cause: e },
+      );
     }
     return () => suelta('/bin/sh', ['-c', MAC_CAMBIA, 'ruster', pid, de, nueva, en('.Ruster-vieja.app')]);
   },
