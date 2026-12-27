@@ -7,6 +7,9 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 ### Nuevo
 
 - **Aprende cómo presentarse.** Si una web rechaza a Ruster, prueba con otro nombre una sola vez y recuerda lo que funciona (#57).
+- **Navegar desde otro país**, gratis y sin cuenta, por la red Tor. *Ajustes* > *Seguridad* trae una lista que se comprueba, se ordena y quita los países que no responden (#80).
+- **Cómo se abre Ruster**: normal, de incógnito o con Tor. En *Ajustes* > *General*; si no se toca, normal (#81).
+- **Ventanas con Tor**: nueva identidad, nuevo circuito, páginas siempre cifradas y un título que no dice qué web se ve (#84).
 
 ### Que no lo tomen por un robot
 
