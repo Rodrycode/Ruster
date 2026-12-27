@@ -92,10 +92,44 @@ const PORDEFECTO = {
 };
 
 /// De golpe y solo para el usuario: si se va la luz a medias, queda lo de antes.
-const escribir = (f, t) => {
-  fs.writeFileSync(f + '.tmp', t, { mode: 0o600 });
+/// Se espera a que esté en el disco: sin eso, tras un corte de luz puede quedar el archivo nuevo, vacío. `rapido`: no se espera.
+const escribir = (f, t, { rapido } = {}) => {
+  const h = fs.openSync(f + '.tmp', 'w', 0o600);
+  try {
+    fs.writeFileSync(h, t);
+    if (!rapido) fs.fsyncSync(h);
+  } finally {
+    fs.closeSync(h);
+  }
   fs.renameSync(f + '.tmp', f);
 };
+/// Lo mismo sin parar a nadie: lo que se guarda solo, mientras se navega. Si entre tanto se escribe otro, vale ese.
+let turno = 0;
+function escribirLuego(f, t) {
+  const mio = ++turno,
+    tmp = `${f}.${mio}.tmp`,
+    mal = e => {
+      console.error(f, e.message);
+      fs.rm(tmp, { force: true }, () => {});
+    };
+  const h = fs.openSync(tmp, 'w', 0o600);
+  try {
+    fs.writeFileSync(h, t);
+  } catch (e) {
+    fs.closeSync(h);
+    return mal(e);
+  }
+  fs.fsync(h, e => {
+    fs.closeSync(h);
+    if (e) return mal(e);
+    if (mio !== turno) return fs.rm(tmp, { force: true }, () => {});
+    try {
+      fs.renameSync(tmp, f);
+    } catch (e) {
+      mal(e);
+    }
+  });
+}
 const leer = f => {
   try {
     return JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -172,12 +206,14 @@ const datos = () => {
   }
   return d;
 };
+const archivo = () => path.join(carpeta(), 'datos.json');
 const ya = () => {
   clearTimeout(reloj);
   reloj = null;
+  turno++; // Lo que se esté escribiendo aparte ya no vale.
   if (d)
     try {
-      escribir(path.join(carpeta(), 'datos.json'), JSON.stringify(d));
+      escribir(archivo(), JSON.stringify(d));
     } catch (e) {
       console.error(e);
     }
@@ -185,7 +221,14 @@ const ya = () => {
 let cambios = 0;
 const guardar = () => {
   cambios++;
-  reloj ||= setTimeout(ya, 800);
+  reloj ||= setTimeout(() => {
+    reloj = null;
+    try {
+      escribirLuego(archivo(), JSON.stringify(d));
+    } catch (e) {
+      console.error(e);
+    }
+  }, 800);
 };
 
 const origen = u => {

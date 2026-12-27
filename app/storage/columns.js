@@ -36,7 +36,15 @@ const SISTEMA = [
   /// Las que enseña Más visitado.
   TOPE = 100;
 const auto = c => c.tipo === 'historial' || c.tipo === 'frecuentes',
-  vale = u => typeof u === 'string' && /^(https?|ruster):\/\//i.test(u),
+  /// Que empiece bien no basta: una que no se pueda leer rompería las sugerencias y todo lo que la mire.
+  vale = u => {
+    if (typeof u !== 'string' || !/^(https?|ruster):\/\//i.test(u)) return false;
+    try {
+      return !!new URL(u);
+    } catch {
+      return false;
+    }
+  },
   texto = (t, n) =>
     String(t ?? '')
       .replace(/\s+/g, ' ')

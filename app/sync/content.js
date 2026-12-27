@@ -18,7 +18,7 @@ const siNo = v => typeof v === 'boolean',
 /// Los ajustes que se llevan, y qué valores se admiten de otro equipo.
 const AJUSTES = {
   buscador: v => Object.hasOwn(D.BUSCADORES, v),
-  inicio: v => v === '' || (typeof v === 'string' && v.length < 2000 && !!D.origen(v)),
+  inicio: v => v === '' || (typeof v === 'string' && v.length < 2000 && !!D.origen(v) && !D.reservada(v)),
   restaurar: siNo,
   formaAbrir: uno('normal', 'incognito', 'tor'),
   barra: siNo,
@@ -55,7 +55,8 @@ function visitas() {
   return m;
 }
 /// Lo que hay ahora en este equipo, para `merge.apunta`.
-function exporta(grupo, { historial }) {
+/// Los marcadores de webs de Acceso privado no salen de aquí, y que falten no quiere decir que se hayan borrado.
+function exporta(grupo, { historial, perdido }) {
   const { columnas, paginas } = C.crudo(),
     d = D.datos(),
     porId = new Map(paginas.map(p => [p.id, p])),
@@ -76,9 +77,9 @@ function exporta(grupo, { historial }) {
       {
         _: c.id,
         tipo: c.tipo,
-        nombre: c.nombre,
-        icono: c.icono,
-        color: c.color,
+        nombre: c.nombre || '',
+        icono: c.icono || '',
+        color: c.color || '',
         ...(C.auto(c) ? {} : { orden: c.orden }),
       },
     ]),
@@ -93,7 +94,7 @@ function exporta(grupo, { historial }) {
     lista(
       _ => _[0] === c.id,
       c.paginas
-        .filter(r => porId.has(r.p))
+        .filter(r => porId.has(r.p) && C.vale(porId.get(r.p).url) && !D.reservada(porId.get(r.p).url))
         .map(r => {
           const p = porId.get(r.p);
           return [
@@ -102,7 +103,7 @@ function exporta(grupo, { historial }) {
               _: [c.id, p.url],
               titulo: p.titulo || '',
               propio: p.propio || '',
-              t: r.t,
+              t: Number.isFinite(r.t) ? r.t : 0,
               fija: !!r.fija,
               c: r.c || '',
               solo: !!r.solo,
@@ -129,7 +130,10 @@ function exporta(grupo, { historial }) {
   return {
     cosas,
     listas,
-    noBorra: (k, c) => k[0] === 'a' || (k[0] === 'h' && (!historial || c.t <= tope)),
+    noBorra: (k, c) =>
+      k[0] === 'a' || (k[0] === 'h' && (!historial || c.t <= tope)) || (k[0] === 'r' && D.reservada(c._[1])),
+    /// Cuando no se sabe qué había aquí, lo que otro borró después de ponerse se da por borrado.
+    muerta: (k, c, m) => !!perdido && !(c.t > m[0]),
     /// La primera vez que se junta el historial, de cada página vale la visita más reciente.
     gana: (k, c, x) => k[0] === 'h' && c.t > (x.f.t?.[0] || 0),
   };
@@ -149,11 +153,14 @@ function poda(estado, historial) {
 const ID = /^[\w-]{1,60}$/,
   cadena = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 /// Pone en este equipo lo que diga el estado. `ajuste` cambia un ajuste como si se hubiera tocado en Ajustes.
-/// Devuelve lo que ha habido que recolocar: páginas que se añadieron a una columna que otro equipo borró a la vez.
+/// `huerfanas`: lo que ha habido que recolocar, páginas que se añadieron a una columna que otro equipo borró a la vez.
+/// `faltan`: a partir de qué hora se puede poner el historial que ha quedado fuera, porque aquí aún no ha llegado ese día.
 function aplica(estado, { grupo, historial, ajuste }) {
   const huerfanas = new Map();
+  let faltan = Infinity;
   C.deFuera((d, { auto, asegura, nuevaColumna, viste, pinta, texto, ORDENES }) => {
     const suyas = new Map(d.columnas.map(c => [c.id, c])),
+      privadas = lasPrivadas(d),
       puestas = [];
     for (const [, x] of M.vivas(estado, 'c')) {
       let c = suyas.get(x._);
@@ -163,6 +170,7 @@ function aplica(estado, { grupo, historial, ajuste }) {
       }
       if (puestas.includes(c)) continue;
       viste(c, { nombre: x.nombre, icono: typeof x.icono === 'string' ? x.icono : undefined, color: x.color });
+      if (c.tipo !== 'propia' && x.nombre === '') c.nombre = ''; // Las de serie, sin nombre, llevan el suyo.
       if (!auto(c) && ORDENES.includes(x.orden)) c.orden = x.orden;
       puestas.push(c);
     }
@@ -175,7 +183,7 @@ function aplica(estado, { grupo, historial, ajuste }) {
     const de = new Map(d.columnas.filter(c => !auto(c)).map(c => [c.id, []])),
       titulos = new Map();
     for (const [k, x] of M.vivas(estado, 'r')) {
-      if (!Array.isArray(x._) || !C.vale(x._[1])) continue;
+      if (!C.vale(x._[1]) || D.reservada(x._[1])) continue;
       const [id, url] = x._,
         f = estado.get(k).f;
       if (de.has(id)) de.get(id).push(x);
@@ -208,7 +216,12 @@ function aplica(estado, { grupo, historial, ajuste }) {
         return r;
       });
     }
-    if (historial) ponVisitas(d, estado, grupo);
+    for (const x of privadas) {
+      const l = (d.columnas.find(c => c.id === x.columna) || m).paginas;
+      if (!l.some(r => r.p === x.r.p))
+        l.splice(l.findIndex(r => r.p === x.tras) + 1 || (x.tras ? l.length : 0), 0, x.r);
+    }
+    if (historial) faltan = ponVisitas(d, estado, grupo);
   });
   const d = D.datos(),
     vista = {};
@@ -220,7 +233,18 @@ function aplica(estado, { grupo, historial, ajuste }) {
   }
   const v = C.vista();
   if (VISTA.some(k => k in vista && vista[k] !== v[k])) C.ponVista(vista);
-  return huerfanas;
+  return { huerfanas, faltan };
+}
+/// Los marcadores de webs de Acceso privado: como el estado no los lleva, se guardan aparte con el que tienen delante y luego vuelven a su sitio.
+function lasPrivadas(d) {
+  const url = new Map(d.paginas.map(p => [p.id, p.url]));
+  return d.columnas.flatMap(c =>
+    C.auto(c)
+      ? []
+      : c.paginas.flatMap((r, i) =>
+          D.reservada(url.get(r.p) || '') ? [{ columna: c.id, r, tras: c.paginas[i - 1]?.p }] : [],
+        ),
+  );
 }
 function ponVisitas(d, estado, grupo) {
   const aqui = visitas(),
@@ -228,6 +252,7 @@ function ponVisitas(d, estado, grupo) {
     fuera = new Set(),
     hasta = new Map(),
     nuevas = [];
+  let faltan = Infinity;
   // Solo se quita lo que conste como borrado: lo que falte sin más es que no cabía.
   for (const url of aqui.keys()) {
     const x = estado.get(clave(grupo, 'h', url));
@@ -236,18 +261,24 @@ function ponVisitas(d, estado, grupo) {
   for (const [, x] of M.vivas(estado, 'h')) {
     const url = x._;
     if (!D.origen(url) || D.reservada(url) || !Number.isFinite(x.t)) continue;
+    // De más adelante que hoy: o aquel reloj va mal, o va mal el nuestro. No se toca nada hasta que llegue ese día.
+    if (x.t > ahora + DIA) {
+      faltan = Math.min(faltan, x.t);
+      continue;
+    }
     const y = aqui.get(url),
-      t = Math.min(x.t, ahora),
+      t = x.t,
       n = Number.isSafeInteger(x.n) && x.n > 0 ? Math.min(x.n, 1e6) : 1;
     if (!y || t > y.t) nuevas.push({ url, titulo: cadena(x.titulo, 500) || url, t, n: Math.max(1, n - (y?.n || 0)) });
     else if (t < y.t) hasta.set(url, t);
   }
-  if (!fuera.size && !hasta.size && !nuevas.length) return;
+  if (!fuera.size && !hasta.size && !nuevas.length) return faltan;
   d.historial = [
     ...d.historial.filter(h => !fuera.has(h.url) && !(hasta.has(h.url) && h.t > hasta.get(h.url))),
     ...nuevas,
   ].sort((a, b) => a.t - b.t);
   if (d.historial.length > 1e4) d.historial.splice(0, d.historial.length - 1e4);
+  return faltan;
 }
 /// Al unirse: una carpeta de aquí que se llame como una del grupo es la misma.
 function casaCarpetas(estado) {
@@ -287,5 +318,79 @@ function restaura(texto, ajuste) {
   for (const k in AJUSTES) if (AJUSTES[k](x.ajustes?.[k]) && D.datos()[k] !== x.ajustes[k]) ajuste(k, x.ajustes[k]);
   C.ponVista(x.vista);
 }
+
+// --- lo que quitan otros ---
+/// Todo lo guardado, con lo que haga falta para volver a ponerlo.
+function guardadas() {
+  const { columnas, paginas } = C.crudo(),
+    porId = new Map(paginas.map(p => [p.id, p])),
+    carpetas = new Map((columnas.find(c => c.id === 'marcadores').carpetas || []).map(k => [k.id, k.nombre]));
+  return columnas.flatMap(c =>
+    C.auto(c)
+      ? []
+      : c.paginas.flatMap(({ p, ...r }) => {
+          const x = porId.get(p);
+          if (!x) return [];
+          const { id, tipo, nombre, icono, color, orden } = c;
+          return [
+            {
+              ...r,
+              columna: { id, tipo, nombre, icono, color, orden },
+              url: x.url,
+              titulo: x.titulo,
+              propio: x.propio,
+              ...(carpetas.has(r.c) ? { carpeta: { id: r.c, nombre: carpetas.get(r.c) } } : {}),
+            },
+          ];
+        }),
+  );
+}
+/// De las que había, las que ya no están en ninguna parte. Pasar una de columna no es quitarla.
+function quitadas(antes) {
+  const hay = new Set(guardadas().map(x => x.url));
+  return antes.filter(x => !hay.has(x.url));
+}
+/// Las vuelve a poner donde estaban, con su columna y su carpeta si tampoco están. Lo que haya ahora no se toca.
+function recupera(l) {
+  C.deFuera((d, { auto, asegura, nuevaColumna, pinta, ORDENES }) => {
+    const m = d.columnas.find(c => c.id === 'marcadores');
+    for (const x of l) {
+      if (!C.vale(x.url)) continue;
+      let c = d.columnas.find(c => c.id === x.columna.id);
+      if (!c && x.columna.tipo === 'propia') {
+        c = nuevaColumna(x.columna);
+        if (ORDENES.includes(x.columna.orden)) c.orden = x.columna.orden;
+        d.columnas.push(c);
+      }
+      if (!c || auto(c)) c = m;
+      const habia = d.paginas.some(p => p.url === x.url),
+        p = asegura(x.url, x.titulo);
+      if (!habia && x.propio) p.propio = x.propio;
+      if (c.paginas.some(r => r.p === p.id)) continue;
+      const r = { p: p.id, t: x.t, fija: x.fija === true };
+      if (c === m) {
+        pinta(r, { soloIcono: x.solo, modo: x.m });
+        if (x.carpeta) {
+          let k = (m.carpetas ||= []).find(k => k.id === x.carpeta.id || k.nombre === x.carpeta.nombre);
+          if (!k) m.carpetas.push((k = { ...x.carpeta }));
+          r.c = k.id;
+        }
+      }
+      c.paginas.push(r);
+    }
+  });
+}
 const cuantas = () => C.crudo().columnas.reduce((n, c) => n + (C.auto(c) ? 0 : c.paginas.length), 0);
-module.exports = { AJUSTES, exporta, poda, aplica, casaCarpetas, copia, restaura, cuantas };
+module.exports = {
+  AJUSTES,
+  exporta,
+  poda,
+  aplica,
+  casaCarpetas,
+  copia,
+  restaura,
+  guardadas,
+  quitadas,
+  recupera,
+  cuantas,
+};
