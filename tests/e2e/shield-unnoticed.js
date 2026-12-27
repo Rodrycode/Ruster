@@ -101,6 +101,20 @@ const SANO = {
   'entrada con contraseña': flota('Desactiva tu bloqueador de anuncios si falla<input type=password>'),
   'cabecera fija': `<header id=x style="position:fixed;top:0;left:0;right:0">Noticias Deportes Bloque de anuncios clasificados</header>${ALTO}`,
 };
+// Se quedan sin poder bajar, como cuando se quita un aviso de cookies: solo se sueltan si no hay nada encima que lo explique.
+const TRABADA = {
+  'con una cabecera fija alta': [
+    true,
+    `<header style="position:fixed;top:0;left:0;right:0;height:210px;background:#fff">Noticias</header>`,
+  ],
+  'con una barra abajo': [true, `<div style="position:fixed;bottom:0;left:0;right:0;height:230px">Suscríbete</div>`],
+  'con la página clavada': [
+    true,
+    `<style>html{height:100vh}body{position:fixed!important;top:0;left:0;right:0;overflow:hidden!important}</style>`,
+  ],
+  'con un aviso a la vista': [false, `<div style="${CAJA}">Elige una opción para seguir</div>`],
+  'con un velo': [false, `<div style="${VELO}"></div>`],
+};
 const ANUNCIOS = `<h1>Noticias</h1>${TEXTO}
   <div id=lleno class=ad_banner><img src=https://ad.doubleclick.net/x.gif width=300 height=250></div>
   <div id=hueco class=ad_300x250 style="width:300px;height:250px"></div>
@@ -114,7 +128,10 @@ require('./harness')(async ({ R, ok, hasta, dor, va, foto }) => {
   await R(() => {
     process.mainModule.require(process.env.APP + '/shield/broken-site.js').mandos.quieta = 1e9;
   });
-  const TODO = { nota: NOTA, cartel: CARTEL, sano: SANO },
+  const trabada = Object.fromEntries(
+    Object.entries(TRABADA).map(([k, [, h]]) => [k, `<style>body{overflow:hidden}</style>${h}${ALTO}`]),
+  );
+  const TODO = { nota: NOTA, cartel: CARTEL, sano: SANO, trabada },
     s = http.createServer((q, r) => {
       const [, k, n] = q.url.split('/'),
         h = TODO[k]?.[decodeURIComponent(n || '')],
@@ -159,6 +176,21 @@ require('./harness')(async ({ R, ok, hasta, dor, va, foto }) => {
     const w = await abre('sano', n);
     await dor(1800);
     ok('no toca: ' + n, (await seVe(w)) === true);
+  }
+  // Con la rueda: scrollTo mueve la página aunque quien la usa no pueda.
+  for (const [n, [suelta]] of Object.entries(TRABADA)) {
+    const w = await abre('trabada', n),
+      baja = async () => {
+        await w.mouse.move(600, 400);
+        await w.mouse.wheel(0, 500);
+        await dor(200);
+        return w.evaluate(() => scrollY > 100);
+      };
+    if (suelta) ok('deja bajar: ' + n, await hasta(baja));
+    else {
+      await dor(6000);
+      ok('sigue bloqueada: ' + n, !(await baja()));
+    }
   }
   const w = await va(U + 'anuncios');
   await dor(1500);

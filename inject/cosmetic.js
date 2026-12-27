@@ -102,10 +102,17 @@
     const h = document.documentElement,
       b = document.body;
     if (window !== top || !b || document.readyState !== 'complete') return;
-    const fija = e => /hidden|clip/.test(getComputedStyle(e).overflowY);
-    if (!fija(h) && !fija(b)) return;
+    const fija = e => /hidden|clip/.test(getComputedStyle(e).overflowY),
+      // Algunos gestores de cookies, además, clavan la página entera en su sitio.
+      clavada = getComputedStyle(b).position === 'fixed' && b.offsetHeight > innerHeight + 400;
+    if (!fija(h) && !fija(b) && !clavada) return;
     if (Math.max(h.scrollHeight, b.scrollHeight) < innerHeight + 400) return;
     if (document.querySelector('dialog[open]')) return;
+    // La cabecera de la web, o una barra de abajo, no es lo que la bloquea.
+    const barra = e => {
+      const r = e.getBoundingClientRect();
+      return r.width >= innerWidth * 0.9 && r.height < innerHeight * 0.5 && (r.top <= 0 || r.bottom >= innerHeight);
+    };
     for (const x of [0.2, 0.5, 0.8])
       for (const y of [0.25, 0.5, 0.75])
         for (
@@ -113,8 +120,9 @@
           e && e !== b && e !== h;
           e = e.parentElement
         )
-          if (getComputedStyle(e).position === 'fixed') return;
+          if (getComputedStyle(e).position === 'fixed' && !barra(e)) return;
     for (const e of [h, b]) if (fija(e)) e.style.setProperty('overflow-y', 'auto', 'important');
+    if (clavada) b.style.setProperty('position', 'static', 'important');
   };
   // En el ordenador la pone el navegador por fuera (preload.js): la web no la ve en su lista de estilos ni la puede quitar.
   const deFuera = typeof hojaPropia === 'undefined' ? null : hojaPropia;
@@ -259,7 +267,7 @@
           mirar();
           luego();
           setTimeout(luego, 1200);
-          if (!entera) for (const t of [2500, 5000]) setTimeout(suelta, t);
+          if (!entera) for (const t of [2500, 5000, 10000, 20000]) setTimeout(suelta, t);
         });
       })
       .catch(() => {});
