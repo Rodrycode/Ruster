@@ -256,6 +256,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caj
   await mira('contraseñas', c);
   foto('lista');
   const claude = await R(async () => {
+    R.D.datos().claudeVisto = true; // Aunque ya tenga permiso para usar el navegador.
     const { atender } = process.mainModule.require(process.env.APP + '/claude/browser-control.js'),
       p = [...R.V.ventanas][0].pestanas.find(x => x.url.startsWith('ruster://claves')),
       r = {};
