@@ -174,6 +174,8 @@ export default [
         __PASSKEYS__: 'readonly',
         __FLOTANTE__: 'readonly',
         __FRAUDE__: 'readonly',
+        __DIRECCIONES__: 'readonly',
+        direcciones: 'readonly',
         __PARAMETROS__: 'readonly',
         __LIMPIADOR__: 'readonly',
         limpiador: 'readonly',
@@ -194,6 +196,22 @@ export default [
   {
     files: ['inject/passkeys.js'],
     languageOptions: { globals: { pide: 'readonly', fin: 'readonly', movil: 'readonly', aqui: 'readonly' } },
+  },
+  {
+    files: ['inject/address-fields.js'],
+    rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^CAMPOS$', caughtErrors: 'none' }] },
+  },
+  {
+    files: ['inject/addresses.js'],
+    languageOptions: {
+      globals: {
+        ...Object.fromEntries(
+          ['CAMPOS', 'ipcRenderer', 'claveDe', 'visible', 'pon', 'ancla', 'espera'].map(n => [n, 'readonly']),
+        ),
+        direcciones: 'off',
+      },
+    },
+    rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^direcciones$', caughtErrors: 'none' }] },
   },
   { files: ['inject/floating.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
 ];

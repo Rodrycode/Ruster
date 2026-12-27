@@ -33,6 +33,8 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Passkeys en este equipo**, en Linux y Mac: se guardan aquí, cifradas, y se usan con un PIN. Sin móvil, sin llave USB y sin cuenta en ningún sitio. Se ven y se borran en *Contraseñas* (#130).
 - **Entrar con el móvil y un código QR**: preparado, pero aún no sale. Se encenderá cuando el motor de Ruster lo ofrezca, y el equipo tendrá que tener Bluetooth 4.0 o más (#120).
 - **Ruster en inglés**, además de en español. La primera vez coge el de tu sistema, y se cambia en *Ajustes* > *General* > *Idioma*. Quien ya lo usaba sigue en español (#92).
+- **Contraseñas**: buscar, ver, editar, añadir a mano y exportar. Antes de enseñar una, el equipo pregunta quién eres: tu clave en Linux, Touch ID o la clave en Mac y Windows Hello en Windows. Si una web tiene varias cuentas, eliges; y al registrarte, Ruster propone una segura (#95).
+- **Tus datos**: guarda nombre, correo, teléfono y dirección, cifrados, y rellena con ellos los formularios. La web no recibe nada hasta que eliges, y solo se rellena lo que se ve (#104).
 
 ## 0.8.3
 

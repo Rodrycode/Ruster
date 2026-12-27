@@ -1,6 +1,7 @@
 'use strict';
 // Los atajos de teclado: los mismos que Chrome.
-const S = require('./shared'),
+const F = require('./fill'),
+  S = require('./shared'),
   Z = require('../extensions/extensions');
 const { INICIO, MAC, deWC } = S;
 
@@ -8,9 +9,10 @@ module.exports = Base =>
   class Teclado extends Base {
     teclas(wc) {
       wc.on('before-input-event', (e, i) => {
+        const v = deWC.get(wc)?.v || this;
+        if (wc === v.wc && F.tecla(v, i)) return e.preventDefault();
         if (i.type !== 'keyDown') return;
-        const v = deWC.get(wc)?.v || this,
-          c = MAC ? i.meta : i.control,
+        const c = MAC ? i.meta : i.control,
           k = i.key.length === 1 ? i.key.toLowerCase() : i.key,
           s = i.shift,
           l = v.visibles(),

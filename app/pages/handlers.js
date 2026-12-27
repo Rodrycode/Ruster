@@ -8,6 +8,7 @@ const A = require('../windows/appearance'),
   C = require('../storage/columns'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
+  F = require('../storage/addresses'),
   G = require('../downloads/downloads'),
   H = require('../shield/phishing'),
   I = require('../i18n'),
@@ -22,6 +23,8 @@ const A = require('../windows/appearance'),
   T = require('../network/tor'),
   M = require('../network/own-vpn'),
   R = require('../network/vpn'),
+  S = require('../storage/password-generator'),
+  U = require('../storage/owner'),
   { otra: otraSalida } = require('../network/vpn-refused'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
@@ -32,7 +35,7 @@ const A = require('../windows/appearance'),
   { abreSesion } = require('../windows/saved-session'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
-  { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
+  { escribeCSV, escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
   { ponDefecto } = require('../windows/default-browser');
 const { Ventana, ventanas, deWC, todas } = V;
 const LINUX = process.platform === 'linux';
@@ -112,15 +115,79 @@ const ORDENES = {
     if (LL.espera()) return `Demasiados intentos. Espera ${LL.espera()} segundos`;
     return (await LL.cambiaPin(x.viejo, x.nuevo)) ? '' : 'Ese no es el PIN de ahora';
   },
-  'clave-copia': async (x, { v }) => {
+  /// Todo lo que enseña una contraseña pasa antes por storage/owner.js.
+  'claves-comprueba': () => U.posible(),
+  'clave-ver': async x => {
+    const k = D.claves.una(String(x?.o), String(x?.u));
+    return k && (await U.eres('ver tus contraseñas')) ? D.claves.abre(k) : null;
+  },
+  'clave-genera': () => S.genera(D.datos().generador),
+  /// Añade una o, con `de`, cambia la que había. Da qué está mal, `null` si se ha dejado, o nada.
+  'clave-pon': async (x, { v }) => {
+    if (!D.claves.posible()) return 'No hay llavero en este equipo';
+    const o = D.esDireccion(String(x?.o)) ? D.origen(D.direccion(String(x.o))) : '',
+      u = String(x?.u || '').trim(),
+      p = String(x?.p || ''),
+      de = x?.de && D.claves.una(String(x.de.o), String(x.de.u));
+    if (!o) return 'Escribe la dirección de la web';
+    if (!p) return 'Escribe la contraseña';
+    if (x.de && !de) return 'Esa contraseña ya no está';
+    if (de && !(await U.eres('cambiar una contraseña'))) return 'No se ha cambiado: hay que comprobar quién eres';
+    const hay = D.claves.una(o, u);
+    if (hay && hay !== de) {
+      const { response } = await dialog.showMessageBox(v.w, {
+        message: 'Ya hay una contraseña para esa web y ese usuario',
+        detail: `${D.huesped(o)}\n${u || '(sin usuario)'}\n\nSi sigues, se cambia por esta.`,
+        buttons: ['Cambiarla', 'Cancelar'],
+        cancelId: 1,
+      });
+      if (response) return null;
+    }
+    D.claves.cambia(de || { o, u }, { o, u, p });
+    return '';
+  },
+  'claves-saca': async (_, { v }) => {
+    if (!(await U.eres('exportar tus contraseñas'))) return;
     const { response } = await dialog.showMessageBox(v.w, {
-      message: '¿Copiar la contraseña?',
-      detail: `${x.o}\n${x.u}\n\nSe borrará del portapapeles en 40 segundos.`,
-      buttons: ['Copiar', 'Cancelar'],
+      type: 'warning',
+      message: '¿Exportar todas las contraseñas?',
+      detail: 'El archivo no va cifrado: cualquiera que lo abra las verá. Bórralo en cuanto lo hayas usado.',
+      buttons: ['Exportar', 'Cancelar'],
+      defaultId: 1,
       cancelId: 1,
     });
-    if (response) return false;
-    const p = D.claves.pide(x.o, x.u)?.p;
+    if (response) return;
+    const r = await dialog.showSaveDialog(v.w, {
+      defaultPath: path.join(app.getPath('documents'), 'contraseñas-ruster.csv'),
+    });
+    if (!r.filePath) return;
+    const l = D.claves.todas().map(k => ({ o: k.o, u: k.u, p: D.claves.abre(k) })),
+      bien = l.filter(k => k.p);
+    try {
+      fs.rmSync(r.filePath, { force: true }); // Si ya existía, conservaría sus permisos.
+      fs.writeFileSync(r.filePath, escribeCSV(bien), { mode: 0o600 });
+    } catch {
+      return 'No se ha podido guardar ahí';
+    }
+    return (
+      `Contraseñas exportadas: ${bien.length}. El archivo no va cifrado: bórralo en cuanto puedas.` +
+      (bien.length < l.length ? ` ${l.length - bien.length} no se han podido leer.` : '')
+    );
+  },
+  'clave-copia': async (x, { v }) => {
+    if (!(await U.eres('copiar una contraseña'))) return false;
+    // Donde no se puede preguntar quién es, al menos que no baste con un clic.
+    if (!(await U.posible())) {
+      const { response } = await dialog.showMessageBox(v.w, {
+        message: '¿Copiar la contraseña?',
+        detail: `${x.o}\n${x.u}\n\nSe borrará del portapapeles en 40 segundos.`,
+        buttons: ['Copiar', 'Cancelar'],
+        cancelId: 1,
+      });
+      if (response) return false;
+    }
+    const k = D.claves.una(x.o, x.u),
+      p = k && D.claves.abre(k);
     if (!p) return false;
     await K.escribe(p);
     setTimeout(() => K.borra(p), 40000);
@@ -132,6 +199,20 @@ const ORDENES = {
     if (o && D.claves.de(o).length) v.nueva(o + '/.well-known/change-password');
   },
   'clave-quita': x => D.claves.quita(x.o, x.u),
+  /// Los datos de contacto que se rellenan en los formularios.
+  direcciones: () => ({
+    posible: F.posible(),
+    campos: F.CAMPOS,
+    lista: F.lista().map(f => ({ ...f, resumen: F.resumen(f) })),
+    nunca: D.datos().sinDirecciones,
+  }),
+  'direccion-pon': x => F.pon(x || {}),
+  'direccion-quita': id => F.quita(String(id)),
+  'direccion-pregunta': o => {
+    const d = D.datos();
+    d.sinDirecciones = d.sinDirecciones.filter(x => x !== o);
+    D.guardar();
+  },
   'nunca-quita': x => {
     const d = D.datos();
     d.sinClaves = d.sinClaves.filter(o => o !== x);

@@ -23,6 +23,7 @@ const NUMERO = /^\d{1,3}(\.\d{1,3}){3}$/,
 
 let malos = new Float64Array(0);
 const dejadas = new Set(), // Donde el usuario ha querido entrar. Hasta cerrar Ruster.
+  avisadas = new Set(), // De las que se ha avisado, aunque luego haya entrado.
   carpeta = () => path.join(D.carpeta(), 'fraude'),
   encendido = () => D.datos().antifraude !== false;
 
@@ -67,15 +68,17 @@ const enLista = h => {
   return false;
 };
 /// Lo que se sabe de una dirección solo con leerla. `null` si nada.
-function mira(u) {
+function mira(u, aunque) {
   if (!encendido() || !/^https?:/.test(u)) return null;
   const h = D.huesped(u).toLowerCase(),
     m = mias();
-  if (!h || DE_CASA.test(h) || dejadas.has(h) || m.s.has(dominio(h))) return null;
+  if (!h || DE_CASA.test(h) || (!aunque && dejadas.has(h)) || m.s.has(dominio(h))) return null;
   const s = L.mira(h, m.l);
   if (!L.esMarca(h) && enLista(h)) return { nivel: 'alto', por: 'lista', ...(s && { nombre: s.nombre, real: s.real }) };
   return s;
 }
+/// ¿Se ha avisado de ella, o se avisaría? Ahí Ruster no rellena nada, aunque el usuario haya querido entrar.
+const marcada = u => encendido() && (avisadas.has(D.huesped(u).toLowerCase()) || !!mira(u, true));
 /// Antes de cargarla. Solo lo que no tiene otra explicación.
 const corta = u => {
   const s = mira(u);
@@ -116,6 +119,7 @@ function avisa(p, u, s) {
   const wc = p.vista?.webContents;
   if (!wc || wc.isDestroyed()) return;
   p.fraude = { u, ...s };
+  avisadas.add(D.huesped(u).toLowerCase());
   const q = new URLSearchParams({ c: 'fraude', u, por: s.por, n: s.nombre || '', r: s.real || '', q: s.que || '' });
   wc.stop();
   wc.loadURL('ruster://error/?' + q).catch(() => {});
@@ -128,6 +132,7 @@ module.exports = {
   carga,
   mira,
   corta,
+  marcada,
   pide,
   ajena,
   deja,

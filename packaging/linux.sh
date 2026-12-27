@@ -1,7 +1,7 @@
 #!/bin/bash
 # Crea el .deb: linux.sh carpeta-de-electron salida.deb
 set -e; E=$(realpath "$1"); S=$(realpath -m "$2"); cd "$(dirname "$0")/.."; V=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' app/package.json); T=$(mktemp -d); chmod 755 "$T"
-mkdir -p $T/{DEBIAN,opt/ruster,usr/bin,usr/share/applications,usr/share/doc/ruster,usr/share/icons/hicolor/scalable/apps}
+mkdir -p $T/{DEBIAN,opt/ruster,usr/bin,usr/share/polkit-1/actions,usr/share/applications,usr/share/doc/ruster,usr/share/icons/hicolor/scalable/apps}
 cp -a "$E"/. $T/opt/ruster/; mv $T/opt/ruster/electron $T/opt/ruster/ruster; python3 -I packaging/fuses.py $T/opt/ruster/ruster --node; rm -rf $T/opt/ruster/resources/{default_app.asar,herramientas} $T/opt/ruster/version $T/opt/ruster/ruster-version
 find $T/opt/ruster/locales -type f ! -name 'es*' ! -name 'en-US*' ! -name 'en-GB*' ! -name 'ca*' -delete
 cp -r app $T/opt/ruster/resources/app; node scripts/tools.mjs linux-x64 $T/opt/ruster/resources/herramientas
@@ -67,6 +67,7 @@ Name=Nueva ventana con Tor
 Name[en]=New window with Tor
 Exec=/usr/bin/ruster --tor
 X
+cp packaging/com.yuanxrodry.ruster.policy $T/usr/share/polkit-1/actions/ # Para preguntar quién es antes de enseñar una contraseña.
 cp packaging/icon.svg $T/usr/share/icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg
 cp packaging/com.yuanxrodry.ruster.WhatsApp.svg $T/usr/share/icons/hicolor/scalable/apps/; cp packaging/com.yuanxrodry.ruster.WhatsApp.desktop $T/usr/share/applications/
 # Quien venga de una versión con otro identificador conserva su icono anclado y su navegador predeterminado.
@@ -81,7 +82,7 @@ Architecture: amd64
 Maintainer: Ruster <ruster@localhost>
 Installed-Size: $(du -sk $T/opt | cut -f1)
 Depends: libgtk-3-0t64 | libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0t64 | libatspi2.0-0, libuuid1, libsecret-1-0, libgbm1, libasound2t64 | libasound2, ffmpeg
-Recommends: gnome-keyring
+Recommends: gnome-keyring, polkitd
 Section: web
 Priority: optional
 Description: Navegador Ruster, con motor Chromium

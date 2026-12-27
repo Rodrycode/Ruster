@@ -60,6 +60,8 @@ else {
   if (!require('fs').existsSync(f)) require('fs').writeFileSync(f, 'es\n');
 }
 require(process.env.APP + '/main.js');
+// Que ninguna prueba saque en la pantalla del usuario la pregunta de quién es.
+require(process.env.APP + '/storage/owner.js').mandos.sistema = { hay: async () => false };
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');
 if (process.env.OPENS) {

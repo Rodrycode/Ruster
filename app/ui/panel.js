@@ -1323,6 +1323,67 @@ const P = {
         bot('Guardar', () => resp('guardar'), true),
       ),
     ),
+  'guardar-direccion': d =>
+    caja(
+      '',
+      el('h2', { textContent: d.cambia ? `¿Completar «${d.cambia}» con estos datos?` : '¿Guardar estos datos?' }),
+      el('p', { textContent: d.lineas.join('\n') }),
+      el('p', { textContent: 'Para rellenarlos la próxima vez. Quedan cifrados en tu equipo.' }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Nunca aquí', () => resp('nunca')),
+        bot('Ahora no', () => resp(null)),
+        bot('Guardar', () => resp('guardar'), true),
+      ),
+    ),
+  /// Pegada a un campo de la web, que sigue teniendo el foco: las flechas las recoge windows/fill.js y aquí solo se marca.
+  rellenar: d => {
+    const pie = t => el('button', { className: 'ges', textContent: t, onclick: () => di('relleno-gestiona') });
+    if (d.que !== 'nueva')
+      return caja(
+        'rel',
+        el(
+          'div',
+          { className: 'lis' },
+          ...d.lista.map((x, i) =>
+            el(
+              'button',
+              { className: 'una', onclick: () => di('relleno-elige', i) },
+              el('b', { textContent: x.t }),
+              x.d && el('span', { textContent: x.d }),
+              x.r && el('small', { textContent: 'Rellena: ' + x.r }),
+            ),
+          ),
+        ),
+        pie(d.que === 'cuentas' ? 'Contraseñas…' : 'Mis datos…'),
+      );
+    const n = el('output', { textContent: d.largo }),
+      largo = el('input', { type: 'range', min: 8, max: d.max, value: d.largo, ariaLabel: 'Largo' }),
+      simbolos = el('input', { type: 'checkbox', checked: d.simbolos }),
+      otra = () => {
+        n.textContent = largo.value;
+        di('relleno-genera', { largo: +largo.value, simbolos: simbolos.checked });
+      };
+    largo.oninput = simbolos.onchange = otra;
+    return caja(
+      'rel',
+      el(
+        'button',
+        { className: 'una', onclick: () => di('relleno-elige', 0) },
+        el('b', { textContent: 'Usar una contraseña segura' }),
+        el('code', { id: 'propuesta', textContent: d.propuesta }),
+        el('small', { textContent: 'Al enviar el formulario, Ruster te ofrecerá guardarla' }),
+      ),
+      el(
+        'div',
+        { className: 'aj' },
+        el('label', {}, 'Largo', largo, n),
+        el('label', {}, simbolos, 'Símbolos'),
+        el('button', { textContent: 'Otra', onclick: otra }),
+      ),
+    );
+  },
   prompt: d => {
     const i = el('input', {
         value: d.valor || '',
@@ -1447,6 +1508,16 @@ ruster.oye('panel', x => {
     }
     vista.pinta(x.datos);
     return mide();
+  }
+  if (x?.propuesta || x?.marca !== undefined) {
+    if (ahora?.tipo !== 'rellenar') return;
+    if (x.propuesta) document.getElementById('propuesta').textContent = x.propuesta;
+    else
+      c.querySelectorAll('.una').forEach((b, i) => {
+        b.classList.toggle('m', i === x.marca);
+        if (i === x.marca) b.scrollIntoView({ block: 'nearest' });
+      });
+    return;
   }
   if (x?.zoom) {
     const z = document.getElementById('z');

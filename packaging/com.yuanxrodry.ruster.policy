@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Para que Ruster pueda pedir la clave del equipo antes de enseñar una contraseña: app/storage/owner.js. No da permiso para nada más. -->
+<policyconfig>
+  <vendor>Ruster</vendor>
+  <action id="com.yuanxrodry.ruster.claves">
+    <description>See the passwords saved in Ruster</description>
+    <description xml:lang="es">Ver las contraseñas guardadas en Ruster</description>
+    <message>Ruster needs to know it is you before showing your saved passwords</message>
+    <message xml:lang="es">Ruster necesita saber que eres tú antes de enseñar tus contraseñas</message>
+    <icon_name>com.yuanxrodry.ruster</icon_name>
+    <defaults>
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

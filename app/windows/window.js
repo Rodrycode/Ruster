@@ -83,6 +83,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       wc.on('will-navigate', e => e.preventDefault());
       wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     }
+    this.w.webContents.on('focus', () => this.cierraPanel(['rellenar']));
     this.panel.webContents.on('blur', () => {
       if (this.enCasilla) return; // Está abierto el menú de una de sus casillas.
       const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones'];
@@ -95,7 +96,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     if (maximizada ?? g?.maximizada) this.w.maximize();
     this.w.once('ready-to-show', () => this.w.show());
     this.w.on('resize', () => {
-      this.cierraPanel(['menu', 'extensiones']);
+      this.cierraPanel(['menu', 'extensiones', 'rellenar']);
       this.cierraBurbuja();
       this.coloca();
       if (this.enPanel) {
