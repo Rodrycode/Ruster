@@ -62,6 +62,8 @@ export const GRUPOS = [
   'startup-default',
   'countries',
   'vpn',
+  'vpn-refused',
+  'vpn-startup',
   'tor-window',
   'streaming-ads',
   'updates',

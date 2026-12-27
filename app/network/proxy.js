@@ -76,12 +76,15 @@ function sinNombres(ses, si) {
 async function directa() {
   if (!V.activa()) return session.defaultSession;
   const s = session.fromPartition('sin-vpn');
+  s.setSpellCheckerLanguages([]); // Si no, el motor baja por ella los diccionarios del corrector. Apagarlo no lo evita.
   await s.setProxy(delSistema());
   return s;
 }
+/// Lo que pide el motor por su cuenta, que no va en ninguna sesión (engine-proxy.js).
+const delMotor = () => app.setProxy(config()).catch(() => {});
 /// Ha cambiado la VPN: todo lo abierto pasa a salir por donde toca ahora, y lo que estuviera a medias se corta.
 async function reparte() {
-  await Promise.all([...sesiones].map(s => aplica(s, true).catch(() => {})));
+  await Promise.all([delMotor(), ...[...sesiones].map(s => aplica(s, true).catch(() => {}))]);
   for (const w of webContents.getAllWebContents()) if (!w.isDestroyed()) webrtc(w);
 }
 /// Las descargas de vídeo las hace otro programa: se le pasa el mismo proxy.
@@ -135,7 +138,6 @@ function pon(x) {
 async function cambia(x) {
   const mal = pon(x);
   if (mal) return { mal };
-  await app.setProxy(delSistema()).catch(() => {});
   if (V.activa()) await V.reinicia();
   else await reparte();
   try {

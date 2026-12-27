@@ -57,6 +57,11 @@ function apunta(d) {
   if (respuestas.size > 300) respuestas.delete(respuestas.keys().next().value);
 }
 
+/// Lo último que contestó esa pestaña, si es de esa dirección.
+const respuesta = (id, url) => {
+  const r = respuestas.get(id);
+  return r?.url === url.split('#')[0] ? r : null;
+};
 // Una página corta que dice que el navegador no vale. Un artículo que hable de ello no cuenta.
 const QUIEN = '(navegador|browser|aplicaci[oó]n|app)',
   NO_VALE = [
@@ -91,8 +96,7 @@ async function mira(v, p) {
   if (!h || !wc || wc.isDestroyed() || v.tor || V.activa() || H.sincera(url)) return;
   const privada = !!v.privada,
     { prueba, conocidas } = memoria[privada ? 'privada' : 'normal'],
-    r = respuestas.get(wc.id),
-    suya = r?.url === url.split('#')[0] ? r : null,
+    suya = respuesta(wc.id, url),
     otraPagina = () => wc.isDestroyed() || p.url !== url;
   if (suya?.desafio) return;
   const cortado = suya?.codigo === 403 || suya?.codigo === 406,
@@ -139,4 +143,4 @@ function olvida() {
 }
 /// Al cerrar la última ventana privada.
 const olvidaPrivadas = () => void (memoria.privada = nueva());
-module.exports = { sincera, apunta, mira, olvida, olvidaPrivadas };
+module.exports = { sincera, apunta, respuesta, mira, olvida, olvidaPrivadas };
