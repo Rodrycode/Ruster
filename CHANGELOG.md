@@ -13,6 +13,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Borrar al cerrar** el historial, las cookies o los archivos temporales, menos en las webs que digas (#96).
 - **Bloquear las cookies de terceros**, si se quiere. Vale para todas las webs, sin excepciones (#96).
 - Al borrar las cookies se perdía también lo que guardaban las extensiones (#96).
+- JSFiddle ya no tapa la página pidiendo que quites el bloqueador (#137).
 
 ## 0.8.3
 
