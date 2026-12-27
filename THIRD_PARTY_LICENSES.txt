@@ -1,4 +1,4 @@
-Ruster 0.8.0
+Ruster 0.8.1
 Código propio: Mozilla Public License 2.0.
 
 Incluye:
