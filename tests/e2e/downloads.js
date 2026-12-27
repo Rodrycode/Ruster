@@ -469,6 +469,34 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
     foto('torrent-pausa');
     await panel.click('.de.quieta button[title=Seguir]');
     ok('sigue por donde iba', await hasta(async () => (await el())?.recibido > p2.recibido, 10000), await el());
+    // Con la VPN encendida se para en el acto, no deja seguirlo, y al quitarla sigue solo.
+    await R(() => {
+      R.N = process.mainModule.require(process.env.APP + '/network/vpn.js');
+      R.N.mandos.abre = () => new Promise(() => {});
+      return R.N.pon('dk');
+    });
+    ok('al encender la VPN, se para', await hasta(async () => /^En pausa por la VPN/.test((await el())?.texto)));
+    const v1 = (await el()).recibido;
+    foto('torrent-vpn');
+    await panel.click('.de.quieta button[title=Seguir]');
+    ok('y no deja seguir', await hasta(async () => /te descubrir/.test(await panel.innerText('body'))));
+    foto('torrent-vpn-no');
+    await dor(900);
+    const v2 = await el();
+    ok('ni un byte más', v2.pausada && v2.recibido === v1, [v1, v2]);
+    ok(
+      'sin conexiones con nadie',
+      (await new Promise(z => semilla.torrents.length && z(semilla.torrents.reduce((n, t) => n + t.numPeers, 0)))) ===
+        0,
+    );
+    await R(() => R.N.pon(''));
+    ok('al quitarla, sigue solo', await hasta(async () => (await el())?.recibido > v1, 15000), await el());
+    await R(() => {
+      const v = [...R.V.ventanas][0];
+      v.cierraPanel();
+      process.mainModule.require(process.env.APP + '/downloads/downloads.js').ensena(v);
+    });
+    await hasta(() => panel.locator('.de.va').count());
     await R(() => process.mainModule.require(process.env.APP + '/storage/data.js').ya());
     ok('queda apuntado para la próxima vez', (await R(() => R.D.datos().torrents.length)) === 1);
     await panel.click('.de.va button[title=Cancelar]');

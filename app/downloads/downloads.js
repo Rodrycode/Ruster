@@ -84,7 +84,7 @@ function texto(b) {
   const n = lleva(b);
   if (b.pausada)
     return [
-      'En pausa',
+      b.porRed ? `En pausa por ${R.activa() ? 'la VPN' : 'el proxy'}` : 'En pausa',
       n === null ? '' : Math.floor(n * 100) + ' %',
       b.total ? `${tam(b.recibido)} de ${tam(b.total)}` : tam(b.recibido),
     ]
@@ -596,6 +596,31 @@ const noVale = v =>
       : P.fijo()
         ? 'Los torrents no pasan por tu proxy y te descubrirían'
         : '';
+/// Se enciende la VPN o se pone un proxy: los torrents se paran en el acto, y siguen solos al quitarlo.
+P.alCambiar(() => {
+  const no = noVale();
+  if (no)
+    for (const v of ventanas)
+      if (v.mirando) {
+        v.mirando.cancela();
+        v.cierraPanel(['torrent']);
+        v.avisa(no, { texto: 'Vale', hacer() {} });
+      }
+  for (const b of [...bajadas]) {
+    if (!b.torrent || !viva(b) || !b.item) continue;
+    if (!no) {
+      if (b.porRed) b.item.resume();
+    } else if (!b.mandos) {
+      b.item.cancel();
+      acaba(b, { estado: 'interrupted', nota: no });
+    } else if (!b.pausada) {
+      b.item.pause();
+      b.porRed = true;
+      apunta();
+    }
+  }
+  avisa();
+});
 async function torrent(v, dato, { directo, url } = {}) {
   if (!v || v.w.isDestroyed()) return;
   const no = noVale(v);
@@ -642,7 +667,12 @@ async function torrent(v, dato, { directo, url } = {}) {
     }
     if (!magnet && !T.esArchivo(dato)) throw Error('Ese torrent está dañado o no es válido');
     m = T.mira(dato);
-    const f = await m.promesa;
+    const f = await m.promesa,
+      no = noVale(v);
+    if (no) {
+      m.cancela();
+      throw Error(no); // Se ha encendido la VPN mientras tanto.
+    }
     f.url = url || (magnet ? dato : '');
     if (b && !viva(b)) return m.cancela();
     if (bajadas.some(y => y.torrent && y !== b && y.hash === f.hash && viva(y))) {
@@ -662,7 +692,9 @@ async function torrent(v, dato, { directo, url } = {}) {
     v.abre('torrent', { nombre: f.nombre, tam: f.tam, archivos: f.archivos, carpeta: corta(x.destino) });
   } catch (e) {
     if (e.message === 'Cancelada') return;
-    const t = /^(Ese|En esa|No |La desc)/.test(e.message) ? e.message : 'No se ha podido abrir ese torrent';
+    const t = /^(Ese|En esa|No |La desc|Los torrents)/.test(e.message)
+      ? e.message
+      : 'No se ha podido abrir ese torrent';
     if (b) return acaba(b, { estado: 'interrupted', nota: t });
     if (v.mirando === x) {
       v.mirando = null;
@@ -709,7 +741,8 @@ function empieza(v, f, elegidos, b, { destino = Ventana.carpetaDescargas(b ? b.d
     nota: '',
     elegidos,
     destino,
-    pausada: !!pausado,
+    pausada: !!pausado || !!noVale(),
+    porRed: !pausado && !!noVale(), // Parado por la VPN o el proxy, no por el usuario.
   });
   try {
     D.crea(destino);
@@ -739,12 +772,14 @@ function empieza(v, f, elegidos, b, { destino = Ventana.carpetaDescargas(b ? b.d
     isPaused: () => b.pausada,
     pause: () => {
       b.pausada = true;
+      b.porRed = false;
       b.ritmo = 0;
       m.pausa();
       apunta();
     },
     resume: () => {
-      b.pausada = false;
+      if (noVale()) return;
+      b.pausada = b.porRed = false;
       m.sigue();
       apunta();
     },
@@ -756,6 +791,7 @@ function empieza(v, f, elegidos, b, { destino = Ventana.carpetaDescargas(b ? b.d
     canResume: () => false,
   };
   b.otra = () => {
+    if (noVale()) return;
     const i = b.mandos;
     Object.assign(b, { estado: 'progressing', nota: '', t: 0, item: i });
     m.sigue();
@@ -764,7 +800,7 @@ function empieza(v, f, elegidos, b, { destino = Ventana.carpetaDescargas(b ? b.d
   };
   b.mandos = b.item;
   b.suelta = m.quita;
-  if (!pausado) m.arranca();
+  if (!b.pausada) m.arranca();
   apunta();
   avisa();
 }
@@ -772,7 +808,13 @@ function empieza(v, f, elegidos, b, { destino = Ventana.carpetaDescargas(b ? b.d
 const apunta = () => {
   D.datos().torrents = bajadas
     .filter(b => b.torrent && b.hash && !b.de && (viva(b) || b.estado === 'interrupted') && !b.olvidado)
-    .map(b => ({ hash: b.hash, url: b.url, elegidos: b.elegidos, destino: b.destino, pausado: !!b.pausada }));
+    .map(b => ({
+      hash: b.hash,
+      url: b.url,
+      elegidos: b.elegidos,
+      destino: b.destino,
+      pausado: !!b.pausada && !b.porRed,
+    }));
   D.guardar();
 };
 const olvida = b => {
@@ -793,7 +835,7 @@ async function recupera() {
           { ...f, dir: null, id: 0, url: x.url },
           x.elegidos.filter(i => f.archivos[i]),
           null,
-          { destino: x.destino, pausado: x.pausado || !!noVale() },
+          { destino: x.destino, pausado: x.pausado },
         );
     } catch (e) {
       console.error('Torrent:', e.message);
@@ -847,6 +889,11 @@ function haceCon(v, o, id) {
   }
   if (o === 'abrir') shell.openPath(b.ruta);
   if (o === 'carpeta') D.datos().gestor ? abreCarpeta(path.dirname(b.ruta), b.ruta) : shell.showItemInFolder(b.ruta);
+  const no = b.torrent && (o === 'seguir' || o === 'otra' || (o === 'pausa' && b.pausada)) && noVale(v);
+  if (no) {
+    v.cierraPanel(['descargas']);
+    return v.avisa(no, { texto: 'Vale', hacer() {} });
+  }
   if (o === 'pausa' && !b.medio)
     b.torrent
       ? b.pausada

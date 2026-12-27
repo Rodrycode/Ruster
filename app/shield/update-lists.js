@@ -54,6 +54,7 @@ const abierto = () => {
     return console.log('Ruster no se ha usado todavía');
   }
   if (d.listasSolas === false) return console.log('Desactivado en los ajustes');
+  if (d.vpn) return console.log('Está puesta la VPN: lo hará Ruster, por ella');
   if (['manual', 'auto'].includes(d.proxy?.modo))
     return console.log('Hay un proxy puesto: lo hará Ruster, que sabe usarlo');
   if (abierto()) return console.log('Ruster está abierto: lo hará él cuando no se use');

@@ -4,7 +4,9 @@ const { app } = require('electron'),
   fs = require('fs'),
   path = require('path'),
   { spawn, spawnSync } = require('child_process');
-const D = require('../storage/data');
+const D = require('../storage/data'),
+  P = require('../network/proxy'),
+  R = require('../network/vpn');
 const WEBS = [
   'youtube.com',
   'youtu.be',
@@ -92,10 +94,17 @@ const conocida = u => {
   return !!w && (!SOLO[w] || SOLO[w].test(p));
 };
 function lanza(a) {
-  const px = require('../network/proxy').descargas(),
-    l = [...(px ? ['--proxy', px] : []), ...a],
+  const px = P.descargas(),
+    suyo = a.lastIndexOf('--proxy'),
+    por = suyo < 0 ? px : a[suyo + 1],
+    // FFmpeg no sabe salir por un SOCKS: si yt-dlp le pasara un vídeo, saldría por la conexión de verdad. Con esto no puede tocar la red.
+    l = [
+      ...(px ? ['--proxy', px] : []),
+      ...(/^socks/.test(por) ? ['--downloader-args', 'ffmpeg_i:-protocol_whitelist file,crypto,data,pipe'] : []),
+      ...a,
+    ],
     op = { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true };
-  if (!PROPIAS) return spawn('python3', [programa(), ...l], op);
+  if (!PROPIAS) return vigila(spawn('python3', [programa(), ...l], op), px, suyo >= 0);
   prepara(); // Se descomprime en una carpeta temporal suya, que se borra aunque se corte a medias.
   const tmp = fs.mkdtempSync(path.join(app.getPath('temp'), 'ruster-yt-'));
   Object.assign(op.env, { TEMP: tmp, TMP: tmp, TMPDIR: tmp });
@@ -105,8 +114,26 @@ function lanza(a) {
     quita = () => fs.rm(tmp, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }, () => {});
   p.on('close', quita);
   p.on('error', quita);
+  return vigila(p, px, suyo >= 0);
+}
+/// Lo que está en marcha. Si se enciende la VPN o cambia el proxy, lo que salía por otro sitio se corta y empieza de nuevo por el que toca.
+const vivos = new Set();
+function vigila(p, por, deTor) {
+  if (deTor) return p;
+  const x = { p, por };
+  vivos.add(x);
+  p.on('close', () => vivos.delete(x));
+  p.on('error', () => vivos.delete(x));
   return p;
 }
+P.alCambiar(() => {
+  for (const x of vivos)
+    if (x.por !== P.descargas()) {
+      vivos.delete(x);
+      x.p.cortado = true;
+      mata(x.p);
+    }
+});
 /// En Windows, yt-dlp abre otros procesos y hay que cerrarlos todos.
 const mata = p => {
   if (!p || p.exitCode !== null || p.signalCode) return;
@@ -119,17 +146,17 @@ const mata = p => {
   else p.kill('SIGINT');
 };
 let poniendo; // Una sola actualización a la vez, aunque se bajen varias cosas.
-const alDia = forzar =>
-  (poniendo ||= actualiza(forzar).finally(() => {
+const alDia = (forzar, privada) =>
+  (poniendo ||= actualiza(forzar, privada).finally(() => {
     poniendo = null;
   }));
-const actualiza = forzar =>
+const actualiza = (forzar, privada) =>
   new Promise(s => {
     const marca = programa() + '.fecha';
     try {
       if (!forzar && Date.now() - fs.statSync(marca).mtimeMs < 7 * 86400e3) return s();
     } catch {}
-    const p = lanza(['--ignore-config', '-U']);
+    const p = lanza(['--ignore-config', ...(typeof privada === 'string' ? ['--proxy', privada] : []), '-U']);
     p.on('error', s);
     p.on('close', c => {
       if (!c) fs.writeFileSync(marca, '');
@@ -139,31 +166,35 @@ const actualiza = forzar =>
 const claro = e => {
   const m = e.toLowerCase(),
     t = (...l) => l.some(x => m.includes(x));
-  return t('does not pass filter')
-    ? 'Es un directo: solo se puede bajar cuando termine'
-    : t('drm')
-      ? 'Está protegido y no se puede bajar'
-      : t('unsupported url', 'no video', 'no media')
-        ? 'En esta página no hay ningún vídeo ni música que se pueda bajar'
-        : t('not a bot')
-          ? 'YouTube no se fía ahora de esta conexión y pide comprobar que no eres un robot. Prueba más tarde'
-          : t('sign in', 'log in', 'login', 'private', 'cookies')
-            ? 'Esa web pide iniciar sesión, y así no se puede bajar'
-            : t('http error 404', 'http error 410')
-              ? 'Esa dirección ya no existe'
-              : t('http error 403', 'http error 401')
-                ? 'Esa web no deja bajarlo'
-                : t('http error 5')
-                  ? 'Esa web falla ahora mismo. Prueba más tarde'
-                  : t('resolve', 'connection', 'timed out', 'unreachable')
-                    ? 'No hay conexión con esa web'
-                    : t('no space')
-                      ? 'No queda sitio en el disco'
-                      : e
-                          .replace(/^ERROR:/, '')
-                          .trim()
-                          .replace(/^\[[\w:]+\] ([^\s:]+: )?/, '')
-                          .slice(0, 140) || 'No se ha podido bajar';
+  return t('no se ha podido conectar con la vpn')
+    ? e
+    : t('not on whitelist', 'whitelist')
+      ? 'Ese vídeo no se puede bajar sin salir de la VPN: enseñaría tu conexión'
+      : t('does not pass filter')
+        ? 'Es un directo: solo se puede bajar cuando termine'
+        : t('drm')
+          ? 'Está protegido y no se puede bajar'
+          : t('unsupported url', 'no video', 'no media')
+            ? 'En esta página no hay ningún vídeo ni música que se pueda bajar'
+            : t('not a bot')
+              ? 'YouTube no se fía ahora de esta conexión y pide comprobar que no eres un robot. Prueba más tarde'
+              : t('sign in', 'log in', 'login', 'private', 'cookies')
+                ? 'Esa web pide iniciar sesión, y así no se puede bajar'
+                : t('http error 404', 'http error 410')
+                  ? 'Esa dirección ya no existe'
+                  : t('http error 403', 'http error 401')
+                    ? 'Esa web no deja bajarlo'
+                    : t('http error 5')
+                      ? 'Esa web falla ahora mismo. Prueba más tarde'
+                      : t('resolve', 'connection', 'timed out', 'unreachable')
+                        ? 'No hay conexión con esa web'
+                        : t('no space')
+                          ? 'No queda sitio en el disco'
+                          : e
+                              .replace(/^ERROR:/, '')
+                              .trim()
+                              .replace(/^\[[\w:]+\] ([^\s:]+: )?/, '')
+                              .slice(0, 140) || 'No se ha podido bajar';
 };
 const entorno = privada => [
   '--js-runtimes',
@@ -332,16 +363,29 @@ function bajar(url, que, privada, avisa) {
       p.stderr.on('data', lee);
       p.on('error', n);
       p.on('close', c => {
+        if (p.cortado && !parada) return n(Object.assign(Error('Ha cambiado la conexión'), { cortado: true }));
         const f = fs.readdirSync(dir).find(x => x.endsWith(que.mp3 ? '.mp3' : '.mp4'));
         !c && f ? s(path.join(dir, f)) : n(Error(parada ? 'Cancelada' : error));
       });
     });
-  const promesa = alDia()
-    .then(intento)
+  /// Por la VPN, cuando haya conectado. Las ventanas con Tor llevan su propia salida.
+  const espera = () => (typeof privada === 'string' ? null : R.listo()),
+    va = async () => {
+      for (;;)
+        try {
+          await espera();
+          return await intento();
+        } catch (e) {
+          if (!e.cortado) throw e;
+        }
+    };
+  const promesa = Promise.resolve(espera())
+    .then(() => alDia(false, privada))
+    .then(va)
     .catch(async e => {
       if (!parada && /HTTP Error 403|Unable to extract|nsig|not available/.test(e.message)) {
-        await alDia(true);
-        return intento();
+        await alDia(true, privada);
+        return va();
       }
       throw e;
     })

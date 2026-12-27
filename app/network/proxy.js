@@ -9,6 +9,7 @@ const TIPOS = { http: 'HTTP', https: 'HTTPS', socks5: 'SOCKS5', socks4: 'SOCKS4'
 const sesiones = new Set(),
   hechas = new WeakMap(),
   deTor = new WeakSet();
+const alCambiar = new Set(); // Lo que no va por el motor (torrents y vídeos) se corta o se para aquí.
 let suyo = ''; // El del usuario, como lo entienden otros programas.
 
 function delSistema() {
@@ -84,8 +85,10 @@ async function directa() {
 const delMotor = () => app.setProxy(config()).catch(() => {});
 /// Ha cambiado la VPN: todo lo abierto pasa a salir por donde toca ahora, y lo que estuviera a medias se corta.
 async function reparte() {
+  for (const f of alCambiar) f();
   await Promise.all([delMotor(), ...[...sesiones].map(s => aplica(s, true).catch(() => {}))]);
   for (const w of webContents.getAllWebContents()) if (!w.isDestroyed()) webrtc(w);
+  for (const f of alCambiar) f(); // Otra vez: el proxy del usuario se acaba de leer ahora.
 }
 /// Las descargas de vídeo las hace otro programa: se le pasa el mismo proxy.
 async function mira() {
@@ -156,6 +159,7 @@ module.exports = {
   TIPOS,
   aplicaTor,
   aplica,
+  alCambiar: f => alCambiar.add(f),
   espera,
   cambia,
   reparte,
