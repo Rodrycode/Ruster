@@ -22,6 +22,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - La VPN gratuita a veces se quedaba en el 4 % y no conectaba nunca. Ahora prueba por otro camino a los 20 segundos (#141).
 - El programa que baja los vídeos (yt-dlp) solo se actualiza si la versión nueva la firman sus autores (#159).
 - La VPN recuerda, solo en tu equipo, qué webs la rechazan y con qué país entraron, y te lo ofrece la próxima vez (#145).
+- La primera vez que Claude quiera usar el navegador, Ruster te lo pregunta (#158).
 
 ## 0.8.3
 

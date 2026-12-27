@@ -51,6 +51,29 @@ require('./harness')(async ({ R, ok, dor, hasta, foto, mira, a }) => {
   const panel = a.windows().find(p => p.url().endsWith('panel.html')),
     di = t => panel.locator(`button:text-is("${t}")`).click();
 
+  // La primera vez, antes de nada, pregunta.
+  let uno = pide('pestanas'),
+    dos = pide('abrir', { direccion: 'http://correo.test/otra' });
+  ok(
+    'la primera vez pregunta si puede entrar',
+    await hasta(async () => (await pregunta())?.que === 'usar el navegador'),
+  );
+  ok('una sola vez aunque pida varias cosas', (await v("p.pedidos.filter(x => x.tipo === 'claude').length")) === 1);
+  await dor(300);
+  await mira('primera', panel);
+  foto('primera');
+  await di('No');
+  ok('si no, no ve ni las pestañas', /ha dicho que no/.test(await uno) && /ha dicho que no/.test(await dos), [
+    await uno,
+  ]);
+  ok('ni abre nada', !(await v('v.pestanas.some(p => /otra/.test(p.url))')));
+  uno = pide('pestanas');
+  await hasta(pregunta);
+  await dor(300);
+  await di('Permitir');
+  ok('si sí, entra', /^Pestaña/.test(await uno), await uno);
+  ok('y no vuelve a preguntar', /^Pestaña/.test(await pide('pestanas')) && !(await pregunta()));
+
   await pide('abrir', { direccion: 'http://correo.test/correo' });
   const id = await v('p.id'),
     t = await pide('leer', { pestana: id }),

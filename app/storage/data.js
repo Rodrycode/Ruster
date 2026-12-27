@@ -42,6 +42,7 @@ const PORDEFECTO = {
   vpnUltimo: '', // El último que se usó, para volver a encenderla con él.
   ventana: null,
   claudeManda: true,
+  claudeVisto: false, // El usuario ya ha dicho que sí la primera vez que Claude ha querido entrar.
   listasSolas: true,
   versionesSolas: true,
   versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
