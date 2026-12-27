@@ -252,6 +252,22 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caj
   );
   await mira('contraseñas', c);
   foto('lista');
+  const claude = await R(async () => {
+    const { atender } = process.mainModule.require(process.env.APP + '/claude/browser-control.js'),
+      p = [...R.V.ventanas][0].pestanas.find(x => x.url.startsWith('ruster://claves')),
+      r = {};
+    for (const orden of ['leer', 'captura', 'clic', 'escribir', 'desplazar'])
+      r[orden] = await atender({ orden, datos: { pestana: p.id, ref: '1', texto: 'x', hacia: 'fin' } }).then(
+        () => 'la ve',
+        e => e.message,
+      );
+    return r;
+  });
+  ok(
+    'Claude no puede ver ni tocar esa página',
+    Object.values(claude).every(x => /no es una página web/.test(x)),
+    claude,
+  );
 
   await R((_, u) => {
     new R.V.Ventana({ privada: 'prueba' }).nueva(u);
