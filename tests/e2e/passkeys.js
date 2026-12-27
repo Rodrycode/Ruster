@@ -48,7 +48,7 @@ require('./harness')(async ({ R, ok, dor, hasta, panel, foto, va, caja, mira, U 
     'no promete lo que no puede',
     await p.evaluate(async () => {
       const c = await PublicKeyCredential.getClientCapabilities();
-      return c.hybridTransport === false && c.passkeyPlatformAuthenticator === false;
+      return c.hybridTransport === false && c.passkeyPlatformAuthenticator === true;
     }),
   );
   ok(

@@ -17,6 +17,7 @@ export const GRUPOS = [
   'pinned-startup',
   'side-windows',
   'passkeys',
+  'passkeys-here',
   'side-panels',
   'side-shortcuts',
   'internal-pages',

@@ -185,7 +185,7 @@ export default [
   { files: ['inject/scam.js'], languageOptions: { globals: { ipcRenderer: 'readonly', mundo: 'readonly' } } },
   {
     files: ['inject/passkeys.js'],
-    languageOptions: { globals: { pide: 'readonly', fin: 'readonly', movil: 'readonly' } },
+    languageOptions: { globals: { pide: 'readonly', fin: 'readonly', movil: 'readonly', aqui: 'readonly' } },
   },
   { files: ['inject/floating.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
 ];

@@ -1176,6 +1176,17 @@ const P = {
     caja(
       '',
       el('h2', { textContent: d.crea ? `Crear una passkey en ${d.origen}` : `Entrar en ${d.origen} con una passkey` }),
+      d.aqui &&
+        el(
+          'div',
+          { className: 'aqui' },
+          el('p', {
+            textContent: d.crea
+              ? 'Guárdala en este equipo, con un PIN. Solo podrás usarla tú.'
+              : 'Tienes una guardada en este equipo.',
+          }),
+          bot(d.crea ? 'Guardar en este equipo' : 'Usar la de este equipo', () => resp('aqui'), true),
+        ),
       ...(d.qr
         ? [
             el('p', { textContent: 'Escanea este código con la cámara de tu móvil.' }),
@@ -1186,11 +1197,16 @@ const P = {
             }),
           ]
         : [
-            el('p', { textContent: 'Conecta tu llave de seguridad USB y tócala.' }),
             el('p', {
-              textContent:
-                'Con el móvil y un código QR, Ruster todavía no puede. Si no tienes llave, cancela y usa otra forma de entrar.',
+              textContent: d.aqui
+                ? 'O conecta una llave de seguridad USB y tócala.'
+                : 'Conecta tu llave de seguridad USB y tócala.',
             }),
+            !d.aqui &&
+              el('p', {
+                textContent:
+                  'Con el móvil y un código QR, Ruster todavía no puede. Si no tienes llave, cancela y usa otra forma de entrar.',
+              }),
           ]),
       el(
         'div',
@@ -1198,6 +1214,65 @@ const P = {
         bot('Cancelar', () => resp(null)),
       ),
     ),
+  'pin-passkey': d => {
+    const campo = t =>
+        el('input', {
+          type: 'password',
+          placeholder: t,
+          ariaLabel: t,
+          autocomplete: 'off',
+          maxLength: 128,
+          disabled: d.falta > 0,
+        }),
+      i = campo(d.nuevo ? 'PIN nuevo' : 'PIN'),
+      j = d.nuevo && campo('Otra vez'),
+      mal = el('p', { className: 'mal', role: 'alert', textContent: d.falta > 0 ? '' : d.error }),
+      si = el('button', { textContent: d.crea ? 'Guardar' : 'Entrar', className: 'si', disabled: d.falta > 0 });
+    if (d.falta > 0) {
+      let n = d.falta;
+      const dice = () => {
+        if (!mal.isConnected && n !== d.falta) return clearInterval(r);
+        mal.textContent = n > 0 ? `Demasiados intentos. Espera ${reloj(n)}.` : '';
+        if (n-- > 0) return;
+        clearInterval(r);
+        i.disabled = si.disabled = false;
+        i.focus();
+      };
+      const r = setInterval(dice, 1000);
+      dice();
+    }
+    setTimeout(() => i.focus(), 30);
+    return caja(
+      '',
+      el(
+        'form',
+        {
+          onsubmit: e => {
+            e.preventDefault();
+            if (!i.value) return;
+            if (i.value.length < d.minimo && d.nuevo) mal.textContent = `Pon al menos ${d.minimo} letras o cifras.`;
+            else if (j && i.value !== j.value) mal.textContent = 'No coinciden.';
+            else resp(i.value);
+          },
+        },
+        el('h2', { textContent: d.nuevo ? 'Elige un PIN para tus passkeys' : 'Escribe el PIN de tus passkeys' }),
+        el('p', {
+          textContent: d.nuevo
+            ? 'Es solo tuyo y vale para todas las de este equipo. Si lo olvidas no se puede recuperar: ten otra forma de entrar.'
+            : [d.origen, d.cuenta].filter(Boolean).join('\n'),
+        }),
+        i,
+        j,
+        mal,
+        el(
+          'div',
+          { className: 'b' },
+          el('button', { type: 'button', textContent: 'Cancelar', onclick: () => resp(null) }),
+          si,
+        ),
+      ),
+    );
+  },
   'cuenta-passkey': d =>
     caja(
       '',

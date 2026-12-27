@@ -12,6 +12,7 @@ const A = require('../windows/appearance'),
   H = require('../shield/phishing'),
   K = require('../storage/clipboard'),
   L = require('../windows/tasks'),
+  LL = require('../storage/passkeys'),
   N = require('../updates/updates'),
   O = require('../network/countries'),
   P = require('../network/proxy'),
@@ -87,7 +88,27 @@ const ORDENES = {
     posible: D.claves.posible(),
     lista: D.claves.todas().map(({ o, u }) => ({ o, u })),
     nunca: D.datos().sinClaves,
+    passkeys: LL.lista(),
   }),
+  'passkey-quita': async (id, { v }) => {
+    const x = LL.lista().find(y => y.id === id);
+    if (!x) return false;
+    const { response } = await dialog.showMessageBox(v.w, {
+      message: `¿Borrar la passkey de ${x.rp}?`,
+      detail: `${x.usuario ? x.usuario + '\n\n' : ''}No se puede recuperar. Antes de borrarla, comprueba que puedes entrar de otra forma.`,
+      buttons: ['Borrar', 'Cancelar'],
+      defaultId: 1,
+      cancelId: 1,
+    });
+    if (response) return false;
+    LL.quita(id);
+    return true;
+  },
+  'passkey-pin': async x => {
+    if (!LL.vale(x?.nuevo)) return `Pon al menos ${LL.MINIMO} letras o cifras`;
+    if (LL.espera()) return `Demasiados intentos. Espera ${LL.espera()} segundos`;
+    return (await LL.cambiaPin(x.viejo, x.nuevo)) ? '' : 'Ese no es el PIN de ahora';
+  },
   'clave-copia': async (x, { v }) => {
     const { response } = await dialog.showMessageBox(v.w, {
       message: '¿Copiar la contraseña?',

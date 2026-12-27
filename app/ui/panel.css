@@ -78,6 +78,22 @@ p {
   max-height: 220px;
   overflow: auto;
 }
+.aqui {
+  margin-bottom: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--raya);
+}
+.aqui button {
+  width: 100%;
+}
+p.mal {
+  min-height: 1.4em; /* La ventana se mide al abrirse: el sitio se guarda aunque aún no haya nada que decir. */
+  margin: 4px 0 0;
+  color: var(--mal);
+}
+button:disabled {
+  opacity: 0.5;
+}
 .qr {
   display: block;
   width: 240px;

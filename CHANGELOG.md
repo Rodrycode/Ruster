@@ -30,6 +30,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Buscar con una imagen** en Google Lens, Bing, TinEye o Yandex, con el botón derecho (#154).
 - **Marcadores**: sin nombre, en la barra se ve solo su icono; y cada uno puede abrirse de incógnito o con Tor. Con el inicio tradicional, la estrella guarda directamente en *Marcadores* (#125).
 - Al publicar: las piezas de fuera van fijadas por su huella, también FFmpeg, y solo se firma lo que salió de la compilación (#156).
+- **Passkeys en este equipo**, en Linux y Mac: se guardan aquí, cifradas, y se usan con un PIN. Sin móvil, sin llave USB y sin cuenta en ningún sitio. Se ven y se borran en *Contraseñas* (#130).
 - **Entrar con el móvil y un código QR**: preparado, pero aún no sale. Se encenderá cuando el motor de Ruster lo ofrezca, y el equipo tendrá que tener Bluetooth 4.0 o más (#120).
 
 ## 0.8.3

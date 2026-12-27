@@ -237,6 +237,19 @@ h2 a {
 .campos input {
   width: 160px;
 }
+.f.pin {
+  flex-wrap: wrap;
+}
+.f.pin input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+small.nota {
+  display: block;
+  margin: 10px 16px 0;
+  color: var(--s);
+  font-size: 12.5px;
+}
 section:has(+ h2 + .elige) .i {
   zoom: 0.72;
 }
