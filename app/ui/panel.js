@@ -9,7 +9,7 @@ const bot = (t, f, si) => el('button', { textContent: t, className: si ? 'si' : 
   resp = x => di('responde', x),
   fuera = () => di('cierra_panel');
 /// El código para el móvil. Siempre negro sobre blanco: al revés, muchas cámaras no lo leen.
-const codigoQR = q => {
+const dibujaMovil = q => {
   const c = (t, a) => {
     const e = document.createElementNS('http://www.w3.org/2000/svg', t);
     for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
@@ -1190,7 +1190,7 @@ const P = {
       ...(d.qr
         ? [
             el('p', { textContent: 'Escanea este código con la cámara de tu móvil.' }),
-            codigoQR(d.qr),
+            dibujaMovil(d.qr),
             el('p', {
               textContent:
                 'Tenlo cerca de este equipo y con el Bluetooth encendido. También vale una llave de seguridad USB.',
