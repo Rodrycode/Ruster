@@ -69,24 +69,24 @@ function ajustes() {
     { id: 'vista', hidden: true },
     el(
       'div',
-      { className: 'grupo', role: 'group', ariaLabel: 'Tamaño' },
-      tamano('A−', 'Letra más pequeña', -1),
-      tamano('A+', 'Letra más grande', 1),
+      { className: 'grupo', role: 'group', ariaLabel: t('lectura.tamano') },
+      tamano('A−', t('lectura.masPequena'), -1),
+      tamano('A+', t('lectura.masGrande'), 1),
     ),
-    grupo('Letra', 'letra', [
-      ['serif', 'Con remates'],
-      ['sans', 'Sin remates'],
+    grupo(t('lectura.letra'), 'letra', [
+      ['serif', t('lectura.conRemates')],
+      ['sans', t('lectura.sinRemates')],
     ]),
-    grupo('Ancho', 'ancho', [
-      ['estrecho', 'Estrecho'],
-      ['normal', 'Normal'],
-      ['ancho', 'Ancho'],
+    grupo(t('lectura.ancho'), 'ancho', [
+      ['estrecho', t('lectura.estrecho')],
+      ['normal', t('lectura.normal')],
+      ['ancho', t('lectura.masAncho')],
     ]),
-    grupo('Color', 'tema', [
-      ['auto', 'Automático'],
-      ['claro', 'Claro'],
-      ['sepia', 'Sepia'],
-      ['oscuro', 'Oscuro'],
+    grupo(t('lectura.color'), 'tema', [
+      ['auto', t('lectura.automatico')],
+      ['claro', t('lectura.claro')],
+      ['sepia', t('lectura.sepia')],
+      ['oscuro', t('lectura.oscuro')],
     ]),
   );
 }
@@ -95,7 +95,7 @@ pide('articulo').then(a => {
   vista = a.vista;
   document.title = a.pestana || a.titulo;
   const caja = ajustes(),
-    abre = boton('Letra y colores', 'M3 18L8 6l5 12M5 14h6M15 18v-7M15 14.500a2.500 2.500 0 0 1 5 0V18', () =>
+    abre = boton(t('lectura.letraYColores'), 'M3 18L8 6l5 12M5 14h6M15 18v-7M15 14.500a2.500 2.500 0 0 1 5 0V18', () =>
       ver(caja.hidden),
     ),
     ver = si => {
@@ -105,7 +105,7 @@ pide('articulo').then(a => {
   ver(false);
   mandos.append(
     abre,
-    boton('Volver a la página', 'M6 6l12 12M18 6L6 18', () => pide('sale')),
+    boton(t('lectura.volverPagina'), 'M6 6l12 12M18 6L6 18', () => pide('sale')),
     caja,
   );
   addEventListener('pointerdown', e => {
@@ -124,14 +124,11 @@ pide('articulo').then(a => {
       {},
       el('a', { className: 'web', href: a.url, textContent: a.sitio, rel: 'noopener noreferrer' }),
       el('h1', { textContent: a.titulo }),
-      el('p', { textContent: [a.autor, `${a.minutos} min de lectura`].filter(Boolean).join(' · ') }),
+      el('p', { textContent: [a.autor, t('lectura.minutos', { n: a.minutos })].filter(Boolean).join(' · ') }),
     ),
     el('div', { id: 'cuerpo' }, ...a.cuerpo.map(monta)),
   );
-  if (a.cortado)
-    sitio.append(
-      el('p', { className: 'corte', textContent: 'Es demasiado largo para el modo lectura: aquí no está entero.' }),
-    );
+  if (a.cortado) sitio.append(el('p', { className: 'corte', textContent: t('lectura.cortado') }));
   pinta();
   pide('lista');
   // Al guardar la página queda solo el artículo.

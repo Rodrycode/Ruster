@@ -6,7 +6,8 @@ const E = require('../shield/shield'),
   L = require('../reading/list'),
   R = require('../network/vpn'),
   S = require('./shared'),
-  { iconoDe } = require('./favicons');
+  { iconoDe } = require('./favicons'),
+  { t } = require('../i18n');
 
 module.exports = Base =>
   class ListaLectura extends Base {
@@ -25,7 +26,7 @@ module.exports = Base =>
       L.guarda(url, p.titulo);
       S.todas();
       this.cierraPanel(['aviso']);
-      this.avisa('Guardada para leer después', { texto: 'Ver la lista', hacer: () => this.listaLectura() });
+      this.avisa(t('lecturas.guardada'), { texto: t('lecturas.verLista'), hacer: () => this.listaLectura() });
       const a = await J.saca(p);
       if (!a) return;
       // El texto ya vale; las imágenes, cuando lleguen.

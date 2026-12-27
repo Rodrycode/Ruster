@@ -5,9 +5,10 @@ const { app, dialog, ipcMain, shell } = require('electron'),
   fs = require('fs'),
   path = require('path'),
   { fileURLToPath } = require('url');
-const { deWC, Ventana } = require('./window');
+const { deWC, Ventana } = require('./window'),
+  { t } = require('../i18n');
 const VISOR = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/',
-  AVISO = 'La firma es un dibujo, no una firma digital';
+  AVISO = t('pdf.firma');
 const visor = p => {
   const wc = p?.vista?.webContents;
   return (wc && !wc.isDestroyed() && wc.mainFrame.framesInSubtree.find(f => f.url.startsWith(VISOR))) || null;
@@ -25,7 +26,7 @@ async function escribe(v, p) {
       })()`,
     )
     .catch(() => false);
-  v.avisa(hay ? AVISO : 'En este PDF no se puede escribir');
+  v.avisa(hay ? AVISO : t('pdf.noSePuede'));
 }
 
 /// El archivo del que sale lo abierto, si es del equipo.
@@ -53,8 +54,8 @@ function propone(carpeta, nombre, notas) {
         .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ')
         .replace(/^[. ]+/, '')
         .trim()
-        .slice(0, 120) || 'documento',
-    base = path.join(carpeta, n + (notas ? ' (con notas)' : ''));
+        .slice(0, 120) || t('pdf.documento'),
+    base = path.join(carpeta, n + (notas ? ` (${t('pdf.conNotas')})` : ''));
   let r = base + '.pdf';
   for (let i = 1; fs.existsSync(r); i++) r = `${base} (${i}).pdf`;
   return r;
@@ -80,7 +81,7 @@ const ORDENES = {
     copias.set(wc, c);
     const r = await dialog
       .showSaveDialog(v.w, {
-        title: notas ? 'Guardar una copia con tus notas' : 'Guardar una copia',
+        title: notas ? t('pdf.guardarNotas') : t('pdf.guardarCopia'),
         defaultPath: propone(Ventana.carpetaDescargas(v.privada), nombre, notas),
         filters: [{ name: 'PDF', extensions: ['pdf'] }],
         properties: ['showOverwriteConfirmation', ...(v.privada ? ['dontAddToRecent'] : [])],
@@ -92,7 +93,7 @@ const ORDENES = {
     const a = /\.pdf$/i.test(r.filePath) ? r.filePath : r.filePath + '.pdf';
     // Con la terminación añadida, el sistema no ha preguntado si se cambia el que hubiera.
     if ((de && mismo(de, a)) || (a !== r.filePath && fs.existsSync(a))) {
-      v.avisa('El original no se cambia: ponle otro nombre a la copia');
+      v.avisa(t('pdf.original'));
       return false;
     }
     c.a = a;
@@ -100,7 +101,7 @@ const ORDENES = {
     try {
       c.f = await fs.promises.open(c.parte, 'wx', 0o600);
     } catch {
-      v.avisa('Ahí no se puede guardar');
+      v.avisa(t('pdf.ahiNo'));
       return false;
     }
     c.n = 0;
@@ -130,16 +131,16 @@ const ORDENES = {
       await fs.promises.rename(c.parte, c.a);
     } catch (e) {
       fs.promises.rm(c.parte, { force: true }).catch(() => {});
-      v.avisa('No se ha podido guardar el PDF');
+      v.avisa(t('pdf.noGuardado'));
       throw e;
     }
-    v.avisa(c.notas ? 'Copia guardada. ' + AVISO : 'PDF guardado', {
-      texto: 'Abrir carpeta',
+    v.avisa(c.notas ? t('pdf.copiaGuardada') + ' ' + AVISO : t('pdf.guardado'), {
+      texto: t('pdf.abrirCarpeta'),
       hacer: () => shell.showItemInFolder(c.a),
     });
   },
   async suelta({ v }, wc, { mal }) {
-    if (mal && copias.has(wc)) v.avisa('No se ha podido guardar el PDF');
+    if (mal && copias.has(wc)) v.avisa(t('pdf.noGuardado'));
     deja(wc);
   },
   /// pdf-lib, dentro del visor: el PDF nunca se lee en el proceso principal.
@@ -148,7 +149,7 @@ const ORDENES = {
   },
   /// El visor imprime sin los textos: los pone la copia.
   async imprime({ v }) {
-    v.avisa('Para imprimirlo con el texto, guarda la copia e imprime esa');
+    v.avisa(t('pdf.imprimir'));
   },
 };
 const UMASK = process.umask();

@@ -7,7 +7,8 @@ const D = require('../storage/data'),
   X = require('../shield/broken-site'),
   { sincera } = require('../network/learned-sites'),
   { deWC } = require('./window'),
-  { sinDecidir } = require('./permissions');
+  { sinDecidir } = require('./permissions'),
+  { t } = require('../i18n');
 const arriba = e => {
   try {
     return e.sender.getURL();
@@ -126,7 +127,7 @@ ipcMain.on('clave-usada', async (e, x) => {
   );
   if (r === 'guardar') {
     D.claves.guarda(o, u, p);
-    y.v.avisa('Contraseña guardada');
+    y.v.avisa(t('claves.guardada'));
   }
   if (r === 'nunca') {
     D.datos().sinClaves.push(o);

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-  <meta charset="utf-8" /><title>No se puede abrir</title
+  <meta charset="utf-8" /><title data-t="error.titulo"></title
   ><style>
     :root {
       color-scheme: light dark;
@@ -82,9 +82,9 @@
     <h1></h1>
     <p id="a"></p>
     <p id="b"></p>
-    <button id="r">Reintentar</button><button class="g" id="v">Volver</button
-    ><button class="g" id="o" hidden>Probar otra salida</button
-    ><button class="g" id="s" hidden>Entrar de todas formas</button>
+    <button id="r" data-t="comun.reintentar"></button><button class="g" id="v" data-t="comun.volver"></button
+    ><button class="g" id="o" data-t="error.otraSalida" hidden></button
+    ><button class="g" id="s" data-t="error.entrar" hidden></button>
     <p style="margin-top: 28px"><small id="c"></small></p>
   </main>
   <script>
@@ -109,92 +109,53 @@
       fraude =
         c === 'fraude' &&
         {
-          lista: [
-            n_ ? `Esta web no es ${n_}` : 'Esta web roba datos',
-            `${h} está denunciada por robar cuentas o repartir programas dañinos. No se ha cargado.`,
-          ],
-          dentro: [
-            `Esta web no es ${n_}`,
-            `La dirección empieza como la de ${n_}, pero lo que cuenta es el final: es de otra persona. No se ha cargado.`,
-          ],
-          letras: [
-            `Esta web no es ${n_}`,
-            `La dirección se lee igual que la de ${n_}, pero tiene letras cambiadas por otras parecidas.`,
-          ],
-          errata: [
-            `Esta web no es ${n_}`,
-            `La dirección se parece a la de ${n_}, con una letra distinta, y te está pidiendo datos.`,
-          ],
-          nombre: [
-            `Esta web no es ${n_}`,
-            `Usa el nombre de ${n_} en su dirección, no es suya y te está pidiendo datos.`,
-          ],
-          pagina: [
-            `Esta web no es ${n_}`,
-            `Se presenta como ${n_}, está en una dirección que no es suya y te está pidiendo datos.`,
-          ],
-          clave: [`No es ${n_}`, `Ibas a escribir aquí tu contraseña de ${n_}. No se ha enviado.`],
-          semilla: [
-            'Te piden las palabras de tu cartera',
-            'Quien tenga esas palabras se lleva todo tu dinero, y no se puede recuperar. Ninguna web ni servicio técnico honrado las pide.',
-          ],
-          orden: [
-            'Esta web quería colarte un programa',
-            'Ha intentado que copies una orden para que la pegues en tu equipo. No la ha podido copiar. Si ya habías pegado algo, cierra esa ventana.',
-          ],
+          lista: [n_ ? t('error.noEs', { buena: n_ }) : t('error.robaDatos'), t('error.denunciada', { web: h })],
+          dentro: [t('error.noEs', { buena: n_ }), t('error.dentro', { buena: n_ })],
+          letras: [t('error.noEs', { buena: n_ }), t('error.letras', { buena: n_ })],
+          errata: [t('error.noEs', { buena: n_ }), t('error.errata', { buena: n_ })],
+          nombre: [t('error.noEs', { buena: n_ }), t('error.nombre', { buena: n_ })],
+          pagina: [t('error.noEs', { buena: n_ }), t('error.pagina', { buena: n_ })],
+          clave: [t('error.noEsA', { buena: n_ }), t('error.clave', { buena: n_ })],
+          semilla: [t('error.semilla'), t('error.semillaNota')],
+          orden: [t('error.orden'), t('error.ordenNota')],
         }[q.get('por')];
-    const [t, a] = fraude
+    const [titulo, a] = fraude
       ? fraude
       : q.get('sin') === '2'
         ? [
-            h + ' no va cifrada',
-            'Quien esté en medio, como el dueño del wifi, puede leer y cambiar lo que veas y escribas en ella. Puedes entrar, pero no pongas contraseñas ni datos tuyos.' +
-              (q.get('envio') ? ' Lo que ibas a enviar no se ha mandado.' : ''),
+            t('error.sinCifrar', { web: h }),
+            t('error.sinCifrarNota') + (q.get('envio') ? ' ' + t('error.noMandado') : ''),
           ]
         : q.get('sin')
-          ? [
-              h + ' no va cifrada',
-              'Con Tor, cualquiera por donde pasa la conexión podría leer o cambiar lo que veas y escribas. Puedes entrar, pero no pongas contraseñas ni datos tuyos.',
-            ]
+          ? [t('error.sinCifrar', { web: h }), t('error.sinCifrarTor')]
           : vpn
-            ? [
-                'No se puede abrir ' + h,
-                'La VPN está encendida, y esta web no contesta a través de ella. ' +
-                  (vpn === 'tor' ? 'Prueba otra salida' : 'Prueba otra vez') +
-                  ' o apaga la VPN en Ajustes > Seguridad.',
-              ]
+            ? [t('error.noAbre', { web: h }), t(vpn === 'tor' ? 'error.vpnOtraSalida' : 'error.vpnOtraVez')]
             : c === 'caida'
-              ? ['Esta página se ha cerrado sola', 'Algo ha fallado al mostrarla o se ha quedado sin memoria.']
+              ? [t('error.cerrada'), t('error.cerradaNota')]
               : n === -106
-                ? ['No hay conexión a internet', 'Comprueba el wifi o el cable.']
+                ? [t('error.sinInternet'), t('error.sinInternetNota')]
                 : n === -105 || n === -137
-                  ? ['No se encuentra ' + h, 'Revisa que la dirección esté bien escrita.']
+                  ? [t('error.noEncuentra', { web: h }), t('error.noEncuentraNota')]
                   : n === -118 || n === -7
-                    ? [h + ' tarda demasiado en contestar', 'Puede que esté caída. Prueba dentro de un rato.']
+                    ? [t('error.tarda', { web: h }), t('error.tardaNota')]
                     : n <= -200 && n > -300
-                      ? [
-                          'La conexión con ' + h + ' no es segura',
-                          'Su certificado no es válido: alguien podría estar haciéndose pasar por ella. No escribas contraseñas ni datos bancarios.',
-                        ]
+                      ? [t('error.noSegura', { web: h }), t('error.noSeguraNota')]
                       : n === -120 || n === -130
-                        ? [
-                            'No se puede abrir ' + h,
-                            'No ha respondido a través de la VPN, de Tor o del proxy. Prueba otra vez o elige otro país en Ajustes > Seguridad.',
-                          ]
+                        ? [t('error.noAbre', { web: h }), t('error.porProxy')]
                         : n === -102
-                          ? [h + ' ha rechazado la conexión', 'La web o el aparato no está atendiendo ahora mismo.']
-                          : ['No se puede abrir ' + h, 'La web no ha respondido como debía.'];
-    document.querySelector('h1').textContent = document.title = t;
+                          ? [t('error.rechaza', { web: h }), t('error.rechazaNota')]
+                          : [t('error.noAbre', { web: h }), t('error.noAbreNota')];
+    document.querySelector('h1').textContent = document.title = titulo;
     $('a').textContent = a;
     $('c').textContent = (q.get('t') || '') + (c === 'caida' || n === -20 ? '' : ' (' + c + ')');
     $('r').onclick = () => ruster.di('reintenta');
     $('v').onclick = () => ruster.di('volver');
     if (fraude) {
       document.querySelector('main').parentElement.classList.add('mal');
-      $('c').textContent = 'Lo ha visto Ruster en tu equipo. No se ha mandado a nadie.';
-      $('b').textContent = `Estás en ${h}.` + (buena ? ` La de verdad es ${buena}.` : '');
+      $('c').textContent = t('error.loHaVisto');
+      $('b').textContent = t('error.estasEn', { web: h }) + (buena ? ' ' + t('error.laBuena', { web: buena }) : '');
       $('r').hidden = !buena;
-      $('r').textContent = 'Ir a ' + buena;
+      $('r').textContent = t('error.irA', { web: buena });
       $('r').onclick = () => ruster.di('fraude-buena');
       if (!buena) $('v').className = '';
       $('s').hidden = false;
@@ -206,9 +167,8 @@
       $('o').onclick = () => ruster.di('vpn-otra');
     }
     if (vpn && q.get('http')) {
-      $('s').textContent = 'Probar sin cifrar';
-      $('b').textContent =
-        'Si la web es antigua y no va cifrada, puedes probar así. Quien esté en medio podrá leerlo: no pongas contraseñas ni datos tuyos.';
+      $('s').textContent = t('error.probarSinCifrar');
+      $('b').textContent = t('error.probarSinCifrarNota');
     }
     if (q.get('sin') || (vpn && q.get('http'))) {
       $('s').hidden = false;

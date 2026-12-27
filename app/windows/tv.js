@@ -6,7 +6,8 @@ const AV = require('../downloads/media-finder'),
   D = require('../storage/data'),
   F = require('./floating-video'),
   P = require('../network/proxy'),
-  R = require('../network/vpn');
+  R = require('../network/vpn'),
+  { t } = require('../i18n');
 /// Lo que hay en marcha en cada ventana.
 const deVentana = new WeakMap();
 const posible = p => !!p && !!D.origen(p.url) && (AV.lleva(p) || !!F.estado(p));
@@ -60,7 +61,7 @@ function pinta(v, x) {
 function abre(v, url) {
   const p = v.actual,
     ya = deVentana.get(v);
-  if (v.tor) return v.avisa('Con Tor no se puede: la tele bajaría el vídeo por la conexión de casa');
+  if (v.tor) return v.avisa(t('tele.conTor'));
   if (!p) return;
   if (ya?.tele) {
     v.abre('tele', {});
@@ -85,9 +86,9 @@ async function busca(v, x) {
     x.fase = 'nada';
     return pinta(v, x);
   }
-  const b = C.busca(t => {
+  const b = C.busca(tele => {
     if (!vale()) return b.corta();
-    x.teles.push(t);
+    x.teles.push(tele);
     pinta(v, x);
   });
   x.corta = b.corta;
@@ -118,13 +119,13 @@ async function manda(v, x, i) {
     if (!puesto || deVentana.get(v) !== x) return;
     deVentana.delete(v);
     v.cierraPanel(['tele']);
-    v.avisa(e ? e.message : 'Ha terminado en ' + a.nombre);
+    v.avisa(e ? e.message : t('tele.terminado', { tele: a.nombre }));
   });
   x.cancela = () => tele.para();
   try {
     await tele.conecta();
-    const t = await enPagina(x.p, y.url, false);
-    await tele.pon({ url: y.url, tipo: C.tipoDe(y.url), titulo: y.nombre, t });
+    const segundo = await enPagina(x.p, y.url, false);
+    await tele.pon({ url: y.url, tipo: C.tipoDe(y.url), titulo: y.nombre, t: segundo });
     if (deVentana.get(v) !== x || v.w.isDestroyed()) return void tele.para();
     puesto = true;
     Object.assign(x, { fase: 'va', tele, titulo: String(y.nombre || '').slice(0, 120) });

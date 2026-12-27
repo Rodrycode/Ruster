@@ -4,21 +4,22 @@ const { safeStorage } = require('electron'),
   { randomUUID } = require('crypto'),
   fs = require('fs'),
   path = require('path');
-const D = require('./data');
+const D = require('./data'),
+  { t } = require('../i18n');
 /// Lo que lleva una ficha, en el orden en que se enseña.
 const CAMPOS = [
-  ['nombre', 'Nombre'],
-  ['apellidos', 'Apellidos'],
-  ['empresa', 'Empresa'],
-  ['nif', 'NIF'],
-  ['correo', 'Correo'],
-  ['telefono', 'Teléfono'],
-  ['direccion', 'Dirección'],
-  ['direccion2', 'Piso, puerta…'],
-  ['cp', 'Código postal'],
-  ['ciudad', 'Ciudad'],
-  ['provincia', 'Provincia'],
-  ['pais', 'País'],
+  ['nombre', t('datos.campo.nombre')],
+  ['apellidos', t('datos.campo.apellidos')],
+  ['empresa', t('datos.campo.empresa')],
+  ['nif', t('datos.campo.nif')],
+  ['correo', t('datos.campo.correo')],
+  ['telefono', t('datos.campo.telefono')],
+  ['direccion', t('datos.campo.direccion')],
+  ['direccion2', t('datos.campo.direccion2')],
+  ['cp', t('datos.campo.cp')],
+  ['ciudad', t('datos.campo.ciudad')],
+  ['provincia', t('datos.campo.provincia')],
+  ['pais', t('datos.campo.pais')],
 ];
 const posible = () => D.claves.posible(),
   archivo = () => path.join(D.carpeta(), 'direcciones.json');
@@ -26,14 +27,14 @@ let l = null;
 function lista() {
   if (l) return l;
   if (!posible()) return [];
-  let t;
+  let texto;
   try {
-    t = fs.readFileSync(archivo(), 'utf8');
+    texto = fs.readFileSync(archivo(), 'utf8');
   } catch {
     return (l = []);
   }
   try {
-    const x = JSON.parse(safeStorage.decryptString(Buffer.from(JSON.parse(t).cifrado, 'base64')));
+    const x = JSON.parse(safeStorage.decryptString(Buffer.from(JSON.parse(texto).cifrado, 'base64')));
     if (!Array.isArray(x)) throw Error('no es una lista');
     return (l = x);
   } catch (e) {
@@ -62,14 +63,18 @@ function limpia(x) {
 }
 /// Añade una ficha o cambia la que tenga ese `id`. Devuelve qué está mal, o nada.
 function pon(x) {
-  if (!posible()) return 'No hay llavero en este equipo';
+  if (!posible()) return t('datos.noHayLlavero');
   const f = limpia(x);
-  if (!Object.keys(f).some(k => k !== 'pais')) return 'Escribe algún dato';
+  if (!Object.keys(f).some(k => k !== 'pais')) return t('datos.vacia');
   const de = lista().find(y => y.id === x.id),
     etiqueta = String(x.etiqueta || '')
       .trim()
       .slice(0, 40),
-    nueva = { id: de?.id || randomUUID(), etiqueta: etiqueta || de?.etiqueta || (l.length ? 'Otra' : 'Casa'), ...f };
+    nueva = {
+      id: de?.id || randomUUID(),
+      etiqueta: etiqueta || de?.etiqueta || (l.length ? t('datos.otra') : t('datos.casa')),
+      ...f,
+    };
   l = de ? l.map(y => (y === de ? nueva : y)) : [...l, nueva];
   guarda();
   return '';
@@ -79,8 +84,8 @@ function quita(id) {
   guarda();
 }
 const entero = f => [f.nombre, f.apellidos].filter(Boolean).join(' '),
-  llano = t =>
-    String(t || '')
+  llano = x =>
+    String(x || '')
       .normalize('NFD')
       .replace(/[^a-zA-Z0-9]/g, '')
       .toLowerCase();
@@ -117,24 +122,24 @@ function para(f, campos) {
 }
 /// Cómo se le cuenta al usuario qué se va a rellenar.
 const NOMBRES = {
-  completo: 'nombre',
-  nombre: 'nombre',
-  apellidos: 'apellidos',
-  apellido1: 'apellidos',
-  apellido2: 'apellidos',
-  empresa: 'empresa',
-  nif: 'NIF',
-  correo: 'correo',
-  telefono: 'teléfono',
-  'telefono-prefijo': 'teléfono',
-  'telefono-local': 'teléfono',
-  direccion: 'dirección',
-  direccion2: 'dirección',
-  'direccion-lineas': 'dirección',
-  cp: 'código postal',
-  ciudad: 'ciudad',
-  provincia: 'provincia',
-  pais: 'país',
+  completo: t('datos.que.nombre'),
+  nombre: t('datos.que.nombre'),
+  apellidos: t('datos.que.apellidos'),
+  apellido1: t('datos.que.apellidos'),
+  apellido2: t('datos.que.apellidos'),
+  empresa: t('datos.que.empresa'),
+  nif: t('datos.que.nif'),
+  correo: t('datos.que.correo'),
+  telefono: t('datos.que.telefono'),
+  'telefono-prefijo': t('datos.que.telefono'),
+  'telefono-local': t('datos.que.telefono'),
+  direccion: t('datos.que.direccion'),
+  direccion2: t('datos.que.direccion'),
+  'direccion-lineas': t('datos.que.direccion'),
+  cp: t('datos.que.cp'),
+  ciudad: t('datos.que.ciudad'),
+  provincia: t('datos.que.provincia'),
+  pais: t('datos.que.pais'),
 };
 const queRellena = campos =>
   [

@@ -6,7 +6,8 @@ const A = require('../storage/addresses'),
   D = require('../storage/data'),
   G = require('../storage/password-generator'),
   H = require('../shield/phishing'),
-  { deWC } = require('./shared');
+  { deWC } = require('./shared'),
+  { t } = require('../i18n');
 /// Quien pide y desde dónde. Solo la página principal de una pestaña: en un marco no se rellena nada.
 function deQuien(e) {
   const y = deWC.get(e.sender),
@@ -81,7 +82,7 @@ ipcMain.on('direccion-pide', (e, campos, caja, vez, pedida) => {
   const l = A.lista()
     .map(f => ({ f, d: A.para(f, campos) }))
     .filter(x => Object.keys(x.d).length);
-  if (!l.length) return pedida === true && q.v.avisa('Ruster no ha encontrado aquí campos que rellenar');
+  if (!l.length) return pedida === true && q.v.avisa(t('rellenar.sinCampos'));
   ensena(
     q,
     caja,
@@ -91,7 +92,7 @@ ipcMain.on('direccion-pide', (e, campos, caja, vez, pedida) => {
     },
     i => {
       manda(q, { vez, d: l[i].d });
-      q.v.avisa('Datos rellenados', { texto: 'Deshacer', hacer: () => manda(q, { vez, deshaz: true }) });
+      q.v.avisa(t('rellenar.rellenados'), { texto: t('comun.deshacer'), hacer: () => manda(q, { vez, deshaz: true }) });
     },
   );
 });
@@ -124,7 +125,7 @@ ipcMain.on('direccion-usada', async (e, x) => {
     },
     true,
   );
-  if (r === 'guardar') q.v.avisa(A.pon(n) || 'Datos guardados');
+  if (r === 'guardar') q.v.avisa(A.pon(n) || t('datos.guardados'));
   if (r === 'nunca') {
     D.datos().sinDirecciones.push(q.o);
     D.guardar();
@@ -167,9 +168,9 @@ function menu(v, p, c) {
     m = [];
   if (c.formControlType === 'input-password') {
     if (!v.privada && D.claves.posible())
-      m.push({ label: 'Proponer una contraseña segura', click: () => manda(q, { pide: 'nueva' }) });
+      m.push({ label: t('rellenar.proponer'), click: () => manda(q, { pide: 'nueva' }) });
   } else if (!v.tor && A.lista().length)
-    m.push({ label: 'Rellenar con mis datos', click: () => manda(q, { pide: 'direccion' }) });
+    m.push({ label: t('rellenar.conMisDatos'), click: () => manda(q, { pide: 'direccion' }) });
   return m;
 }
 module.exports = { elige, tecla, menu };

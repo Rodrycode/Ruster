@@ -9,9 +9,7 @@ let trozos = [],
   voces = [],
   idioma = '',
   aviso;
-const SIN_VOZ = /Linux/.test(navigator.userAgent)
-  ? 'Este equipo no tiene voces. Instala «speech-dispatcher» y «espeak-ng» y vuelve a abrir Ruster.'
-  : 'Este equipo no tiene voces instaladas. Se añaden en los ajustes del sistema.';
+const SIN_VOZ = /Linux/.test(navigator.userAgent) ? t('voz.sinVocesLinux') : t('voz.sinVoces');
 
 /// Solo las que hablan en este equipo: a las demás habría que mandarles el texto. Las variantes de eSpeak son cientos y sobran.
 const locales = () =>
@@ -37,23 +35,23 @@ function eligeVoces(l, lengua) {
     nota = v => (v.lang.toLowerCase().replace('_', '-') === lengua.toLowerCase() ? 2 : 0) + (v.default ? 1 : 0);
   return (suyas.length ? suyas : l).sort((a, b) => nota(b) - nota(a)).slice(0, 80);
 }
-function mal(t) {
+function mal(dice) {
   turno++;
   clearTimeout(aviso);
   speechSynthesis.cancel();
   document.body.classList.add('mal');
-  $('dice').textContent = $('dice').title = t;
+  $('dice').textContent = $('dice').title = dice;
   for (const k of ['antes', 'pausa', 'despues']) $(k).disabled = true;
 }
 function pinta() {
   document.body.classList.toggle('parada', parada);
-  $('pausa').title = $('pausa').ariaLabel = parada ? 'Seguir' : 'Pausa';
+  $('pausa').title = $('pausa').ariaLabel = parada ? t('voz.seguir') : t('voz.pausa');
   $('antes').disabled = !i;
   $('despues').disabled = i >= trozos.length - 1;
   $('dice').textContent = trozos[i] || '';
 }
 function habla() {
-  const t = ++turno;
+  const mio = ++turno;
   clearTimeout(aviso);
   speechSynthesis.cancel();
   parada = false;
@@ -67,16 +65,16 @@ function habla() {
   u.onstart = () => clearTimeout(aviso);
   u.onend = () => {
     clearTimeout(aviso);
-    if (t !== turno) return;
+    if (mio !== turno) return;
     if (i >= trozos.length - 1) return di({ o: 'cierra' });
     i++;
     habla();
   };
   u.onerror = e => {
-    if (t === turno && !/^(interrupted|canceled)$/.test(e.error)) mal('La voz del sistema ha fallado.');
+    if (mio === turno && !/^(interrupted|canceled)$/.test(e.error)) mal(t('voz.haFallado'));
   };
   // Si el sistema se queda callado no avisa de nada.
-  aviso = setTimeout(() => t === turno && mal('La voz del sistema no responde.'), 10000);
+  aviso = setTimeout(() => mio === turno && mal(t('voz.noResponde')), 10000);
   speechSynthesis.speak(u);
 }
 function para() {
@@ -112,12 +110,10 @@ addEventListener('pagehide', () => speechSynthesis.cancel());
 
 ruster.oye('voz', async d => {
   ({ trozos } = d);
-  const lengua = d.idioma || 'es';
+  const lengua = d.idioma || t.idioma;
   idioma = base(lengua);
   $('ritmo').replaceChildren(
-    ...d.ritmos.map(n =>
-      el('option', { value: n, textContent: String(n).replace('.', ',') + '×', selected: n === d.ritmo }),
-    ),
+    ...d.ritmos.map(n => el('option', { value: n, textContent: t.numero(n) + '×', selected: n === d.ritmo })),
   );
   voces = eligeVoces(await espera(), lengua);
   if (!voces.length) return mal(SIN_VOZ);

@@ -6,7 +6,8 @@ const { ipcMain } = require('electron'),
 const D = require('../storage/data'),
   S = require('../windows/shared'),
   { LECTURA, deLectura, original } = require('./address'),
-  { limpia } = require('./article');
+  { limpia } = require('./article'),
+  { t } = require('../i18n');
 const TARDA = 12000,
   /// Los artículos que recuerda cada pestaña, para ir atrás y adelante.
   TOPE = 5;
@@ -85,7 +86,7 @@ async function entra(v, p) {
   try {
     const a = await saca(p);
     if (!a) {
-      if (vivo(p)) v.avisa('En esta página no hay un artículo que leer');
+      if (vivo(p)) v.avisa(t('lectura.sinArticulo'));
       return false;
     }
     recuerda(p, { ...a, pestana: p.titulo });

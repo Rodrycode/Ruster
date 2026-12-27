@@ -5,7 +5,8 @@ const dgram = require('dgram'),
   os = require('os'),
   tls = require('tls'),
   { EventEmitter } = require('events'),
-  { deCasa } = require('./https');
+  { deCasa } = require('./https'),
+  { t } = require('../i18n');
 const SERVICIO = '_googlecast._tcp.local',
   /// El reproductor de serie de Google Cast, que abre cualquier dirección.
   REPRODUCTOR = 'CC1AD845',
@@ -50,7 +51,7 @@ function nombreDns(b, o) {
     const n = b.readUInt8(o);
     if (n >= 0xc0) {
       fin ||= o + 2;
-      if (++saltos > 20) throw Error('nombre sin fin');
+      if (++saltos > 20) throw Error('nombre sin fin'); // Solo va al registro: sin traducir.
       o = b.readUInt16BE(o) & 0x3fff;
     } else if (!n) return { t: l.join('.'), fin: fin || o + 1 };
     else {
@@ -102,7 +103,7 @@ function leeRespuesta(b, de) {
     return [
       {
         id: texto(x.id) || `${ip}:${s.puerto}`,
-        nombre: texto(x.fn) || 'Tele',
+        nombre: texto(x.fn) || t('tele.nombre'),
         modelo: texto(x.md),
         ip,
         puerto: s.puerto,
@@ -216,14 +217,14 @@ class Tele extends EventEmitter {
           port: this.aparato.puerto,
           rejectUnauthorized: false,
         })),
-        reloj = setTimeout(() => this.cierra(Error('La tele no contesta')), mandos.espera);
+        reloj = setTimeout(() => this.cierra(Error(t('tele.noContesta'))), mandos.espera);
       let resto = Buffer.alloc(0);
       s.once('secureConnect', () => {
         clearTimeout(reloj);
         this.manda('receiver-0', NS.conexion, { type: 'CONNECT' });
         this.oido = Date.now();
         this.latido = setInterval(() => {
-          if (Date.now() - this.oido > 20000) return this.cierra(Error('La tele ha dejado de contestar'));
+          if (Date.now() - this.oido > 20000) return this.cierra(Error(t('tele.dejado')));
           this.manda('receiver-0', NS.latido, { type: 'PING' });
         }, 5000);
         si(this);
@@ -233,7 +234,7 @@ class Tele extends EventEmitter {
         resto = Buffer.concat([resto, b]);
         while (resto.length >= 4) {
           const n = resto.readUInt32BE(0);
-          if (n > TOPE) return this.cierra(Error('La tele contesta algo que no se entiende'));
+          if (n > TOPE) return this.cierra(Error(t('tele.raro')));
           if (resto.length < 4 + n) return;
           const m = resto.subarray(4, 4 + n);
           resto = resto.subarray(4 + n);
@@ -244,10 +245,10 @@ class Tele extends EventEmitter {
       });
       this.once('fin', e => {
         clearTimeout(reloj);
-        no(e || Error('La tele ha cerrado'));
+        no(e || Error(t('tele.cerrada')));
       });
-      s.on('error', () => this.cierra(Error('No se puede hablar con la tele')));
-      s.on('close', () => this.cierra(Error('La tele ha cerrado la conexión')));
+      s.on('error', () => this.cierra(Error(t('tele.noSePuede'))));
+      s.on('close', () => this.cierra(Error(t('tele.cerrada'))));
     });
   }
   manda(a, ns, datos) {
@@ -257,10 +258,10 @@ class Tele extends EventEmitter {
   pide(a, ns, datos) {
     const requestId = ++this.n;
     return new Promise((si, no) => {
-      if (this.cerrada) return no(Error('La tele ha cerrado'));
+      if (this.cerrada) return no(Error(t('tele.cerrada')));
       const reloj = setTimeout(() => {
         this.pedidos.delete(requestId);
-        no(Error('La tele no contesta'));
+        no(Error(t('tele.noContesta')));
       }, mandos.espera);
       this.pedidos.set(requestId, { si, no, reloj });
       this.manda(a, ns, { ...datos, requestId });
@@ -299,25 +300,25 @@ class Tele extends EventEmitter {
     e.va = m.playerState !== 'IDLE';
     this.emit('estado');
     if (m.playerState === 'IDLE' && m.idleReason && m.idleReason !== 'INTERRUPTED')
-      this.cierra(m.idleReason === 'ERROR' ? Error('La tele no ha podido abrir ese vídeo') : null);
+      this.cierra(m.idleReason === 'ERROR' ? Error(t('tele.noAbre')) : null);
   }
   /// `x`: { url, tipo, titulo, t }. Abre el reproductor en la tele y le da la dirección.
-  async pon({ url, tipo, titulo, t = 0 }) {
+  async pon({ url, tipo, titulo, t: segundo = 0 }) {
     this.pedida = true;
     let reloj;
     const sala = new Promise((si, no) => {
       this.once('sala', si);
-      this.once('fin', e => no(e || Error('La tele ha cerrado')));
-      reloj = setTimeout(no, mandos.espera, Error('La tele no abre su reproductor'));
+      this.once('fin', e => no(e || Error(t('tele.cerrada'))));
+      reloj = setTimeout(no, mandos.espera, Error(t('tele.sinReproductor')));
     });
     sala.catch(() => {}).finally(() => clearTimeout(reloj));
     const l = await this.pide('receiver-0', NS.aparato, { type: 'LAUNCH', appId: REPRODUCTOR });
-    if (l.type === 'LAUNCH_ERROR') throw Error('La tele no deja abrir su reproductor');
+    if (l.type === 'LAUNCH_ERROR') throw Error(t('tele.noDeja'));
     await sala;
     const r = await this.pide(this.sala, NS.medios, {
       type: 'LOAD',
       autoplay: true,
-      currentTime: Math.max(0, +t || 0),
+      currentTime: Math.max(0, +segundo || 0),
       media: {
         contentId: url,
         contentType: tipo,
@@ -325,7 +326,7 @@ class Tele extends EventEmitter {
         metadata: { metadataType: 0, title: String(titulo || '').slice(0, 200) },
       },
     });
-    if (r.type !== 'MEDIA_STATUS') throw Error('La tele no ha podido abrir ese vídeo');
+    if (r.type !== 'MEDIA_STATUS') throw Error(t('tele.noAbre'));
   }
   hace(type, mas) {
     if (this.medio === undefined) return Promise.resolve();
@@ -352,7 +353,7 @@ class Tele extends EventEmitter {
     clearInterval(this.latido);
     for (const p of this.pedidos.values()) {
       clearTimeout(p.reloj);
-      p.no(e || Error('La tele ha cerrado'));
+      p.no(e || Error(t('tele.cerrada')));
     }
     this.pedidos.clear();
     this.s?.destroy();

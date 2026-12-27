@@ -5,7 +5,8 @@ const fs = require('fs'),
   path = require('path');
 const D = require('../storage/data'),
   L = require('../reading/reader'),
-  { quitaVista, vistaPropia } = require('./own-view');
+  { quitaVista, vistaPropia } = require('./own-view'),
+  { t } = require('../i18n');
 const RITMOS = [0.75, 1, 1.25, 1.5, 2],
   FRASES = 5000,
   MARCA = '::highlight(ruster-voz) { background-color: #ffd84a; color: #1f1f1f; }';
@@ -16,8 +17,8 @@ const enPagina = (p, que) => {
   return wc ? L.dentro(wc, `${marcas}\n__voz.${que}`, 5000) : null;
 };
 /// Lo que no se puede marcar porque no se llega a su sitio, como lo de un marco: en frases, a ojo.
-const enFrases = t =>
-  (t.replace(/\s+/g, ' ').match(/[^.!?…]{1,240}([.!?…]+|\s|$)|\S{1,240}/g) || [])
+const enFrases = texto =>
+  (texto.replace(/\s+/g, ' ').match(/[^.!?…]{1,240}([.!?…]+|\s|$)|\S{1,240}/g) || [])
     .map(x => x.trim())
     .filter(x => /[\p{L}\p{N}]/u.test(x));
 
@@ -37,7 +38,7 @@ module.exports = Base =>
         hay = !!x?.trozos?.length,
         trozos = (hay ? x.trozos.map(String) : enFrases(texto || '')).slice(0, FRASES);
       if (!L.vivo(p) || wc.getURL() !== u || this.w.isDestroyed()) return;
-      if (!trozos.length) return this.avisa('No hay texto que leer');
+      if (!trozos.length) return this.avisa(t('voz.nada'));
       this.callaVoz();
       const voz = (this.voz = { p, marca: hay, vista: vistaPropia(this, 'voice-bar.html') });
       this.coloca();

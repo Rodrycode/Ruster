@@ -17,8 +17,9 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   const h = http.createServer((q, r) => {
     if (q.url.startsWith('/idiomas')) pide = q.headers['accept-language'];
     r.writeHead(200, { 'content-type': 'text/html' });
-    r.end('<title>Idiomas</title>hola');
+    r.end(q.url === '/article' ? ARTICULO : '<title>Idiomas</title>hola');
   });
+  const ARTICULO = `<!doctype html><html lang=en><title>Article</title><article><h1>Article</h1>${'<p>This is a long paragraph about nothing at all, with commas, so that it looks like a real story to anyone. And here comes another sentence.</p>'.repeat(14)}</article></html>`;
   await new Promise(s => h.listen(0, '127.0.0.1', s));
   const coinciden = async (p, primero, n) => {
     const x = await p.evaluate(() => [
@@ -95,12 +96,77 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   await tam(...TAMS[0]);
   await va('ruster://ajustes/');
   // Las secciones que ya están traducidas. Al acabar la fase 3, todas.
-  for (const s of ['aspecto', 'escudo', 'privacidad', 'acceso-privado', 'conexion', 'importar', 'acerca']) {
+  for (const s of [
+    'aspecto',
+    'escudo',
+    'privacidad',
+    'acceso-privado',
+    'seguridad',
+    'conexion',
+    'datos',
+    'importar',
+    'acerca',
+  ]) {
     const p = await va(`ruster://ajustes/#${s}`);
     await dor(300);
     foto('ajustes-' + s);
     await mira('ajustes ' + s, p);
+    const mal = (await p.innerText('main')).split('\n').filter(l => ESPANOL.test(l));
+    ok(`ajustes ${s}: todo en inglés`, !mal.length, mal.slice(0, 5));
   }
+  // Las páginas de aviso, una por cada motivo.
+  const FALSA = ['lista', 'dentro', 'letras', 'errata', 'nombre', 'pagina', 'clave', 'semilla', 'orden'].map(
+      x => `c=fraude&por=${x}&n=BBVA&r=bbva.es`,
+    ),
+    AVISOS = [
+      ...['caida', -106, -105, -118, -201, -120, -102, -2].map(c => 'c=' + c),
+      'c=-102&vpn=tor',
+      'c=-102&vpn=de&http=1',
+      'c=-20&sin=1',
+      'c=-20&sin=2&envio=1',
+      ...FALSA,
+      'c=fraude&por=lista',
+    ];
+  await tam(...TAMS[2]);
+  for (const x of AVISOS) {
+    const p = await va(`ruster://error/?u=https%3A%2F%2Fweb.test%2F&${x}`);
+    await hasta(() => p.evaluate(() => document.querySelector('h1').textContent));
+    const mal = (await lee(p)).split('\n').filter(l => ESPANOL.test(l));
+    ok(`aviso ${x}: en inglés y con lo suyo`, !mal.length && !/[{}]|undefined|null/.test(await lee(p)), await lee(p));
+    await mira('aviso ' + x, p);
+    foto('aviso-' + x.replace(/\W+/g, '-'));
+  }
+  // El modo lectura, la barra de voz y elegir un trozo.
+  await tam(...TAMS[0]);
+  const enIngles = async (n, p) => {
+    const mal = p ? (await lee(p)).split('\n').filter(l => ESPANOL.test(l)) : ['no ha salido'];
+    ok(
+      n + ': en inglés',
+      !mal.length && (await p.evaluate(() => document.documentElement.lang)) === 'en',
+      mal.slice(0, 5),
+    );
+    await mira(n, p);
+    foto(n);
+  };
+  await va(`http://localhost:${h.address().port}/article`);
+  await R(() => {
+    const v = [...R.V.ventanas][0];
+    v.eligeTrozo(v.wc);
+  });
+  await enIngles('trozo', await hasta(() => a.windows().find(x => /capture-area/.test(x.url()))));
+  await R(() => [...R.V.ventanas][0].quitaRecorte());
+  await R(() => {
+    const v = [...R.V.ventanas][0];
+    void v.leeEnVoz(v.actual);
+  });
+  const barraVoz = await hasta(() => a.windows().find(x => /voice-bar/.test(x.url())), 15000);
+  await dor(1500);
+  await enIngles('voz', barraVoz);
+  await R(() => [...R.V.ventanas][0].callaVoz());
+  const lectura = a.windows().find(x => x.url().startsWith('ruster://lectura'));
+  await lectura.getByRole('button', { name: 'Text and colors' }).click();
+  await enIngles('lectura', lectura);
+
   const p = await va('ruster://ajustes/#general'),
     sel = p.getByLabel('Language', { exact: true });
   ok(

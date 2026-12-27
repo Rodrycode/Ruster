@@ -9,11 +9,13 @@ import { RAIZ, directo } from './common.mjs';
 
 const APP = path.join(RAIZ, 'app');
 /// Los que ya sacan todos sus textos de app/i18n/. Al acabar de pasarlos todos, esto se cambia por «todos».
-export const PASADOS = `downloads/folders.js
+export const PASADOS = `capture/full-page.js
+    downloads/folders.js
     downloads/torrent.js
     extensions/ad-blockers.js
     extensions/extensions.js
     extensions/permissions.js
+    network/cast.js
     network/countries.js
     network/learned-sites.js
     network/proxy.js
@@ -22,6 +24,7 @@ export const PASADOS = `downloads/folders.js
     pages/bookmarks.js
     pages/common.js
     pages/downloads.js
+    pages/error.html
     pages/extension-handlers.js
     pages/extensions.js
     pages/history.js
@@ -32,7 +35,10 @@ export const PASADOS = `downloads/folders.js
     pages/home/columns.js
     pages/home/drag.js
     pages/home/start.js
+    pages/reader.html
+    pages/reader.js
     pages/settings/about.js
+    pages/settings/addresses.js
     pages/settings/appearance.js
     pages/settings/connection.js
     pages/settings/import.js
@@ -40,30 +46,46 @@ export const PASADOS = `downloads/folders.js
     pages/settings/menu.js
     pages/settings/privacy.js
     pages/settings/private-access.js
+    pages/settings/security.js
     pages/settings/shield.js
     pages/tasks.js
+    reading/article.js
+    reading/reader.js
     shield/broken-site.js
+    storage/addresses.js
     storage/columns.js
     storage/import-files.js
+    storage/owner.js
     ui/broken-site-bar.html
+    ui/capture-area.html
     ui/download-rows.js
     ui/side-panel-bar.html
+    ui/voice-bar.html
+    ui/voice-bar.js
     updates/install.js
     windows/bookmarks-bar.js
+    windows/capture.js
+    windows/devices.js
     windows/extensions-bar.js
+    windows/fill.js
     windows/floating-video.js
     windows/passkeys.js
+    windows/pdf.js
     windows/permissions.js
+    windows/reading-list.js
     windows/restart.js
     windows/tab-groups.js
-    windows/tasks.js`.split(/\s+/);
+    windows/tasks.js
+    windows/tv.js
+    windows/voice.js
+    windows/web-messages.js`.split(/\s+/);
 /// No llevan textos de Ruster: lo generado, lo que solo ve Claude y las listas.
 const FUERA =
   /^(i18n|claude)\/|generated\/|webtorrent\.js$|^pdf\/pdf-lib\.min\.js$|^reading\/readability\/|^preload\.js$|^downloads\/(torrent-engine|ytdlp-signature)\.js$|^extensions\/(api|crx)\.js$|^shield\/(lists|lookalike)\.js$|^updates\/manifest\.js$/;
 /// Nombres propios y palabras del código que parecen textos.
 const PROPIOS = new Set(
   `Ruster Chromium Chrome Electron Safari Firefox Google DuckDuckGo Brave Bing Ecosia Spotify Netflix YouTube WhatsApp Tor VPN Claude GitHub
-  WireGuard Widevine Discord Windows Linux GNOME Nautilus Dolphin Nemo Thunar Caja Finder Nitter Twitter Mullvad Proton Proxy ster Home Local Sync`
+  WireGuard Widevine Discord Windows Linux GNOME Nautilus Dolphin Nemo Thunar Caja Finder Nitter Twitter Mullvad Proton Proxy ster Home Local Sync Enter`
     .split(/\s+/)
     .concat('Chrome Web Store', 'Hong Kong', 'Categories', 'Name', 'Microsoft', 'Extension Settings'),
 );
@@ -78,7 +100,7 @@ export function pareceTexto(s) {
   const t = s.trim();
   if (!/\p{L}{2}/u.test(t) || PROPIOS.has(t)) return false;
   if (
-    /^[\w.+-]*:\/\/| HTTP\/1\.1|^\w+\\\[|^[./#@<]|[{};]\s*$|=>|^\w+\(|^--|^data:|^Windows\/|^Internet Explorer\/|^(Local|Sync|Managed) Extension|";v="|^GET |^Mozilla/.test(
+    /^[\w.+-]*:\/\/| HTTP\/1\.1|^\w+\\\[|^[./#@<]|[{};]\s*$|=>|^\w+\(|^--|^data:|^Windows\/|^Internet Explorer\/|^(Local|Sync|Managed) Extension|";v="|^GET |^Page\.|^Espera \(|\\powershell\.exe$|^Ruster: $|^Mozilla/.test(
       t,
     )
   )

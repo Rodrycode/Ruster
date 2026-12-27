@@ -18,7 +18,7 @@ const quien = () => {
   const l = fs.readFileSync('/proc/self/stat', 'utf8');
   return `${process.pid},${l.slice(l.lastIndexOf(')') + 2).split(' ')[19]},${process.getuid()}`;
 };
-/// Windows Hello, con la PowerShell que trae Windows: Electron no lo tiene. `q` no lleva nada de fuera.
+/// (Sin traducir: es PowerShell.) Windows Hello, con la que trae Windows: Electron no lo tiene. `q` no lleva nada de fuera.
 const hello = (q, env) =>
   corre(
     path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'),
@@ -48,6 +48,7 @@ const SISTEMAS = {
           () => false,
         ),
   },
+  // Sin traducir: es PowerShell, y lo que se pregunta ya viene traducido.
   win32: {
     hay: async () =>
       (
@@ -59,7 +60,7 @@ const SISTEMAS = {
       (
         await hello(
           'Espera ($V::RequestVerificationAsync($env:RUSTER_MOTIVO)) ([Windows.Security.Credentials.UI.UserConsentVerificationResult])',
-          { RUSTER_MOTIVO: 'Ruster: ' + m },
+          { RUSTER_MOTIVO: 'Ruster: ' + m }, // El nombre, sin traducir.
         )
       ).t === 'Verified',
   },
