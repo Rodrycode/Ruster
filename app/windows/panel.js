@@ -14,6 +14,7 @@ module.exports = Base =>
         this.w.contentView.removeChildView(c);
         c.webContents.close();
       } else {
+        this.cierraLateral();
         this.claude = new WebContentsView({ webPreferences: { ...PREF, session: this.ses } });
         const wc = this.claude.webContents;
         deWC.set(wc, { v: this });
