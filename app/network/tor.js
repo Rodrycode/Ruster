@@ -5,7 +5,8 @@ const { app } = require('electron'),
   fs = require('fs'),
   path = require('path'),
   crypto = require('crypto'),
-  { spawn } = require('child_process');
+  { spawn } = require('child_process'),
+  { cifra } = require('./https');
 const VERSION = '16.0.4',
   HUELLAS = {
     'linux-x64': ['linux-x86_64', 'a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7'],
@@ -350,7 +351,7 @@ function cifrada(u) {
   const x = new URL(u);
   if (/\.onion$/i.test(x.hostname) || sinCifrar.has(x.host)) return '';
   // Con el puerto de siempre se cambia solo. Con otro no hay forma de saber cuál es el cifrado, y se deja que falle.
-  return u.replace(/^http|^ws/, '$&s');
+  return cifra(u);
 }
 module.exports = {
   base,

@@ -8,6 +8,8 @@ const D = require('../storage/data'),
   F = require('./floating-video'),
   R = require('./fill'),
   J = require('../reading/reader'),
+  PDF = () => require('./pdf'),
+  TV = () => require('./tv'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -108,6 +110,10 @@ module.exports = Base =>
             ? { label: 'Devolver el vídeo a la página', click: () => F.cambia(p) }
             : { label: 'Vídeo flotante', click: flota },
         );
+        sep();
+      }
+      if (p && /^(video|audio)$/.test(c.mediaType) && /^https?:/.test(c.srcURL)) {
+        m.push({ label: 'Enviar a la tele…', click: () => TV().abre(this, c.srcURL.split('#')[0]) });
         sep();
       }
       if (c.mediaType === 'image') {
@@ -381,10 +387,19 @@ module.exports = Base =>
         ...(F.estado(this.actual)
           ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]
           : []),
+        ...(TV().enTele(this) || TV().posible(this.actual)
+          ? [
+              a(TV().enTele(this) ? 'Lo que hay en la tele…' : 'Enviar el vídeo a la tele…', undefined, () =>
+                TV().abre(this),
+              ),
+            ]
+          : []),
         sep,
         a('Imprimir…', 'CmdOrCtrl+P', () => this.wc?.print()),
         a('Capturar la página…', 'CmdOrCtrl+Shift+S', () => this.capturar()),
-        a('Guardar como PDF…', undefined, () => this.guardaPDF()),
+        ...(PDF().puede(this.actual)
+          ? [a('Escribir o firmar en este PDF', undefined, () => PDF().escribe(this, this.actual))]
+          : [a('Guardar como PDF…', undefined, () => this.guardaPDF())]),
         a('Guardar página como…', 'CmdOrCtrl+S', () => this.guardaPagina()),
         ...(S.Ventana.bajable(this.actual?.url || '', true)
           ? [

@@ -23,6 +23,8 @@ app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
 // Un programa WebAssembly que se sale de su memoria tiene que recibir un error y seguir. El motor lo deja en manos de una señal del
 // sistema que aquí nadie recoge, y se cerraba la pestaña. Así lo comprueba él mismo: un 9 % más lento, y solo en cálculos muy pesados.
 app.commandLine.appendSwitch('disable-features', 'WebAssemblyTrapHandler');
+// El visor de PDF del motor ya sabe escribir encima, además de dibujar y subrayar, pero de serie lo trae apagado.
+app.commandLine.appendSwitch('enable-features', 'PdfInk2:text-annotations/true');
 // Con NVIDIA en Linux, cada fotograma de vídeo fallaba al compartirse por memoria de la gráfica y había que repetirlo.
 if (LINUX && fs.existsSync('/proc/driver/nvidia'))
   app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames');
@@ -59,6 +61,7 @@ const AV = require('./downloads/media-finder'),
 require('./ui/handlers');
 require('./pages/handlers');
 require('./windows/web-messages');
+require('./windows/pdf');
 require('./windows/sign-in');
 
 /// Lo que no es de la aplicación se abre en el navegador.

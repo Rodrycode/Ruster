@@ -201,5 +201,21 @@ seccion('privacidad', t('privacidad.titulo'), d => {
         }),
       ),
     ],
+    d.aparatos.length > 0 && [
+      el('h2', { textContent: t('ajustes.aparatos') }),
+      el(
+        'section',
+        {},
+        d.aparatos.map(x =>
+          fila(
+            txt(x.o.replace(/^https?:\/\//, ''), t(`ajustes.aparato.${x.tipo}`, { nombre: x.nombre })),
+            quita(t('comun.quitar'), async () => {
+              await di('aparato-quita', x);
+              ver();
+            }),
+          ),
+        ),
+      ),
+    ],
   ];
 });

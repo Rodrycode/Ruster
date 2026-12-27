@@ -59,7 +59,7 @@ export const PASADOS = `downloads/folders.js
     windows/tasks.js`.split(/\s+/);
 /// No llevan textos de Ruster: lo generado, lo que solo ve Claude y las listas.
 const FUERA =
-  /^(i18n|claude)\/|generated\/|webtorrent\.js$|^preload\.js$|^downloads\/(torrent-engine|ytdlp-signature)\.js$|^extensions\/(api|crx)\.js$|^shield\/(lists|lookalike)\.js$|^updates\/manifest\.js$/;
+  /^(i18n|claude)\/|generated\/|webtorrent\.js$|^pdf\/pdf-lib\.min\.js$|^reading\/readability\/|^preload\.js$|^downloads\/(torrent-engine|ytdlp-signature)\.js$|^extensions\/(api|crx)\.js$|^shield\/(lists|lookalike)\.js$|^updates\/manifest\.js$/;
 /// Nombres propios y palabras del código que parecen textos.
 const PROPIOS = new Set(
   `Ruster Chromium Chrome Electron Safari Firefox Google DuckDuckGo Brave Bing Ecosia Spotify Netflix YouTube WhatsApp Tor VPN Claude GitHub

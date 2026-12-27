@@ -34,11 +34,14 @@ const PORDEFECTO = {
   sinEscudo: [],
   conEscudo: [],
   permisos: {},
+  aparatos: [], // Los USB, HID y puertos serie que se han dado a cada web.
   sinClaves: [],
   sinDirecciones: [], // Webs donde no se ofrece guardar los datos de contacto: storage/addresses.js.
   generador: { largo: 20, simbolos: true }, // Cómo son las contraseñas que se proponen: storage/password-generator.js.
   vpnWebs: {}, // Webs que rechazan la VPN y el país con el que entraron. Lo lleva network/vpn-refused.js.
   sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
+  sinHttps: {}, // Webs que no se pueden abrir cifradas y cuándo se vio. Lo lleva network/https.js.
+  avisaSinCifrar: false, // Preguntar antes de abrir una web sin cifrar.
   paises: null, // Desde qué países se puede navegar y cuándo se comprobó: network/countries.js.
   vpn: '', // El país por el que sale todo Ruster, si se ha elegido: network/vpn.js.
   vpnPropias: [], // Las que añade el usuario, con su clave cifrada: network/own-vpn.js.
@@ -255,6 +258,14 @@ function olvidaReservadas() {
   const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
   n += d.sinceras.length - l.length;
   d.sinceras = l;
+  const ap = d.aparatos.filter(x => !reservada(x.o));
+  n += d.aparatos.length - ap.length;
+  d.aparatos = ap;
+  for (const h of Object.keys(d.sinHttps))
+    if (reservada(`http://${h}/`)) {
+      delete d.sinHttps[h];
+      n++;
+    }
   return n;
 }
 

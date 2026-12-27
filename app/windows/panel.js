@@ -85,7 +85,10 @@ module.exports = Base =>
         const v = deWC.get(p.vista?.webContents)?.v;
         if (v) {
           v.muestra();
-          if (v.actual === p && !['permiso', 'guardar-clave', 'guardar-direccion', 'passkey', 'claude'].includes(tipo))
+          if (
+            v.actual === p &&
+            !['permiso', 'aparato', 'guardar-clave', 'guardar-direccion', 'passkey', 'claude'].includes(tipo)
+          )
             v.panel.webContents.focus();
         }
       });
@@ -120,6 +123,7 @@ module.exports = Base =>
           sugerencias: Math.min(m.x ?? 120, w - an),
           aviso: Math.min((w + this.columna().ancho - an) >> 1, w - an),
           permiso: 90,
+          aparato: 90,
           passkey: 90,
           'pin-passkey': 90,
           escudo: w - an - 90,

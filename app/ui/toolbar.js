@@ -590,6 +590,7 @@ function emblema() {
     c = $('candado');
   $('fav').hidden = !f?.icono;
   c.toggleAttribute('hidden', !!f?.icono);
+  $('nocif').hidden = !!f || !e.abierta;
   if (f?.icono) $('fav').src = f.icono;
   c.setAttribute(
     'class',

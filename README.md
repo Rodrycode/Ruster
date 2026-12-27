@@ -24,11 +24,14 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 **Privacidad**
 
 - **Escudo** contra anuncios, rastreadores y avisos de cookies. Se puede apagar en cada web y sus listas se actualizan solas una vez al día.
+- **Webs cifradas** siempre que se pueda: una dirección `http` se prueba antes por `https`. Si no puede, se abre igual y la barra dice «No cifrada», o te pregunta antes si lo pides en *Ajustes* > *Seguridad*. Lo de tu red, como el router, no se toca.
 - **Ventanas de incógnito** y **ventanas con Tor**. Si Tor se cae, esas ventanas se quedan sin red: no salen por la conexión normal. En *Ajustes* > *General* se elige cuál sale al abrir Ruster: normal, de incógnito o con Tor.
 - **VPN**: navegar desde otro país, gratis y sin cuenta, por la red Tor, o con una VPN tuya (un archivo de WireGuard o un servidor SOCKS5). Los países salen de diez en diez, y con la estrella se quedan arriba. Se enciende con el botón *VPN* de la barra o en *Ajustes* > *Seguridad*, vale para las ventanas normales y las de incógnito, y se queda puesta hasta que la apagues. Si se cae, esas ventanas se quedan sin red. Muchas webs no admiten la VPN gratuita: Ruster lo dice y ofrece probar otra salida del mismo país.
 - En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
 - **Cookies**: se borran las de una sola web, todas, o al cerrar Ruster menos en las que elijas. Se pueden bloquear las de terceros.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
+- **Enviar un vídeo a la tele** (Chromecast y teles con Google Cast), sin nada de Google en Ruster: menú > *Enviar el vídeo a la tele*, o botón derecho sobre él. Vale con los vídeos que tienen su propia dirección (MP4, WebM, HLS…), no con YouTube ni los protegidos. Aún sin probar con una tele de verdad.
+- **Aparatos USB, HID y puertos serie**: si una web pide uno, eliges cuál, y solo puede usar ese. Se ven y se quitan en *Ajustes* > *Privacidad*. Ni llaves de seguridad ni teclados normales, y con Tor, ninguno. Bluetooth no se admite.
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
 
 **Descargas**
@@ -53,6 +56,7 @@ Baja solo aquello para lo que tengas permiso.
 - **Lista de lectura**: páginas guardadas para después. Los artículos se leen también sin conexión.
 - **Leer en voz alta** un artículo o lo seleccionado, con las voces del equipo. Las que mandan el texto a internet no se usan. En Linux hacen falta `speech-dispatcher` y `espeak-ng`.
 - Guarda páginas como PDF, o como imagen: lo que se ve, un trozo o la página entera.
+- **Escribir, subrayar, dibujar y firmar en un PDF**, en tu equipo y sin mandarlo a ningún sitio. Se guarda una copia; el original no se cambia. La firma es un dibujo, no una firma digital. En la edición de Windows 7 no está.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - Varios iconos para la aplicación, o una imagen tuya.
@@ -238,6 +242,8 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 
 Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
 
+También qué webs no se han podido abrir cifradas, durante una semana, para no probarlo cada vez. De incógnito no se guarda, y se borra con el historial.
+
 Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda. Para verlas, copiarlas, editarlas o exportarlas, el equipo pregunta antes quién eres, y vale un minuto: en Linux con polkit, en Mac con Touch ID o la clave, y en Windows con Windows Hello. Si el equipo no puede preguntarlo, la página de contraseñas lo dice. El archivo que se exporta no va cifrado.
 
 Los datos de contacto de *Ajustes* > *Tus datos* se cifran igual. Una web no sabe que los hay hasta que eliges una ficha, y recibe solo lo de los campos que se ven. En incógnito hay que pedirlo con el botón derecho, y con Tor no se rellenan.
@@ -262,6 +268,8 @@ Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 Con la VPN encendida todo esto va también por ella, menos bajar Tor o wireproxy, que hacen falta para que la haya.
 
+Al enviar un vídeo a la tele, Ruster pregunta en tu red qué aparatos hay, solo en ese momento, y le da al elegido la dirección del vídeo y su título. **La tele se lo baja ella, por la conexión de casa y no por la VPN**: esa web ve tu dirección. Con VPN o proxy se avisa antes, y con Tor no se puede.
+
 En un torrent, los demás participantes ven tu dirección IP.
 
 ### Spotify y Netflix
@@ -274,6 +282,12 @@ Ruster quita sus anuncios y deja las promociones de sus propias series. **Las co
 - **YouTube pide «confirmar que no eres un bot».** Depende sobre todo de la conexión y pasa más con perfiles nuevos. También puede afectar a las descargas.
 - **Netflix no se reproduce en Windows o Mac.** Falta la firma VMP de castLabs. Está [por hacer](#por-hacer).
 - **Una web pide una passkey.** En Linux y Mac puedes guardarla en el equipo, con un PIN que no se puede recuperar: ten otra forma de entrar. También vale una llave de seguridad USB, si no pide PIN. Con el móvil y un código QR todavía no se puede: Ruster ya está preparado, pero falta que su motor lo ofrezca (#120).
+- <a id="un-aparato-no-conecta-en-linux"></a>**Una web no conecta con un aparato en Linux.** Puede que tu usuario no tenga permiso para usarlo. Con un puerto serie, `sudo usermod -aG dialout $USER` y vuelve a entrar en tu sesión. Con uno USB o HID, crea `/etc/udev/rules.d/70-mi-aparato.rules` con las líneas de abajo, cambiando `2341` por los cuatro primeros caracteres que salen junto a su nombre al elegirlo; luego, `sudo udevadm control --reload` y vuelve a enchufarlo:
+
+  ```
+  SUBSYSTEM=="usb", ATTR{idVendor}=="2341", TAG+="uaccess"
+  KERNEL=="hidraw*", ATTRS{idVendor}=="2341", TAG+="uaccess"
+  ```
 - **Linux no guarda las contraseñas.** Instala un llavero, por ejemplo `gnome-keyring`.
 
 ---
@@ -341,6 +355,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |
+| `app/pdf/` | [pdf-lib](https://github.com/Hopding/pdf-lib), sin modificar, para meter el texto en la copia de un PDF. Corre dentro del visor, no en Ruster |
 | `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |

@@ -17,6 +17,7 @@ export default [
     ignores: [
       'app/preload.js',
       'app/downloads/webtorrent.js',
+      'app/pdf/pdf-lib.min.js',
       'app/extensions/generated/',
       'app/reading/readability/',
       '**/node_modules/',
@@ -176,6 +177,7 @@ export default [
         __ENLACES__: 'readonly',
         __PASSKEYS__: 'readonly',
         __FLOTANTE__: 'readonly',
+        __PDF__: 'readonly',
         __FRAUDE__: 'readonly',
         __DIRECCIONES__: 'readonly',
         direcciones: 'readonly',
@@ -216,5 +218,6 @@ export default [
     },
     rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^direcciones$', caughtErrors: 'none' }] },
   },
+  { files: ['inject/pdf.js'], languageOptions: { globals: { chrome: 'readonly' } } },
   { files: ['inject/floating.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
 ];

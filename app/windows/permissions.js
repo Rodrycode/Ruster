@@ -17,7 +17,7 @@ const PERMISOS = {
   'window-management': t('permisos.ventanas'),
   'idle-detection': t('permisos.presencia'),
   'speaker-selection': t('permisos.altavoz'),
-  hid: t('permisos.aparatoUsb'),
+  hid: t('permisos.aparatoHid'),
   serial: t('permisos.serie'),
   usb: t('permisos.aparatoUsb'),
   fileSystem: t('permisos.archivos'),

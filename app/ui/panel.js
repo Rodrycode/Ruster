@@ -32,7 +32,9 @@ const tam = n =>
       ? (n / 1e6).toFixed(1) + ' MB'
       : Math.max(1, Math.round(n / 1e3)) + ' kB'
   ).replace('.', ',');
-let ahora = null,
+let elegido = null, // El aparato marcado.
+  enMarcha, // El reloj de lo que hay en la tele.
+  ahora = null,
   busca;
 // Con la vista oculta no hay fotogramas: se mide al momento.
 const mide = x => {
@@ -1253,6 +1255,150 @@ const P = {
         bot(d.unavez ? 'Abrir' : 'Permitir', () => resp(true), true),
       ),
     ),
+  /// Enviar un vídeo a la tele: el aviso si hay VPN, las que se encuentran y, ya puesto, los mandos.
+  tele: d => {
+    clearInterval(enMarcha);
+    const di2 = (que, n) => di('tele', { que, n }),
+      pie = (...l) => el('div', { className: 'b' }, ...l),
+      titulo = t => el('h2', { textContent: t }),
+      dice = t => el('p', { textContent: t });
+    if (d.fase === 'aviso')
+      return caja(
+        'apa',
+        titulo('La tele no usa tu VPN ni tu proxy'),
+        dice('El vídeo se lo baja la tele por la conexión de casa: esa web verá tu dirección de verdad.'),
+        pie(
+          bot('Cancelar', fuera),
+          bot('Buscar teles', () => di2('sigue'), true),
+        ),
+      );
+    if (d.fase === 'nada')
+      return caja(
+        'apa',
+        titulo('Este vídeo no se puede enviar'),
+        dice(
+          'La web no da su dirección, o está protegido. Pasa en YouTube, Netflix y otras: usa su aplicación en la tele.',
+        ),
+        pie(bot('Cerrar', fuera, true)),
+      );
+    if (d.fase === 'mal')
+      return caja(
+        'apa',
+        titulo(d.texto),
+        dice('Algunas webs solo dejan ver sus vídeos en el navegador.'),
+        pie(
+          bot('Cerrar', fuera),
+          bot('Buscar otra vez', () => di2('busca'), true),
+        ),
+      );
+    if (d.fase === 'conecta')
+      return caja('apa', titulo(`Enviando a ${d.texto}…`), pie(bot('Cancelar', () => di2('para'))));
+    if (d.fase === 'va') {
+      const t = () => Math.min(d.dura || 1e9, d.t + (d.pausa || !d.va ? 0 : (Date.now() - d.cuando) / 1000)),
+        hora = el('span', { className: 'hor' }),
+        barra = el('input', {
+          type: 'range',
+          min: 0,
+          max: Math.floor(d.dura),
+          ariaLabel: 'Por dónde va',
+          onchange: () => di2('va', +barra.value),
+        });
+      let tocando = false;
+      barra.onpointerdown = () => (tocando = true);
+      const pon = () => {
+        if (!tocando) barra.value = Math.floor(t());
+        hora.textContent = reloj(Math.floor(t())) + (d.dura ? ' / ' + reloj(Math.floor(d.dura)) : '');
+      };
+      pon();
+      if (!d.pausa) enMarcha = setInterval(pon, 1000);
+      return caja(
+        'apa',
+        titulo(`En «${d.en}»`),
+        d.titulo && el('p', { className: 'una', textContent: d.titulo }),
+        d.dura > 0 && barra,
+        el(
+          'div',
+          { className: 'b' },
+          hora,
+          bot('Parar', () => di2('para')),
+          bot(d.pausa ? 'Seguir' : 'Pausar', () => di2('pausa'), true),
+        ),
+      );
+    }
+    return caja(
+      'apa',
+      titulo('Enviar a la tele'),
+      d.teles?.length > 0 && dice('Pulsa a cuál.'),
+      d.videos?.length > 1 &&
+        el(
+          'select',
+          { ariaLabel: 'Qué vídeo', onchange: e => di2('video', e.target.selectedIndex) },
+          ...d.videos.map((x, i) => el('option', { textContent: x, selected: i === d.elegido })),
+        ),
+      d.teles?.length > 0 &&
+        el(
+          'div',
+          { className: 'lis' },
+          ...d.teles.map((x, i) =>
+            el(
+              'button',
+              { className: 'fi', onclick: () => di2('manda', i) },
+              el('span', {}, el('b', { textContent: x.nombre }), x.modelo && el('small', { textContent: x.modelo })),
+            ),
+          ),
+        ),
+      d.buscando
+        ? dice('Buscando en tu red…')
+        : !d.teles?.length &&
+            dice('No se ha encontrado ninguna. Tiene que estar encendida y en la misma red que este equipo.'),
+      pie(bot('Cancelar', fuera), !d.buscando && bot('Buscar otra vez', () => di2('busca'))),
+    );
+  },
+  /// Qué aparato se le da a una web. La lista cambia sola al enchufar y desenchufar, y lo marcado se queda.
+  aparato: d => {
+    if (ahora?.tipo !== 'aparato' || !d.lista.some(x => x.id === elegido)) elegido = null;
+    const si = bot('Conectar', () => resp(elegido), true),
+      que = { usb: 'un aparato USB', hid: 'un mando u otro aparato', serial: 'un puerto serie' }[d.tipo];
+    si.disabled = elegido === null;
+    return caja(
+      'apa',
+      el('h2', { textContent: `${d.origen} quiere usar ${que}` }),
+      d.lista.length
+        ? el(
+            'div',
+            { className: 'lis' },
+            ...d.lista.map(x =>
+              el(
+                'label',
+                { className: 'fi' },
+                el('input', {
+                  type: 'radio',
+                  name: 'aparato',
+                  checked: x.id === elegido,
+                  onchange: () => {
+                    elegido = x.id;
+                    si.disabled = false;
+                  },
+                }),
+                el(
+                  'span',
+                  {},
+                  el('b', { textContent: x.nombre }),
+                  x.detalle && el('small', { textContent: x.detalle }),
+                ),
+              ),
+            ),
+          )
+        : el('p', { textContent: 'No hay ninguno conectado. Enchufa uno y saldrá aquí.' }),
+      el('p', { textContent: 'Solo podrá usar el que elijas.' }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Cancelar', () => resp(null)),
+        si,
+      ),
+    );
+  },
   /// Lo que Claude no puede hacer por su cuenta. Nada queda marcado: se contesta con el ratón o yendo hasta el botón.
   claude: d =>
     caja(

@@ -20,6 +20,7 @@ const A = require('../windows/appearance'),
   P = require('../network/proxy'),
   Q = require('../storage/clear-data'),
   W = require('../network/third-party'),
+  Y = require('../network/https'),
   T = require('../network/tor'),
   M = require('../network/own-vpn'),
   R = require('../network/vpn'),
@@ -36,6 +37,7 @@ const A = require('../windows/appearance'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeCSV, escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
+  { quita: quitaAparato } = require('../windows/devices'),
   { ponDefecto } = require('../windows/default-browser');
 const { Ventana, ventanas, deWC, todas } = V,
   { deFiar } = require('../windows/shared');
@@ -242,6 +244,7 @@ const ORDENES = {
       sinEscudo,
       conEscudo,
       permisos,
+      aparatos,
       claudeManda,
       listasSolas,
       versionesSolas,
@@ -257,6 +260,7 @@ const ORDENES = {
       conservan,
       bloqueaTerceros,
       antifraude,
+      avisaSinCifrar,
     } = D.datos();
     return {
       ...(I.mandos.listo && { idiomas: I.IDIOMAS, idioma: I.guardado() }),
@@ -264,6 +268,7 @@ const ORDENES = {
       conservan,
       bloqueaTerceros,
       antifraude,
+      avisaSinCifrar,
       terceros: { posible: W.posible, activo: W.activo },
       tema,
       tipoInicio,
@@ -291,6 +296,7 @@ const ORDENES = {
       sinEscudo,
       conEscudo,
       permisos,
+      aparatos,
       carpeta: carpeta || app.getPath('downloads'),
       buscadores: Object.keys(D.BUSCADORES),
       predeterminado: app.isDefaultProtocolClient('https'),
@@ -319,6 +325,7 @@ const ORDENES = {
         sinAnunciosMedios: 1,
         bloqueaTerceros: 1,
         antifraude: 1,
+        avisaSinCifrar: 1,
         filtradas: 1,
       }
     )
@@ -352,6 +359,7 @@ const ORDENES = {
     delete D.datos().permisos[k];
     D.guardar();
   },
+  'aparato-quita': quitaAparato,
   'escudo-quita': o => {
     const d = D.datos();
     d.sinEscudo = d.sinEscudo.filter(x => x !== o);
@@ -571,13 +579,23 @@ const ORDENES = {
     D.guardar();
     return n;
   },
-  reintenta: (_, { v }) => v.recarga(),
+  reintenta: (_, { v, p }) => {
+    // Otra vez desde el principio: quizá ahora sí conteste cifrada.
+    if (p.sinCifrar) Y.puede(v.ses, !!v.privada, Y.cifra(p.sinCifrar));
+    v.recarga();
+  },
   /// La página de error, con la VPN de países: la misma web por otra salida.
   'vpn-otra': (_, { v, p }) => R.cambiaSalida() && otraSalida(v, p),
   volver: (_, { v }) => v.atras(),
-  /// Con Tor o con la VPN, una web que no tiene https y el usuario quiere ver igual.
+  /// Una web que no tiene https y el usuario quiere ver igual.
   'sin-cifrar': (u, { v, p }) => {
-    if (p.sinCifrar === u) return v.carga(p, u.replace('https:', 'http:'));
+    if (p.sinCifrar === u) {
+      Y.acepta(v.ses, u);
+      if (!p.conFormulario) return v.carga(p, Y.descifra(u));
+      // Lo escrito no se puede volver a mandar desde aquí: se vuelve al formulario.
+      v.atras();
+      return v.avisa('Ya puedes enviarlo otra vez');
+    }
     if (!v.tor || !T.cambiadas.has(u)) return;
     T.sinCifrar.add(new URL(u).host);
     v.carga(p, u.replace('https:', 'http:'));

@@ -1024,6 +1024,67 @@ select {
 .fi:hover {
   background: var(--campo);
 }
+.apa {
+  width: 380px;
+}
+.apa .lis {
+  min-height: 0;
+  max-height: 260px;
+  margin: 6px 0;
+}
+.apa .fi {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+}
+.apa .fi:hover {
+  background: var(--campo);
+}
+.apa button.fi {
+  width: 100%;
+  height: auto;
+  text-align: left;
+  border-radius: 9px;
+}
+.apa .una {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.apa input[type='range'] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--ac);
+}
+.apa .hor {
+  margin-right: auto;
+  align-self: center;
+  color: var(--s);
+  font-variant-numeric: tabular-nums;
+}
+.apa .fi input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--ac);
+}
+.apa .fi small {
+  color: var(--s);
+}
+.apa .fi b,
+.apa .fi small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
 .avz .fi label {
   flex: 1;
   min-width: 0;

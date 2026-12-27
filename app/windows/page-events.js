@@ -8,6 +8,7 @@ const D = require('../storage/data'),
   R = require('../network/vpn'),
   P = require('../network/proxy'),
   T = require('../network/tor'),
+  C = require('../network/https'),
   S = require('./shared'),
   { icono } = require('./favicons'),
   { dominio } = require('../storage/domain'),
@@ -26,7 +27,7 @@ const asentada = u => {
   return D.origen(x) ? x : u;
 };
 
-/// Los fallos que da una web que no atiende por https: rechaza, corta, no habla TLS, tarda o su certificado no vale.
+/// Con Tor, los fallos que da una web que no atiende por https: rechaza, corta, no habla TLS, tarda o su certificado no vale.
 const SIN_CIFRAR = [-100, -101, -102, -104, -107, -113, -118, -120, -200, -201, -202];
 module.exports = Base =>
   class Paginas extends Base {
@@ -37,9 +38,59 @@ module.exports = Base =>
         pinta = () => mia().pinta();
       this.teclas(wc);
       P.webrtc(wc);
+      /// Se está probando cifrada una dirección que no lo era (session.js). Si no contesta a tiempo, como si hubiera fallado.
+      const deja = () => {
+          clearTimeout(p.relojSube);
+          const s = p.subida;
+          p.subida = null;
+          return s;
+        },
+        error = (c, t, u, mas = '') =>
+          wc
+            .loadURL(`ruster://error/?c=${c}&t=${encodeURIComponent(t)}&u=${encodeURIComponent(u)}${mas}`)
+            .catch(() => {});
+      p.sube = s => {
+        deja();
+        p.subida = s;
+        p.relojSube = setTimeout(
+          () => {
+            if (wc.isDestroyed() || p.subida !== s) return;
+            deja();
+            wc.stop();
+            noCifrada(-7, 'ERR_TIMED_OUT', s.a, s.de);
+          },
+          R.activa() ? C.mandos.esperaVpn : C.mandos.espera,
+        );
+      };
+      /// Cifrada no contesta. Se abre sin cifrar, salvo que haya que preguntar: porque se ha pedido en Ajustes, o con la VPN
+      /// gratuita, donde quien hace de salida podría cortar lo cifrado para leer lo demás.
+      const noCifrada = (c, t, u, http) => {
+        const v = mia(),
+          casa = C.esDeCasa(http);
+        p.supuesta = null;
+        p.conFormulario = false;
+        if (C.cifrable(http)) C.apunta(v.ses, !!v.privada, http, c !== -7 && c !== -118 && !R.activa());
+        if (R.cambiaSalida() && !casa) {
+          p.sinCifrar = u; // Se deja elegir en la página de error.
+          return error(c, t, u, '&vpn=tor&http=1');
+        }
+        if (D.datos().avisaSinCifrar && !casa) {
+          p.sinCifrar = http;
+          return error(c, t, http, '&sin=2');
+        }
+        p.sobra = u;
+        v.carga(p, http);
+      };
       const cambia = (u, nueva) => {
         p.url = asentada(u);
         if (nueva) {
+          deja();
+          C.puede(mia().ses, !!mia().privada, u);
+          // La que no contestó cifrada no se queda detrás: al ir atrás se volvería a ella.
+          const h = p.sobra && wc.navigationHistory,
+            i = h ? h.getActiveIndex() - 1 : -1;
+          if (i >= 0 && C.sinAncla(h.getEntryAtIndex(i)?.url) === C.sinAncla(p.sobra)) h.removeEntryAtIndex?.(i);
+          p.sobra = '';
           mia().ponFondo(p, u);
           p.articulo = false;
           if (mia().voz?.p === p) mia().callaVoz();
@@ -80,8 +131,15 @@ module.exports = Base =>
         if ((e.isMainFrame ?? principal) && !(e.isSameDocument ?? dentro))
           p.yendo = { url: e.url ?? u, quitados: 0, cortados: 0 };
       };
-      wc.on('did-start-navigation', va);
-      wc.on('did-redirect-navigation', va);
+      wc.on('did-start-navigation', (e, u, dentro, principal) => {
+        va(e, u, dentro, principal);
+        if ((e.isMainFrame ?? principal) && !(e.isSameDocument ?? dentro)) deja();
+      });
+      wc.on('did-redirect-navigation', (e, u, dentro, principal) => {
+        va(e, u, dentro, principal);
+        // La web ha contestado, aunque sea para mandar a otro sitio.
+        if ((e.isMainFrame ?? principal) && p.subida && (e.url ?? u) !== p.subida.a) deja();
+      });
       wc.on('did-navigate', (_, u) => cambia(u, true));
       wc.on('did-navigate-in-page', (_, u, principal) => {
         if (principal) cambia(u, false);
@@ -157,22 +215,23 @@ module.exports = Base =>
         const mala = p.porFraude;
         p.porFraude = null;
         if (mala && c === -20) return H.avisa(p, mala.u, mala.s); // En una redirección, «u» es la primera dirección.
-        // «https» se supuso al escribirla sin él: si no contesta, se prueba sin cifrar, una vez.
-        // Con la VPN no: por la red Tor, quien hace de salida podría cortar lo cifrado para leer lo demás.
-        if (p.supuesta === u) {
-          p.supuesta = null;
-          if (c > -200 && !R.cambiaSalida()) return mia().carga(p, u.replace('https:', 'http:'));
-          p.sinCifrar = u; // Se deja elegir en la página de error.
-        } else if (p.sinCifrar !== u) p.sinCifrar = null;
+        const parada = p.porSinCifrar;
+        p.porSinCifrar = null;
+        if (parada && c === -20) {
+          p.sinCifrar = parada.u;
+          p.conFormulario = parada.formulario;
+          return error(c, '', parada.u, '&sin=2' + (parada.formulario ? '&envio=1' : ''));
+        }
+        // No iba cifrada, o se escribió sin decirlo: si no contesta, se prueba sin cifrar, una vez.
+        const s = deja();
+        const probada = p.supuesta === u || (!!s && C.sinAncla(s.a) === C.sinAncla(u));
+        p.supuesta = p.sinCifrar = null;
+        if (probada && C.NO_ATIENDE.includes(Math.trunc(c)))
+          return mia().tor ? mia().carga(p, C.descifra(u)) : noCifrada(c, texto, u, C.descifra(u));
         // Con Tor se ha pedido cifrada. Si la web no puede, se dice y se deja entrar igual.
         const sin = mia().tor && T.cambiadas.has(u) && SIN_CIFRAR.includes(Math.trunc(c)) ? '&sin=1' : '';
-        const vpn =
-          !mia().tor && R.activa()
-            ? '&vpn=' + (R.cambiaSalida() ? 'tor' : 'propia') + (p.sinCifrar === u ? '&http=1' : '')
-            : '';
-        wc.loadURL(
-          `ruster://error/?c=${c}&t=${encodeURIComponent(texto)}&u=${encodeURIComponent(u)}${sin}${vpn}`,
-        ).catch(() => {});
+        const vpn = !mia().tor && R.activa() ? '&vpn=' + (R.cambiaSalida() ? 'tor' : 'propia') : '';
+        error(c, texto, u, sin + vpn);
       });
       wc.on('render-process-gone', (_, d) => {
         if (d.reason !== 'clean-exit' && !wc.isDestroyed())
@@ -295,6 +354,12 @@ module.exports = Base =>
         const v = mia();
         if (!v.w.isDestroyed()) f(v, x);
       };
+      // Sin contestar, el motor daría el primero que encontrara.
+      wc.on('select-bluetooth-device', (e, _, sigue) => {
+        e.preventDefault();
+        sigue('');
+        mia().avisa('Ruster no deja a las webs usar Bluetooth');
+      });
       wc.on(
         'enter-html-full-screen',
         si(v => v.pantallaCompleta(true)),
