@@ -398,7 +398,6 @@ module.exports = {
   BUSCADORES,
   PORDEFECTO,
   leer,
-  escribir,
   carpeta,
   crea,
 };
