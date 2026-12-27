@@ -95,6 +95,7 @@ require('./harness')(async ({ R, ok, dor, hasta, a, panel, tam, foto, mira }) =>
   // Entera.
   await pide('Página completa');
   ok('dice que está en marcha', await hasta(() => v("v.abierto?.datos.paso === 'marcha'"), 3000));
+  await dor(600);
   foto('marcha');
   await hecha();
   // Si es tan larga que sale en varias, se miran seguidas.
