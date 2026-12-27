@@ -2,7 +2,9 @@
 // Lo que se guarda en disco: ajustes, historial, columnas, sesión y contraseñas (cifradas con el llavero del sistema).
 const { app, safeStorage } = require('electron'),
   fs = require('fs'),
-  path = require('path');
+  path = require('path'),
+  M = require('./search-engines');
+const { BUSCADORES } = M;
 const carpeta = () => app.getPath('userData');
 /// Crea una carpeta y las que falten por encima. El `recursive` de Node se queda en un bucle sin fin con rutas imposibles, como /proc/nada.
 function crea(d, mode = 0o777) {
@@ -23,6 +25,7 @@ const PORDEFECTO = {
   sesion: [], // Las ventanas abiertas, con sus pestañas y sus grupos: windows/saved-session.js.
   barra: true,
   buscador: 'Google',
+  propios: M.DE_SERIE, // Los buscadores del usuario, con su atajo: search-engines.js.
   restaurar: false,
   inicio: '',
   carpeta: '',
@@ -73,13 +76,6 @@ const PORDEFECTO = {
   torrents: [],
   extensiones: [], // Las lleva extensions.js: identificador, versión, si está encendida y si está fijada, en su orden.
   sinAnunciosMedios: true,
-};
-const BUSCADORES = {
-  Google: 'https://www.google.com/search?q=',
-  DuckDuckGo: 'https://duckduckgo.com/?q=',
-  Brave: 'https://search.brave.com/search?q=',
-  Bing: 'https://www.bing.com/search?q=',
-  Ecosia: 'https://www.ecosia.org/search?q=',
 };
 
 /// De golpe y solo para el usuario: si se va la luz a medias, queda lo de antes.
@@ -156,6 +152,7 @@ const datos = () => {
       pasado = temaDelInicio(g);
     d = { ...PORDEFECTO, ...(g || anterior()) };
     d.sesion = ventanasDe(d.sesion);
+    if (!Array.isArray(d.propios)) d.propios = M.DE_SERIE;
     if (olvidaReservadas() || pasado || !g) guardar();
   }
   return d;
@@ -263,15 +260,27 @@ function visita(url, titulo) {
   guardar();
 }
 /// Lo buscado, si la dirección es la de resultados de uno de los buscadores.
-function deBusqueda(url) {
-  try {
-    const u = new URL(url);
-    for (const b of Object.values(BUSCADORES)) {
-      const x = new URL(b);
-      if (u.hostname === x.hostname && u.pathname === x.pathname) return (u.searchParams.get('q') || '').trim();
-    }
-  } catch {}
+const deBusqueda = url => M.deBusqueda(propios(), url)?.texto || '';
+/// Los que ha puesto el usuario. La lista se cambia entera, nunca por dentro.
+const propios = () => datos().propios;
+/// «w gato», si «w» es el atajo de uno.
+const conAtajo = t => M.conAtajo(propios(), t);
+/// Añade uno o cambia el que se llamaba `antes`. Devuelve qué está mal, o nada.
+function ponBuscador(x) {
+  const d = datos(),
+    { mal, bueno } = M.revisa(d.propios, x);
+  if (mal) return mal;
+  const i = d.propios.findIndex(y => y.nombre === x.antes);
+  d.propios = i < 0 ? [...d.propios, bueno] : d.propios.map((y, j) => (j === i ? bueno : y));
+  if (i >= 0 && d.buscador === x.antes) d.buscador = bueno.nombre;
+  guardar();
   return '';
+}
+function quitaBuscador(nombre) {
+  const d = datos();
+  d.propios = d.propios.filter(x => x.nombre !== nombre);
+  if (d.buscador === nombre) d.buscador = 'Google';
+  guardar();
 }
 /// Las últimas `n` webs distintas del historial.
 function ultimasWebs(n) {
@@ -303,7 +312,7 @@ function sugerencias(t) {
 /// Con Tor se busca siempre en DuckDuckGo, como hace el navegador de Tor, y en su dirección .onion: así la búsqueda no sale de la red Tor.
 const BUSCA_TOR = 'https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/?q=';
 /// ¿Es una dirección, o se buscará?
-const esDireccion = t => /^magnet:/i.test(t.trim()) || direccion(t) !== busca(t.trim());
+const esDireccion = t => /^magnet:/i.test(t.trim()) || (!conAtajo(t) && direccion(t) !== busca(t.trim()));
 /// De lo escrito en la barra a una dirección; si no lo es, se busca.
 function direccion(t, tor) {
   t = t.trim();
@@ -321,7 +330,8 @@ function direccion(t, tor) {
       } catch {}
     }
   }
-  return busca(t, tor);
+  const x = conAtajo(t);
+  return x ? M.llena(x.b, x.texto) : busca(t, tor);
 }
 
 const claves = {
@@ -362,7 +372,14 @@ const claves = {
     escribir(this.f(), JSON.stringify(this.l));
   },
 };
-const busca = (t, tor) => (tor ? BUSCA_TOR : BUSCADORES[datos().buscador] || BUSCADORES.Google) + encodeURIComponent(t);
+/// En el que esté elegido o, con `en`, en uno propio.
+const busca = (t, tor, en) => {
+  const n = en || datos().buscador,
+    b = (en || !tor) && propios().find(x => x.nombre === n);
+  if (b) return M.llena(b, t);
+  return (tor ? BUSCA_TOR : BUSCADORES[n] || BUSCADORES.Google) + encodeURIComponent(t);
+};
+const nombresBuscadores = () => [...Object.keys(BUSCADORES), ...propios().map(x => x.nombre)];
 module.exports = {
   busca,
   datos,
@@ -378,6 +395,11 @@ module.exports = {
   olvidaReservadas,
   sugerencias,
   deBusqueda,
+  propios,
+  conAtajo,
+  ponBuscador,
+  quitaBuscador,
+  nombresBuscadores,
   ultimasWebs,
   direccion,
   esDireccion,

@@ -335,6 +335,7 @@ module.exports = Base =>
             ]
           : []),
         a('Volver a abrir la cerrada', 'CmdOrCtrl+Shift+T', () => this.reabre(), { no: !this.cerradas.length }),
+        a('Buscar entre las pestañas…', 'CmdOrCtrl+Shift+A', () => this.listaPestanas()),
         sep,
         a('Historial', MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),
         a('Marcadores', 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),

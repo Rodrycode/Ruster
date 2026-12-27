@@ -189,7 +189,8 @@ const ORDENES = {
       conEscudo,
       permisos,
       carpeta: carpeta || app.getPath('downloads'),
-      buscadores: Object.keys(D.BUSCADORES),
+      buscadores: D.nombresBuscadores(),
+      propios: D.propios(),
       predeterminado: app.isDefaultProtocolClient('https'),
       linux: LINUX,
       ruster: fs.existsSync(rutaRuster()),
@@ -219,7 +220,7 @@ const ORDENES = {
     )
       d[x.k] = !!x.v;
     if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
-    if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
+    if (x.k === 'buscador' && D.nombresBuscadores().includes(x.v)) d.buscador = x.v;
     if (x.k === 'dormir' && TIEMPOS.includes(+x.v)) d.dormir = +x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
     if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
@@ -244,6 +245,8 @@ const ORDENES = {
     for (const v of ventanas) v.coloca();
     todas();
   },
+  'buscador-pon': x => D.ponBuscador(x || {}),
+  'buscador-quita': n => D.quitaBuscador(String(n)),
   'despierta-quita': w => {
     const d = D.datos();
     d.despiertas = d.despiertas.filter(x => x !== w);

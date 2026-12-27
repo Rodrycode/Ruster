@@ -30,6 +30,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Buscar con una imagen** en Google Lens, Bing, TinEye o Yandex, con el botón derecho (#154).
 - **Marcadores**: sin nombre, en la barra se ve solo su icono; y cada uno puede abrirse de incógnito o con Tor. Con el inicio tradicional, la estrella guarda directamente en *Marcadores* (#125).
 - **Dormir pestañas**: las que llevan dos horas sin verse dejan de gastar memoria y vuelven donde estaban al entrar en ellas. Con 20 pestañas de prueba, de 1.750 MB a 345. No se duerme lo que suena, una llamada, una descarga ni algo a medio escribir. Se cambia en *Ajustes* > *General* (#98).
+- **Barra de direcciones**: encuentra también las pestañas abiertas y te lleva a ellas, y con `Ctrl+Mayús+A` salen todas. En *Ajustes* > *Búsqueda y descargas* puedes añadir buscadores con su atajo; ya vienen Wikipedia (`w gato`) y YouTube (`y gato`) (#99).
 
 ## 0.8.3
 

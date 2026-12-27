@@ -199,6 +199,86 @@ input:focus {
   background: color-mix(in srgb, var(--t) 12%, transparent);
   filter: none;
 }
+.sug .salta {
+  color: var(--ac);
+}
+.sug .ve {
+  width: auto;
+  height: 26px;
+  padding: 0 11px;
+  font-size: 12px;
+  opacity: 1;
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  color: var(--ac);
+}
+.sug .ve + button {
+  margin-left: 0;
+}
+.pst {
+  width: 460px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.pst input {
+  flex: none;
+  margin: 0 0 8px;
+}
+.pst .lis {
+  max-height: 420px;
+  margin: 0;
+  scrollbar-width: thin;
+}
+.pst .lis p {
+  margin: 10px;
+}
+.pst .lis button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+.pst .lis button:hover {
+  background: var(--campo);
+  filter: none;
+}
+.pst .lis .m {
+  background: color-mix(in srgb, var(--ac) 15%, transparent);
+}
+.pst img,
+.pst svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.pst svg {
+  fill: none;
+  stroke: var(--s);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pst span {
+  flex: 1;
+  min-width: 0;
+}
+.pst b,
+.pst small {
+  display: block;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pst small {
+  font-size: 12px;
+}
 .av {
   width: auto;
   display: flex;

@@ -12,7 +12,7 @@ const C = require('../storage/columns'),
 const direccion = t => {
   const s = String(t ?? '').trim(),
     u = D.direccion(s);
-  return s && C.vale(u) && u !== D.busca(s) ? u : '';
+  return s && C.vale(u) && D.esDireccion(s) ? u : '';
 };
 const ORDENES = {
   columnas: x => ({

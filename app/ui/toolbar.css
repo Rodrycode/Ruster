@@ -403,6 +403,22 @@ body:not(.emergente) #semaforo {
   height: 16px;
   flex: none;
 }
+#donde {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ac) 16%, transparent);
+  color: var(--ac);
+  font-size: 12px;
+  font-weight: 500;
+}
+#donde[hidden] {
+  display: none;
+}
 #candado path {
   display: none;
 }

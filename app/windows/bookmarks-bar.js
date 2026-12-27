@@ -23,7 +23,7 @@ const SEP = { type: 'separator' },
 const direccion = t => {
   const s = String(t ?? '').trim(),
     u = D.direccion(s);
-  return s && C.vale(u) && u !== D.busca(s) ? u : '';
+  return s && C.vale(u) && D.esDireccion(s) ? u : '';
 };
 /// En los menús del sistema solo entran iconos de mapa de bits.
 const dibujo = url => {

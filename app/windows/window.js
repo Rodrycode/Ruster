@@ -86,7 +86,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     }
     this.panel.webContents.on('blur', () => {
       if (this.enCasilla) return; // Está abierto el menú de una de sus casillas.
-      const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones'];
+      const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones', 'pestanas'];
       if (suelta.includes(this.abierto?.tipo)) setTimeout(() => this.cierraPanel(suelta), 120);
       if (this.abierto?.tipo === 'menu') {
         this.menuCerrado = Date.now();

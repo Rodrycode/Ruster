@@ -581,12 +581,15 @@ addEventListener('resize', () => {
 function emblema() {
   const f = tocada && deTexto === escrito ? lista[marcada] : null,
     c = $('candado');
+  // Con un atajo, en qué buscador será.
+  $('donde').hidden = !(f?.tipo === 'busca' && f.en);
+  $('donde').textContent = (f?.tipo === 'busca' && f.en) || '';
   $('fav').hidden = !f?.icono;
   c.toggleAttribute('hidden', !!f?.icono);
   if (f?.icono) $('fav').src = f.icono;
   c.setAttribute(
     'class',
-    f ? (/^(web|ir)$/.test(f.tipo) ? 'globo' : 'lupa') : !e.url || e.interna ? 'lupa' : e.segura ? 'si' : 'no',
+    f ? (/^(web|ir|pestana)$/.test(f.tipo) ? 'globo' : 'lupa') : !e.url || e.interna ? 'lupa' : e.segura ? 'si' : 'no',
   );
 }
 /// Deja de escribir: la barra vuelve a ser la de la página.
@@ -643,6 +646,11 @@ u.onkeydown = v => {
   if (v.key === 'Enter') {
     const f = tocada && deTexto === escrito ? lista[marcada] : null,
       t = tocada ? escrito : u.value;
+    if (f?.tipo === 'pestana') {
+      suelta();
+      u.value = e.url || '';
+      return di('salta', f.id);
+    }
     if (v.altKey) di('nueva');
     di('ir', v.ctrlKey && /^[\w-]+$/.test(t) ? `www.${t}.com` : f ? f.va : u.value);
     suelta();
@@ -660,7 +668,14 @@ u.onkeydown = v => {
     marcada = (marcada + (v.key === 'ArrowDown' ? 1 : -1) + n) % n;
     movida = true;
     const f = lista[marcada];
-    u.value = f.tipo === 'web' ? (!marcada && entera) || f.url : f.tipo === 'antes' ? f.texto : escrito;
+    u.value =
+      f.tipo === 'web'
+        ? (!marcada && entera) || f.url
+        : f.tipo === 'pestana'
+          ? f.url
+          : f.tipo === 'antes'
+            ? f.texto
+            : escrito;
     emblema();
     sugiere();
   }

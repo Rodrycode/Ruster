@@ -670,7 +670,9 @@ const P = {
     const k = caja(
       'sug',
       ...d.lista.map((s, i) => {
-        const web = s.tipo === 'web',
+        const web = s.tipo === 'web' || s.tipo === 'pestana',
+          // La primera se completa sola e Intro la carga: para saltar a la que ya está abierta hay que pulsar aquí.
+          ve = s.pestana && el('button', { className: 've', textContent: 'Ir a la pestaña' }),
           x =
             s.quitar &&
             el('button', { title: 'Quitar del historial', ariaLabel: 'Quitar del historial' }, Dibujos.svg('equis'));
@@ -679,16 +681,24 @@ const P = {
             e.stopPropagation();
             di('olvida-sugerencia', i);
           };
+        if (ve)
+          ve.onmousedown = e => {
+            e.stopPropagation();
+            di('salta', s.pestana);
+          };
         return el(
           'div',
           { onmousedown: () => di('elige-sugerencia', i) },
           s.icono
             ? el('img', { src: s.icono, alt: '' })
-            : Dibujos.svg({ web: 'globo', ir: 'globo', antes: 'historial' }[s.tipo] || 'lupa'),
+            : Dibujos.svg({ web: 'globo', ir: 'globo', pestana: 'pestana', antes: 'historial' }[s.tipo] || 'lupa'),
           el('span', {}, ...resalta(web ? s.titulo : s.texto, d.texto)),
           web && el('i', {}, ...resalta(s.url.replace(/^https?:\/\/(www\.)?/, ''), d.texto)),
-          s.tipo === 'busca' && el('small', { textContent: `Buscar en ${d.buscador}` }),
+          s.tipo === 'busca' && el('small', { textContent: `Buscar en ${s.en || d.buscador}` }),
+          s.tipo === 'antes' && s.en && el('small', { textContent: `En ${s.en}` }),
+          s.tipo === 'pestana' && el('small', { className: 'salta', textContent: 'Ir a la pestaña' }),
           s.tipo === 'ir' && el('small', { textContent: 'Ir a esta dirección' }),
+          ve,
           x,
         );
       }),
@@ -696,6 +706,68 @@ const P = {
     k.style.width = Math.max(260, d.w) + 'px';
     k.children[d.i]?.classList.add('m');
     return k;
+  },
+  /// Todas las pestañas. Se busca por palabras, y con las flechas e Intro se va a una.
+  pestanas: d => {
+    const llano = t =>
+        t
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase(),
+      busca = el('input', { placeholder: 'Buscar entre las pestañas', ariaLabel: 'Buscar entre las pestañas' }),
+      lista = el('div', { className: 'lis', role: 'listbox', ariaLabel: 'Pestañas' });
+    let filas = [],
+      n = 0;
+    const marca = i => {
+        n = filas.length ? (i + filas.length) % filas.length : 0;
+        filas.forEach((f, j) => {
+          f.classList.toggle('m', j === n);
+          f.ariaSelected = String(j === n);
+        });
+        filas[n]?.scrollIntoView({ block: 'nearest' });
+      },
+      pinta = () => {
+        const q = llano(busca.value).split(/\s+/).filter(Boolean);
+        filas = d.lista
+          .filter(x => q.every(p => llano(x.titulo + ' ' + x.url).includes(p)))
+          .map(x =>
+            el(
+              'button',
+              { role: 'option', title: x.titulo + '\n' + x.url, tabIndex: -1, onclick: () => di('salta', x.id) },
+              x.icono ? el('img', { src: x.icono, alt: '' }) : Dibujos.svg(x.dibujo),
+              el(
+                'span',
+                {},
+                el('b', { textContent: x.titulo }),
+                el('small', {
+                  textContent: [
+                    x.actual && 'La que estás viendo',
+                    x.otra && 'En otra ventana',
+                    x.dormida && 'Dormida',
+                    x.url.replace(/^https?:\/\/(www\.)?/, ''),
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                }),
+              ),
+            ),
+          );
+        lista.replaceChildren(...(filas.length ? filas : [el('p', { textContent: 'Ninguna pestaña con ese nombre' })]));
+        marca(0);
+        if (lista.isConnected) mide();
+      };
+    busca.oninput = pinta;
+    busca.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        marca(n + (e.key === 'ArrowDown' ? 1 : -1));
+      }
+      if (e.key === 'Enter') filas[n]?.click();
+    };
+    pinta();
+    setTimeout(() => busca.focus(), 30);
+    return caja('pst', busca, lista);
   },
   aviso: d => caja('av', el('span', { textContent: d.texto }), d.boton && bot(d.boton, () => di('boton'))),
   menu: d => {

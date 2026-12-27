@@ -17,6 +17,7 @@ const Dibujos = (() => {
       error: 'M12 4l9 16H3zM12 10v4M12 17v.1',
       lupa: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20',
       carpeta: 'M3.500 6h6l2 2.500h9V19h-17z',
+      pestana: 'M3 18h2.500V9a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9H21',
       equis: 'M6 6l12 12M18 6L6 18',
     };
   const svg = n => {
