@@ -17,6 +17,7 @@ export default [
     ignores: [
       'app/preload.js',
       'app/downloads/webtorrent.js',
+      'app/pdf/pdf-lib.min.js',
       'app/extensions/generated/',
       '**/node_modules/',
       '**/target/',
@@ -165,6 +166,7 @@ export default [
         __ENLACES__: 'readonly',
         __PASSKEYS__: 'readonly',
         __FLOTANTE__: 'readonly',
+        __PDF__: 'readonly',
         __FRAUDE__: 'readonly',
         __PARAMETROS__: 'readonly',
         __LIMPIADOR__: 'readonly',
@@ -184,5 +186,6 @@ export default [
   { files: ['inject/unnoticed.js'], languageOptions: { globals: { sin: 'readonly' } } },
   { files: ['inject/passkeys.js'], languageOptions: { globals: { pide: 'readonly', fin: 'readonly' } } },
   { files: ['inject/scam.js'], languageOptions: { globals: { ipcRenderer: 'readonly', mundo: 'readonly' } } },
+  { files: ['inject/pdf.js'], languageOptions: { globals: { chrome: 'readonly' } } },
   { files: ['inject/floating.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
 ];

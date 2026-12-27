@@ -14,6 +14,8 @@ if (location.protocol === 'ruster:') {
       ipcRenderer.on('pagina', (_, d) => f(d));
     },
   });
+} else if (location.origin === 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai') {
+  mundo(__PDF__, [(o, x) => ipcRenderer.invoke('pdf', o, x)]);
 } else if (/^https?:$/.test(location.protocol)) {
   const huesped = location.hostname;
   // Los retoques de las listas, antes que el código de la página. Así no los frena la política de seguridad de la web.

@@ -1,6 +1,7 @@
 # Generados
 app/preload.js
 app/downloads/webtorrent.js
+app/pdf/pdf-lib.min.js
 app/extensions/generated
 app/shield/resources.json
 app/shield/filters.dat

@@ -70,6 +70,7 @@ export const GRUPOS = [
   'tor-window',
   'https-first',
   'devices',
+  'pdf-notes',
   'streaming-ads',
   'updates',
 ];

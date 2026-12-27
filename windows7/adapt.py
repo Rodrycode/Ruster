@@ -13,7 +13,7 @@ for f in ('windows/tabs.js', 'windows/panel.js', 'windows/extensions-bar.js'): c
 # Si otra parte empieza a crear vistas, que no se quede con las del motor nuevo.
 for p, _, fs in os.walk(D):
     for f in fs:
-        if f.endswith('.js') and f not in ('compat.js', 'webtorrent.js'):
+        if f.endswith('.js') and f not in ('compat.js', 'webtorrent.js', 'pdf-lib.min.js'):
             t = open(f'{p}/{f}', encoding='utf-8').read(); assert not re.search(r"\{[^}]*WebContentsView[^}]*\} = require\('electron'\)", t), f
 # Las extensiones piden un motor más nuevo: ni la página ni su enlace.
 cambia('pages/common.js', ("    extensiones: 'Extensiones',\n", ''))

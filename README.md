@@ -51,6 +51,7 @@ Baja solo aquello para lo que tengas permiso.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
+- **Escribir, subrayar, dibujar y firmar en un PDF**, en tu equipo y sin mandarlo a ningún sitio. Se guarda una copia; el original no se cambia. La firma es un dibujo, no una firma digital. En la edición de Windows 7 no está.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - Varios iconos para la aplicación, o una imagen tuya.
@@ -334,6 +335,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |
+| `app/pdf/` | [pdf-lib](https://github.com/Hopding/pdf-lib), sin modificar, para meter el texto en la copia de un PDF. Corre dentro del visor, no en Ruster |
 | `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |

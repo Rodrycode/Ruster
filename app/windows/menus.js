@@ -6,6 +6,7 @@ const { Menu, app, dialog, shell } = require('electron'),
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   F = require('./floating-video'),
+  PDF = () => require('./pdf'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -355,7 +356,9 @@ module.exports = Base =>
           : []),
         sep,
         a('Imprimir…', 'CmdOrCtrl+P', () => this.wc?.print()),
-        a('Guardar como PDF…', undefined, () => this.guardaPDF()),
+        ...(PDF().puede(this.actual)
+          ? [a('Escribir o firmar en este PDF', undefined, () => PDF().escribe(this, this.actual))]
+          : [a('Guardar como PDF…', undefined, () => this.guardaPDF())]),
         a('Guardar página como…', 'CmdOrCtrl+S', () => this.guardaPagina()),
         ...(S.Ventana.bajable(this.actual?.url || '', true)
           ? [
