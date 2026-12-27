@@ -154,6 +154,53 @@ h2 a {
 .f a.w:hover {
   text-decoration: underline;
 }
+/* Una lista de una línea por opción, donde se elige la fila entera. Lo demás sale al pasar por encima. */
+.elige .f {
+  min-height: 36px;
+  padding-block: 5px;
+}
+.elige .f + .f {
+  border-top: 0;
+}
+.elige .f > small {
+  flex: none;
+}
+.opcion {
+  cursor: pointer;
+}
+.opcion:hover {
+  background: var(--r);
+}
+.opcion:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+}
+.opcion .marca {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1.5px solid var(--s);
+  border-radius: 50%;
+}
+.opcion:hover .marca {
+  border-color: #0b8457;
+}
+.opcion[aria-checked='true'] .marca {
+  border: 4.5px solid #0b8457;
+}
+.opcion[aria-checked='true'] p {
+  font-weight: 600;
+}
+.opcion .q {
+  opacity: 0;
+}
+.opcion:hover .q,
+.opcion .q:focus-visible {
+  opacity: 1;
+}
+section:has(+ h2 + .elige) .i {
+  zoom: 0.72;
+}
 h2 a,
 .f .q {
   color: var(--ac);

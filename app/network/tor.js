@@ -1,7 +1,7 @@
 'use strict';
 // Las ventanas privadas con Tor. El programa es el oficial del Tor Project: se baja la primera vez y solo se usa si su huella es la que se firmó.
 // Si Tor no está listo o se cae, estas ventanas se quedan sin red: nunca salen por la conexión normal.
-const { app, session } = require('electron'),
+const { app } = require('electron'),
   fs = require('fs'),
   path = require('path'),
   crypto = require('crypto'),
@@ -84,7 +84,9 @@ async function trae() {
     'https://archive.torproject.org/tor-package-archive/torbrowser/',
   ]) {
     try {
-      const r = await session.defaultSession.fetch(u + VERSION + '/' + f, {
+      const r = await (
+        await require('./proxy').directa()
+      ).fetch(u + VERSION + '/' + f, {
         credentials: 'omit',
         signal: AbortSignal.timeout(180000),
       });
@@ -116,8 +118,8 @@ async function trae() {
 /// Si el usuario tiene un proxy puesto, Tor sale por él.
 function porProxy() {
   const p = require('./proxy'),
-    u = p.descargas();
-  if (!u) return p.fijo() ? null : [];
+    u = p.delUsuario();
+  if (!u) return p.fijoUsuario() ? null : [];
   const [, t, d] = /^(\w+):\/\/(.+)$/.exec(u);
   return t === 'http'
     ? ['--HTTPSProxy', d]
@@ -132,6 +134,58 @@ const mapas = exe => {
   const d = path.join(path.dirname(exe), '../data');
   return ['--GeoIPFile', path.join(d, 'geoip'), '--GeoIPv6File', path.join(d, 'geoip6')];
 };
+/// Otro Tor, que no tiene nada que ver con el de las ventanas: el que comprueba países y el de la VPN. Cada uno, en su carpeta.
+async function aparte(carpeta, args, { va = () => {}, nace = () => {} } = {}) {
+  const exe = await programa(),
+    px = porProxy();
+  if (!px) throw Error('Tor no puede salir por el proxy que tienes puesto');
+  const datos = path.join(base(), carpeta),
+    vacio = path.join(datos, 'torrc');
+  fs.mkdirSync(datos, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(vacio, '');
+  const env = { ...process.env },
+    conMando = args.includes('--ControlPort');
+  if (process.platform === 'linux') env.LD_LIBRARY_PATH = path.dirname(exe);
+  const p = spawn(
+    exe,
+    [
+      ...['-f', vacio, '--defaults-torrc', vacio, '--DataDirectory', datos, '--ClientOnly', '1', '--SafeLogging', '1'],
+      ...['--SocksPort', '127.0.0.1:auto', '--Log', 'notice stdout'],
+      ...['--__OwningControllerProcess', String(process.pid)],
+      ...mapas(exe),
+      ...args,
+      ...px,
+    ],
+    { env, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true },
+  );
+  nace(p);
+  return new Promise((si, no) => {
+    let t = '',
+      hecho = false;
+    const mal = e => {
+        clearTimeout(reloj);
+        p.kill();
+        no(e);
+      },
+      reloj = setTimeout(mal, 120000, Error('Tor no ha conseguido conectar'));
+    p.on('error', mal);
+    p.on('exit', () => mal(Error('Tor se ha cerrado')));
+    p.stdout.on('data', x => {
+      if (hecho) return; // Se sigue leyendo, para que no se quede parado, pero ya no hace falta.
+      t += x;
+      const puerto = q =>
+          +new RegExp(`Opened ${q} listener connection \\(ready\\) on 127\\.0\\.0\\.1:(\\d+)`).exec(t)?.[1],
+        socks = puerto('Socks'),
+        mando = conMando ? puerto('Control') : 0,
+        n = [...t.matchAll(/Bootstrapped (\d+)%/g)].at(-1)?.[1];
+      if (n && n !== '100') va(n);
+      if (!socks || (conMando && !mando) || n !== '100') return;
+      hecho = true;
+      clearTimeout(reloj);
+      si({ proceso: p, socks, mando, datos });
+    });
+  });
+}
 async function lanza() {
   const exe = await programa(),
     px = porProxy();
@@ -274,7 +328,7 @@ module.exports = {
   base,
   programa,
   porProxy,
-  mapas,
+  aparte,
   ponPais,
   reinicia,
   cifrada,

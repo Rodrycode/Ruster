@@ -71,6 +71,7 @@ function cuenta() {
 async function pide(url) {
   const s = session.defaultSession;
   await P.espera(s);
+  await require('../network/vpn').listo();
   const r = await s.fetch(url, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw Object.assign(Error('respuesta ' + r.status), { codigo: r.status });
   return Buffer.from(await r.arrayBuffer());

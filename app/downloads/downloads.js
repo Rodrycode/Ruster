@@ -10,6 +10,7 @@ const D = require('../storage/data'),
   AV = require('./media-finder'),
   T = require('./torrent'),
   P = require('../network/proxy'),
+  R = require('../network/vpn'),
   { Ventana, ventanas, deWC } = V;
 const bajadas = [],
   cola = [];
@@ -582,9 +583,11 @@ async function desplega(v, url, que) {
 const noVale = v =>
   v?.tor
     ? 'Los torrents no van por Tor: ábrelo en una ventana normal'
-    : P.fijo()
-      ? 'Los torrents no pasan por tu proxy y te descubrirían'
-      : '';
+    : R.activa()
+      ? 'Los torrents no van por la VPN y te descubrirían: quítala antes en Ajustes, Seguridad'
+      : P.fijo()
+        ? 'Los torrents no pasan por tu proxy y te descubrirían'
+        : '';
 async function torrent(v, dato, { directo, url } = {}) {
   if (!v || v.w.isDestroyed()) return;
   const no = noVale(v);

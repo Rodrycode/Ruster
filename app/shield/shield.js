@@ -109,6 +109,7 @@ async function hazlo() {
   // Con la red de Chromium, en una sesión aparte y sin cookies: la de Node fallaba a veces con varias listas a la vez.
   const s = require('electron').session.fromPartition('listas');
   await require('../network/proxy').aplica(s);
+  await require('../network/vpn').listo();
   const { listas, cambia, estado } = await L.bajar(
     (u, o) => s.fetch(u, { ...o, credentials: 'omit', cache: 'no-store' }),
     c,

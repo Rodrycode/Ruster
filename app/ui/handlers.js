@@ -55,6 +55,7 @@ ipcMain.on('interfaz', (e, o, x) => {
         v.pinta();
       }
     },
+    vpn: () => !v.emergente && v.abreInterna('ruster://ajustes/#seguridad'),
     atras: () => v.atras(),
     adelante: () => v.wc?.navigationHistory.goForward(),
     recarga: () => (v.actual?.cargando ? v.wc?.stop() : v.recarga()),

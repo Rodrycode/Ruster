@@ -98,9 +98,14 @@
                     'La conexión con ' + h + ' no es segura',
                     'Su certificado no es válido: alguien podría estar haciéndose pasar por ella. No escribas contraseñas ni datos bancarios.',
                   ]
-                : n === -102
-                  ? [h + ' ha rechazado la conexión', 'La web o el aparato no está atendiendo ahora mismo.']
-                  : ['No se puede abrir ' + h, 'La web no ha respondido como debía.'];
+                : n === -120 || n === -130
+                  ? [
+                      'No se puede abrir ' + h,
+                      'No ha respondido a través de la VPN, de Tor o del proxy. Prueba otra vez o elige otro país en Ajustes > Seguridad.',
+                    ]
+                  : n === -102
+                    ? [h + ' ha rechazado la conexión', 'La web o el aparato no está atendiendo ahora mismo.']
+                    : ['No se puede abrir ' + h, 'La web no ha respondido como debía.'];
     document.querySelector('h1').textContent = document.title = t;
     $('a').textContent = a;
     $('c').textContent = (q.get('t') || '') + (c === 'caida' ? '' : ' (' + c + ')');

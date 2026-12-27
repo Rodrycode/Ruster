@@ -4,6 +4,7 @@ const D = require('../storage/data'),
   C = require('../storage/columns'),
   E = require('../shield/shield'),
   T = require('../network/tor'),
+  R = require('../network/vpn'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { iconoDe } = require('./favicons');
@@ -18,6 +19,8 @@ const iconoPestana = (x, privada) => x.icono || (!x.vista && !privada ? iconoDe(
     if (S.esInterna(x.url)) return new URL(x.url).hostname;
     return x.sinIcono || !x.vista ? 'globo' : '';
   };
+
+const torPais = () => require('../network/countries').PAISES[T.pais()] || '';
 
 /// La barra de marcadores: primero las carpetas y luego lo suelto.
 const deLaBarra = () => {
@@ -72,7 +75,8 @@ module.exports = Base =>
           mudo: x.mudo,
         })),
         tor: this.tor ? T.texto() : null,
-        torPais: (this.tor && require('../network/countries').PAISES[T.pais()]) || '',
+        torPais: this.tor ? torPais() : '',
+        vpn: this.vpn(),
         actual: p?.id,
         url: !p || p.url === INICIO ? '' : p.url,
         atras: h?.canGoBack(),
@@ -98,6 +102,11 @@ module.exports = Base =>
         avance,
         hecho: this.hecho || 0,
       });
+    }
+    /// Desde qué país se navega en esta ventana y cómo va, o nada si se sale por la conexión de siempre.
+    vpn() {
+      if (this.tor) return torPais() ? { pais: torPais(), estado: T.texto() || 'mal' } : null;
+      return R.activa() ? { pais: R.nombre(), estado: R.texto() || '0 %' } : null;
     }
     avisada(p) {
       return S.Ventana.confiadas.has(D.huesped(p.url));

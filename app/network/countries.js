@@ -5,7 +5,6 @@ const fs = require('fs'),
   net = require('net'),
   path = require('path'),
   tls = require('tls'),
-  { spawn } = require('child_process'),
   D = require('../storage/data'),
   T = require('./tor');
 /// Los que suelen tener salidas de sobra. Los que no respondan no salen en la lista.
@@ -94,41 +93,13 @@ const ordena = l =>
 
 /// Un Tor aparte, solo para comprobar: el de las ventanas abiertas no se toca.
 async function arranca() {
-  const exe = await T.programa(),
-    px = T.porProxy();
-  if (!px) throw Error('Tor no puede salir por el proxy que tienes puesto');
-  const datos = path.join(T.base(), 'comprobar'),
-    vacio = path.join(datos, 'torrc');
-  fs.mkdirSync(datos, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(vacio, '');
-  const env = { ...process.env };
-  if (process.platform === 'linux') env.LD_LIBRARY_PATH = path.dirname(exe);
-  const p = spawn(
-    exe,
-    [
-      ...['-f', vacio, '--defaults-torrc', vacio, '--DataDirectory', datos, '--ClientOnly', '1', '--SafeLogging', '1'],
-      ...['--SocksPort', '127.0.0.1:auto', '--ControlPort', '127.0.0.1:auto', '--CookieAuthentication', '1'],
-      ...['--Log', 'notice stdout', '--__OwningControllerProcess', String(process.pid)],
-      ...T.mapas(exe),
-      ...px,
-    ],
-    { env, stdio: ['ignore', 'pipe', 'ignore'] },
-  );
+  const {
+    proceso: p,
+    socks,
+    mando,
+    datos,
+  } = await T.aparte('comprobar', ['--ControlPort', '127.0.0.1:auto', '--CookieAuthentication', '1']);
   try {
-    const { socks, mando } = await new Promise((si, no) => {
-      let t = '';
-      const reloj = setTimeout(no, 120000, Error('Tor no ha conseguido conectar'));
-      p.on('error', no);
-      p.on('exit', () => no(Error('Tor se ha cerrado')));
-      p.stdout.on('data', x => {
-        t += x;
-        const s = /Opened Socks listener connection \(ready\) on 127\.0\.0\.1:(\d+)/.exec(t),
-          c = /Opened Control listener connection \(ready\) on 127\.0\.0\.1:(\d+)/.exec(t);
-        if (!s || !c || !/Bootstrapped 100%/.test(t)) return;
-        clearTimeout(reloj);
-        si({ socks: +s[1], mando: +c[1] });
-      });
-    });
     const s = net.connect(mando, '127.0.0.1');
     let espera = null;
     s.on('error', () => espera?.(false));
@@ -198,7 +169,9 @@ const estado = () => {
     total: Object.keys(PAISES).length,
     cuando: g.cuando || 0,
     actual: T.pais(),
-    lista: (marcha ? nuevos : g.lista || [])
+    ultimo: D.datos().vpnUltimo || '',
+    // Mientras se comprueba sigue la de antes, para poder elegir. La primera vez salen según responden.
+    lista: (marcha && !g.lista?.length ? nuevos : g.lista || [])
       .filter(x => Object.hasOwn(PAISES, x.pais))
       .slice(0, MAXIMO)
       .map(x => ({ ...x, nombre: PAISES[x.pais] })),

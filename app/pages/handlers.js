@@ -15,6 +15,7 @@ const A = require('../windows/appearance'),
   O = require('../network/countries'),
   P = require('../network/proxy'),
   T = require('../network/tor'),
+  R = require('../network/vpn'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
@@ -222,8 +223,13 @@ const ORDENES = {
     D.guardar();
   },
   proxy: x => P.cambia(x || {}),
-  paises: () => O.estado(),
+  paises: () => ({ ...O.estado(), vpn: R.ficha() }),
   'paises-comprueba': () => O.comprueba(),
+  /// Para todo Ruster, desde ahora y cada vez que se abra. Vacío: la conexión de siempre.
+  'pais-defecto': async c => {
+    if (c && !O.estado().lista.some(x => x.pais === c)) return;
+    await R.pon(c);
+  },
   'pais-abre': async c => {
     if (!O.estado().lista.some(x => x.pais === c)) return;
     await T.ponPais(c);

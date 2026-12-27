@@ -66,6 +66,8 @@ ruster.oye('estado', d => {
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);
   $('recarga').title = d.cargando ? 'Parar' : 'Recargar';
+  c.toggle('vpn', !!d.vpn);
+  vpn(d);
   if (d.tor !== null)
     $('privada').textContent =
       d.tor === 'listo'
@@ -75,6 +77,8 @@ ruster.oye('estado', d => {
           : d.tor === 'bajando'
             ? 'Preparando Tor…'
             : 'Conectando con Tor… ' + d.tor;
+  else
+    $('privada').textContent = [c.contains('privada') && 'Privada', d.vpn && comoVa(d.vpn)].filter(Boolean).join(' · ');
   $('escudo').classList.toggle('si', d.escudo);
   $('n').textContent = d.escudo && d.quitados ? (d.quitados > 999 ? '999+' : d.quitados) : '';
   escudo(d);
@@ -91,6 +95,28 @@ ruster.oye('estado', d => {
   $('favoritos').classList.toggle('si', !!d.barra);
   if (d.barra) pintaBarra(d.barra);
 });
+/// «VPN» está siempre: gris si está apagada y verde al navegar desde otro país. Lleva a donde se elige.
+/// El país sale al pasar el ratón y a la derecha de las pestañas.
+const comoVa = ({ pais, estado }) =>
+  estado === 'listo'
+    ? 'VPN: ' + pais
+    : estado === 'mal'
+      ? 'VPN sin conexión: ' + pais
+      : `Conectando la VPN: ${pais}… ` + (/%/.test(estado) ? estado : '');
+function vpn({ vpn: x, tor }) {
+  const b = $('vpn'),
+    k = !x ? '' : x.estado === 'listo' ? 'si' : x.estado === 'mal' ? 'mal' : 'va';
+  b.className = k;
+  b.title = {
+    '':
+      tor === null
+        ? 'VPN apagada. Pulsa para navegar desde otro país'
+        : 'Esta ventana ya sale por Tor. Pulsa para elegir país',
+    si: `VPN encendida: navegas desde ${x?.pais}, por la red Tor. Pulsa para cambiarlo o apagarla`,
+    mal: `La VPN no conecta con ${x?.pais}. No sale nada por tu conexión: pulsa para elegir otro país o apagarla`,
+    va: x && comoVa(x).trim(),
+  }[k];
+}
 /// La barra de marcadores: las carpetas, los sueltos y, si no caben todos, un botón con los demás.
 const bar = $('favoritos'),
   resto = el('button', {

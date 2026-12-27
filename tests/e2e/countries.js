@@ -31,7 +31,7 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, tam, foto, TAMS }) =>
   await comprueba();
   ok(
     'ordenada, y sin los que no responden',
-    (await lista()).join('|') === 'Alemania · Recomendado|Suiza|Francia|Países Bajos',
+    (await lista()).join('|') === 'Alemania|Suiza|Francia|Países Bajos',
     await lista(),
   );
   ok('su Tor se apaga al acabar', (await R(() => R.parados)) === 1);

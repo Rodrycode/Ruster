@@ -3,14 +3,15 @@
 // Con un proxy puesto no hay plan B: si no responde, la web no carga. Nunca se sale por la línea del usuario sin que lo sepa.
 const { app, session, webContents } = require('electron'),
   D = require('../storage/data'),
-  T = require('./tor');
+  T = require('./tor'),
+  V = require('./vpn');
 const TIPOS = { http: 'HTTP', https: 'HTTPS', socks5: 'SOCKS5', socks4: 'SOCKS4' };
 const sesiones = new Set(),
   hechas = new WeakMap(),
   deTor = new WeakSet();
-let paraDescargas = '';
+let suyo = ''; // El del usuario, como lo entienden otros programas.
 
-function config() {
+function delSistema() {
   const p = D.datos().proxy || {};
   if (p.modo === 'no') return { mode: 'direct' };
   if (p.modo === 'manual')
@@ -22,7 +23,10 @@ function config() {
   if (p.modo === 'auto') return { mode: 'pac_script', pacScript: p.pac };
   return { mode: 'system' };
 }
-const fijo = () => ['manual', 'auto'].includes(D.datos().proxy?.modo);
+/// Con un país elegido manda la VPN, que sale a su vez por el proxy que haya.
+const config = () => (V.activa() ? V.regla() : delSistema());
+const fijoUsuario = () => ['manual', 'auto'].includes(D.datos().proxy?.modo),
+  fijo = () => V.activa() || fijoUsuario();
 /// Con proxy, las videollamadas no pueden enseñar la dirección de verdad.
 const webrtc = wc =>
   wc.setWebRTCIPHandlingPolicy(
@@ -34,12 +38,13 @@ function aplica(ses, otra) {
   if (deTor.has(ses)) return hechas.get(ses);
   if (!otra && hechas.has(ses)) return hechas.get(ses);
   sesiones.add(ses);
+  sinNombres(ses, V.activa());
   const p = ses.setProxy(config()).then(async () => {
     if (otra) {
       await ses.resolveProxy('https://www.google.com/');
       await ses.closeAllConnections();
     }
-    if (ses === session.defaultSession) await mira(ses);
+    if (ses === session.defaultSession) await mira();
   });
   hechas.set(ses, p);
   return p;
@@ -47,13 +52,43 @@ function aplica(ses, otra) {
 /// Las sesiones de Tor van aparte y no les afecta el proxy de Ajustes.
 function aplicaTor(ses) {
   deTor.add(ses);
+  sinNombres(ses, true);
   hechas.set(ses, T.aplica(ses));
 }
-const espera = ses => hechas.get(ses) || Promise.resolve();
+const espera = (ses = session.defaultSession) => hechas.get(ses) || Promise.resolve();
+/// Las webs pueden pedir que se consulten nombres por adelantado, y eso sale por la conexión normal: se les dice que no.
+const conAviso = new WeakSet();
+function sinNombres(ses, si) {
+  if (si === conAviso.has(ses)) return;
+  conAviso[si ? 'add' : 'delete'](ses);
+  ses.webRequest.onHeadersReceived(
+    si
+      ? (d, sigue) => {
+          const h = d.responseHeaders || {};
+          for (const k in h) if (/^x-dns-prefetch-control$/i.test(k)) delete h[k];
+          h['X-DNS-Prefetch-Control'] = ['off'];
+          sigue({ responseHeaders: h });
+        }
+      : null,
+  );
+}
+/// La red sin la VPN, para lo que hace falta antes de que la haya: bajar Tor y saber qué proxy tiene el usuario.
+async function directa() {
+  if (!V.activa()) return session.defaultSession;
+  const s = session.fromPartition('sin-vpn');
+  await s.setProxy(delSistema());
+  return s;
+}
+/// Ha cambiado la VPN: todo lo abierto pasa a salir por donde toca ahora, y lo que estuviera a medias se corta.
+async function reparte() {
+  await Promise.all([...sesiones].map(s => aplica(s, true).catch(() => {})));
+  for (const w of webContents.getAllWebContents()) if (!w.isDestroyed()) webrtc(w);
+}
 /// Las descargas de vídeo las hace otro programa: se le pasa el mismo proxy.
-async function mira(ses) {
-  const m = /^(PROXY|HTTPS|SOCKS5?|SOCKS4)\s+(\S+)/.exec((await ses.resolveProxy('https://www.youtube.com/')).trim());
-  paraDescargas = m
+async function mira() {
+  const ses = await directa(),
+    m = /^(PROXY|HTTPS|SOCKS5?|SOCKS4)\s+(\S+)/.exec((await ses.resolveProxy('https://www.youtube.com/')).trim());
+  suyo = m
     ? { PROXY: 'http', HTTPS: 'https', SOCKS5: 'socks5h', SOCKS: 'socks4a', SOCKS4: 'socks4a' }[m[1]] + '://' + m[2]
     : '';
 }
@@ -100,10 +135,11 @@ function pon(x) {
 async function cambia(x) {
   const mal = pon(x);
   if (mal) return { mal };
-  await app.setProxy(config()).catch(() => {});
-  await Promise.all([...sesiones].map(s => aplica(s, true).catch(() => {})));
-  for (const w of webContents.getAllWebContents()) if (!w.isDestroyed()) webrtc(w);
+  await app.setProxy(delSistema()).catch(() => {});
+  if (V.activa()) await V.reinicia();
+  else await reparte();
   try {
+    await V.listo();
     await session.defaultSession.fetch('https://www.google.com/generate_204', {
       cache: 'no-store',
       credentials: 'omit',
@@ -114,4 +150,17 @@ async function cambia(x) {
     return { mal: fijo() ? 'Guardado, pero por ese proxy no hay conexión' : 'Guardado, pero no hay conexión' };
   }
 }
-module.exports = { TIPOS, aplicaTor, aplica, espera, cambia, webrtc, fijo, descargas: () => paraDescargas };
+module.exports = {
+  TIPOS,
+  aplicaTor,
+  aplica,
+  espera,
+  cambia,
+  reparte,
+  directa,
+  webrtc,
+  fijo,
+  fijoUsuario,
+  delUsuario: () => suyo,
+  descargas: () => V.direccion() || suyo,
+};

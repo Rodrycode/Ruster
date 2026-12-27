@@ -19,9 +19,12 @@ module.exports = Base =>
         deWC.set(wc, { v: this });
         this.teclas(wc);
         this.w.contentView.addChildView(this.claude, 0);
-        P.espera(this.ses).then(() => {
+        const va = () => {
           if (!wc.isDestroyed()) wc.loadURL('https://claude.ai/new').catch(() => {});
-        });
+        };
+        P.espera(this.ses)
+          .then(() => (this.tor ? this.conTor() : this.conVpn()))
+          .then(va, va);
         wc.setWindowOpenHandler(d => {
           if (/^https?:/.test(d.url)) this.nueva(d.url);
           return { action: 'deny' };
