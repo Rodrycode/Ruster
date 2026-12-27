@@ -1,5 +1,5 @@
 // En Linux y Mac el motor no enseña nada mientras espera una passkey, ni hace caso del tiempo que da la web.
-// `pide` avisa a Ruster y contesta si hay que dejarlo; `fin` quita el aviso.
+// `pide` avisa a Ruster y contesta si hay que dejarlo; `fin` quita el aviso; `movil` dice si el motor da el código QR.
 const NO =
     'The operation either timed out or was not allowed. See: https://www.w3.org/TR/webauthn-2/#sctn-privacy-considerations-client.',
   AC = AbortController,
@@ -40,13 +40,13 @@ for (const k of C ? ['get', 'create'] : [])
     apply: (f, t, a) =>
       a[0]?.publicKey && a[0].mediation !== 'conditional' ? espera(f, t, a[0], k === 'create') : Reflect.apply(f, t, a),
   });
-// Dice que puede usar el móvil, y no es verdad: el código QR lo pone Chrome, no el motor.
+// Dice que puede usar el móvil aunque el motor no dé el código QR: solo se deja si lo ha dado.
 const P = window.PublicKeyCredential;
 if (P?.getClientCapabilities)
   P.getClientCapabilities = new Proxy(P.getClientCapabilities, {
     apply: async (f, t, a) => {
       const r = await Reflect.apply(f, t, a);
-      r.hybridTransport = false;
+      r.hybridTransport = !!r.hybridTransport && (await movil().catch(() => false));
       r.passkeyPlatformAuthenticator = await P.isUserVerifyingPlatformAuthenticatorAvailable();
       return r;
     },
