@@ -31,11 +31,13 @@ if (location.protocol === 'ruster:') {
   // Lo mismo que dice la cabecera: a qué webs, en app/network/honest-sites.js y learned-sites.js.
   if (ipcRenderer.sendSync('con-escudo', 'sincera'))
     mundo(
-      v => {
-        const u = navigator.userAgent.replace(/ Safari\//, ` Electron/${v} Safari/`);
+      (v, c) => {
+        const u = navigator.userAgent
+          .replace(/Chrome\/\S+/, `Chrome/${c}`)
+          .replace(/ Safari\//, ` Electron/${v} Safari/`);
         Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => u, configurable: true, enumerable: true });
       },
-      [process.versions.electron],
+      [process.versions.electron, process.versions.chrome],
     );
   // window.close() no llega a la ventana en Electron cuando la vista es nuestra.
   if (window === top)

@@ -8,7 +8,7 @@ const AV = require('../downloads/media-finder'),
   L = require('./learned-sites'),
   P = require('./proxy'),
   S = require('../shield/decoys'),
-  { CHROME, nombra } = require('./user-agent'),
+  { CHROME, nombra, conPistas } = require('./user-agent'),
   { LIBRES, clavePermiso, permiso } = require('../windows/permissions'),
   { deWC } = require('../windows/window'),
   { interna } = require('../pages/serve'),
@@ -109,6 +109,7 @@ function prepara(ses, esPrivada, tor) {
   ses.webRequest.onBeforeSendHeaders((d, sigue) => {
     d.requestHeaders['Sec-GPC'] = '1';
     nombra(d.url, d.requestHeaders, { privada: esPrivada, tor });
+    conPistas(d.url, d.requestHeaders);
     sigue({ requestHeaders: d.requestHeaders });
   });
   if (!tor) ses.webRequest.onCompleted(L.apunta);
