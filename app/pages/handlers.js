@@ -12,7 +12,9 @@ const A = require('../windows/appearance'),
   K = require('../storage/clipboard'),
   L = require('../network/learned-sites'),
   N = require('../updates/updates'),
+  O = require('../network/countries'),
   P = require('../network/proxy'),
+  T = require('../network/tor'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
@@ -217,6 +219,13 @@ const ORDENES = {
     D.guardar();
   },
   proxy: x => P.cambia(x || {}),
+  paises: () => O.estado(),
+  'paises-comprueba': () => O.comprueba(),
+  'pais-abre': async c => {
+    if (!O.estado().lista.some(x => x.pais === c)) return;
+    await T.ponPais(c);
+    V.conTor();
+  },
   // La lista solo se entrega si el usuario ha dicho que es mayor de edad, y sus webs se abren aparte: sin historial y con Tor.
   mayores: () => {
     const d = D.datos();

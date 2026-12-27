@@ -22,6 +22,7 @@ const MUERTO = 'socks5://127.0.0.1:1'; // Mientras no hay Tor, a ningún sitio.
 let proc = null,
   puerto = 0,
   arranque = null,
+  pais = '', // Por dónde se sale, si se ha elegido (countries.js).
   estado = '',
   avisa = () => {};
 const di = t => {
@@ -65,7 +66,10 @@ function abreTar(b, dir) {
     o += Math.ceil(tam / 512) * 512;
   }
 }
-async function programa() {
+let trayendo = null;
+/// Las ventanas y la comprobación de países pueden pedirlo a la vez: se baja una sola.
+const programa = () => (trayendo ||= trae().finally(() => (trayendo = null)));
+async function trae() {
   const h = HUELLAS[process.platform + '-' + process.arch];
   if (!h) throw Error('No hay Tor para este equipo');
   const dir = path.join(base(), VERSION),
@@ -123,6 +127,11 @@ function porProxy() {
         ? ['--Socks4Proxy', d]
         : null;
 }
+/// Dónde está cada dirección, para poder elegir país.
+const mapas = exe => {
+  const d = path.join(path.dirname(exe), '../data');
+  return ['--GeoIPFile', path.join(d, 'geoip'), '--GeoIPv6File', path.join(d, 'geoip6')];
+};
 async function lanza() {
   const exe = await programa(),
     px = porProxy();
@@ -154,6 +163,8 @@ async function lanza() {
         'notice stdout',
         '--__OwningControllerProcess',
         String(process.pid),
+        // Con StrictNodes, si ese país no va no se sale por otro.
+        ...(pais ? [...mapas(exe), '--ExitNodes', `{${pais}}`, '--StrictNodes', '1'] : []),
         ...px,
       ],
       { env, stdio: ['ignore', 'pipe', 'ignore'] },
@@ -190,7 +201,7 @@ async function lanza() {
     });
     p.on('exit', () => {
       clearTimeout(reloj);
-      if (proc !== p) return;
+      if (proc !== p) return n(Error('Tor se ha cerrado'));
       proc = null;
       puerto = 0;
       arranque = null;
@@ -205,16 +216,25 @@ async function aplica(ses) {
   sesiones.add(ses);
   await ses.setProxy(regla());
 }
-const listo = () =>
-  (arranque ||= lanza().catch(e => {
-    arranque = null;
-    di('mal');
+function listo() {
+  if (arranque) return arranque;
+  const este = lanza().catch(e => {
+    // Se ha cambiado de país mientras arrancaba: quien esperaba a este pasa a esperar al nuevo.
+    if (arranque && arranque !== este) return arranque;
+    if (arranque === este) {
+      arranque = null;
+      di('mal');
+    }
     throw e;
-  }));
+  });
+  return (arranque = este);
+}
 /// Al cerrar la última ventana de Tor se apaga, y la siguiente sale por otro sitio.
 function suelta(ses) {
   sesiones.delete(ses);
-  if (!sesiones.size) para();
+  if (sesiones.size) return;
+  pais = '';
+  para();
 }
 function para() {
   const p = proc;
@@ -224,7 +244,22 @@ function para() {
   estado = '';
   p?.kill();
 }
+/// Cambia el país de todas las ventanas con Tor. Mientras arranca otra vez se quedan sin red.
+async function ponPais(c) {
+  if (c === pais) return;
+  pais = c;
+  if (!proc) return; // Aún no ha arrancado: cuando lo haga, ya será con este.
+  para();
+  listo().catch(() => {});
+  await reparte();
+}
 module.exports = {
+  base,
+  programa,
+  porProxy,
+  mapas,
+  ponPais,
+  pais: () => pais,
   es,
   PREFIJO,
   aplica,
