@@ -3,11 +3,12 @@
 const crypto = require('crypto'),
   fs = require('fs'),
   path = require('path'),
-  { pipeline } = require('stream/promises');
+  { pipeline } = require('stream/promises'),
+  { t } = require('../i18n');
 /// Un fallo con lo que hay que decirle al usuario.
 const falla = para => Object.assign(Error(para), { para });
 const QUIETA = 60e3,
-  MALO = 'El archivo no es el que publicó Ruster. Se ha borrado.';
+  MALO = t('version.noEsElBueno');
 
 /// ¿Quedan `n` bytes libres en el disco de `dir`? El motor de Windows 7 no sabe decirlo: ahí se reserva el sitio y se suelta.
 async function cabe(dir, n) {
@@ -87,8 +88,8 @@ async function baja({ url, destino, a, signal, avance = () => {}, pide = trae, q
     fs.renameSync(parte, destino);
   } catch (e) {
     fs.rmSync(parte, { force: true });
-    if (e.code === 'ENOSPC') throw falla('No queda sitio en el disco.');
-    throw e.para ? e : Object.assign(falla('La descarga se ha cortado. Vuelve a intentarlo.'), { cause: e });
+    if (e.code === 'ENOSPC') throw falla(t('version.sinSitio'));
+    throw e.para ? e : Object.assign(falla(t('version.cortada')), { cause: e });
   } finally {
     clearTimeout(reloj);
     signal?.removeEventListener('abort', para);

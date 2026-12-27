@@ -37,7 +37,7 @@ function arranca(archivos) {
       INITIAL_MEMORY: 41943040,
       print() {},
       printErr() {},
-      onAbort: () => no(Error('no arranca')),
+      onAbort: () => no(Error('no arranca')), // Sin traducir: va al registro.
       wasmBinary: de('bergamot.wasm'),
       onRuntimeInitialized: () => queueMicrotask(() => si(m)),
     });

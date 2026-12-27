@@ -4,7 +4,8 @@ const { dialog } = require('electron');
 const C = require('./channel'),
   I = require('./badge'),
   P = require('./profiles'),
-  S = require('../windows/shared');
+  S = require('../windows/shared'),
+  { t } = require('../i18n');
 const icono = () => require('../windows/appearance').archivo();
 /// Desde que hay más de uno, tienen que poder encontrarse.
 function escucha() {
@@ -41,9 +42,9 @@ const ordenes = {
   perfiles: () => ({ lista: P.todos(), enlaces: P.enlaces(), colores: P.COLORES, caben: P.todos().length <= P.TOPE }),
   /// Lo crea y lo abre. Devuelve qué está mal, o nada.
   'perfil-crea': x => {
-    if (!String(x?.nombre || '').trim()) return 'Escribe un nombre';
+    if (!String(x?.nombre || '').trim()) return t('perfiles.escribeNombre');
     const id = P.crea(x);
-    if (!id) return 'No caben más perfiles';
+    if (!id) return t('perfiles.noCaben');
     escucha();
     lanzador(id);
     P.lanza(id);
@@ -70,24 +71,23 @@ const ordenes = {
     const { nombre } = P.datosDe(id),
       { response } = await dialog.showMessageBox(v.w, {
         type: 'warning',
-        message: `¿Borrar el perfil «${nombre}»?`,
-        detail:
-          'Se borran de este equipo su historial, sus marcadores y columnas, sus contraseñas y passkeys, sus extensiones, sus ajustes y las sesiones que tenga iniciadas. No se puede recuperar.\n\nSi está abierto, se cierra. Lo que haya descargado se queda.',
-        buttons: ['Borrar', 'Cancelar'],
+        message: t('perfiles.borrarSeguro', { nombre }),
+        detail: t('perfiles.borrarNota'),
+        buttons: [t('comun.borrar'), t('comun.cancelar')],
         defaultId: 1,
         cancelId: 1,
       });
     if (response || !P.existe(id)) return '';
-    if ((await C.cierra([id])).length) return `«${nombre}» sigue abierto. Ciérralo y vuelve a intentarlo`;
+    if ((await C.cierra([id])).length) return t('perfiles.sigueAbierto', { nombre });
     try {
       P.borra(id);
       I.quitaLanzador(id);
     } catch (e) {
       console.error('Borrar el perfil:', e.message);
-      return 'No se ha podido borrar. Prueba dentro de un momento';
+      return t('perfiles.noBorrado');
     }
     S.todas();
-    return 'Perfil borrado';
+    return t('perfiles.borrado');
   },
 };
 module.exports = { inicia, ordenes };

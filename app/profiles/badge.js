@@ -3,7 +3,8 @@
 const { app, nativeImage } = require('electron'),
   fs = require('fs'),
   path = require('path'),
-  P = require('./profiles');
+  P = require('./profiles'),
+  { t } = require('../i18n');
 /// Pinta un redondel del color, con su borde blanco, en la esquina de abajo. `b`: los puntos de la imagen, de cuatro en cuatro.
 function pinta(b, lado, color) {
   const r = lado * 0.2,
@@ -46,10 +47,11 @@ const lanzador = id =>
     P.nombreDeApp(id) + '.desktop',
   );
 const ORDEN = '/usr/bin/ruster';
+// Sin traducir: las claves del lanzador.
 const texto = (id, orden = ORDEN) => `[Desktop Entry]
 Type=Application
 Name=Ruster (${P.datosDe(id).nombre.replace(/\\/g, '\\\\')})
-Comment=Navegador web con motor Chromium
+Comment=${t('perfiles.lanzador')}
 Exec=${orden} --perfil=${id} %U
 Icon=${icono(id)}
 Terminal=false

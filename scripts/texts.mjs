@@ -10,15 +10,26 @@ import { RAIZ, directo } from './common.mjs';
 const APP = path.join(RAIZ, 'app');
 /// Los que ya sacan todos sus textos de app/i18n/. Al acabar de pasarlos todos, esto se cambia por «todos».
 export const PASADOS = `capture/full-page.js
+    downloads/downloads.js
     downloads/folders.js
+    downloads/media-download.js
     downloads/torrent.js
     extensions/ad-blockers.js
     extensions/extensions.js
     extensions/permissions.js
+    language/detect.js
+    language/engine.js
+    language/pieces.js
+    language/subtitles.js
+    language/translate-engine.js
+    language/translate.js
+    language/voice-engine.js
     network/cast.js
     network/countries.js
     network/learned-sites.js
+    network/own-vpn.js
     network/proxy.js
+    network/tor.js
     network/vpn-refused.js
     network/vpn.js
     pages/bookmarks.js
@@ -35,6 +46,7 @@ export const PASADOS = `capture/full-page.js
     pages/home/columns.js
     pages/home/drag.js
     pages/home/start.js
+    pages/passwords.js
     pages/reader.html
     pages/reader.js
     pages/settings/about.js
@@ -43,12 +55,19 @@ export const PASADOS = `capture/full-page.js
     pages/settings/connection.js
     pages/settings/import.js
     pages/settings/language.js
+    pages/settings/languages.js
     pages/settings/menu.js
     pages/settings/privacy.js
     pages/settings/private-access.js
+    pages/settings/profiles.js
     pages/settings/security.js
     pages/settings/shield.js
     pages/tasks.js
+    profiles/badge.js
+    profiles/channel.js
+    profiles/handlers.js
+    profiles/locks.js
+    profiles/profiles.js
     reading/article.js
     reading/reader.js
     shield/broken-site.js
@@ -60,9 +79,16 @@ export const PASADOS = `capture/full-page.js
     ui/capture-area.html
     ui/download-rows.js
     ui/side-panel-bar.html
+    ui/subtitles-audio.js
+    ui/subtitles.html
+    ui/subtitles.js
     ui/voice-bar.html
     ui/voice-bar.js
+    updates/download.js
+    updates/handlers.js
     updates/install.js
+    updates/updates.js
+    windows/appearance.js
     windows/bookmarks-bar.js
     windows/capture.js
     windows/devices.js

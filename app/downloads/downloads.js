@@ -11,6 +11,7 @@ const D = require('../storage/data'),
   T = require('./torrent'),
   P = require('../network/proxy'),
   R = require('../network/vpn'),
+  { t } = require('../i18n'),
   { Ventana, ventanas, deWC } = V;
 const bajadas = [],
   cola = [];
@@ -34,28 +35,9 @@ const de = v => v?.privada || null,
   seguro = n => String(n || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_');
 
 // --- cómo se cuenta ---
-const tam = n =>
-  (n >= 1e9
-    ? (n / 1e9).toFixed(2) + ' GB'
-    : n >= 1e6
-      ? (n / 1e6).toFixed(1) + ' MB'
-      : Math.max(1, Math.round(n / 1e3)) + ' kB'
-  ).replace('.', ',');
-const queda = s =>
-  s < 60
-    ? `quedan ${Math.max(1, Math.round(s))} s`
-    : s < 3600
-      ? `quedan ${Math.round(s / 60)} min`
-      : s < 86400
-        ? `quedan ${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`
-        : '';
-const cuando = t => {
-  const f = new Date(t),
-    h = new Date();
-  return f.toDateString() === h.toDateString()
-    ? f.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
-    : f.toLocaleDateString('es', { day: 'numeric', month: 'short' });
-};
+const { tam, queda } = B;
+const cuando = f =>
+  new Date(f).toDateString() === new Date().toDateString() ? t.hora(f) : t.fecha(f, { day: 'numeric', month: 'short' });
 const TIPOS = {
   audio: /^(mp3|m4a|flac|ogg|opus|wav|aac|wma)$/,
   video: /^(mp4|mkv|webm|avi|mov|m4v|mpe?g|wmv)$/,
@@ -75,33 +57,29 @@ const lleva = b => b.lleva ?? (b.total > 0 ? Math.min(1, b.recibido / b.total) :
 function texto(b) {
   if (b.estado === 'completed')
     return b.falta
-      ? 'Ya no está en la carpeta'
-      : ['Descargado', b.recibido ? tam(b.recibido) : '', b.t ? cuando(b.t) : ''].filter(Boolean).join(' · ');
-  if (b.estado === 'cancelled') return 'Cancelada';
-  if (!viva(b)) return b.nota || 'Se ha interrumpido';
-  if (b.espera) return 'En espera';
+      ? t('descargas.yaNoEsta')
+      : [t('descargas.descargado'), b.recibido ? tam(b.recibido) : '', b.t ? cuando(b.t) : '']
+          .filter(Boolean)
+          .join(' · ');
+  if (b.estado === 'cancelled') return t('descargas.cancelada');
+  if (!viva(b)) return b.nota || t('descargas.interrumpida');
+  if (b.espera) return t('descargas.enEspera');
   if (b.nota) return b.nota;
   const n = lleva(b);
   if (b.pausada)
     return [
-      b.porRed ? `En pausa por ${R.activa() ? 'la VPN' : 'el proxy'}` : 'En pausa',
-      n === null ? '' : Math.floor(n * 100) + ' %',
-      b.total ? `${tam(b.recibido)} de ${tam(b.total)}` : tam(b.recibido),
+      b.porRed ? t(R.activa() ? 'descargas.pausaVpn' : 'descargas.pausaProxy') : t('descargas.enPausa'),
+      n === null ? '' : t('comun.porciento', { n: Math.floor(n * 100) }),
+      b.total ? t('bajar.de', { va: tam(b.recibido), total: tam(b.total) }) : tam(b.recibido),
     ]
       .filter(Boolean)
       .join(' · ');
   return [
-    n === null ? '' : Math.floor(n * 100) + ' %',
-    b.total ? `${tam(b.recibido)} de ${tam(b.total)}` : tam(b.recibido),
+    n === null ? '' : t('comun.porciento', { n: Math.floor(n * 100) }),
+    b.total ? t('bajar.de', { va: tam(b.recibido), total: tam(b.total) }) : tam(b.recibido),
     b.ritmo ? tam(b.ritmo) + '/s' : '',
     b.ritmo && b.total > b.recibido ? queda((b.total - b.recibido) / b.ritmo) : '',
-    b.torrent
-      ? b.pares
-        ? b.pares === 1
-          ? '1 conexión'
-          : b.pares + ' conexiones'
-        : 'Buscando a quien lo comparta…'
-      : '',
+    b.torrent ? (b.pares ? t('descargas.conexiones', { n: b.pares }) : t('descargas.buscandoQuien')) : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -233,21 +211,27 @@ function acaba(b, x) {
   if (!quedan && b.estado !== 'cancelled' && l.length) {
     const n = l.filter(y => y.estado === 'completed').length,
       uno = l.length === 1,
-      t = uno
+      dice = uno
         ? bien
-          ? 'Descargado: ' + path.basename(b.ruta)
-          : b.nota || 'No se ha podido descargar ' + b.nombre
+          ? t('descargas.descargadoUno', { nombre: path.basename(b.ruta) })
+          : b.nota || t('descargas.noDescargado', { nombre: b.nombre })
         : n === l.length
-          ? `Descargado todo: ${n} archivos`
-          : `Descargados ${n} de ${l.length}`,
+          ? t('descargas.descargadoTodo', { n })
+          : t('descargas.descargadosDe', { n, total: l.length }),
       donde = l.findLast(y => y.estado === 'completed');
     if (v && v.abierto?.tipo !== 'descargas')
-      v.avisa(t, donde && { texto: uno ? 'Abrir' : 'Ver', hacer: () => (uno ? shell.openPath(b.ruta) : ensena(v)) });
+      v.avisa(
+        dice,
+        donde && {
+          texto: uno ? t('comun.abrir') : t('comun.ver'),
+          hacer: () => (uno ? shell.openPath(b.ruta) : ensena(v)),
+        },
+      );
     // Con Ruster detrás de otra ventana, lo dice el sistema. De lo privado no se dice nada fuera de Ruster.
     if (!b.de && donde && !BrowserWindow.getFocusedWindow() && Notification.isSupported()) {
       const n = (_ultimo = new Notification({
-        title: uno ? 'Descarga terminada' : 'Descargas terminadas',
-        body: uno ? path.basename(donde.ruta) : t,
+        title: uno ? t('descargas.terminada') : t('descargas.terminadas'),
+        body: uno ? path.basename(donde.ruta) : dice,
       }));
       n.on('click', () => {
         const v = suVentana(b);
@@ -292,7 +276,7 @@ function alBajar(_, item, wc) {
     url = item.getURL(),
     i = pedidas.findIndex(x => x.url === url || x.url === item.getURLChain?.()[0]),
     suyo = i < 0 ? null : pedidas.splice(i, 1)[0],
-    nombre = seguro(suyo?.nombre || item.getFilename()) || 'descarga';
+    nombre = seguro(suyo?.nombre || item.getFilename()) || t('descargas.sinNombre');
   const suya = [...ventanas].find(x => x.ses === ses),
     dd = !ses || ses === session.defaultSession ? null : suya?.privada || 'privada';
   const v = deWC.get(wc)?.v || suya || (dd ? null : enfocada()),
@@ -320,7 +304,7 @@ function alBajar(_, item, wc) {
       } catch {}
       fs.rmSync(f, { force: true });
       if (s === 'completed' && b) torrent(v, b, { url });
-      else v?.avisa('No se ha podido abrir ese torrent');
+      else v?.avisa(t('torrent.noAbre'));
     });
   }
   const b = {
@@ -346,7 +330,7 @@ function alBajar(_, item, wc) {
   };
   const destino = path.join(Ventana.carpetaDescargas(dd), nombre),
     pregunta = D.datos().preguntar || pide;
-  if (pregunta) item.setSaveDialogOptions({ defaultPath: destino, title: 'Guardar como' });
+  if (pregunta) item.setSaveDialogOptions({ defaultPath: destino, title: t('descargas.guardarComo') });
   else {
     try {
       D.crea(path.dirname(destino));
@@ -368,7 +352,7 @@ function alBajar(_, item, wc) {
       estado: s,
       ruta: item.getSavePath() || b.ruta,
       recibido: item.getReceivedBytes(),
-      nota: s === 'interrupted' ? 'Se ha cortado la conexión' : '',
+      nota: s === 'interrupted' ? t('descargas.conexionCortada') : '',
       item: s === 'interrupted' ? item : null,
     }),
   );
@@ -416,9 +400,9 @@ const medio = (v, x, que) => {
 };
 async function haz(b) {
   b.espera = false;
-  b.nota = 'Buscando el archivo…';
+  b.nota = t('descargas.buscandoArchivo');
   const Tor = require('../network/tor');
-  const t = B.bajar(b.url, b.que, Tor.es(b.de) ? Tor.direccion() : !!b.de, x => {
+  const baja = B.bajar(b.url, b.que, Tor.es(b.de) ? Tor.direccion() : !!b.de, x => {
     if (!viva(b)) return;
     if (x.titulo) {
       if (!b.conNombre) b.nombre = x.titulo;
@@ -431,10 +415,10 @@ async function haz(b) {
     b.nota = x.nota;
     avisa();
   });
-  b.item = { cancel: t.cancela, canResume: () => false };
+  b.item = { cancel: baja.cancela, canResume: () => false };
   avisa();
   try {
-    const f = await t.promesa,
+    const f = await baja.promesa,
       d = libre(path.join(Ventana.carpetaDescargas(b.de), path.basename(f)));
     D.crea(path.dirname(d));
     await fs.promises.copyFile(f, d, fs.constants.COPYFILE_EXCL);
@@ -443,7 +427,7 @@ async function haz(b) {
     const c = !!e.cancelada;
     acaba(b, { estado: c ? 'cancelled' : 'interrupted', nota: c ? '' : e.message });
   }
-  t.limpia();
+  baja.limpia();
 }
 /// Unas pocas a la vez, para no ahogar la conexión ni que la web lo tome por un ataque.
 const encola = l => {
@@ -562,7 +546,7 @@ async function desplega(v, url, que) {
       medio: true,
       url,
       nombre: url.replace(/^https?:\/\/(www\.)?/, ''),
-      nota: 'Leyendo la lista…',
+      nota: t('descargas.leyendoLista'),
     }),
     y = AV.deYtdlp(url, v.tor ? Tor.direccion() : !!v.privada);
   b.item = {
@@ -579,7 +563,7 @@ async function desplega(v, url, que) {
   avisa();
   const l = await y.promesa;
   if (!viva(b)) return;
-  if (!l.length) return acaba(b, { estado: 'interrupted', nota: 'No se ha podido leer esa lista' });
+  if (!l.length) return acaba(b, { estado: 'interrupted', nota: t('descargas.listaNoLeida') });
   const m = l.map(z => medio(v, { url: z.url, nombre: z.nombre }, que));
   for (const z of m) z.tanda = b.tanda;
   bajadas.splice(bajadas.indexOf(b), 1);
@@ -589,13 +573,7 @@ async function desplega(v, url, que) {
 // --- torrents ---
 /// Los torrents no pasan por Tor ni por un proxy puesto a mano: quien comparte vería la conexión de verdad.
 const noVale = v =>
-  v?.tor
-    ? 'Los torrents no van por Tor: ábrelo en una ventana normal'
-    : R.activa()
-      ? 'Los torrents no van por la VPN y te descubrirían: quítala antes en Ajustes, Seguridad'
-      : P.fijo()
-        ? 'Los torrents no pasan por tu proxy y te descubrirían'
-        : '';
+  v?.tor ? t('torrent.noConTor') : R.activa() ? t('torrent.noConVpn') : P.fijo() ? t('torrent.noConProxy') : '';
 /// Se enciende la VPN o se pone un proxy: los torrents se paran en el acto, y siguen solos al quitarlo.
 P.alCambiar(() => {
   const no = noVale();
@@ -604,7 +582,7 @@ P.alCambiar(() => {
       if (v.mirando) {
         v.mirando.cancela();
         v.cierraPanel(['torrent']);
-        v.avisa(no, { texto: 'Vale', hacer() {} });
+        v.avisa(no, { texto: t('comun.vale'), hacer() {} });
       }
   for (const b of [...bajadas]) {
     if (!b.torrent || !viva(b) || !b.item) continue;
@@ -628,15 +606,17 @@ async function torrent(v, dato, { directo, url } = {}) {
   const no = noVale(v);
   if (no) {
     v.cierraPanel();
-    return v.avisa(no, { texto: 'Vale', hacer() {} });
+    return v.avisa(no, { texto: t('comun.vale'), hacer() {} });
   }
   const magnet = typeof dato === 'string' && T.esMagnet(dato),
     nombre = magnet
       ? decodeURIComponent(
-          (/[?&]dn=([^&]+)/.exec(dato)?.[1] || 'Torrent').replace(/\+/g, ' ').replace(/%(?![0-9a-f]{2})/gi, '%25'),
+          (/[?&]dn=([^&]+)/.exec(dato)?.[1] || t('descargas.torrent'))
+            .replace(/\+/g, ' ')
+            .replace(/%(?![0-9a-f]{2})/gi, '%25'),
         )
-      : 'Torrent';
-  const b = directo && crea(v, { torrent: true, url, nombre, nota: 'Mirando qué lleva…' });
+      : t('descargas.torrent');
+  const b = directo && crea(v, { torrent: true, url, nombre, nota: t('descargas.mirandoQueLleva') });
   let m = { cancela() {} };
   if (b) {
     b.item = {
@@ -667,7 +647,7 @@ async function torrent(v, dato, { directo, url } = {}) {
       const r = await v.ses.fetch(dato);
       dato = Buffer.from(await r.arrayBuffer());
     }
-    if (!magnet && !T.esArchivo(dato)) throw aviso('Ese torrent está dañado o no es válido');
+    if (!magnet && !T.esArchivo(dato)) throw aviso(t('torrent.danado'));
     m = T.mira(dato);
     const f = await m.promesa,
       no = noVale(v);
@@ -679,7 +659,7 @@ async function torrent(v, dato, { directo, url } = {}) {
     if (b && !viva(b)) return m.cancela();
     if (bajadas.some(y => y.torrent && y !== b && y.hash === f.hash && viva(y))) {
       m.cancela();
-      throw aviso('Ese torrent ya se está descargando');
+      throw aviso(t('torrent.repetido'));
     }
     if (b)
       return empieza(
@@ -694,12 +674,12 @@ async function torrent(v, dato, { directo, url } = {}) {
     v.abre('torrent', { nombre: f.nombre, tam: f.tam, archivos: f.archivos, carpeta: corta(x.destino) });
   } catch (e) {
     if (e.cancelada) return;
-    const t = e.claro ? e.message : 'No se ha podido abrir ese torrent';
-    if (b) return acaba(b, { estado: 'interrupted', nota: t });
+    const dice = e.claro ? e.message : t('torrent.noAbre');
+    if (b) return acaba(b, { estado: 'interrupted', nota: dice });
     if (v.mirando === x) {
       v.mirando = null;
       v.cierraPanel(['torrent']);
-      v.avisa(t);
+      v.avisa(dice);
     }
   }
 }
@@ -711,7 +691,7 @@ async function carpetaTorrent(v) {
   const x = v.mirando;
   if (!x?.f) return;
   const r = await dialog.showOpenDialog(v.w, {
-    title: 'Dónde guardarlo',
+    title: t('torrent.donde'),
     defaultPath: x.destino,
     properties: ['openDirectory', 'createDirectory'],
   });
@@ -751,7 +731,7 @@ function empieza(v, f, elegidos, b, { destino = Ventana.carpetaDescargas(b ? b.d
   } catch (e) {
     if (e === 0) {
       b.otra = null;
-      return acaba(b, { estado: 'interrupted', nota: `No cabe en el disco: ocupa ${tam(total)}` });
+      return acaba(b, { estado: 'interrupted', nota: t('torrent.noCabe', { tam: tam(total) }) });
     }
   }
   const m = T.baja({ ...f, elegidos, guarda: !b.de }, destino, libre, x => {
@@ -844,8 +824,8 @@ async function recupera() {
 }
 const eligeTorrent = async v => {
   const r = await dialog.showOpenDialog(v.w, {
-    title: 'Abrir un torrent',
-    filters: [{ name: 'Torrents', extensions: ['torrent'] }],
+    title: t('torrent.abrirUno'),
+    filters: [{ name: t('torrent.archivos'), extensions: ['torrent'] }],
     properties: ['openFile'],
   });
   if (r.filePaths?.[0]) abreTorrent(v, r.filePaths[0]);
@@ -855,7 +835,7 @@ const abreTorrent = (v, f) => {
   try {
     b = fs.readFileSync(f);
   } catch {
-    return v.avisa('No se ha podido abrir ese torrent');
+    return v.avisa(t('torrent.noAbre'));
   }
   return torrent(v, b);
 };
@@ -892,7 +872,7 @@ function haceCon(v, o, id) {
   const no = b.torrent && (o === 'seguir' || o === 'otra' || (o === 'pausa' && b.pausada)) && noVale(v);
   if (no) {
     v.cierraPanel(['descargas']);
-    return v.avisa(no, { texto: 'Vale', hacer() {} });
+    return v.avisa(no, { texto: t('comun.vale'), hacer() {} });
   }
   if (o === 'pausa' && !b.medio)
     b.torrent
@@ -947,7 +927,7 @@ function inicia(x) {
       });
   recupera();
 }
-Ventana.magnet = (v, u) => (T.esMagnet(u) ? torrent(v, u) : v.avisa('Ese enlace magnet no es válido'));
+Ventana.magnet = (v, u) => (T.esMagnet(u) ? torrent(v, u) : v.avisa(t('torrent.magnetMalo')));
 const borra = () => {
   for (let i = bajadas.length; i--;) if (!bajadas[i].de && !viva(bajadas[i])) bajadas.splice(i, 1);
   D.datos().descargas = [];

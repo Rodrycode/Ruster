@@ -4,7 +4,8 @@ process.env.LANGUAGE = 'en_GB:es_ES';
 const { _electron } = require('playwright-core'),
   fs = require('fs'),
   http = require('http'),
-  path = require('path');
+  path = require('path'),
+  { createHash } = require('crypto');
 const DATOS = process.env.DATA_DIR;
 require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, TAMS, U }) => {
   const idioma = () => fs.readFileSync(path.join(DATOS, 'idioma'), 'utf8').trim(),
@@ -16,9 +17,22 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   let pide;
   const h = http.createServer((q, r) => {
     if (q.url.startsWith('/idiomas')) pide = q.headers['accept-language'];
+    if (cuerpos[q.url]) return r.end(cuerpos[q.url]);
     r.writeHead(200, { 'content-type': 'text/html' });
-    r.end(q.url === '/article' ? ARTICULO : '<title>Idiomas</title>hola');
+    r.end({ '/article': ARTICULO, '/noticia': NOTICIA, '/video': VIDEO }[q.url] || '<title>Idiomas</title>hola');
   });
+  // Las piezas de traducir y de los subtítulos, de mentira.
+  const cuerpos = { '/v.mp4': fs.readFileSync(path.join(__dirname, '../fixtures/short.mp4')) },
+    piezas = {};
+  for (const k of ['traductor', 'es-en', 'fr-en', 'en-es', 'oido', 'voz-es', 'voz-en']) {
+    const b = Buffer.from(k.repeat(2e5));
+    cuerpos['/' + k] = b;
+    piezas[k] = [{ n: k, u: 'p:' + k, t: b.length, h: createHash('sha256').update(b).digest('hex') }];
+  }
+  const NOTICIA =
+      '<!doctype html><meta charset=utf-8><html lang=es><title>Noticia</title><p id=uno>El ayuntamiento de la ciudad ha votado las obras de la calle y los vecinos están contentos con esta decisión que se ha tomado.</p>',
+    VIDEO =
+      '<!doctype html><html lang=en><title>Video</title><video width=640 height=360 loop muted autoplay src=/v.mp4></video>';
   const ARTICULO = `<!doctype html><html lang=en><title>Article</title><article><h1>Article</h1>${'<p>This is a long paragraph about nothing at all, with commas, so that it looks like a real story to anyone. And here comes another sentence.</p>'.repeat(14)}</article></html>`;
   await new Promise(s => h.listen(0, '127.0.0.1', s));
   const coinciden = async (p, primero, n) => {
@@ -71,6 +85,25 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     const d = R.D.datos();
     for (const n of ['one', 'two', 'three']) d.historial.push({ url: `${U}/${n}`, titulo: n, t: Date.now() });
     R.C.pon({ url: U + '/one', titulo: 'one', a: 'marcadores' });
+    // Una descarga de cada clase.
+    const G = (R.G = process.mainModule.require(process.env.APP + '/downloads/downloads.js')),
+      b = { tanda: 1, de: null, url: U, recibido: 1.5e6, total: 3e6, ritmo: 0 };
+    [
+      { estado: 'progressing', ritmo: 1e6 },
+      { estado: 'progressing', pausada: true },
+      { estado: 'progressing', torrent: true, ritmo: 100 },
+      { estado: 'progressing', torrent: true, pares: 1 },
+      { estado: 'progressing', torrent: true, pares: 1200, ritmo: 1 },
+      { estado: 'progressing', espera: true },
+      { estado: 'interrupted' },
+      { estado: 'cancelled' },
+      { estado: 'completed', ruta: process.execPath, t: Date.now() },
+      { estado: 'completed', ruta: process.execPath, t: Date.now() - 9e8 },
+      { estado: 'completed', ruta: '/gone/file.zip', t: Date.now() },
+    ].forEach((x, i) => G.bajadas.push({ ...b, id: 9000 + i, nombre: `file-${i}.zip`, ...x }));
+    // Y alguna contraseña.
+    R.D.claves.guarda('https://bank.test', 'ann', 'Secret-1');
+    R.D.claves.guarda('https://forum.test', '', 'Secret-2');
   }, U);
   const lee = p =>
     p.evaluate(
@@ -80,7 +113,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
           .map(e => `\n${e.title} ${e.ariaLabel || ''} ${e.placeholder || ''}`)
           .join(''),
     );
-  const PASADAS = ['inicio', 'historial', 'favoritos', 'descargas', 'extensiones', 'tareas'];
+  const PASADAS = ['inicio', 'historial', 'favoritos', 'descargas', 'claves', 'extensiones', 'tareas'];
   for (const n of PASADAS) {
     const p = await va(`ruster://${n}/`);
     await dor(500);
@@ -94,6 +127,74 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     }
   }
   await tam(...TAMS[0]);
+  const bajadas = await R(() => R.G.lista([...R.V.ventanas][0]).map(x => x.texto));
+  ok(
+    'las descargas, con los números de aquí',
+    bajadas.includes('50% · 1.5 MB of 3.0 MB · 1.0 MB/s · 2 s left') &&
+      bajadas.some(x => /· 1,200 connections$/.test(x)),
+    bajadas,
+  );
+  await R(() => R.G.bajadas.splice(0));
+  let c = await va('ruster://claves/');
+  const deClaves = async n => {
+    const mal = (await lee(c)).split('\n').filter(l => ESPANOL.test(l));
+    ok(n + ': en inglés', !mal.length, mal.slice(0, 5));
+    await mira(n, c);
+    foto(n.replace(/\W+/g, '-'));
+  };
+  await c.getByRole('button', { name: 'Add…' }).click();
+  await c.getByRole('button', { name: 'Generate a strong one' }).click();
+  await deClaves('añadir una contraseña');
+
+  // Traducir del español, que en español no se ofrece, y sin que nada diga otra cosa.
+  await R(
+    (_, [piezas, base, dir]) => {
+      const pide = m => process.mainModule.require(process.env.APP + '/' + m);
+      R.I = pide('language/translate.js');
+      R.S = pide('language/subtitles.js');
+      R.PP = pide('profiles/profiles.js');
+      const P = pide('language/pieces.js');
+      P.mandos.piezas = piezas;
+      P.mandos.bases = { p: base };
+      R.I.mandos.motor = dir + '/fake-translate-engine.js';
+      R.S.mandos.motor = dir + '/fake-voice-engine.js';
+    },
+    [piezas, `http://localhost:${h.address().port}/`, path.join(__dirname, '../fixtures')],
+  );
+  c = await va(`http://localhost:${h.address().port}/noticia`);
+  const ficha = () => R(() => R.I.ficha([...R.V.ventanas][0], [...R.V.ventanas][0].actual));
+  await hasta(async () => (await ficha()).estado === 'ofrece');
+  const f = await ficha();
+  ok(
+    'una página en español se ofrece traducir al inglés',
+    f.vale && f.estado === 'ofrece' && f.nombre === 'Spanish' && f.a === 'English',
+    f,
+  );
+  ok('los idiomas, por orden', f.idiomas.map(x => x.nombre).join() === 'French,Spanish', f.idiomas);
+  await R(() => {
+    const v = [...R.V.ventanas][0];
+    R.I.elegida('idiomas', 'es', 'siempre');
+    void R.I.empieza(v, v.actual);
+  });
+  const traducido = () => c.evaluate(() => document.getElementById('uno').textContent);
+  ok('y se traduce directo', await hasta(async () => /^El·es-en ayunt/.test(await traducido())), await traducido());
+  await va(`http://localhost:${h.address().port}/article`);
+  await dor(900);
+  ok('una en inglés no se ofrece', !(await ficha()).estado, await ficha());
+
+  // Los subtítulos.
+  await va(`http://localhost:${h.address().port}/video`);
+  await hasta(() => R(() => R.S.estado([...R.V.ventanas][0].actual) === 'puede'), 8000);
+  await R(() => void R.S.cambia([...R.V.ventanas][0]));
+  c = await hasta(() => a.windows().find(x => /subtitles\.html/.test(x.url())));
+  await hasta(async () => /downloads \d MB/.test(await c.locator('#t').innerText()));
+  ok('los subtítulos empiezan por el inglés', (await c.locator('#l').inputValue()) === 'en');
+  await deClaves('subtítulos');
+  await R(() => R.S.para());
+  // Otro perfil, para que Ajustes los enseñe.
+  const perfil = await R(() => R.PP.crea({ nombre: 'Work' }));
+  ok('el perfil de siempre, con su nombre en inglés', (await R(() => R.PP.todos()[0].nombre)) === 'Main');
+
   await va('ruster://ajustes/');
   // Las secciones que ya están traducidas. Al acabar la fase 3, todas.
   for (const s of [
@@ -105,6 +206,8 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     'conexion',
     'datos',
     'importar',
+    'idiomas',
+    'perfiles',
     'acerca',
   ]) {
     const p = await va(`ruster://ajustes/#${s}`);
@@ -114,6 +217,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     const mal = (await p.innerText('main')).split('\n').filter(l => ESPANOL.test(l));
     ok(`ajustes ${s}: todo en inglés`, !mal.length, mal.slice(0, 5));
   }
+  await R((_, id) => R.PP.borra(id), perfil);
   // Las páginas de aviso, una por cada motivo.
   const FALSA = ['lista', 'dentro', 'letras', 'errata', 'nombre', 'pagina', 'clave', 'semilla', 'orden'].map(
       x => `c=fraude&por=${x}&n=BBVA&r=bbva.es`,

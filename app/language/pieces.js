@@ -8,10 +8,11 @@ const { app, session } = require('electron'),
   zlib = require('zlib'),
   { promisify } = require('util');
 const D = require('../storage/data'),
-  { baja: trozo, cabe, falla, trae } = require('../updates/download');
+  { baja: trozo, cabe, falla, trae } = require('../updates/download'),
+  { t } = require('../i18n');
 const LISTA = require('./pieces.json'),
   mandos = { piezas: LISTA.piezas, bases: LISTA.bases }; // Las pruebas ponen otras.
-const MALO = 'Lo que ha llegado no es lo esperado. Se ha borrado.';
+const MALO = t('idiomas.noEsLoEsperado');
 
 const huella = b => crypto.createHash('sha256').update(b).digest('hex'),
   hay = k => Object.hasOwn(mandos.piezas, k),
@@ -32,7 +33,7 @@ const faltan = (l, privada) => l.filter(k => !donde(k, privada));
 /// Los archivos de una, con la huella que tienen que tener, para que el motor la compruebe al leerlos.
 const archivos = (k, privada) => {
   const d = donde(k, privada);
-  if (!d) throw falla('Falta por bajar');
+  if (!d) throw falla(t('idiomas.faltaBajar'));
   return mandos.piezas[k].flatMap(x =>
     x.saca
       ? Object.entries(x.saca).map(([n, h]) => ({ n: path.basename(n), ruta: path.join(d, path.basename(n)), h }))
@@ -78,7 +79,7 @@ async function ya(l, v, avance, signal) {
     total = f.reduce((n, k) => n + tamano(k), 0),
     ses = v?.ses || session.defaultSession;
   if (!f.length) return;
-  if (signal?.aborted) throw falla('Cancelada');
+  if (signal?.aborted) throw falla(t('descargas.cancelada'));
   avance(0, total);
   // Con la VPN o Tor aún conectando no se pide nada.
   await require('../network/proxy').espera(ses);
@@ -87,7 +88,7 @@ async function ya(l, v, avance, signal) {
   const base = privada ? aparte : fija();
   D.crea(base, 0o700);
   // Descomprimidas ocupan más, y mientras se abre una están las dos.
-  if (!(await cabe(base, total * 2.5))) throw falla('No queda sitio en el disco.');
+  if (!(await cabe(base, total * 2.5))) throw falla(t('version.sinSitio'));
   let van = 0;
   for (const k of f) {
     const d = path.join(base, nombre(k)),
@@ -109,12 +110,12 @@ async function ya(l, v, avance, signal) {
         van += x.t;
         await abre(x, g, parte);
       }
-      if (signal?.aborted) throw falla('Cancelada');
+      if (signal?.aborted) throw falla(t('descargas.cancelada'));
       // Si mientras tanto se ha cerrado lo privado, su carpeta ya no está y esto falla: no queda nada.
       fs.renameSync(parte, d);
     } catch (e) {
       fs.rmSync(parte, { recursive: true, force: true });
-      throw signal?.aborted ? falla('Cancelada') : e;
+      throw signal?.aborted ? falla(t('descargas.cancelada')) : e;
     }
   }
   if (!privada) limpia();

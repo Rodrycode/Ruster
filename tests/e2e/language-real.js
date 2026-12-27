@@ -1,5 +1,6 @@
 // Traducir con el motor y los modelos de verdad, bajados de donde los baja Ruster. No va con las demás: baja unos 30 MB.
 // Después de `npm run update:models`: node scripts/e2e.mjs light language-real
+// Con Ruster en inglés, del español al inglés: ALL_LANGUAGES=1 LANGUAGE=en_GB
 require('./harness')(async ({ R, ok, dor, hasta, foto, va }) => {
   const os = require('os'),
     path = require('path');
@@ -13,13 +14,16 @@ require('./harness')(async ({ R, ok, dor, hasta, foto, va }) => {
     empieza = () => R(() => void R.I.empieza([...R.V.ventanas][0], [...R.V.ventanas][0].actual)),
     memoria = () =>
       R(({ app }) => {
-        const m = app.getAppMetrics().find(x => x.name === 'Traductor de Ruster');
+        const m = app.getAppMetrics().find(x => /^(Traductor de Ruster|Ruster translator)$/.test(x.name));
         return m ? Math.round(m.memory.workingSetSize / 1024) : 0;
       });
-  for (const [u, trozo] of [
-    ['https://en.wikipedia.org/wiki/Tram', /tranvía/],
-    ['https://fr.wikipedia.org/wiki/Tramway', /tranvía/],
-  ]) {
+  const enIngles = await R(() => R.I.destino() === 'en');
+  for (const [u, trozo] of enIngles
+    ? [['https://es.wikipedia.org/wiki/Tranv%C3%ADa', /\btrams?\b/i]]
+    : [
+        ['https://en.wikipedia.org/wiki/Tram', /tranvía/],
+        ['https://fr.wikipedia.org/wiki/Tramway', /tranvía/],
+      ]) {
     const p = await va(u);
     ok('se ofrece', await hasta(async () => (await estado()) === 'ofrece', 20000));
     const t0 = Date.now();
@@ -30,7 +34,7 @@ require('./harness')(async ({ R, ok, dor, hasta, foto, va }) => {
       await R(() => [...R.V.ventanas][0].actual.traduce),
     );
     di(u, 'bajar', Date.now() - t0, 'ms');
-    // Lo que se ve, ya en español.
+    // Lo que se ve, ya traducido.
     const visible = () =>
       p.evaluate(() =>
         [...document.querySelectorAll('#mw-content-text p')]

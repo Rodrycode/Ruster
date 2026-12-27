@@ -7,6 +7,7 @@ const { app } = require('electron'),
   fs = require('fs'),
   path = require('path'),
   { spawn } = require('child_process'),
+  { t } = require('../i18n'),
   candados = require('./locks');
 /// Cómo se nombra al principal en `--perfil=` y en Ajustes.
 const PRINCIPAL = 'principal',
@@ -26,20 +27,20 @@ const texto = (t, n) =>
       .trim()
       .slice(0, n),
   /// Una letra o un emoji, entero aunque ocupe varios códigos.
-  signo = t => [...new Intl.Segmenter('es').segment(texto(t, 40))][0]?.segment || '';
+  signo = t => [...new Intl.Segmenter().segment(texto(t, 40))][0]?.segment || '';
 const ficha = (x, de) => ({
   nombre: texto(x?.nombre, 40) || de,
   color: COLORES.includes(x?.color) ? x.color : COLORES[8],
   icono: signo(x?.icono),
 });
-const VACIA = () => ({ perfiles: [], principal: ficha(null, 'Principal'), ultimo: '', enlaces: '', reabrir: null });
+const VACIA = () => ({ perfiles: [], principal: ficha(null, ''), ultimo: '', enlaces: '', reabrir: null });
 /// Si la lista se ha perdido o no se entiende, se rehace con las carpetas que haya: un perfil no se pierde por eso.
 function rehace() {
   const l = VACIA();
   try {
     for (const e of fs.readdirSync(path.join(raiz(), 'perfiles'), { withFileTypes: true }))
       if (e.isDirectory() && ID.test(e.name))
-        l.perfiles.push({ id: e.name, ...ficha(null, `Perfil ${l.perfiles.length + 1}`) });
+        l.perfiles.push({ id: e.name, ...ficha(null, t('perfiles.numero', { n: l.perfiles.length + 1 })) });
   } catch {}
   return l;
 }
@@ -54,11 +55,11 @@ function lee() {
   const vistos = new Set(),
     perfiles = x.perfiles
       .filter(p => ID.test(p?.id) && !vistos.has(p.id) && vistos.add(p.id))
-      .map(p => ({ id: p.id, ...ficha(p, 'Perfil') })),
+      .map(p => ({ id: p.id, ...ficha(p, t('perfiles.perfil')) })),
     es = i => i === '' || vistos.has(i);
   return {
     perfiles,
-    principal: ficha(x.principal, 'Principal'),
+    principal: ficha(x.principal, ''),
     ultimo: es(x.ultimo) ? x.ultimo : '',
     enlaces: x.enlaces === PRINCIPAL || vistos.has(x.enlaces) ? x.enlaces : '',
     reabrir:
@@ -98,11 +99,13 @@ const existe = id => id === '' || lista().perfiles.some(p => p.id === id),
   hay = () => lista().perfiles.length > 0,
   /// De como viene en `--perfil=` o de Ajustes a como se usa aquí. Nada, si no existe.
   deNombre = x => (x === PRINCIPAL ? '' : ID.test(x) && existe(x) ? x : null),
-  datosDe = id => (id ? lista().perfiles.find(p => p.id === id) : lista().principal),
+  /// Mientras no se le ponga otro nombre, el principal se llama así en el idioma de Ruster.
+  elPrincipal = () => ({ ...lista().principal, nombre: lista().principal.nombre || t('perfiles.principal') }),
+  datosDe = id => (id ? lista().perfiles.find(p => p.id === id) : elPrincipal()),
   letra = p => p.icono || signo(p.nombre).toUpperCase();
 /// Todos, con el principal delante.
 const todos = () =>
-  [{ id: PRINCIPAL, ...lista().principal }, ...lista().perfiles].map(p => ({
+  [{ id: PRINCIPAL, ...elPrincipal() }, ...lista().perfiles].map(p => ({
     ...p,
     letra: letra(p),
     actual: (p.id === PRINCIPAL ? '' : p.id) === actual,

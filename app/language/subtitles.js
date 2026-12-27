@@ -5,26 +5,27 @@ const { WebContentsView, ipcMain, session } = require('electron'),
   path = require('path');
 const D = require('../storage/data'),
   I = require('./translate'),
+  { t } = require('../i18n'),
   P = require('./pieces');
 const mandos = { motor: path.join(__dirname, 'voice-engine.js') }; // Las pruebas ponen otro.
-const PROTEGIDO = 'Este vídeo está protegido: no se le pueden poner subtítulos',
+const PROTEGIDO = t('subtitulos.protegido'),
   ALTO = 104;
 /// Uno a la vez: `{ v, p, vista, l, estado, … }`.
 let ahora = null;
 const motor = require('./engine')({
   archivo: () => mandos.motor,
-  nombre: 'Subtítulos de Ruster',
+  nombre: t('subtitulos.servicio'),
   quieto: 0, // Se cierra al quitarlos.
   al: m => {
     if (ahora?.estado !== 'oye') return;
-    if (m.mal) return falla('Los subtítulos se han parado');
+    if (m.mal) return falla(t('subtitulos.parados'));
     if (m.justo && !ahora.justo) {
       ahora.justo = true;
       manda();
     }
     if (m.lineas) ahora.vista.webContents.send('subtitulos', { lineas: m.lineas.map(String) });
   },
-  alCaer: () => ahora?.estado === 'oye' && falla('Los subtítulos se han parado'),
+  alCaer: () => ahora?.estado === 'oye' && falla(t('subtitulos.parados')),
 });
 const idiomas = () =>
   Object.keys(P.mandos.piezas)
@@ -32,10 +33,10 @@ const idiomas = () =>
     .filter(Boolean);
 const piezas = l => ['oido', `voz-${l}`],
   pesa = (l, v) => P.faltan(piezas(l), v.privada).reduce((n, k) => n + P.tamano(k), 0);
-/// El de la página, si se sabe reconocer; si no, el último que se usó.
+/// El de la página, si se sabe reconocer; si no, el último que se usó, o el de Ruster.
 function idioma(p) {
   const l = idiomas();
-  return [p.traduce?.de, D.datos().vozSubtitulos, 'es'].find(x => l.includes(x)) || l[0];
+  return [p.traduce?.de, D.datos().vozSubtitulos, t.idioma].find(x => l.includes(x)) || l[0];
 }
 const protegido = p => [...(p.videos?.values() || [])].some(x => x.drm);
 /// «si», si se están poniendo en esa pestaña; «puede», si suena algo o hay un vídeo.
@@ -165,13 +166,12 @@ async function empieza() {
     if (protegido(p)) return falla(PROTEGIDO);
     pon({ estado: 'oye' });
     // Chromium pide un gesto para captar, y el de verdad ha sido en Ruster.
-    if (!(await y.vista.webContents.executeJavaScript('capta()', true)) && sigue())
-      falla('No se ha podido oír esta pestaña');
+    if (!(await y.vista.webContents.executeJavaScript('capta()', true)) && sigue()) falla(t('subtitulos.noSeOye'));
   } catch (e) {
     if (!sigue()) return;
     if (corta.signal.aborted) return pon({ estado: 'pide', corta: null });
     console.error('Subtítulos:', e.message);
-    falla(e.para || 'No se han podido poner los subtítulos');
+    falla(e.para || t('subtitulos.noSePuede'));
   }
 }
 /// Los quita. Con `p`, solo si son los de esa pestaña.

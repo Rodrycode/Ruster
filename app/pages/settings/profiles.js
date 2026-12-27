@@ -1,5 +1,5 @@
 // Los perfiles: crearlos, cambiarles el nombre o el color, abrirlos y borrarlos.
-seccion('perfiles', 'Perfiles', () => {
+seccion('perfiles', t('perfiles.titulo'), () => {
   const caja = el('div'),
     campo = (p, x) =>
       el('input', { type: 'text', maxLength: 40, autocomplete: 'off', placeholder: p, ariaLabel: p, ...x });
@@ -9,8 +9,8 @@ seccion('perfiles', 'Perfiles', () => {
       type: 'button',
       className: 'per',
       textContent: p.letra,
-      title: 'Cambiar el color',
-      ariaLabel: `Cambiar el color de ${p.nombre || 'perfil'}`,
+      title: t('perfiles.cambiarColor'),
+      ariaLabel: t('perfiles.cambiarColorDe', { nombre: p.nombre }),
       style: `background:${p.color}`,
       onclick: () => f(colores[(colores.indexOf(p.color) + 1) % colores.length]),
     });
@@ -19,21 +19,26 @@ seccion('perfiles', 'Perfiles', () => {
     pinta();
   };
   const uno = (p, d) => {
-    const nombre = campo('Nombre', { value: p.nombre, onchange: () => cambia({ id: p.id, nombre: nombre.value }) }),
-      icono = campo('Icono', {
+    const nombre = campo(t('comun.nombre'), {
+        value: p.nombre,
+        onchange: () => cambia({ id: p.id, nombre: nombre.value }),
+      }),
+      icono = campo(t('perfiles.icono'), {
         value: p.icono,
         placeholder: p.letra,
         className: 'signo',
-        title: 'Una letra o un emoji. Vacío, la inicial',
+        title: t('perfiles.iconoNota'),
         onchange: () => cambia({ id: p.id, icono: icono.value }),
       });
     return fila(
       redondel(p, d.colores, color => cambia({ id: p.id, color })),
       el('div', { className: 'campos' }, nombre, icono),
-      p.actual ? el('small', { textContent: 'Este' }) : bot('Abrir', () => di('perfil-abre', p.id)),
+      p.actual
+        ? el('small', { textContent: t('perfiles.este') })
+        : bot(t('comun.abrir'), () => di('perfil-abre', p.id)),
       !p.actual &&
         p.id !== 'principal' &&
-        quita('Borrar', async () => {
+        quita(t('comun.borrar'), async () => {
           avisa(await di('perfil-borra', p.id));
           pinta();
         }),
@@ -42,18 +47,12 @@ seccion('perfiles', 'Perfiles', () => {
   async function pinta() {
     const d = await di('perfiles'),
       varios = d.lista.length > 1,
-      nombre = campo('Nombre, por ejemplo Trabajo');
+      nombre = campo(t('perfiles.nombreHueco'));
     caja.replaceChildren(
       el(
         'section',
         {},
-        fila(
-          txt(
-            'Trabajo, personal o lo que haga falta, por separado',
-            'Cada perfil tiene sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes. No protege de otra persona que use tu misma cuenta del equipo',
-            1,
-          ),
-        ),
+        fila(txt(t('perfiles.porSeparado'), t('perfiles.porSeparadoNota'), 1)),
         varios && d.lista.map(p => uno(p, d)),
         d.caben &&
           el(
@@ -63,13 +62,13 @@ seccion('perfiles', 'Perfiles', () => {
               onsubmit: async e => {
                 e.preventDefault();
                 const mal = await di('perfil-crea', { nombre: nombre.value });
-                avisa(mal || 'Perfil creado. Se abre en su propia ventana');
+                avisa(mal || t('perfiles.creado'));
                 if (!mal) pinta();
               },
             },
-            txt('Perfil nuevo'),
+            txt(t('perfiles.nuevo')),
             nombre,
-            el('button', { className: 'b', textContent: 'Crear' }),
+            el('button', { className: 'b', textContent: t('comun.crear') }),
           ),
       ),
       ...(varios
@@ -78,11 +77,11 @@ seccion('perfiles', 'Perfiles', () => {
               'section',
               {},
               fila(
-                txt('Los enlaces de otras aplicaciones', 'En qué perfil se abren', 1),
+                txt(t('perfiles.enlaces'), t('perfiles.enlacesNota'), 1),
                 el(
                   'select',
-                  { ariaLabel: 'Perfil para los enlaces', onchange: e => di('perfil-enlaces', e.target.value) },
-                  [['', 'El último que se usó'], ...d.lista.map(p => [p.id, p.nombre])].map(([value, textContent]) =>
+                  { ariaLabel: t('perfiles.paraEnlaces'), onchange: e => di('perfil-enlaces', e.target.value) },
+                  [['', t('perfiles.ultimoUsado')], ...d.lista.map(p => [p.id, p.nombre])].map(([value, textContent]) =>
                     el('option', { value, textContent, selected: value === d.enlaces }),
                   ),
                 ),
