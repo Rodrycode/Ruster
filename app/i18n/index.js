@@ -9,8 +9,8 @@ const IDIOMAS = { es: 'Español', en: 'English' },
   /// El que sale cuando el equipo no está en ninguno de ellos.
   SIN_EL_SUYO = 'en';
 const mandos = {
-  /// Apagado mientras queden textos por pasar: Ruster habla siempre en español y no se ofrece otro. Es lo único que hay que cambiar.
-  listo: false,
+  /// Apagado, Ruster habla siempre en español y no se ofrece otro idioma. Sirve en las pruebas.
+  listo: true,
 };
 const lee = id => JSON.parse(fs.readFileSync(path.join(__dirname, id + '.json'), 'utf8')),
   t = require('./t')();

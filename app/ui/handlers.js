@@ -18,6 +18,7 @@ const B = require('../downloads/media-download'),
   Z = require('../extensions/extensions'),
   { INICIO, Ventana, iconoDe, ventanas } = require('../windows/window'),
   { abreCarpeta } = require('../downloads/folders'),
+  { t } = require('../i18n'),
   { avanzada, bajaElegidos } = require('../downloads/media-picker'),
   { reinicia } = require('../updates/handlers'),
   { dominio } = require('../storage/domain'),
@@ -152,7 +153,7 @@ ipcMain.on('interfaz', (e, o, x) => {
       await a.vista?.webContents.executeJavaScript('sessionStorage.clear()').catch(() => {});
       await Q.borraWeb(D.huesped(u), v.ses);
       if (v.actual === a && D.origen(a.url) === u) v.recarga(); // Si mientras tanto se ha ido a otra, no.
-      v.avisa('Datos borrados');
+      v.avisa(t('datos.borrados'));
     },
     'cambia-patrocinados': () => {
       const d = D.datos();
@@ -168,7 +169,7 @@ ipcMain.on('interfaz', (e, o, x) => {
       v.cierraPanel();
       if (i.isEmpty()) return;
       if (x.guarda) return v.guardaQR(i.toPNG());
-      K.imagen(i).then(si => v.avisa(si ? 'Código QR copiado' : 'No se ha podido copiar'));
+      K.imagen(i).then(si => v.avisa(si ? t('menu.qrCopiado') : t('captura.noCopiada')));
     },
     'todas-descargas': () => {
       v.cierraPanel();

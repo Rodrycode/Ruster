@@ -50,7 +50,7 @@ ipcMain.handle('clave-pide', (e, u, caja, vez, directo) => {
   if (!l.length) return null;
   if (l.length < 2 && directo === true && !q.v.privada) return D.claves.pide(q.o, u);
   const cuentas = l.map(x => x.u).reverse(); // La última guardada, primero.
-  return ensena(q, caja, { que: 'cuentas', lista: cuentas.map(t => ({ t: t || '(sin usuario)' })) }, i => {
+  return ensena(q, caja, { que: 'cuentas', lista: cuentas.map(u => ({ t: u || t('claves.sinUsuario') })) }, i => {
     const x = D.claves.una(q.o, cuentas[i]),
       p = x && D.claves.abre(x);
     if (p) manda(q, { vez, u: x.u, p });

@@ -7,6 +7,7 @@ const { app } = require('electron'),
   crypto = require('crypto'),
   { spawn } = require('child_process'),
   { cifra } = require('./https'),
+  { t } = require('../i18n'),
   PP = require('../profiles/profiles'),
   { conCalma } = require('../profiles/locks');
 const VERSION = '16.0.4',
@@ -75,7 +76,7 @@ const programa = () =>
   (trayendo ||= conCalma(path.join(PP.raiz(), 'tor', 'candado'), trae).finally(() => (trayendo = null)));
 async function trae() {
   const h = HUELLAS[process.platform + '-' + process.arch];
-  if (!h) throw Error('No hay Tor para este equipo');
+  if (!h) throw Error(t('tor.noHay'));
   // Lo que se baja, uno para todos los perfiles. Los datos de cada Tor, en el suyo.
   const dir = path.join(PP.raiz(), 'tor', VERSION),
     exe = path.join(dir, 'tor', process.platform === 'win32' ? 'tor.exe' : 'tor');
@@ -95,28 +96,28 @@ async function trae() {
         credentials: 'omit',
         signal: AbortSignal.timeout(180000),
       });
-      if (!r.ok) throw Error('respuesta ' + r.status);
+      if (!r.ok) throw Error(t('tor.respuesta', { codigo: r.status }));
       const x = Buffer.from(await r.arrayBuffer());
-      if (crypto.createHash('sha256').update(x).digest('hex') !== h[1]) throw Error('la huella no coincide');
+      if (crypto.createHash('sha256').update(x).digest('hex') !== h[1]) throw Error(t('tor.huella'));
       b = x;
       break;
     } catch (e) {
       mal = e.message;
     }
   }
-  if (!b) throw Error('No se ha podido bajar Tor: ' + mal);
+  if (!b) throw Error(t('tor.noBajado', { motivo: mal }));
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const t = path.join(dir, 'tor.tar.gz');
-  fs.writeFileSync(t, b);
+  const paquete = path.join(dir, 'tor.tar.gz');
+  fs.writeFileSync(paquete, b);
   if (process.platform === 'win32') abreTar(b, dir);
   else
     await new Promise((s, n) => {
-      const p = spawn('tar', ['-xzf', t, '-C', dir, 'tor', 'data']);
+      const p = spawn('tar', ['-xzf', paquete, '-C', dir, 'tor', 'data']);
       p.on('error', n);
-      p.on('exit', c => (c ? n(Error('No se ha podido abrir el paquete de Tor')) : s()));
+      p.on('exit', c => (c ? n(Error(t('tor.noAbierto'))) : s()));
     });
-  fs.rmSync(t);
+  fs.rmSync(paquete);
   fs.writeFileSync(path.join(dir, 'listo'), '');
   return exe;
 }
@@ -155,7 +156,7 @@ async function aparte(carpeta, args, avisos = {}) {
 async function abre(carpeta, args, { va = () => {}, nace = () => {} }, puedeOtra) {
   const exe = await programa(),
     px = porProxy();
-  if (!px) throw Error('Tor no puede salir por el proxy que tienes puesto');
+  if (!px) throw Error(t('tor.porProxy'));
   const datos = path.join(base(), carpeta),
     vacio = path.join(datos, 'torrc');
   fs.mkdirSync(datos, { recursive: true, mode: 0o700 });
@@ -177,7 +178,7 @@ async function abre(carpeta, args, { va = () => {}, nace = () => {} }, puedeOtra
   );
   nace(p);
   return new Promise((si, no) => {
-    let t = '',
+    let dicho = '',
       hecho = false,
       cerrando = false;
     const mal = e => {
@@ -192,23 +193,23 @@ async function abre(carpeta, args, { va = () => {}, nace = () => {} }, puedeOtra
         ? setTimeout(() => {
             cerrando = true;
             clearTimeout(reloj);
-            const ya = () => no(Object.assign(Error('Tor no pasa del principio'), { atasco: true }));
+            const ya = () => no(Object.assign(Error(t('tor.atascado')), { atasco: true }));
             p.once('exit', ya);
             p.kill();
             setTimeout(() => p.kill('SIGKILL'), 2000).unref();
           }, mandos.atasco)
         : null,
-      reloj = setTimeout(mal, 120000, Error('Tor no ha conseguido conectar'));
+      reloj = setTimeout(mal, 120000, Error(t('tor.noConecta')));
     p.on('error', mal);
-    p.on('exit', () => mal(Error('Tor se ha cerrado')));
+    p.on('exit', () => mal(Error(t('tor.cerrado'))));
     p.stdout.on('data', x => {
       if (hecho) return; // Se sigue leyendo, para que no se quede parado, pero ya no hace falta.
-      t += x;
+      dicho += x;
       const puerto = q =>
-          +new RegExp(`Opened ${q} listener connection \\(ready\\) on 127\\.0\\.0\\.1:(\\d+)`).exec(t)?.[1],
-        socks = puerto('Socks'),
-        mando = conMando ? puerto('Control') : 0,
-        n = [...t.matchAll(/Bootstrapped (\d+)%/g)].at(-1)?.[1];
+          +new RegExp(`Opened ${q} listener connection \\(ready\\) on 127\\.0\\.0\\.1:(\\d+)`).exec(dicho)?.[1], // Sin traducir.
+        socks = puerto('Socks'), // Sin traducir: así lo escribe Tor.
+        mando = conMando ? puerto('Control') : 0, // Sin traducir.
+        n = [...dicho.matchAll(/Bootstrapped (\d+)%/g)].at(-1)?.[1];
       if (n && n !== '100') va(n);
       if (+n > 14) clearTimeout(parado); // Ya ha hablado con alguien: si va despacio, es la conexión.
       if (!socks || (conMando && !mando) || n !== '100') return;
@@ -222,7 +223,7 @@ async function abre(carpeta, args, { va = () => {}, nace = () => {} }, puedeOtra
 async function lanza() {
   const exe = await programa(),
     px = porProxy();
-  if (!px) throw Error('Tor no puede salir por el proxy que tienes puesto');
+  if (!px) throw Error(t('tor.porProxy'));
   const datos = path.join(base(), 'datos');
   fs.mkdirSync(datos, { recursive: true, mode: 0o700 });
   di('0 %');
@@ -261,7 +262,7 @@ async function lanza() {
       ultimo = '';
     const reloj = setTimeout(() => {
       p.kill();
-      n(Error('Tor no ha conseguido conectar'));
+      n(Error(t('tor.noConecta')));
     }, 120000);
     p.stdout.on('data', b => {
       const l = (resto + b).split('\n');
@@ -271,7 +272,7 @@ async function lanza() {
         if (m) visto = +m[1];
         if (/\[(err|warn)\]/.test(x)) ultimo = x.replace(/^.*?\] /, '');
         m = /Bootstrapped (\d+)%/.exec(x);
-        if (m && m[1] !== '100') di(m[1] + ' %');
+        if (m && m[1] !== '100') di(t('comun.porciento', { n: +m[1] }));
         else if (m && visto) {
           clearTimeout(reloj);
           puerto = visto;
@@ -288,13 +289,13 @@ async function lanza() {
     });
     p.on('exit', () => {
       clearTimeout(reloj);
-      if (proc !== p) return n(Error('Tor se ha cerrado'));
+      if (proc !== p) return n(Error(t('tor.cerrado')));
       proc = null;
       puerto = 0;
       arranque = null;
       di('');
       reparte();
-      n(Error('Tor se ha cerrado' + (ultimo ? ': ' + ultimo : '')));
+      n(Error(ultimo ? t('tor.cerradoPor', { motivo: ultimo }) : t('tor.cerrado')));
     });
   });
 }

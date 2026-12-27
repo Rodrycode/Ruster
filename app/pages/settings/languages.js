@@ -1,28 +1,19 @@
 // Traducir y los subtítulos: qué se ha elegido, qué se ha bajado y borrarlo.
-seccion('idiomas', 'Idiomas', () => {
-  const megas = n => (n / 1e6).toLocaleString('es', { maximumFractionDigits: 1 }) + ' MB',
+seccion('idiomas', t('idiomas.titulo'), () => {
+  const megas = n => t.numero(n / 1e6, { maximumFractionDigits: 1 }) + ' MB',
     e = el('div'),
     pinta = async () => {
       const x = await di('idiomas');
       if (!x.posible)
         return e.replaceChildren(
-          el(
-            'section',
-            {},
-            fila(
-              txt(
-                'Traducir páginas y subtítulos automáticos',
-                'En Windows 7 y 8 no se puede: su motor es demasiado antiguo',
-              ),
-            ),
-          ),
+          el('section', {}, fila(txt(t('idiomas.traducirYSubtitulos'), t('idiomas.noWindows7')))),
         );
-      const quien = (t, l) =>
+      const quien = (tipo, l) =>
         l.map(o =>
           fila(
-            txt(o.nombre, o.que === 'siempre' ? 'Se traduce siempre' : 'No se ofrece traducir', 1),
-            quita('Quitar', async () => {
-              await di('idioma-elige', { t, k: o.k });
+            txt(o.nombre, o.que === 'siempre' ? t('idiomas.siempre') : t('idiomas.nunca'), 1),
+            quita(t('comun.quitar'), async () => {
+              await di('idioma-elige', { t: tipo, k: o.k });
               pinta();
             }),
           ),
@@ -33,16 +24,12 @@ seccion('idiomas', 'Idiomas', () => {
           'section',
           {},
           fila(
-            txt(
-              'Ofrecer traducir',
-              'Con un botón en la barra, si la página está en otro idioma. Se traduce en tu equipo',
-              1,
-            ),
+            txt(t('idiomas.ofrecer'), t('idiomas.ofrecerNota'), 1),
             el('input', {
               type: 'checkbox',
               className: 'i',
               checked: x.ofrece,
-              ariaLabel: 'Ofrecer traducir',
+              ariaLabel: t('idiomas.ofrecer'),
               onchange: v => aj('ofreceTraducir', v.target.checked),
             }),
           ),
@@ -51,13 +38,11 @@ seccion('idiomas', 'Idiomas', () => {
         el(
           'section',
           {},
-          fila(
-            txt('Bajado en este equipo', x.piezas.length ? '' : 'Nada. Cada idioma se baja la primera vez que lo usas'),
-          ),
+          fila(txt(t('idiomas.bajado'), x.piezas.length ? '' : t('idiomas.nadaBajado'))),
           ...x.piezas.map(p =>
             fila(
               txt(p.nombre, megas(p.tam), 1),
-              bot('Borrar', async () => {
+              bot(t('comun.borrar'), async () => {
                 await di('idioma-borra', p.k);
                 pinta();
               }),

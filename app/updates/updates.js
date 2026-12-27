@@ -12,6 +12,7 @@ const B = require('./download'),
   canal = require('../profiles/channel'),
   candados = require('../profiles/locks'),
   S = require('../windows/shared'),
+  { t } = require('../i18n'),
   { guardaSesion } = require('../windows/saved-session');
 const SITIO = 600e6; // Lo que ocupa además al instalarse.
 /// De aquí salen todas las direcciones: de lo que conteste GitHub no se usa ninguna. Las pruebas ponen su servidor.
@@ -117,9 +118,7 @@ const busca = () => {
       })
       .catch(e => {
         console.error('Versiones nuevas:', e.message);
-        mal = [403, 429].includes(e.codigo)
-          ? 'GitHub no admite más consultas desde esta conexión por ahora. Prueba dentro de una hora.'
-          : 'No se ha podido mirar. Comprueba la conexión.';
+        mal = [403, 429].includes(e.codigo) ? t('version.muchasConsultas') : t('version.noMirado');
       })
       .finally(() => {
         mirando = null;
@@ -149,7 +148,7 @@ async function baja() {
   const n = nueva();
   if (!n || !puede() || paso) return;
   if (![1, 2].some(() => candados.coge(candado(), 4 * 3600e3))) {
-    fallo = 'Ya la está bajando otro perfil. Instálala desde él.';
+    fallo = t('version.otroLaBaja');
     return cuenta();
   }
   paso = 'bajando';
@@ -175,8 +174,8 @@ async function baja() {
         B.falla(
           e.codigo === 404 ||
             !(e.codigo || e.name === 'TypeError' || e.name === 'TimeoutError' || /net::/.test(e.message))
-            ? 'No se ha podido comprobar que esta versión sea de Ruster, así que no se instala.'
-            : 'La descarga se ha cortado. Vuelve a intentarlo.',
+            ? t('version.noComprobada')
+            : t('version.cortada'),
         ),
         { cause: e },
       );
@@ -188,7 +187,7 @@ async function baja() {
     B.limpia(dir, a.nombre);
     if (!(await B.vale(ruta, a))) {
       fs.rmSync(ruta, { force: true });
-      if (!(await B.cabe(dir, a.tam + SITIO))) throw B.falla('No queda sitio en el disco para la versión nueva.');
+      if (!(await B.cabe(dir, a.tam + SITIO))) throw B.falla(t('version.sinSitioNueva'));
       await B.baja({
         url: u + a.nombre,
         destino: ruta,
@@ -205,7 +204,7 @@ async function baja() {
     paso = '';
     if (!c.signal.aborted) {
       console.error('Bajar la versión nueva:', e.cause?.message || e.message);
-      fallo = e.para || 'No se ha podido bajar. Vuelve a intentarlo.';
+      fallo = e.para || t('version.noBajada');
     }
   }
   clearInterval(pinta);
@@ -233,7 +232,7 @@ async function instala(sale) {
     if (!(await B.vale(listo.ruta, listo.a))) {
       fs.rmSync(listo.ruta, { force: true });
       paso = '';
-      throw B.falla('El archivo ha cambiado desde que se bajó. Vuelve a bajarlo.');
+      throw B.falla(t('version.haCambiado'));
     }
     await cierraOtros(listo.version);
     alCerrar = await CONF.prepara(CONF.modo, listo.ruta, listo.a);
@@ -247,7 +246,7 @@ async function instala(sale) {
     console.error('Instalar la versión nueva:', e.cause?.message || e.message);
     if (paso) paso = 'lista';
     vuelveAAbrir();
-    fallo = e.para || 'No se ha podido instalar.';
+    fallo = e.para || t('version.noInstalada');
   }
   cuenta();
 }
@@ -260,8 +259,7 @@ async function cierraOtros(version) {
     { version },
   );
   cerrados = l.map(x => x.id).filter(id => !quedan.includes(id));
-  if (quedan.length)
-    throw B.falla(`Cierra antes el perfil «${PP.datosDe(quedan[0]).nombre}»: tiene algo que no se deja cerrar.`);
+  if (quedan.length) throw B.falla(t('version.cierraPerfil', { nombre: PP.datosDe(quedan[0]).nombre }));
 }
 /// Al final no se instala: los que se cerraron para eso vuelven.
 function vuelveAAbrir() {
@@ -309,9 +307,9 @@ function cuentaComoHaIdo() {
   const v = [...S.ventanas].find(x => !x.privada && !x.emergente && !x.w.isDestroyed()),
     bien = !M.mayor(puesta.version, CONF.version);
   if (bien) B.limpia(carpeta());
-  else fallo = 'No se ha podido instalar. Cierra también WhatsApp Web, si lo tienes aparte, y vuelve a intentarlo.';
-  v?.avisa(bien ? `Ruster se ha actualizado a la ${CONF.version}` : 'No se ha podido actualizar Ruster', {
-    texto: 'Ver',
+  else fallo = t('version.noInstaladaWhatsApp');
+  v?.avisa(bien ? t('version.actualizado', { version: CONF.version }) : t('version.noActualizado'), {
+    texto: t('comun.ver'),
     hacer: () => v.abreInterna('ruster://ajustes/#acerca'),
   });
   puesta = null;

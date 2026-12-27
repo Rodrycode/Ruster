@@ -38,11 +38,11 @@ const direccion = () => (activa() ? `socks5h://127.0.0.1:${puerto || 1}` : '');
 
 const mandos = { abre: T.aparte, propia: M.abre };
 async function lanza(este) {
-  di('0 %');
+  di(t('comun.porciento', { n: 0 }));
   await proxy().espera();
   const c = pais(),
     avisos = {
-      va: n => este.vale && di(n + ' %'),
+      va: n => este.vale && di(t('comun.porciento', { n: +n })),
       nace: p => {
         if (este.vale) proc = p;
         else p.kill();
@@ -51,7 +51,7 @@ async function lanza(este) {
     p = await (M.es(c)
       ? mandos.propia(c, avisos)
       : mandos.abre('vpn', ['--ExitNodes', `{${c}}`, '--StrictNodes', '1'], avisos));
-  if (!este.vale) throw Error('La VPN ha cambiado');
+  if (!este.vale) throw Error('La VPN ha cambiado'); // Sin traducir: no lo ve nadie.
   puerto = p.socks;
   p.proceso.on('exit', () => {
     if (!este.vale) return;

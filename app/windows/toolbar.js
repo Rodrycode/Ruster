@@ -13,7 +13,8 @@ const D = require('../storage/data'),
   { deLectura } = require('../reading/address'),
   Z = require('../extensions/extensions'),
   { iconoDe } = require('./favicons'),
-  { esDeCasa } = require('../network/https');
+  { esDeCasa } = require('../network/https'),
+  { t } = require('../i18n');
 const { INICIO, ventanas } = S;
 
 /// El icono de una pestaña. Las dormidas de la última sesión llevan el que Ruster guardara de su web; en una privada no se mira.
@@ -67,7 +68,9 @@ module.exports = Base =>
           ? p?.titulo || this.web.nombre
           : this.tor
             ? app + ' (Tor)' // Sin decir qué web es: el título lo leen otros programas y sale en la barra del sistema.
-            : (p?.titulo || 'Nueva pestaña') + ` — ${app}` + (this.privada ? ' (privada)' : ''),
+            : (p?.titulo || t('comun.nuevaPestana')) +
+              ` — ${app}` +
+              (this.privada ? ` (${t('barra.privadaTitulo')})` : ''),
       );
       const avance = S.Ventana.avance(this);
       if (avance !== this.avanceVisto) {
@@ -77,7 +80,7 @@ module.exports = Base =>
       this.w.webContents.send('estado', {
         pestanas: this.pestanas.map(x => ({
           id: x.id,
-          titulo: x.titulo || (x.url === INICIO ? 'Nueva pestaña' : x.url.replace(/^https?:\/\/(www\.)?/, '')),
+          titulo: x.titulo || (x.url === INICIO ? t('comun.nuevaPestana') : x.url.replace(/^https?:\/\/(www\.)?/, '')),
           icono: iconoPestana(x, this.privada),
           dibujo: dibujoPestana(x),
           cargando: x.cargando,
@@ -152,17 +155,17 @@ module.exports = Base =>
       const x = !this.web && D.datos().mayores === true && D.deLista(u);
       if (!x || (x.modo === 'tor' ? en.tor : en.privada)) return null;
       const n = S.abreComo(u, x.modo);
-      n.avisa(x.modo === 'tor' ? 'Se abre con Tor: está en tu lista' : 'Se abre de incógnito: está en tu lista');
+      n.avisa(x.modo === 'tor' ? t('barra.listaTor') : t('barra.listaIncognito'));
       return n;
     }
-    ir(t) {
-      if (/^magnet:/i.test(t.trim())) {
+    ir(x) {
+      if (/^magnet:/i.test(x.trim())) {
         this.cierraPanel();
-        return S.Ventana.magnet?.(this, t.trim());
+        return S.Ventana.magnet?.(this, x.trim());
       }
-      const u = D.direccion(t, this.tor);
+      const u = D.direccion(x, this.tor);
       if (!u || !this.actual) return;
-      const supuesta = u.startsWith('https:') && !/^https:/i.test(t.trim()) && D.esDireccion(t) ? u : null;
+      const supuesta = u.startsWith('https:') && !/^https:/i.test(x.trim()) && D.esDireccion(x) ? u : null;
       this.cierraPanel();
       const otra = this.porLista(u);
       if (otra) {
@@ -243,7 +246,7 @@ module.exports = Base =>
           v.pestanas.map(p => ({
             id: p.id,
             url: p.url,
-            titulo: p.titulo || (p.url === INICIO ? 'Nueva pestaña' : p.url),
+            titulo: p.titulo || (p.url === INICIO ? t('comun.nuevaPestana') : p.url),
             icono: iconoPestana(p, this.privada),
             dibujo: S.esInterna(p.url) ? new URL(p.url).hostname : 'globo',
             visto: p.visto,

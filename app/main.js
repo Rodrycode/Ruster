@@ -10,11 +10,11 @@ const MAC = process.platform === 'darwin',
 
 // El orden importa: el nombre, cómo se presenta ante las webs y la carpeta de datos, antes de que nadie los use.
 app.setName('Ruster');
-const { CHROME, nombra } = require('./network/user-agent');
-if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster');
 // Antes que cualquier otro archivo de Ruster: los textos y el idioma del motor salen de aquí.
 const I = require('./i18n');
 app.commandLine.appendSwitch('lang', I.arranca());
+const { CHROME, nombra } = require('./network/user-agent');
+if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster');
 require('./network/languages').sinRepetir(process.env, process.platform, I.mandos.listo ? I.t.idioma : '');
 // En Linux el motor no habla si no se le dice. Las webs siguen sin ver las voces (inject/preload.js): son muchas y dirían qué equipo es.
 if (LINUX) app.commandLine.appendSwitch('enable-speech-dispatcher');

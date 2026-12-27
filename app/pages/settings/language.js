@@ -1,4 +1,4 @@
-// El idioma de Ruster, en General. No sale hasta que estén todos los textos: `mandos.listo` en i18n/index.js.
+// El idioma de Ruster, en General.
 /// Se elige aquí y vale al reiniciar: Chromium solo lo lee al arrancar.
 function filaIdioma(d) {
   if (!d.idiomas) return null;

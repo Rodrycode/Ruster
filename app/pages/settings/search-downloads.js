@@ -3,18 +3,14 @@
 const propios = d => {
   const campo = (placeholder, ariaLabel, style) =>
       el('input', { type: 'text', placeholder, ariaLabel, style, spellcheck: false }),
-    nombre = campo('Nombre', 'Nombre del buscador', 'width:150px'),
-    atajo = campo('Atajo', 'Atajo', 'width:80px'),
-    url = campo(
-      'https://ejemplo.com/buscar?q=%s',
-      'Dirección, con %s donde va lo que se busca',
-      'flex:1;min-width:220px',
-    ),
-    guarda = el('button', { className: 'b', textContent: 'Añadir' }),
+    nombre = campo(t('comun.nombre'), t('busqueda.nombreBuscador'), 'width:150px'),
+    atajo = campo(t('busqueda.atajo'), t('busqueda.atajo'), 'width:96px'),
+    url = campo(t('busqueda.ejemplo'), t('busqueda.direccion'), 'flex:1;min-width:220px'),
+    guarda = el('button', { className: 'b', textContent: t('comun.anadir') }),
     deja = el('button', {
       type: 'button',
       className: 'b',
-      textContent: 'Cancelar',
+      textContent: t('comun.cancelar'),
       hidden: true,
       onclick: () => pon(),
     }),
@@ -25,8 +21,8 @@ const propios = d => {
     nombre.value = antes;
     atajo.value = b?.atajo || '';
     url.value = b?.url || '';
-    titulo.textContent = b ? `Cambiar ${b.nombre}` : 'Añadir un buscador';
-    guarda.textContent = b ? 'Guardar' : 'Añadir';
+    titulo.textContent = b ? t('busqueda.cambiarEse', { nombre: b.nombre }) : t('busqueda.anadirUno');
+    guarda.textContent = b ? t('comun.guardar') : t('comun.anadir');
     deja.hidden = !b;
     if (b) nombre.focus();
   };
@@ -37,8 +33,8 @@ const propios = d => {
     d.propios.map(b =>
       fila(
         txt(b.nombre, `${b.atajo} · ${b.url.replace(/^https?:\/\/(www\.)?/, '')}`),
-        quita('Cambiar', () => pon(b)),
-        quita('Quitar', async () => {
+        quita(t('comun.cambiar'), () => pon(b)),
+        quita(t('comun.quitar'), async () => {
           await di('buscador-quita', b.nombre);
           ver();
         }),
@@ -59,44 +55,43 @@ const propios = d => {
         titulo,
         el('small', {
           className: 'largo',
-          textContent:
-            'En la dirección, pon %s donde va lo que se busca. Para usarlo, escribe su atajo, un espacio y lo que quieras',
+          textContent: t('busqueda.nota'),
         }),
         el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px' }, nombre, atajo, url, guarda, deja),
       ),
     ),
   );
 };
-seccion('busqueda', 'Búsqueda y descargas', d => {
+seccion('busqueda', t('busqueda.titulo'), d => {
   const sel = el(
     'select',
     { onchange: e => aj('buscador', e.target.value) },
     d.buscadores.map(b => el('option', { textContent: b, selected: b === d.buscador })),
   );
   return [
-    el('section', {}, fila(txt('Buscador'), sel)),
-    el('h2', { textContent: 'Buscadores con atajo' }),
+    el('section', {}, fila(txt(t('busqueda.buscador')), sel)),
+    el('h2', { textContent: t('busqueda.conAtajo') }),
     propios(d),
-    el('h2', { textContent: 'Descargas' }),
+    el('h2', { textContent: t('paginas.descargas') }),
     el(
       'section',
       {},
       fila(
-        txt('Carpeta de descargas', d.carpeta),
-        bot('Cambiar…', async () => {
+        txt(t('busqueda.carpeta'), d.carpeta),
+        bot(t('busqueda.cambiarMas'), async () => {
           await di('carpeta');
           ver();
         }),
       ),
       ...[
-        ['tor', 'con Tor', d.carpetaTor],
-        ['incognito', 'de incógnito', d.carpetaIncognito],
+        ['tor', t('busqueda.carpetaTor'), d.carpetaTor],
+        ['incognito', t('busqueda.carpetaIncognito'), d.carpetaIncognito],
       ].map(([k, q, v]) => {
         const c = el('input', {
             type: 'text',
             value: v,
-            placeholder: 'La misma de arriba',
-            ariaLabel: 'Carpeta de descargas ' + q,
+            placeholder: t('busqueda.laMisma'),
+            ariaLabel: q,
             spellcheck: false,
             style: 'flex:1;min-width:170px',
           }),
@@ -115,7 +110,7 @@ seccion('busqueda', 'Búsqueda y descargas', d => {
                 g();
               },
             },
-            txt('Carpeta de descargas ' + q, 'Aparte de las demás. Vale una oculta, y si no existe se crea', 1),
+            txt(q, t('busqueda.carpetaNota'), 1),
             el(
               'div',
               { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px' },
@@ -123,7 +118,7 @@ seccion('busqueda', 'Búsqueda y descargas', d => {
               el('button', {
                 type: 'button',
                 className: 'b',
-                textContent: 'Elegir…',
+                textContent: t('comun.elegir'),
                 onclick: async () => {
                   const x = await di('carpeta-suya-elige', k);
                   if (x) {
@@ -132,20 +127,20 @@ seccion('busqueda', 'Búsqueda y descargas', d => {
                   }
                 },
               }),
-              el('button', { className: 'b', textContent: 'Guardar' }),
+              el('button', { className: 'b', textContent: t('comun.guardar') }),
             ),
           ),
         );
       }),
       d.gestores.length > 1 &&
         fila(
-          txt('Abrir la carpeta con'),
+          txt(t('busqueda.abrirCon')),
           el('select', { onchange: e => aj('gestor', e.target.value) }, [
-            el('option', { value: '', textContent: 'El del sistema' }),
+            el('option', { value: '', textContent: t('busqueda.delSistema') }),
             ...d.gestores.map(g => el('option', { value: g.id, textContent: g.nombre, selected: g.id === d.gestor })),
           ]),
         ),
-      int(d, 'preguntar', 'Preguntar dónde guardar cada archivo'),
+      int(d, 'preguntar', t('busqueda.preguntar')),
     ),
   ];
 });

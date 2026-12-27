@@ -4,7 +4,8 @@ const { ipcMain } = require('electron');
 const D = require('../storage/data'),
   F = require('./floating-video'),
   S = require('./shared'),
-  { dominio } = require('../storage/domain');
+  { dominio } = require('../storage/domain'),
+  { t } = require('../i18n');
 /// Minutos que se pueden elegir. 0, nunca.
 const TIEMPOS = [0, 30, 120, 720];
 /// Las pruebas los recortan.
@@ -27,11 +28,11 @@ function pregunta(wc) {
         sigue(que);
       },
       // La página tiene que contestar. Un marco suyo puede no hacerlo: los hay sin guiones.
-      reloj = setTimeout(() => fin(faltan.has(principal) ? 'no contesta' : ''), mandos.contesta);
+      reloj = setTimeout(() => fin(faltan.has(principal) ? t('sueno.noContesta') : ''), mandos.contesta);
     preguntas.set(id, (f, que) => {
       faltan.delete(clave(f));
-      if (que === 'escrito') fin('tiene algo escrito sin enviar');
-      else if (que === 'abierta') fin('la ha abierto otra página y depende de ella');
+      if (que === 'escrito') fin(t('sueno.escrito'));
+      else if (que === 'abierta') fin(t('sueno.abierta'));
       else if (!faltan.size) fin('');
     });
     for (const f of wc.mainFrame.framesInSubtree) {
@@ -70,27 +71,27 @@ const Parte = Base =>
     /// Por qué no se puede dormir, o nada. `ya`: lo ha pedido el usuario, y no hace falta esperar a que lleve un rato quieta.
     desvelo(p, ya) {
       const wc = p.vista?.webContents,
-        hace = t => Date.now() - (t || 0) < RATO;
-      if (!wc || wc.isDestroyed() || p.durmiendo || this.cerrando) return 'ya se está cerrando';
-      if (this.aLaVista().includes(p)) return 'la estás viendo';
-      if (!D.origen(wc.getURL()) || !D.origen(p.url)) return 'no es una web';
-      if (p.cargando || p.pide) return 'aún está cargando';
-      if (p.suena || wc.isCurrentlyAudible() || F.estado(p) === 'flota') return 'está sonando o con un vídeo';
-      if (p.capta || mandos.captada(wc)) return 'usa la cámara, el micrófono, la pantalla o un aparato';
-      if (this.voz?.p === p) return 'se está leyendo en voz alta';
-      if (p.pedidos.length) return 'tiene una pregunta sin contestar';
-      if (wc.isDevToolsOpened()) return 'tiene abiertas las herramientas para desarrolladores';
-      if (S.Ventana.bajando?.(p)) return 'está bajando algo';
-      if (p.enviado) return 'es la respuesta a un formulario y no se podría volver a pedir';
-      if (this.noDuerme(p.url)) return 'has elegido que esta web no se duerma';
+        hace = cuando => Date.now() - (cuando || 0) < RATO;
+      if (!wc || wc.isDestroyed() || p.durmiendo || this.cerrando) return t('sueno.cerrando');
+      if (this.aLaVista().includes(p)) return t('sueno.viendo');
+      if (!D.origen(wc.getURL()) || !D.origen(p.url)) return t('sueno.noEsWeb');
+      if (p.cargando || p.pide) return t('sueno.cargando');
+      if (p.suena || wc.isCurrentlyAudible() || F.estado(p) === 'flota') return t('sueno.suena');
+      if (p.capta || mandos.captada(wc)) return t('sueno.capta');
+      if (this.voz?.p === p) return t('sueno.leyendo');
+      if (p.pedidos.length) return t('sueno.pregunta');
+      if (wc.isDevToolsOpened()) return t('sueno.desarrolladores');
+      if (S.Ventana.bajando?.(p)) return t('sueno.bajando');
+      if (p.enviado) return t('sueno.formulario');
+      if (this.noDuerme(p.url)) return t('sueno.elegida');
       const h = wc.navigationHistory;
       // El motor de Windows 7 no sabe recuperar el historial: solo se duermen las que no lo tienen.
-      if (!h.restore && (h.canGoBack() || h.canGoForward())) return 'perdería su historial';
+      if (!h.restore && (h.canGoBack() || h.canGoForward())) return t('sueno.sinHistorial');
       if (ya) return '';
-      if (hace(p.sono)) return 'acaba de sonar';
-      if (hace(p.deClaude)) return 'la está usando Claude';
+      if (hace(p.sono)) return t('sueno.acabaDeSonar');
+      if (hace(p.deClaude)) return t('sueno.claude');
       // Dormida no podría avisar de nada.
-      if (D.datos().permisos[`${D.origen(p.url)}|notifications`]) return 'te envía avisos';
+      if (D.datos().permisos[`${D.origen(p.url)}|notifications`]) return t('sueno.avisos');
       return '';
     }
     /// Devuelve por qué no se ha dormido, o nada si ya duerme.
@@ -101,7 +102,7 @@ const Parte = Base =>
         h = wc.navigationHistory;
       p.sueno = h.restore ? { entradas: h.getAllEntries(), indice: h.getActiveIndex() } : {};
       if (!h.restore) p.sueno.sitio = await wc.executeJavaScript('[scrollX,scrollY]').catch(() => null);
-      if (wc.isDestroyed() || this.desvelo(p, ya)) return 'ha cambiado mientras tanto';
+      if (wc.isDestroyed() || this.desvelo(p, ya)) return t('sueno.haCambiado');
       return new Promise(sigue => {
         p.durmiendo = sigue;
         // Preguntándole, como al cerrarla: si dice que hay cambios sin guardar, se queda.
@@ -143,12 +144,12 @@ const Parte = Base =>
       const web = !!D.origen(p.url);
       return [
         {
-          label: p.vista ? 'Dormir ahora' : 'Dormida',
+          label: p.vista ? t('sueno.dormir') : t('sueno.dormida'),
           enabled: !!p.vista && !this.desvelo(p, true),
-          click: () => this.duerme(p, true).then(no => no && this.avisa(`No se duerme: ${no}`)),
+          click: () => this.duerme(p, true).then(no => no && this.avisa(t('sueno.noSeDuerme', { motivo: no }))),
         },
         {
-          label: 'No dormir esta web',
+          label: t('sueno.noDormir'),
           type: 'checkbox',
           checked: web && this.noDuerme(p.url),
           enabled: web,
@@ -163,12 +164,12 @@ async function ronda() {
   if (!TIEMPOS.includes(m) || !m) return;
   for (const v of [...S.ventanas])
     for (const p of [...v.pestanas]) {
-      const t = Date.now();
-      if (!p.vista || t - p.visto < m * mandos.minuto || t < p.otraVez || v.w.isDestroyed()) continue;
+      const ahora = Date.now();
+      if (!p.vista || ahora - p.visto < m * mandos.minuto || ahora < p.otraVez || v.w.isDestroyed()) continue;
       let reloj;
       const no = await Promise.race([
         v.duerme(p),
-        new Promise(s => (reloj = setTimeout(s, 10e3, 'no acaba de cerrarse'))),
+        new Promise(s => (reloj = setTimeout(s, 10e3, t('sueno.noAcaba')))),
       ]).catch(e => e.message);
       clearTimeout(reloj);
       if (no) p.otraVez = Date.now() + 5 * mandos.minuto;

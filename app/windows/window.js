@@ -11,7 +11,8 @@ const path = require('path'),
   tema = require('./theme'),
   { olvidaSesion } = require('../network/https'),
   { iconoDe, olvidaIconos, ponIcono, traeIconos } = require('./favicons'),
-  { guardaSesion } = require('./saved-session');
+  { guardaSesion } = require('./saved-session'),
+  { t } = require('../i18n');
 const U = require('../language/subtitles');
 const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
 const PARTES = [
@@ -85,7 +86,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.w.setAppDetails({
         appId: P.nombreDeApp(),
         relaunchCommand: `"${process.execPath}" --perfil=${P.actual()}`,
-        relaunchDisplayName: `Ruster (${P.este()?.nombre || 'perfil'})`,
+        // Sin traducir: es el nombre del perfil.
+        relaunchDisplayName: `Ruster (${P.este()?.nombre || P.actual()})`,
       });
     this.panel = new WebContentsView({ webPreferences: PREF_UI });
     this.panel.setBackgroundColor('#00000000');
@@ -266,7 +268,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     if (this.cerrando) return;
     guardaSesion();
     this.cerrando = true;
-    for (const p of this.pestanas) this.desvela(p, 'se cierra la ventana');
+    for (const p of this.pestanas) this.desvela(p, t('sueno.seCierraVentana'));
     // Una a una: cualquiera puede avisar de que hay algo sin guardar.
     for (const p of [...this.pestanas]) {
       const wc = p.vista?.webContents;

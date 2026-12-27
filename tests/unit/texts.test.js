@@ -16,11 +16,14 @@ const abre = (...sistema) => {
 
 test('los dos idiomas tienen las mismas claves y huecos, y todas las que se usan existen', async () => {
   const { revisa } = await import('../../scripts/texts.mjs');
-  const { fallos, quedan } = revisa(),
-    sueltos = Object.entries(quedan).flatMap(([f, l]) => l.map(x => `${f}:${x.linea} ${x.texto}`));
-  assert.deepEqual(fallos, []);
-  // Encendido el inglés, ya no puede quedar ninguno en español dentro del código.
-  if (I.mandos.listo) assert.deepEqual(sueltos, []);
+  assert.deepEqual(revisa().fallos, []);
+});
+test('un texto escrito en el código se nota, aunque sea corto y sin tildes', async () => {
+  const { pareceTexto } = await import('../../scripts/texts.mjs');
+  for (const x of ['Ya puedes enviarlo', 'No existe', '(sin usuario)', 'Dormida', 'quedan ', '¡Pío!'])
+    assert.ok(pareceTexto(x), x);
+  for (const x of ['menu-hace', 'CmdOrCtrl+T', 'Ctrl', 'Wikipedia', 'comun.abrir', '#c .des'])
+    assert.ok(!pareceTexto(x), x);
 });
 test('se elige el primero del sistema que Ruster tenga', () => {
   assert.equal(I.elige(['es-MX']), 'es');

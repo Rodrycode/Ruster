@@ -1,5 +1,6 @@
 'use strict';
 // Los buscadores: los de Ruster y los que añade el usuario, que además tienen un atajo: «w gato» busca en Wikipedia.
+const { t } = require('../i18n');
 const BUSCADORES = {
   Google: 'https://www.google.com/search?q=',
   DuckDuckGo: 'https://duckduckgo.com/?q=',
@@ -9,13 +10,13 @@ const BUSCADORES = {
 };
 /// Los propios que ya vienen puestos. Se pueden cambiar y quitar.
 const DE_SERIE = [
-  { nombre: 'Wikipedia', atajo: 'w', url: 'https://es.wikipedia.org/w/index.php?search=%s' },
+  { nombre: 'Wikipedia', atajo: 'w', url: `https://${t.idioma}.wikipedia.org/w/index.php?search=%s` },
   { nombre: 'YouTube', atajo: 'y', url: 'https://www.youtube.com/results?search_query=%s' },
 ];
-const llena = (b, t) => b.url.replace('%s', () => encodeURIComponent(t));
+const llena = (b, texto) => b.url.replace('%s', () => encodeURIComponent(texto));
 /// Lo escrito, si empieza por el atajo de uno de `l`, con su espacio y algo detrás.
-function conAtajo(l, t) {
-  const m = /^(\S+)\s+(\S[^]*)$/.exec(t.trim()),
+function conAtajo(l, texto) {
+  const m = /^(\S+)\s+(\S[^]*)$/.exec(texto.trim()),
     b = m && l.find(x => x.atajo === m[1].toLowerCase());
   return b ? { b, texto: m[2].trim() } : null;
 }
@@ -65,24 +66,22 @@ function revisa(l, { nombre, atajo, url, antes } = {}) {
   nombre = limpio(nombre).slice(0, 40);
   atajo = limpio(atajo).toLowerCase();
   url = String(url ?? '').trim();
-  if (!nombre) return { mal: 'Ponle un nombre' };
+  if (!nombre) return { mal: t('buscadores.sinNombre') };
   if ([...Object.keys(BUSCADORES), ...otros.map(x => x.nombre)].some(x => igual(x, nombre)))
-    return { mal: `Ya hay un buscador que se llama ${nombre}` };
-  if (!/^[\p{L}\p{N}_@!+*-]{1,20}$/u.test(atajo))
-    return { mal: 'El atajo tiene que ser una palabra corta, sin espacios ni puntos' };
+    return { mal: t('buscadores.yaHay', { nombre }) };
+  if (!/^[\p{L}\p{N}_@!+*-]{1,20}$/u.test(atajo)) return { mal: t('buscadores.atajoMalo') };
   const suyo = otros.find(x => x.atajo === atajo);
-  if (suyo) return { mal: `El atajo «${atajo}» ya es de ${suyo.nombre}` };
+  if (suyo) return { mal: t('buscadores.atajoDeOtro', { atajo, nombre: suyo.nombre }) };
   if (!/^[a-z][a-z\d+.-]*:/i.test(url) || /^[^/]+:\d/.test(url)) url = 'https://' + url;
-  if (url.split('%s').length !== 2)
-    return { mal: 'La dirección tiene que llevar %s una vez, donde va lo que se busca' };
+  if (url.split('%s').length !== 2) return { mal: t('buscadores.sinHueco') };
   try {
-    const [a, b] = ['uno', 'dos'].map(t => new URL(url.replace('%s', t)));
-    if (!/^https?:$/.test(a.protocol)) return { mal: 'La dirección tiene que empezar por https:// o http://' };
+    const [a, b] = ['uno', 'dos'].map(x => new URL(url.replace('%s', x)));
+    if (!/^https?:$/.test(a.protocol)) return { mal: t('buscadores.sinHttp') };
     // Lo escrito no puede decidir a qué web se va.
     if (a.origin !== b.origin || a.username || b.username || a.password || b.password)
-      return { mal: 'Lo que se busca tiene que ir detrás del nombre de la web' };
+      return { mal: t('buscadores.otraWeb') };
   } catch {
-    return { mal: 'Esa dirección no vale' };
+    return { mal: t('buscadores.noVale') };
   }
   return { bueno: { nombre, atajo, url: url.slice(0, 2000) } };
 }

@@ -1,5 +1,6 @@
 'use strict';
 // En qué idioma está un texto, sin preguntar a nadie: por sus letras y, si son latinas, por sus palabras más corrientes.
+// Sin traducir: son datos.
 const PALABRAS = {
   en: 'the of and to in is that for it with as was on are be this have from by not you at which or an they his her we',
   es: 'de la que el en y a los del se las por un para con no una su al lo como más pero sus le ya o este sí porque está son también hasta hay donde',

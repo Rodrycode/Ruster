@@ -15,15 +15,17 @@ const mandos = { corto: 10000, largo: 30000 };
 /// De una en una. Si una se queda colgada, las siguientes fallan sin empezar: cada una ocuparía para siempre uno de los pocos hilos
 /// que Ruster tiene para leer archivos.
 let colgada = null;
+// Sin traducir: solo va a la consola.
+const noResponde = () => Object.assign(Error('la carpeta no responde'), { code: 'ETIMEDOUT' });
 async function hace(f, ms) {
-  if (colgada) throw Object.assign(Error('la carpeta no responde'), { code: 'ETIMEDOUT' });
+  if (colgada) throw noResponde();
   const p = f();
   let r;
   const tarde = new Promise((_, no) => {
     r = setTimeout(() => {
       colgada = p;
       p.catch(() => {}).finally(() => (colgada = null));
-      no(Object.assign(Error('la carpeta no responde'), { code: 'ETIMEDOUT' }));
+      no(noResponde());
     }, ms);
   });
   try {

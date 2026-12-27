@@ -1,93 +1,30 @@
 // npm run texts                 comprueba los textos de app/i18n/ y dice cuántos quedan en español dentro del código, por archivo
 // npm run texts -- ui/panel.js  y además cuáles, los de los archivos que se digan (o --all, los de todos)
 // Falla si a un idioma le falta una clave o un hueco {dato}, si se usa una que no existe, si sobra, si `t` está tapada por otra variable,
-// si un texto puede acabar como HTML o si vuelve a haber español en un archivo de los ya pasados.
+// si un texto puede acabar como HTML o si queda alguno escrito en el código.
 import { Linter } from 'eslint';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RAIZ, directo } from './common.mjs';
 
 const APP = path.join(RAIZ, 'app');
-/// Los que ya sacan todos sus textos de app/i18n/. Al acabar de pasarlos todos, esto se cambia por «todos».
-export const PASADOS = `capture/full-page.js
-    downloads/folders.js
-    downloads/torrent.js
-    extensions/ad-blockers.js
-    extensions/extensions.js
-    extensions/permissions.js
-    network/cast.js
-    network/countries.js
-    network/learned-sites.js
-    network/proxy.js
-    network/vpn-refused.js
-    network/vpn.js
-    pages/bookmarks.js
-    pages/common.js
-    pages/downloads.js
-    pages/error.html
-    pages/extension-handlers.js
-    pages/extensions.js
-    pages/history.js
-    pages/home-classic.html
-    pages/home-handlers.js
-    pages/home.html
-    pages/home/base.js
-    pages/home/columns.js
-    pages/home/drag.js
-    pages/home/start.js
-    pages/reader.html
-    pages/reader.js
-    pages/settings/about.js
-    pages/settings/addresses.js
-    pages/settings/appearance.js
-    pages/settings/connection.js
-    pages/settings/import.js
-    pages/settings/language.js
-    pages/settings/menu.js
-    pages/settings/privacy.js
-    pages/settings/private-access.js
-    pages/settings/security.js
-    pages/settings/shield.js
-    pages/tasks.js
-    reading/article.js
-    reading/reader.js
-    shield/broken-site.js
-    storage/addresses.js
-    storage/columns.js
-    storage/import-files.js
-    storage/owner.js
-    ui/broken-site-bar.html
-    ui/capture-area.html
-    ui/download-rows.js
-    ui/side-panel-bar.html
-    ui/voice-bar.html
-    ui/voice-bar.js
-    updates/install.js
-    windows/bookmarks-bar.js
-    windows/capture.js
-    windows/devices.js
-    windows/extensions-bar.js
-    windows/fill.js
-    windows/floating-video.js
-    windows/passkeys.js
-    windows/pdf.js
-    windows/permissions.js
-    windows/reading-list.js
-    windows/restart.js
-    windows/tab-groups.js
-    windows/tasks.js
-    windows/tv.js
-    windows/voice.js
-    windows/web-messages.js`.split(/\s+/);
 /// No llevan textos de Ruster: lo generado, lo que solo ve Claude y las listas.
 const FUERA =
   /^(i18n|claude)\/|generated\/|webtorrent\.js$|^pdf\/pdf-lib\.min\.js$|^reading\/readability\/|^preload\.js$|^downloads\/(torrent-engine|ytdlp-signature)\.js$|^extensions\/(api|crx)\.js$|^shield\/(lists|lookalike)\.js$|^updates\/manifest\.js$/;
 /// Nombres propios y palabras del código que parecen textos.
 const PROPIOS = new Set(
-  `Ruster Chromium Chrome Electron Safari Firefox Google DuckDuckGo Brave Bing Ecosia Spotify Netflix YouTube WhatsApp Tor VPN Claude GitHub
+  `Ruster Chromium Chrome Electron Safari Firefox Google DuckDuckGo Brave Bing Ecosia Spotify Netflix YouTube Wikipedia WhatsApp Tor VPN Claude GitHub
   WireGuard Widevine Discord Windows Linux GNOME Nautilus Dolphin Nemo Thunar Caja Finder Nitter Twitter Mullvad Proton Proxy ster Home Local Sync Enter`
     .split(/\s+/)
-    .concat('Chrome Web Store', 'Hong Kong', 'Categories', 'Name', 'Microsoft', 'Extension Settings'),
+    .concat(
+      'Chrome Web Store',
+      'Full HD (1080p)',
+      'Hong Kong',
+      'Categories',
+      'Name',
+      'Microsoft',
+      'Extension Settings',
+    ),
 );
 const CLAVE = /^[a-z][\w-]*(\.[\w-]+)+$/,
   huecos = x =>
@@ -99,6 +36,7 @@ const CLAVE = /^[a-z][\w-]*(\.[\w-]+)+$/,
 export function pareceTexto(s) {
   const t = s.trim();
   if (!/\p{L}{2}/u.test(t) || PROPIOS.has(t)) return false;
+  if (/^(CmdOrCtrl|Cmd|Ctrl|Alt|Shift)(\+|$)/.test(t)) return false; // Una tecla.
   if (
     /^[\w.+-]*:\/\/| HTTP\/1\.1|^\w+\\\[|^[./#@<]|[{};]\s*$|=>|^\w+\(|^--|^data:|^Windows\/|^Internet Explorer\/|^(Local|Sync|Managed) Extension|";v="|^GET |^Page\.|^Espera \(|\\powershell\.exe$|^Ruster: $|^Mozilla/.test(
       t,
@@ -106,10 +44,11 @@ export function pareceTexto(s) {
   )
     return false;
   if (/[áéíóúñ¿¡«»…ÁÉÍÓÚÑ]/.test(t)) return true;
+  if (/^\p{Lu}\p{Ll}+\s\p{L}/u.test(t)) return true;
   if (/^\p{Lu}\p{Ll}{2,}/u.test(t) && !/^[A-Z]\w*[A-Z-]\w*$/.test(t)) return true;
   // Palabras sueltas o pegadas a un dato: «quedan », « de ». Una sola sin espacio alrededor es un código.
   return (
-    /(^|\s)(de|la|el|los|las|un|una|en|y|con|sin|para|por|que|no|se|al|del|a|o|quedan?|webs?|archivos?|enlaces?)(\s|$)/.test(
+    /(^|[\s(])(de|la|el|los|las|un|una|en|y|con|sin|para|por|que|no|se|al|del|a|o|quedan?|webs?|archivos?|enlaces?)(\s|$)/.test(
       s,
     ) && /\s/.test(s)
   );
@@ -223,11 +162,7 @@ const archivos = () =>
     .sort();
 
 /// Lo mira todo. Devuelve `quedan` (por archivo, lo que sigue en español) y `fallos`.
-export function revisa({
-  lee = f => fs.readFileSync(path.join(APP, f), 'utf8'),
-  lista = archivos(),
-  pasados = PASADOS,
-} = {}) {
+export function revisa({ lee = f => fs.readFileSync(path.join(APP, f), 'utf8'), lista = archivos() } = {}) {
   const idiomas = fs.readdirSync(path.join(APP, 'i18n')).filter(f => f.endsWith('.json')),
     T = Object.fromEntries(idiomas.map(f => [f.slice(0, -5), JSON.parse(lee('i18n/' + f))])),
     quedan = {},
@@ -284,7 +219,7 @@ export function revisa({
     const lineaDe = i => t.slice(0, i).split('\n').length;
     for (const m of t.matchAll(/<script>([^]*?)<\/script>/g)) pasa(m[1], lineaDe(m.index) - 1);
     // Con los mismos saltos de línea, para no perder la cuenta.
-    const limpio = t.replace(/<(script|style|svg)\b[^]*?<\/\1>|<!--[^]*?-->|<!doctype[^>]*>/gi, x =>
+    const limpio = t.replace(/<(script|style|svg)\b[^]*?<\/\1\s*>|<!--[^]*?-->|<!doctype[^>]*>/gi, x =>
       x.replace(/[^\n]/g, ' '),
     );
     for (const m of limpio.matchAll(/\s(data-t[\w-]*)="([^"]*)"/g)) {
@@ -313,9 +248,8 @@ export function revisa({
     }
     for (const k of Object.keys(T.es)) if (!Object.hasOwn(x, k)) fallos.push(`${id}.json: falta «${k}»`);
   }
-  for (const f of pasados)
-    for (const { linea, texto } of quedan[f] || [{ linea: 0, texto: 'no existe' }])
-      fallos.push(`${f}:${linea} ya estaba pasado y tiene «${texto}»`);
+  for (const [f, l] of Object.entries(quedan))
+    for (const { linea, texto } of l) fallos.push(`${f}:${linea} tiene un texto escrito en el código: «${texto}»`);
   return { quedan, fallos, cuantos: Object.keys(T.es).length };
 }
 

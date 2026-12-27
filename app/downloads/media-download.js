@@ -10,6 +10,7 @@ const D = require('../storage/data'),
   P = require('../network/proxy'),
   PP = require('../profiles/profiles'),
   R = require('../network/vpn'),
+  { t } = require('../i18n'),
   { conCalma } = require('../profiles/locks');
 const WEBS = [
   'youtube.com',
@@ -141,6 +142,7 @@ P.alCambiar(() => {
 /// En Windows, yt-dlp abre otros procesos y hay que cerrarlos todos.
 const mata = p => {
   if (!p || p.exitCode !== null || p.signalCode) return;
+  // Sin traducir.
   if (WIN)
     spawn(
       path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'),
@@ -226,36 +228,35 @@ const deW7 = () =>
   });
 const claro = e => {
   const m = e.toLowerCase(),
-    t = (...l) => l.some(x => m.includes(x));
-  return t('no se ha podido conectar con la vpn')
-    ? e
-    : t('not on whitelist', 'whitelist')
-      ? 'Ese vídeo no se puede bajar sin salir de la VPN: enseñaría tu conexión'
-      : t('does not pass filter')
-        ? 'Es un directo: solo se puede bajar cuando termine'
-        : t('drm')
-          ? 'Está protegido y no se puede bajar'
-          : t('unsupported url', 'no video', 'no media')
-            ? 'En esta página no hay ningún vídeo ni música que se pueda bajar'
-            : t('not a bot')
-              ? 'YouTube no se fía ahora de esta conexión y pide comprobar que no eres un robot. Prueba más tarde'
-              : t('sign in', 'log in', 'login', 'private', 'cookies')
-                ? 'Esa web pide iniciar sesión, y así no se puede bajar'
-                : t('http error 404', 'http error 410')
-                  ? 'Esa dirección ya no existe'
-                  : t('http error 403', 'http error 401')
-                    ? 'Esa web no deja bajarlo'
-                    : t('http error 5')
-                      ? 'Esa web falla ahora mismo. Prueba más tarde'
-                      : t('resolve', 'connection', 'timed out', 'unreachable')
-                        ? 'No hay conexión con esa web'
-                        : t('no space')
-                          ? 'No queda sitio en el disco'
-                          : e
-                              .replace(/^ERROR:/, '')
-                              .trim()
-                              .replace(/^\[[\w:]+\] ([^\s:]+: )?/, '')
-                              .slice(0, 140) || 'No se ha podido bajar';
+    dice = (...l) => l.some(x => m.includes(x));
+  // Sin traducir lo de aquí: es lo que dice yt-dlp.
+  return dice('not on whitelist', 'whitelist')
+    ? t('bajar.fueraDeVpn')
+    : dice('does not pass filter')
+      ? t('bajar.directo')
+      : dice('drm')
+        ? t('bajar.protegido')
+        : dice('unsupported url', 'no video', 'no media')
+          ? t('bajar.nadaQueBajar')
+          : dice('not a bot')
+            ? t('bajar.youtubeRobot')
+            : dice('sign in', 'log in', 'login', 'private', 'cookies')
+              ? t('bajar.pideSesion')
+              : dice('http error 404', 'http error 410')
+                ? t('bajar.yaNoExiste')
+                : dice('http error 403', 'http error 401')
+                  ? t('bajar.noDeja')
+                  : dice('http error 5')
+                    ? t('bajar.webFalla')
+                    : dice('resolve', 'connection', 'timed out', 'unreachable')
+                      ? t('bajar.sinConexion')
+                      : dice('no space')
+                        ? t('comun.sinSitio')
+                        : e
+                            .replace(/^ERROR:/, '')
+                            .trim()
+                            .replace(/^\[[\w:]+\] ([^\s:]+: )?/, '')
+                            .slice(0, 140) || t('idiomas.noBajado');
 };
 const entorno = privada => [
   '--js-runtimes',
@@ -325,19 +326,22 @@ function argumentos(url, { mp3, calidad, referer, nombre }, dir, privada) {
   if (referer || v !== url) a.push('--referer', referer || 'https://vimeo.com/');
   return [...a, '--', v]; // La dirección va detrás de «--»: nunca se toma por una opción.
 }
+const decimales = (n, d) => t.numero(n, { minimumFractionDigits: d, maximumFractionDigits: d });
+/// Lo que ocupa y lo que queda, como se enseña también en la lista de descargas.
 const tam = n =>
-  (n >= 1e9
-    ? (n / 1e9).toFixed(2) + ' GB'
+  n >= 1e9
+    ? decimales(n / 1e9, 2) + ' GB'
     : n >= 1e6
-      ? (n / 1e6).toFixed(1) + ' MB'
-      : Math.max(1, Math.round(n / 1e3)) + ' kB'
-  ).replace('.', ',');
+      ? decimales(n / 1e6, 1) + ' MB'
+      : Math.max(1, Math.round(n / 1e3)) + ' kB';
 const queda = s =>
   s < 60
-    ? `quedan ${Math.max(1, Math.round(s))} s`
+    ? t('bajar.quedanS', { n: Math.max(1, Math.round(s)) })
     : s < 3600
-      ? `quedan ${Math.round(s / 60)} min`
-      : `quedan ${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+      ? t('bajar.quedanMin', { n: Math.round(s / 60) })
+      : s < 86400
+        ? t('bajar.quedanH', { h: Math.floor(s / 3600), min: Math.round((s % 3600) / 60) })
+        : '';
 /// Lo que cuenta yt-dlp, en una sola barra que nunca va hacia atrás: el vídeo y el sonido se bajan por separado y cada uno pesa lo suyo.
 function cuenta(avisa) {
   let partes = [],
@@ -367,20 +371,20 @@ function cuenta(avisa) {
       return true;
     }
     if (!x.startsWith('RUSTER|')) return false;
-    const [, id, vc, b, t, fi, fc, v, eta] = x.split('|'),
-      total = num(t),
+    const [, id, vc, b, tot, fi, fc, v, eta] = x.split('|'),
+      total = num(tot),
       k = num(fc) > 1 ? num(fi) / num(fc) : total ? num(b) / total : 0;
     hechas[id] = Math.min(1, Math.max(hechas[id] || 0, k));
     n = Math.max(n, partes.length > 1 ? partes.reduce((a, f) => a + f.peso * (hechas[f.id] || 0), 0) : hechas[id]);
     const sin = !total && !(num(fc) > 1),
-      que = partes.length > 1 ? (vc === 'none' ? 'sonido' : 'vídeo') : '';
+      que = partes.length > 1 ? (vc === 'none' ? t('bajar.sonido') : t('bajar.video')) : '';
     avisa({
       n,
       sin,
       nota: [
-        sin ? '' : Math.floor(n * 100) + ' %',
+        sin ? '' : t('comun.porciento', { n: Math.floor(n * 100) }),
         que,
-        total ? `${tam(num(b))} de ${tam(total)}` : num(b) ? tam(num(b)) : '',
+        total ? t('bajar.de', { va: tam(num(b)), total: tam(total) }) : num(b) ? tam(num(b)) : '',
         num(v) ? tam(num(v)) + '/s' : '',
         num(eta) >= 1 ? queda(num(eta)) : '',
       ]
@@ -415,10 +419,10 @@ function bajar(url, que, privada, avisa) {
               n: 1,
               sin: true,
               nota: x.startsWith('[Ex')
-                ? 'Descargado. Convirtiendo a MP3…'
+                ? t('bajar.convirtiendo')
                 : x.startsWith('[M')
-                  ? 'Descargado. Uniendo vídeo y sonido…'
-                  : 'Descargado. Preparando el archivo…',
+                  ? t('bajar.uniendo')
+                  : t('bajar.preparando'),
             });
           else if (x.startsWith('ERROR:') || x.includes('does not pass filter')) error = x;
       };
@@ -426,13 +430,19 @@ function bajar(url, que, privada, avisa) {
       p.stderr.on('data', lee);
       p.on('error', n);
       p.on('close', c => {
+        // Sin traducir: no se enseña, se vuelve a empezar.
         if (p.cortado && !parada) return n(Object.assign(Error('Ha cambiado la conexión'), { cortado: true }));
         const f = fs.readdirSync(dir).find(x => x.endsWith(que.mp3 ? '.mp3' : '.mp4'));
         !c && f ? s(path.join(dir, f)) : n(parada ? cancelada() : Error(error));
       });
     });
   /// Por la VPN, cuando haya conectado. Las ventanas con Tor llevan su propia salida.
-  const espera = () => (typeof privada === 'string' ? null : R.listo()),
+  const espera = () =>
+      typeof privada === 'string'
+        ? null
+        : R.listo().catch(e => {
+            throw Object.assign(e, { claro: true }); // Ya dice qué pasa con la VPN.
+          }),
     va = async () => {
       for (;;)
         try {
@@ -453,7 +463,7 @@ function bajar(url, que, privada, avisa) {
       throw e;
     })
     .catch(e => {
-      throw e.cancelada ? e : Error(claro(e.message));
+      throw e.cancelada || e.claro ? e : Error(claro(e.message));
     });
   return {
     promesa,
@@ -464,4 +474,4 @@ function bajar(url, que, privada, avisa) {
     limpia: () => fs.rm(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }, () => {}),
   };
 }
-module.exports = { cuenta, conocida, bajar, posible, deVimeo, lanza, mata, entorno, PROPIAS };
+module.exports = { tam, queda, cuenta, conocida, bajar, posible, deVimeo, lanza, mata, entorno, PROPIAS };
