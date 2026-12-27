@@ -44,6 +44,7 @@ Baja solo aquello para lo que tengas permiso.
 **Día a día**
 
 - **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra. Si prefieres algo más simple, hay uno tradicional.
+- **Pestañas fijadas y grupos** con nombre y color, y cada ventana vuelve como estaba.
 - Pestañas, marcadores con carpetas, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.

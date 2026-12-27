@@ -13,7 +13,7 @@ module.exports = Base =>
           c = MAC ? i.meta : i.control,
           k = i.key.length === 1 ? i.key.toLowerCase() : i.key,
           s = i.shift,
-          l = v.pestanas,
+          l = v.visibles(),
           n = l.indexOf(v.actual);
         const salta = d => v.elige(l[(n + d + l.length) % l.length]);
         let f;
@@ -22,7 +22,7 @@ module.exports = Base =>
         else if (c && !i.alt) {
           f = {
             t: s ? () => v.reabre() : () => v.nueva(),
-            w: s ? () => v.w.close() : () => v.actual && v.cierra(v.actual),
+            w: s ? () => v.w.close() : () => v.cierraActual(),
             n: s ? () => S.privada() : () => new S.Ventana().nueva(),
             l: () => v.enfocaBarra(),
             r: () => v.recarga(s),

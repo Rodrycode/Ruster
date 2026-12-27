@@ -1,5 +1,5 @@
 // Las cookies de terceros, bloqueadas desde que se abre Ruster. Con a.localhost y b.localhost: son webs distintas y dejan usar Secure.
-process.env.THIRD_PARTY = '1';
+process.env.SAVED = JSON.stringify({ bloqueaTerceros: true });
 const http = require('http');
 require('./harness')(async ({ R, ok, hasta, va }) => {
   const llega = {},

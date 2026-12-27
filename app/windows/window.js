@@ -13,6 +13,7 @@ const path = require('path'),
 const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
 const PARTES = [
   require('./tabs'),
+  require('./tab-groups'),
   require('./page-events'),
   require('./toolbar'),
   require('./panel'),
@@ -24,7 +25,7 @@ const PARTES = [
 /// Entre 180 y 400, o el de siempre si no es un número.
 const anchoColumna = n => (Number.isFinite(+n) ? Math.min(400, Math.max(180, Math.round(+n))) : 220);
 class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
-  constructor({ privada = null, emergente = false, web = null, ancho, alto, x, y } = {}) {
+  constructor({ privada = null, emergente = false, web = null, ancho, alto, x, y, maximizada } = {}) {
     super();
     const g = (!emergente || web) && D.datos().ventana;
     this.privada = privada;
@@ -32,6 +33,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     this.web = web;
     this.emergente = emergente || !!web;
     this.pestanas = [];
+    this.grupos = []; // tab-groups.js
     this.actual = null;
     this.cerradas = [];
     this.abierto = null;
@@ -90,7 +92,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
         this.cierraPanel(['menu']);
       }
     });
-    if (g?.maximizada) this.w.maximize();
+    if (maximizada ?? g?.maximizada) this.w.maximize();
     this.w.once('ready-to-show', () => this.w.show());
     this.w.on('resize', () => {
       this.cierraPanel(['menu', 'extensiones']);
@@ -106,8 +108,15 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
         this.coloca();
         this.pinta();
       });
+    // Dónde está cada ventana también se guarda, cuando deja de moverse.
+    for (const e of ['move', 'resize'])
+      this.w.on(e, () => {
+        clearTimeout(this.relojSitio);
+        this.relojSitio = setTimeout(guardaSesion, 600);
+      });
     this.w.on('close', e => this.alCerrar(e));
     this.w.on('closed', () => {
+      clearTimeout(this.relojSitio);
       ventanas.delete(this);
       this.pestanas = [];
       this.cierraBurbuja();

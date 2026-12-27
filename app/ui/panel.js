@@ -888,6 +888,48 @@ const P = {
     setTimeout(() => (document.getElementById(antes) || k.querySelector('input')).focus(), 30);
     return k;
   },
+  /// Se aplica según se cambia; no hay nada que aceptar.
+  grupo: d => {
+    const n = el('input', {
+        value: d.nombre,
+        maxLength: 40,
+        placeholder: 'Trabajo, Viaje…',
+        ariaLabel: 'Nombre del grupo',
+        oninput: () => di('grupo-cambia', { id: d.id, nombre: n.value }),
+      }),
+      colores = d.colores.map(([k, nombre]) => {
+        const b = el('button', {
+          type: 'button',
+          className: 'col',
+          title: nombre,
+          ariaLabel: nombre,
+          ariaPressed: String(k === d.color),
+          onclick: () => {
+            for (const x of colores) x.ariaPressed = String(x === b);
+            di('grupo-cambia', { id: d.id, color: k });
+          },
+        });
+        b.style.background = k;
+        return b;
+      });
+    setTimeout(() => n.focus(), 30);
+    return caja(
+      'gru',
+      el('h2', { textContent: 'Grupo de pestañas' }),
+      el(
+        'form',
+        {
+          onsubmit: e => {
+            e.preventDefault();
+            fuera();
+          },
+        },
+        n,
+        el('div', { className: 'cols', role: 'group', ariaLabel: 'Color' }, ...colores),
+        el('div', { className: 'b' }, el('button', { className: 'si', textContent: 'Hecho' })),
+      ),
+    );
+  },
   marcador: d => {
     const n = el('input', { value: d.titulo, maxLength: 500 }),
       u = el('input', { value: d.url, spellcheck: false, placeholder: 'ejemplo.com' }),

@@ -52,8 +52,7 @@ app.on('web-contents-created', (_, wc) => {
   wc.on('render-process-gone', (_, d) => R.caidas.push('proceso ' + d.reason + ' ' + wc.getURL()));
 });
 // Lo que se lee antes de que Chromium esté listo tiene que estar ya guardado.
-if (process.env.THIRD_PARTY)
-  require('fs').writeFileSync(require('path').join(D, 'datos.json'), JSON.stringify({ bloqueaTerceros: true }));
+if (process.env.SAVED) require('fs').writeFileSync(require('path').join(D, 'datos.json'), process.env.SAVED);
 require(process.env.APP + '/main.js');
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');

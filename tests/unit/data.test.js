@@ -36,3 +36,21 @@ test('enlaces magnet', () => {
   for (const u of ['magnet:?dn=x', `magnet:?xt=urn:btih:${h.slice(1)}`, `https://a.test/?xt=urn:btih:${h}`])
     assert.equal(T.esMagnet(u), false, u);
 });
+test('la sesión de antes, sin ventanas, pasa a ser una', () => {
+  const [a, b] = ['https://a.test/', 'https://b.test/'].map(url => ({ url, titulo: url }));
+  assert.deepEqual(D.ventanasDe([a, b]), [{ actual: 0, grupos: [], pestanas: [a, b] }]);
+  const v = { ancho: 800, actual: 1, grupos: [{ id: 'g' }], pestanas: [a, { ...b, grupo: 'g' }] };
+  assert.deepEqual(D.ventanasDe([v]), [v]);
+  // Lo que no vale se quita, y la que se veía sigue siendo la misma.
+  assert.equal(D.ventanasDe([{ ...v, pestanas: [{ url: 'file:///x' }, b], actual: 1 }])[0].actual, 0);
+  for (const mal of [
+    null,
+    'x',
+    {},
+    [null],
+    [{ pestanas: 'x' }],
+    [{ pestanas: [] }],
+    [{ pestanas: [null, { url: 1 }] }],
+  ])
+    assert.deepEqual(D.ventanasDe(mal), []);
+});

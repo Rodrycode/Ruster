@@ -20,7 +20,7 @@ const PORDEFECTO = {
   columnas: null, // Las lleva columns.js, con sus páginas y el aspecto de la página de inicio.
   paginas: [],
   vistaInicio: {},
-  sesion: [],
+  sesion: [], // Las ventanas abiertas, con sus pestañas y sus grupos: windows/saved-session.js.
   barra: true,
   buscador: 'Google',
   restaurar: false,
@@ -128,11 +128,28 @@ function temaDelInicio(g) {
   if (!g.tema && ['claro', 'oscuro'].includes(tema)) g.tema = tema;
   return true;
 }
+/// La sesión era una lista de pestañas sin ventanas: pasa a ser una sola. Lo que no se entienda se deja fuera, sin perder lo demás.
+function ventanasDe(l) {
+  if (!Array.isArray(l)) return [];
+  const vale = p => p && typeof p.url === 'string' && !!origen(p.url),
+    sueltas = l.filter(vale);
+  if (sueltas.length) return [{ actual: 0, grupos: [], pestanas: sueltas }];
+  return l
+    .filter(v => Array.isArray(v?.pestanas))
+    .map(v => {
+      const actual = v.pestanas[v.actual],
+        pestanas = v.pestanas.filter(vale),
+        grupos = (Array.isArray(v.grupos) ? v.grupos : []).filter(g => g?.id);
+      return { ...v, grupos, pestanas, actual: Math.max(0, pestanas.indexOf(actual)) };
+    })
+    .filter(v => v.pestanas.length);
+}
 const datos = () => {
   if (!d) {
     const g = leer(path.join(carpeta(), 'datos.json')),
       pasado = temaDelInicio(g);
     d = { ...PORDEFECTO, ...(g || anterior()) };
+    d.sesion = ventanasDe(d.sesion);
     if (olvidaReservadas() || pasado || !g) guardar();
   }
   return d;
@@ -211,11 +228,13 @@ const reservada = url => !!deLista(url);
 /// De esas webs no se guarda nada: ni lo de ahora ni lo que hubiera de antes.
 function olvidaReservadas() {
   let n = 0;
-  for (const k of ['historial', 'sesion']) {
-    const l = d[k].filter(x => !reservada(x.url));
-    n += d[k].length - l.length;
-    d[k] = l;
-  }
+  const sin = l => {
+    const r = l.filter(x => !reservada(x.url));
+    n += l.length - r.length;
+    return r;
+  };
+  d.historial = sin(d.historial);
+  d.sesion = ventanasDe(d.sesion.map(v => ({ ...v, pestanas: sin(v.pestanas) })));
   const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
   n += d.sinceras.length - l.length;
   d.sinceras = l;
@@ -348,6 +367,7 @@ module.exports = {
   visita,
   mayores,
   deLista,
+  ventanasDe,
   reservada,
   olvidaReservadas,
   sugerencias,

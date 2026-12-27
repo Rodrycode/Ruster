@@ -22,6 +22,7 @@ const A = require('../windows/appearance'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
   { dominio } = require('../storage/domain'),
+  { abreSesion } = require('../windows/saved-session'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
@@ -46,9 +47,7 @@ const ORDENES = {
   ...require('../updates/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
-    const l = previa.pestanas;
-    previa.pestanas = [];
-    l.forEach((p, i) => v.nueva(p.url, { delante: !i, dormida: !!i, titulo: p.titulo }));
+    if (!v.privada && previa.cuantas()) abreSesion(previa.coge(), v);
   },
   /// De una vez, lo que cabe en pantalla, y cuántas hay desde cada fecha.
   historial: x => {

@@ -42,9 +42,12 @@ ipcMain.on('interfaz', (e, o, x) => {
     lista: () => v.pintaYa(),
     'panel-listo': () => v.muestra(),
     elige: () => v.elige(p),
-    cierra: () => p && v.cierra(p),
+    cierra: () => p && !p.fijada && v.cierra(p),
     nueva: () => v.nueva(),
-    mueve: () => p && v.mueve(p, x.i),
+    mueve: () => p && v.mueve(p, x.i, x.grupo),
+    'grupo-pliega': () => v.pliega(x),
+    'grupo-menu': () => v.menuGrupo(x),
+    'grupo-cambia': () => v.cambiaGrupo(x),
     suelta: () => {
       if (p && v.pestanas.length > 1) v.lleva(p, new Ventana({ privada: v.privada }));
     },

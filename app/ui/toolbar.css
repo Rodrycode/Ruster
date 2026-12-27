@@ -228,6 +228,75 @@ body:not(.emergente) #semaforo {
 .p.estrecha.si .dib {
   display: none;
 }
+/* Fijadas: solo el icono, y con sonido, el altavoz en su esquina. */
+.p[hidden] {
+  display: none;
+}
+.p.fija {
+  flex: 0 0 38px;
+  width: 38px;
+  justify-content: center;
+  padding: 0;
+}
+.p.fija span,
+.p.fija .x {
+  display: none;
+}
+.p.fija .a {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 15px;
+  height: 15px;
+  background: var(--marco);
+}
+.p.fija .a svg {
+  width: 11px;
+  height: 11px;
+}
+/* Los grupos: un rótulo de su color y una raya en sus pestañas. */
+.gr {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  align-self: center;
+  width: auto;
+  max-width: 150px;
+  height: 20px;
+  margin: 0 5px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--gc);
+  color: #1f1f1f;
+  font-size: 12px;
+  font-weight: 600;
+  -webkit-app-region: no-drag;
+}
+.gr:hover {
+  background: var(--gc);
+  filter: brightness(1.08);
+}
+.gr span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gr b:empty,
+.gr.mudo span {
+  display: none;
+}
+.gr.mudo:not(.plegado) {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+.p.en {
+  box-shadow: inset 0 -2px var(--gc);
+}
+.gr + .p::before {
+  display: none;
+}
 #nueva {
   width: 28px;
   height: 28px;
@@ -865,6 +934,34 @@ body.lado:not(.emergente) #semaforo {
 }
 .lado .p::before {
   display: none;
+}
+/* En la columna hay sitio para el título: las fijadas solo pierden la equis. */
+.lado:not(.contraida) .p.fija {
+  justify-content: flex-start;
+  padding: 0 7px 0 12px;
+}
+.lado:not(.contraida) .p.fija span {
+  display: block;
+}
+.lado:not(.contraida) .p.fija .a {
+  position: static;
+  width: 20px;
+  height: 20px;
+  background: none;
+}
+.lado .p.en {
+  box-shadow: inset 3px 0 var(--gc);
+}
+.lado .gr {
+  align-self: flex-start;
+  max-width: calc(100% - 10px);
+  margin: 4px 5px 2px;
+}
+.lado.contraida .gr {
+  align-self: center;
+  max-width: 34px;
+  padding: 0 4px;
+  margin: 4px 0 2px;
 }
 .lado #nueva,
 .lado #contrae {
