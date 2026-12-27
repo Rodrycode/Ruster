@@ -37,6 +37,7 @@ module.exports = Base =>
     }
     abre(tipo, datos = {}) {
       if (this.abierto?.tipo === 'torrent' && tipo !== 'torrent') this.mirando?.cancela();
+      if (tipo !== 'captura') this.sueltaCaptura();
       this.abierto = { tipo, datos };
       this.muestra();
       if (!['sugerencias', 'aviso', 'defecto', 'version', 'rellenar'].includes(tipo)) this.panel.webContents.focus();
@@ -45,6 +46,7 @@ module.exports = Base =>
       if (this.abierto && (!tipos || tipos.includes(this.abierto.tipo))) {
         if (this.abierto.tipo === 'buscar') this.wc?.stopFindInPage('keepSelection');
         if (this.abierto.tipo === 'torrent') this.mirando?.cancela();
+        if (this.abierto.tipo === 'captura') this.sueltaCaptura();
         this.abierto = null;
         this.muestra();
       }
@@ -127,6 +129,7 @@ module.exports = Base =>
           descargas: w - an - 40,
           bajar: w - an - 80,
           guardar: w - an - 90,
+          lecturas: w - an - 90,
           avanzada: w - an - 40,
           lista: w - an - 40,
           torrent: w - an - 40,

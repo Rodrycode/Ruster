@@ -35,6 +35,10 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Ruster en inglés**, además de en español. La primera vez coge el de tu sistema, y se cambia en *Ajustes* > *General* > *Idioma*. Quien ya lo usaba sigue en español (#92).
 - **Contraseñas**: buscar, ver, editar, añadir a mano y exportar. Antes de enseñar una, el equipo pregunta quién eres: tu clave en Linux, Touch ID o la clave en Mac y Windows Hello en Windows. Si una web tiene varias cuentas, eliges; y al registrarte, Ruster propone una segura (#95).
 - **Tus datos**: guarda nombre, correo, teléfono y dirección, cifrados, y rellena con ellos los formularios. La web no recibe nada hasta que eliges, y solo se rellena lo que se ve (#104).
+- **Modo lectura**: el artículo limpio, con la letra, el ancho y los colores que quieras. Con el botón que sale en la barra o con `Alt+R`. Al imprimir y al guardar como PDF sale así (#101).
+- **Leer en voz alta** un artículo o lo que selecciones, con el botón derecho o desde el menú. Con las voces de tu equipo: nada sale de él (#148).
+- **Lista de lectura**: guarda una página con un clic y léela después. Los artículos, también sin conexión. En incógnito y Tor no se guarda nada (#149).
+- **Captura de la página**: lo que se ve, un trozo o entera, de arriba abajo. En el menú o con `Ctrl+Mayús+S`, para copiarla o guardarla (#103).
 
 ## 0.8.3
 

@@ -7,6 +7,7 @@ const B = require('../downloads/media-download'),
   F = require('../storage/suggestions'),
   R = require('../windows/fill'),
   W = require('../windows/floating-video'),
+  J = require('../reading/reader'),
   K = require('../storage/clipboard'),
   Q = require('../storage/clear-data'),
   G = require('../downloads/downloads'),
@@ -35,7 +36,9 @@ function sugiere(v, x, sigue) {
 }
 ipcMain.on('interfaz', (e, o, x) => {
   const v = [...ventanas].find(v =>
-    [v.w, v.panel, v.banda, v.panelExtension?.cabeza].some(y => y?.webContents === e.sender),
+    [v.w, v.panel, v.banda, v.voz?.vista, v.recorte?.vista, v.panelExtension?.cabeza].some(
+      y => y?.webContents === e.sender,
+    ),
   );
   if (!v || e.senderFrame !== e.sender.mainFrame) return;
   const p = v.pestanas.find(p => p.id === (x?.id ?? x)),
@@ -173,6 +176,14 @@ ipcMain.on('interfaz', (e, o, x) => {
     'cierra-lateral': () => v.cierraLateral(),
     bajar: () => (v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' })),
     flotante: () => W.cambia(v.actual),
+    lectura: () => J.cambia(v),
+    captura: () => b?.tipo === 'captura' && v.haceCaptura(x),
+    'captura-copia': () => v.copiaCaptura(),
+    'captura-guarda': () => v.guardaCaptura(),
+    recorta: () => e.sender === v.recorte?.vista.webContents && v.recorta(x),
+    luego: () => v.leeLuego(),
+    lecturas: () => v.haceLectura(x || {}),
+    voz: () => e.sender === v.voz?.vista.webContents && v.vozDice(x),
     avanzada: () => {
       avanzada(v);
     },

@@ -7,13 +7,23 @@ const mundo = (func, args = []) => {
     console.warn(e);
   }
 };
-if (location.protocol === 'ruster:') {
-  contextBridge.exposeInMainWorld('ruster', {
-    di: (o, x) => ipcRenderer.invoke('pagina', o, x),
-    oye: f => {
-      ipcRenderer.on('pagina', (_, d) => f(d));
-    },
+// Lo que pide el modo lectura (app/reading/reader.js), en otro mundo aparte. Desde fuera, el motor espera a que cargue hasta la última imagen.
+if (window === top)
+  ipcRenderer.on('dentro', (_, id, code) => {
+    const fin = r => ipcRenderer.send('dentro', id, r);
+    webFrame.executeJavaScriptInIsolatedWorld(4243, [{ code }]).then(fin, () => fin(null));
   });
+if (location.protocol === 'ruster:') {
+  // El modo lectura enseña lo de una web: solo tiene lo suyo, y nada de los ajustes.
+  if (location.hostname === 'lectura')
+    contextBridge.exposeInMainWorld('ruster', { lectura: (o, x) => ipcRenderer.invoke('lectura', o, x) });
+  else
+    contextBridge.exposeInMainWorld('ruster', {
+      di: (o, x) => ipcRenderer.invoke('pagina', o, x),
+      oye: f => {
+        ipcRenderer.on('pagina', (_, d) => f(d));
+      },
+    });
 } else if (/^https?:$/.test(location.protocol)) {
   const huesped = location.hostname;
   // Los retoques de las listas, antes que el código de la página. Así no los frena la política de seguridad de la web.
@@ -29,6 +39,12 @@ if (location.protocol === 'ruster:') {
       enumerable: true,
     });
   });
+  // Las voces de Linux son para leer en voz alta desde Ruster. Una web no necesita la lista, y serviría para reconocer el equipo.
+  if (process.platform === 'linux')
+    mundo(() => {
+      const P = window.SpeechSynthesis?.prototype;
+      if (P) P.getVoices = new Proxy(P.getVoices, { apply: (f, t, a) => (Reflect.apply(f, t, a), []) });
+    });
   // Lo mismo que dice la cabecera: a qué webs, en app/network/honest-sites.js y learned-sites.js.
   if (ipcRenderer.sendSync('con-escudo', 'sincera'))
     mundo(

@@ -1363,3 +1363,69 @@ button:disabled {
   margin-top: 12px;
   border-radius: 8px;
 }
+.lec {
+  width: 380px;
+}
+.lec .lis {
+  max-height: 420px;
+}
+.lec h3 {
+  margin: 10px 8px 4px;
+  color: var(--s);
+  font-size: 12px;
+  font-weight: 500;
+}
+.lec .ex .abre {
+  height: 46px;
+}
+.lec .fija:not(:hover, :focus-visible) {
+  opacity: 0.75;
+}
+.cap {
+  width: 340px;
+}
+.cap .op {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: none;
+  color: var(--t);
+  font-weight: 400;
+}
+.cap .op:hover {
+  background: var(--campo);
+  filter: none;
+}
+.cap svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cap img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 12px auto 0;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #8885;
+}
+.cap progress {
+  width: 100%;
+  margin: 12px 0 4px;
+}
+.cap .falta {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--campo);
+  color: var(--t);
+}

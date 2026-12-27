@@ -16,6 +16,8 @@ if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster')
 const I = require('./i18n');
 app.commandLine.appendSwitch('lang', I.arranca());
 require('./network/languages').sinRepetir(process.env, process.platform, I.mandos.listo ? I.t.idioma : '');
+// En Linux el motor no habla si no se le dice. Las webs siguen sin ver las voces (inject/preload.js): son muchas y dirían qué equipo es.
+if (LINUX) app.commandLine.appendSwitch('enable-speech-dispatcher');
 // Los nombres que las webs piden por adelantado se consultan por la conexión normal aunque haya proxy o Tor: medido, y con esto no se piden.
 app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
 // Un programa WebAssembly que se sale de su memoria tiene que recibir un error y seguir. El motor lo deja en manos de una señal del

@@ -49,7 +49,10 @@ Baja solo aquello para lo que tengas permiso.
 - Propone contraseñas seguras y rellena los formularios con tus datos de contacto.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
-- Guarda páginas como PDF.
+- **Modo lectura**: solo el artículo y sus imágenes, con letra cómoda. Con el botón que sale en la barra. No se guarda nada.
+- **Lista de lectura**: páginas guardadas para después. Los artículos se leen también sin conexión.
+- **Leer en voz alta** un artículo o lo seleccionado, con las voces del equipo. Las que mandan el texto a internet no se usan. En Linux hacen falta `speech-dispatcher` y `espeak-ng`.
+- Guarda páginas como PDF, o como imagen: lo que se ve, un trozo o la página entera.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - Varios iconos para la aplicación, o una imagen tuya.
@@ -151,6 +154,8 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Pestaña siguiente / anterior | `Ctrl+Tab` / `Ctrl+Mayús+Tab` | `⌃Tab` / `⌃⇧Tab` |
 | Ventana nueva | `Ctrl+N` | `⌘N` |
 | Ventana de incógnito | `Ctrl+Mayús+N` | `⇧⌘N` |
+| Modo lectura | `Alt+R` | `⌥⌘R` |
+| Capturar la página | `Ctrl+Mayús+S` | `⇧⌘S` |
 | Ventana con Tor | `Alt+Mayús+N` | `⌥⇧N` |
 | Ir a la barra de direcciones | `Ctrl+L` | `⌘L` |
 | Buscar en la página | `Ctrl+F` | `⌘F` |
@@ -236,6 +241,8 @@ Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su mo
 Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda. Para verlas, copiarlas, editarlas o exportarlas, el equipo pregunta antes quién eres, y vale un minuto: en Linux con polkit, en Mac con Touch ID o la clave, y en Windows con Windows Hello. Si el equipo no puede preguntarlo, la página de contraseñas lo dice. El archivo que se exporta no va cifrado.
 
 Los datos de contacto de *Ajustes* > *Tus datos* se cifran igual. Una web no sabe que los hay hasta que eliges una ficha, y recibe solo lo de los campos que se ven. En incógnito hay que pedirlo con el botón derecho, y con Tor no se rellenan.
+
+La lista de lectura guarda en `lecturas/` el texto y las imágenes de cada artículo, sin cifrar, hasta que lo quitas de ella. Al guardarlo se piden sus imágenes a la web, sin cookies. De incógnito, con Tor y de las webs de *Acceso privado* no se guarda.
 
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
@@ -329,6 +336,8 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/ui/` | La barra, los menús y los avisos |
 | `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/i18n/` | Los textos de Ruster, un archivo por idioma, y en cuál se abre |
+| `app/reading/` | El modo lectura: sacar el artículo con [Readability](https://github.com/mozilla/readability) y limpiarlo. Su página no tiene acceso a los ajustes |
+| `app/capture/` | La captura de la página entera |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |

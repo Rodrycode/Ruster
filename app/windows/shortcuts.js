@@ -1,6 +1,7 @@
 'use strict';
 // Los atajos de teclado: los mismos que Chrome.
 const F = require('./fill'),
+  J = require('../reading/reader'),
   S = require('./shared'),
   Z = require('../extensions/extensions');
 const { INICIO, MAC, deWC } = S;
@@ -30,7 +31,7 @@ module.exports = Base =>
             r: () => v.recarga(s),
             f: () => v.abre('buscar'),
             p: () => v.wc?.print(),
-            s: s ? null : () => v.guardaPagina(),
+            s: s ? () => v.capturar() : () => v.guardaPagina(),
             d: () => v.guardar(),
             0: () => v.zoom(0),
             '+': () => v.zoom(1),
@@ -67,7 +68,9 @@ module.exports = Base =>
             ArrowRight: () => v.wc?.navigationHistory.goForward(),
             Home: () => v.ir(INICIO),
             d: () => v.enfocaBarra(),
+            r: () => J.cambia(v),
           }[k];
+        else if (MAC && i.meta && i.alt && i.code === 'KeyR') f = () => J.cambia(v);
         else if (MAC && i.meta && i.alt)
           f = { i: () => v.herramientas(), l: () => v.abreInterna('ruster://descargas/') }[k];
         else if (!i.alt && !i.control && !i.meta)

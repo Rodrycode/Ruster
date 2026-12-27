@@ -4,6 +4,8 @@ app/downloads/webtorrent.js
 app/extensions/generated
 app/shield/resources.json
 app/shield/filters.dat
+# De Mozilla, sin tocar
+app/reading/readability/
 **/package-lock.json
 **/target/
 dist/

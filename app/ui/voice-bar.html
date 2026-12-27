@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+    <title>Leer en voz alta</title>
+    <link rel="stylesheet" href="voice-bar.css" />
+  </head>
+  <body>
+    <button id="antes" title="Frase anterior" aria-label="Frase anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-8 6 8 6zM6 6v12" /></svg></button
+    ><button id="pausa" title="Pausa" aria-label="Pausa">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="p" d="M9 6v12M15 6v12" />
+        <path class="s" d="M8 5.500l10 6.500-10 6.500z" />
+      </svg></button
+    ><button id="despues" title="Frase siguiente" aria-label="Frase siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l8 6-8 6zM18 6v12" /></svg>
+    </button>
+    <p id="dice" role="status">Preparando la voz…</p>
+    <select id="voz" title="Voz" aria-label="Voz" hidden></select>
+    <select id="ritmo" title="Velocidad" aria-label="Velocidad"></select>
+    <button id="cierra" title="Dejar de leer" aria-label="Dejar de leer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <script src="voice-bar.js"></script>
+  </body>
+</html>

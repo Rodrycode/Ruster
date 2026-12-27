@@ -1,0 +1,49 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+body {
+  cursor: crosshair;
+  background: #0006;
+}
+body.va {
+  background: transparent;
+}
+#marco {
+  position: fixed;
+  border: 1.5px solid #fff;
+  outline: 1px solid #1a73e8;
+  box-shadow: 0 0 0 200vmax #0006;
+}
+#marco[hidden] {
+  display: none;
+}
+p {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  translate: -50%;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 9px 18px;
+  border-radius: 20px;
+  background: #2b2c30;
+  color: #fff;
+  font:
+    13.5px 'DM Sans',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  pointer-events: none;
+}
+.va p {
+  display: none;
+}

@@ -37,11 +37,13 @@ const A = require('../windows/appearance'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeCSV, escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
   { ponDefecto } = require('../windows/default-browser');
-const { Ventana, ventanas, deWC, todas } = V;
+const { Ventana, ventanas, deWC, todas } = V,
+  { deFiar } = require('../windows/shared');
 const LINUX = process.platform === 'linux';
+// La de lectura no: lo que enseña es de una web. Tiene su propio canal, en reading/reader.js.
 const interno = e => {
   const f = e.senderFrame;
-  return f && f === e.sender.mainFrame && f.url.startsWith('ruster://') ? deWC.get(e.sender) : null;
+  return f && f === e.sender.mainFrame && deFiar(f.url) ? deWC.get(e.sender) : null;
 };
 const elige = async (v, title, ext) => {
   const r = await dialog.showOpenDialog(v.w, {

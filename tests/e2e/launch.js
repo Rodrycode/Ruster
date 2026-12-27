@@ -33,6 +33,8 @@ if (process.platform !== 'linux') {
   clipboard.writeText = async t => void (copiado = t);
   clipboard.clear = async () => void (copiado = '');
 }
+// Como en una pantalla de mucha resolución.
+if (process.env.SCALE) app.commandLine.appendSwitch('force-device-scale-factor', process.env.SCALE);
 app.commandLine.appendSwitch(
   'host-resolver-rules',
   'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND',

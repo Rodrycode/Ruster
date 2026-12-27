@@ -4,6 +4,6 @@ contextBridge.exposeInMainWorld('ruster', {
   textos: ipcRenderer.sendSync('textos'),
   di: (o, x) => ipcRenderer.send('interfaz', o, x),
   oye: (c, f) => {
-    if (['estado', 'panel', 'enfoca', 'enlace', 'menu-cerrado'].includes(c)) ipcRenderer.on(c, (_, d) => f(d));
+    if (['estado', 'panel', 'enfoca', 'enlace', 'menu-cerrado', 'voz'].includes(c)) ipcRenderer.on(c, (_, d) => f(d));
   },
 });

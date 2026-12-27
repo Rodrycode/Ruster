@@ -100,6 +100,7 @@ module.exports = Base =>
       Z.elegida(this, p);
       if (antes !== p) {
         this.cierraPanel();
+        this.sueltaCaptura();
         this.cierraBurbuja();
         if (antes?.vista) antes.vista.setVisible(false);
       }
@@ -130,6 +131,7 @@ module.exports = Base =>
     /// A otra ventana, con la página viva. Con `grupo` van varias seguidas, y al final se elige.
     lleva(p, otra, grupo = null) {
       if (this.privada !== otra.privada) return;
+      if (this.voz?.p === p) this.callaVoz();
       const i = this.pestanas.indexOf(p);
       this.pestanas.splice(i, 1);
       p.grupo = grupo;

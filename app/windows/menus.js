@@ -7,6 +7,7 @@ const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   F = require('./floating-video'),
   R = require('./fill'),
+  J = require('../reading/reader'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -172,6 +173,7 @@ module.exports = Base =>
             click: () => this.nueva(D.busca(s, this.tor), { tras: p }),
           },
         );
+        if (p) m.push({ label: 'Leer en voz alta', click: () => this.leeEnVoz(p, s) });
         sep();
       }
       if (p && !c.linkURL && c.mediaType === 'none' && !c.isEditable && !c.selectionText) {
@@ -184,6 +186,19 @@ module.exports = Base =>
           },
           { label: 'Recargar', click: () => this.recarga() },
           { type: 'separator' },
+          ...(J.enLectura(p) || p.articulo
+            ? [
+                {
+                  label: J.enLectura(p) ? 'Salir del modo lectura' : 'Modo lectura',
+                  click: () => J.cambia(this, p),
+                },
+                { label: 'Leer el artículo en voz alta', click: () => this.leeEnVoz(p) },
+                { type: 'separator' },
+              ]
+            : []),
+          ...(this.paraLuego(p) && !this.enLista(p)
+            ? [{ label: 'Guardar para leer después', click: () => this.leeLuego(p) }]
+            : []),
           { label: 'Guardar como…', click: () => this.guardaPagina() },
           { label: 'Imprimir…', click: () => wc.print() },
           {
@@ -285,7 +300,10 @@ module.exports = Base =>
     menuPestana(p) {
       const otras = [...ventanas].filter(v => v !== this && v.privada === this.privada && !v.emergente);
       Menu.buildFromTemplate([
-        { label: 'Recargar', click: () => p.vista?.webContents.reload() },
+        {
+          label: 'Recargar',
+          click: () => (J.enLectura(p) ? this.carga(p, p.url) : p.vista?.webContents.reload()),
+        },
         { label: 'Duplicar', click: () => this.nueva(p.url, { tras: p }) },
         ...this.menuDeGrupos(p),
         {
@@ -345,6 +363,7 @@ module.exports = Base =>
         sep,
         a('Historial', MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),
         a('Marcadores', 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),
+        ...(this.privada ? [] : [a('Lista de lectura', undefined, () => this.listaLectura())]),
         a('Barra de marcadores', 'CmdOrCtrl+Shift+B', () => this.cambiaBarra(), { si: !!D.datos().barra }),
         a('Descargas', MAC ? 'Alt+Cmd+L' : 'Ctrl+J', () => this.abreInterna('ruster://descargas/')),
         a('Contraseñas', undefined, () => this.abreInterna('ruster://claves/')),
@@ -353,11 +372,18 @@ module.exports = Base =>
         { texto: 'Zoom', zoom: this.porciento() },
         a('Pantalla completa', MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
         a('Buscar en la página…', 'CmdOrCtrl+F', () => this.abre('buscar')),
+        ...(J.enLectura(this.actual) || this.actual?.articulo
+          ? [
+              a('Modo lectura', MAC ? 'Alt+Cmd+R' : 'Alt+R', () => J.cambia(this), { si: J.enLectura(this.actual) }),
+              a('Leer en voz alta', undefined, () => this.leeEnVoz(this.actual)),
+            ]
+          : []),
         ...(F.estado(this.actual)
           ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]
           : []),
         sep,
         a('Imprimir…', 'CmdOrCtrl+P', () => this.wc?.print()),
+        a('Capturar la página…', 'CmdOrCtrl+Shift+S', () => this.capturar()),
         a('Guardar como PDF…', undefined, () => this.guardaPDF()),
         a('Guardar página como…', 'CmdOrCtrl+S', () => this.guardaPagina()),
         ...(S.Ventana.bajable(this.actual?.url || '', true)
