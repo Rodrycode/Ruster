@@ -108,8 +108,10 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, tam, foto, mira, va
   ok('con Atrás', await R(() => R.v().wc.navigationHistory.canGoBack()));
   await barra.click('#atras');
   ok('y funciona', await hasta(() => R((_, u) => R.v().actual.url === u, W + '/uno')), await R(() => R.v().actual.url));
+  await hasta(() => R(() => !R.v().actual.cargando && !R.v().actual.pide)); // Cargando no se duerme.
   await atras();
-  ok('otra vez, ahora con Adelante', (await duerme('Uno')) === '');
+  const otra = await duerme('Uno');
+  ok('otra vez, ahora con Adelante', otra === '', otra);
   await R(() => R.v().elige(R.p('Uno')));
   ok('sigue estando', await hasta(() => R(() => R.v().wc.navigationHistory.canGoForward())));
   await R(() => {
