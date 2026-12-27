@@ -182,6 +182,7 @@ export default [
         __FRAUDE__: 'readonly',
         __DIRECCIONES__: 'readonly',
         direcciones: 'readonly',
+        __ESCRITO__: 'readonly',
         __PARAMETROS__: 'readonly',
         __LIMPIADOR__: 'readonly',
         limpiador: 'readonly',
@@ -225,5 +226,8 @@ export default [
     rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^direcciones$', caughtErrors: 'none' }] },
   },
   { files: ['inject/pdf.js'], languageOptions: { globals: { chrome: 'readonly' } } },
-  { files: ['inject/floating.js', 'inject/translate.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
+  {
+    files: ['inject/floating.js', 'inject/translate.js', 'inject/typing.js'],
+    languageOptions: { globals: { ipcRenderer: 'readonly' } },
+  },
 ];

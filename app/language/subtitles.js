@@ -110,7 +110,7 @@ function coloca(v) {
   // La pestaña se puede llevar a otra ventana.
   if (!v.pestanas.includes(ahora.p)) return ahora.v === v && para();
   if (ahora.v !== v) return para();
-  const z = v.zona(),
+  const z = v.sitioDe(ahora.p),
     ancho = Math.min(820, z.width - 24);
   ahora.vista.setBounds({
     x: z.x + ((z.width - ancho) >> 1),
@@ -118,7 +118,7 @@ function coloca(v) {
     width: ancho,
     height: ALTO,
   });
-  ahora.vista.setVisible(v.actual === ahora.p);
+  ahora.vista.setVisible(v.aLaVista().includes(ahora.p));
 }
 /// Los pone o los quita.
 async function cambia(v, p = v.actual) {

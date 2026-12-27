@@ -16,11 +16,12 @@ function apunta(v) {
     maximizada: v.w.isMaximized(),
     actual: Math.max(0, l.indexOf(v.actual)),
     grupos: v.grupos.filter(g => l.some(p => p.grupo === g.id)).map(g => ({ ...g })),
-    pestanas: l.map(p => ({
+    pestanas: l.map(({ par, ...p }, i) => ({
       url: p.url,
       titulo: p.titulo,
       ...(p.fijada ? { fijada: true } : {}),
       ...(p.grupo ? { grupo: p.grupo } : {}),
+      ...(par ? { par: { id: par.id, lado: par.l.indexOf(l[i]), parte: par.parte } } : {}),
     })),
   };
 }
@@ -62,6 +63,7 @@ function abreSesion(l, v) {
         grupo: y.grupo,
       }),
     );
+    require('./split-view').empareja(x.pestanas, p);
     n.ordena();
     if (x.actual !== -1) n.elige(p[x.actual] || p[0]);
     r.push(n);

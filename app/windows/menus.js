@@ -79,6 +79,14 @@ module.exports = Base =>
             label: 'Abrir enlace en una pestaña nueva',
             click: () => this.nueva(c.linkURL, { delante: false, tras: p }),
           },
+          ...(p && !this.emergente
+            ? [
+                {
+                  label: 'Abrir enlace al lado',
+                  click: () => this.alLado(this.nueva(c.linkURL, { delante: false, tras: p })),
+                },
+              ]
+            : []),
           {
             label: 'Abrir enlace en una ventana nueva',
             click: () => new S.Ventana({ privada: this.privada }).nueva(c.linkURL),
@@ -353,19 +361,17 @@ module.exports = Base =>
       Menu.buildFromTemplate([
         {
           label: 'Recargar',
-          click: () => (J.enLectura(p) ? this.carga(p, p.url) : p.vista?.webContents.reload()),
+          click: () =>
+            J.enLectura(p) ? this.carga(p, p.url) : p.vista ? p.vista.webContents.reload() : this.despierta(p),
         },
         { label: 'Duplicar', click: () => this.nueva(p.url, { tras: p }) },
+        ...this.menuDeLado(p),
         ...this.menuDeGrupos(p),
         {
           label: p.mudo ? 'Activar el sonido' : 'Silenciar',
-          enabled: !!p.vista,
-          click: () => {
-            p.mudo = !p.mudo;
-            p.vista.webContents.setAudioMuted(p.mudo);
-            this.pinta();
-          },
+          click: () => this.silencia(p),
         },
+        ...this.menuDeSueno(p),
         { type: 'separator' },
         {
           label: 'Mover a una ventana nueva',
@@ -411,6 +417,7 @@ module.exports = Base =>
             ]
           : []),
         a('Volver a abrir la cerrada', 'CmdOrCtrl+Shift+T', () => this.reabre(), { no: !this.cerradas.length }),
+        a('Buscar entre las pestañas…', 'CmdOrCtrl+Shift+A', () => this.listaPestanas()),
         sep,
         a('Historial', MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),
         a('Marcadores', 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),

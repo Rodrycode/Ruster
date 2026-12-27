@@ -45,6 +45,7 @@ export function ordenador() {
   s = cambia(s, '__TRADUCIR__', lee('translate.js'));
   s = cambia(s, '__FRAUDE__', lee('scam.js'));
   s = cambia(s, '__DIRECCIONES__', lee('address-fields.js') + lee('addresses.js'));
+  s = cambia(s, '__ESCRITO__', lee('typing.js'));
   return cambia(s, '__ENLACES__', enlaces());
 }
 

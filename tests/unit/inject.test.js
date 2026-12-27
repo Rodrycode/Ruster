@@ -9,7 +9,7 @@ const { test } = require('node:test'),
 const entero = (t, n) => {
   assert.doesNotMatch(
     t,
-    /__(YOUTUBE|MEDIOS|VISUAL|CARTELES|DISIMULO|ENLACES|PARAMETROS|LIMPIADOR|REBOTES|FRAUDE|FLOTANTE|DIRECCIONES)__/,
+    /__(YOUTUBE|MEDIOS|VISUAL|CARTELES|DISIMULO|ENLACES|PARAMETROS|LIMPIADOR|REBOTES|FRAUDE|FLOTANTE|DIRECCIONES|ESCRITO|PDF|TRADUCIR|PASSKEYS)__/,
     `${n}: falta una pieza`,
   );
   assert.doesNotThrow(() => new vm.Script(t, { filename: n }), n);

@@ -48,10 +48,12 @@ Baja solo aquello para lo que tengas permiso.
 
 - **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra. Si prefieres algo más simple, hay uno tradicional.
 - **Pestañas fijadas y grupos** con nombre y color, y cada ventana vuelve como estaba.
+- **Dos webs a la vez**: botón derecho en una pestaña, *Ver al lado*. La que usas va en azul, y la barra, el candado y el escudo son siempre los suyos.
+- **Las pestañas que no usas se duermen** a las dos horas: no gastan memoria y al volver siguen donde estaban, con su *Atrás*. Se elige el tiempo, o nunca, en *Ajustes* > *General*, y con el botón derecho en una pestaña se duerme al momento o se excluye su web.
 - Pestañas, marcadores con carpetas, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
 - Propone contraseñas seguras y rellena los formularios con tus datos de contacto.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
-- Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
+- Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia. Y los tuyos, con un atajo: `w gato` busca en Wikipedia.
 - **Modo lectura**: solo el artículo y sus imágenes, con letra cómoda. Con el botón que sale en la barra. No se guarda nada.
 - **Lista de lectura**: páginas guardadas para después. Los artículos se leen también sin conexión.
 - **Leer en voz alta** un artículo o lo seleccionado, con las voces del equipo. Las que mandan el texto a internet no se usan. En Linux hacen falta `speech-dispatcher` y `espeak-ng`.
@@ -158,6 +160,7 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 |---|---|---|
 | Pestaña nueva / cerrar pestaña | `Ctrl+T` / `Ctrl+W` | `⌘T` / `⌘W` |
 | Volver a abrir la cerrada | `Ctrl+Mayús+T` | `⇧⌘T` |
+| Buscar entre las pestañas | `Ctrl+Mayús+A` | `⇧⌘A` |
 | Pestaña siguiente / anterior | `Ctrl+Tab` / `Ctrl+Mayús+Tab` | `⌃Tab` / `⌃⇧Tab` |
 | Ventana nueva | `Ctrl+N` | `⌘N` |
 | Ventana de incógnito | `Ctrl+Mayús+N` | `⇧⌘N` |
@@ -175,7 +178,11 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 
 ### La barra de direcciones
 
-Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hayas buscado antes. Si una empieza igual, se completa sola: *Intro* va a ella y al borrar se quita. La `×` de una fila la borra del historial. Todo sale de tu equipo: mientras escribes no se pregunta nada a ninguna web. En las ventanas privadas no sale nada.
+Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hayas buscado antes. Si una empieza igual, se completa sola: *Intro* va a ella y al borrar se quita. La `×` de una fila la borra del historial. Todo sale de tu equipo: mientras escribes no se pregunta nada a ninguna web. En las ventanas privadas no sale nada de eso.
+
+También salen las pestañas que ya tienes abiertas, con *Ir a la pestaña*. Las de una ventana privada solo se ven desde ella, y ella solo ve las suyas.
+
+**Buscadores con atajo**: escribe el atajo, un espacio y lo que buscas: `w gato`, en Wikipedia; `y gato`, en YouTube. Se añaden, se cambian y se quitan en *Ajustes* > *Búsqueda y descargas*, y uno de ellos puede ser el principal. En una ventana con Tor también van por Tor; sin atajo, ahí se busca siempre en DuckDuckGo.
 
 ### Los marcadores
 

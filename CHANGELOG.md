@@ -47,6 +47,9 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Sincronizar** columnas, marcadores y ajustes entre tus equipos por una carpeta común, cifrado y sin servidor. En *Ajustes* > *Sincronizar*. El historial, solo si lo pides; las contraseñas y las passkeys, nunca (#106).
 - **Traducir páginas** en tu equipo, sin mandar el texto a nadie: con el botón que sale en la barra si la página está en otro idioma, o con el botón derecho sobre un texto. Desde más de 50 idiomas; cada uno se baja la primera vez (#102).
 - **Subtítulos automáticos** en cualquier vídeo o sonido, reconociendo la voz en tu equipo: con el botón derecho sobre el vídeo o en el menú. En español, inglés y alemán; se bajan la primera vez y no salen con vídeo protegido (#153).
+- **Dormir pestañas**: las que llevan dos horas sin verse dejan de gastar memoria y vuelven donde estaban al entrar en ellas. Con 20 pestañas de prueba, de 1.750 MB a 345. No se duerme lo que suena, una llamada, una descarga ni algo a medio escribir. Se cambia en *Ajustes* > *General* (#98).
+- **Barra de direcciones**: encuentra también las pestañas abiertas y te lleva a ellas, y con `Ctrl+Mayús+A` salen todas. En *Ajustes* > *Búsqueda y descargas* puedes añadir buscadores con su atajo; ya vienen Wikipedia (`w gato`) y YouTube (`y gato`) (#99).
+- **Dos webs a la vez**, una al lado de la otra: con el botón derecho en una pestaña, *Ver al lado*, o en un enlace, *Abrir enlace al lado*. Cada una lleva su nombre encima, y la que usas va en azul: la barra, el candado y el escudo son siempre los suyos. Se reparte el sitio arrastrando y se recuerda al volver a abrir (#147).
 
 ## 0.8.3
 

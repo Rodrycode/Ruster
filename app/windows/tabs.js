@@ -29,6 +29,7 @@ module.exports = Base =>
         pedidos: [],
         gesto: 0,
         vista: null,
+        visto: Date.now(), // La última vez que se vio.
         fijada: !!fijada,
         grupo: grupo || (!tras?.fijada && tras?.grupo) || null,
       };
@@ -48,11 +49,20 @@ module.exports = Base =>
           ? { ...opciones, webPreferences: { ...opciones.webPreferences, ...PREF } }
           : { webPreferences: { ...PREF, session: this.ses } },
       );
+      if (p.mudo) p.vista.webContents.setAudioMuted(true);
       this.ponFondo(p, p.url);
-      p.vista.setVisible(false);
+      p.vista.setVisible((p.viendo = false));
       this.vigila(p);
       this.w.contentView.addChildView(p.vista, 0);
       Z.pestana(this, p);
+      const s = p.sueno,
+        h = p.vista.webContents.navigationHistory;
+      p.sueno = null;
+      if (s?.entradas?.length) return this.carga(p, p.url, () => h.restore({ entries: s.entradas, index: s.indice }));
+      if (s?.sitio)
+        p.vista.webContents.once('did-finish-load', () =>
+          p.vista?.webContents.executeJavaScript(`scrollTo(${s.sitio.map(Number)})`).catch(() => {}),
+        );
       if (!opciones) this.carga(p, p.url);
     }
     /// El fondo de lo que se está viendo, que al ir a otra página no es aún el de la dirección pedida.
@@ -60,14 +70,15 @@ module.exports = Base =>
       const wc = p.vista?.webContents;
       if (wc && !wc.isDestroyed()) p.vista.setBackgroundColor(tema.fondoPagina(url || wc.getURL() || p.url));
     }
-    carga(p, u) {
+    /// `como`, si no es yendo sin más a esa dirección: al despertar vuelve con su historial.
+    carga(p, u, como) {
       if (/^\s*javascript:/i.test(u)) return;
       const w = p.vista.webContents,
         pide = (p.pide = { u });
       p.url = u;
       const va = async () => {
         if (w.isDestroyed() || p.pide !== pide) return;
-        if (p.url === u) await w.loadURL(u).catch(() => {});
+        if (p.url === u) await (como ? como() : w.loadURL(u)).catch(() => {});
         if (p.pide !== pide) return;
         p.pide = null;
         p.asienta?.();
@@ -90,25 +101,26 @@ module.exports = Base =>
         throw e;
       });
     }
-    elige(p) {
+    /// Sin `foco`, se queda donde esté: se ha pulsado en su página.
+    elige(p, { foco = true } = {}) {
       if (!p || this.w.isDestroyed()) return;
       this.despierta(p);
-      const g = this.grupoDe(p);
-      if (g) g.plegado = false;
+      for (const x of [p, this.otraDe(p)]) {
+        const g = this.grupoDe(x);
+        if (g) g.plegado = false;
+      }
       if (this.completa) this.pantallaCompleta(false);
-      const antes = this.actual;
-      this.actual = p;
-      Z.elegida(this, p);
-      if (antes !== p) {
-        this.cierraPanel();
+      if (this.actual !== p) {
+        this.cierraPanel(); // Antes de cambiar: lo buscado se quita de la página donde estaba.
         this.sueltaCaptura();
         this.cierraBurbuja();
-        if (antes?.vista) antes.vista.setVisible(false);
       }
-      p.vista.setBounds(this.zona());
-      p.vista.setVisible(true);
+      this.actual = p;
+      Z.elegida(this, p);
+      this.enPantalla();
       U.coloca(this);
-      if (esInterna(p.url) && p.url === INICIO) this.enfocaBarra();
+      if (!foco);
+      else if (esInterna(p.url) && p.url === INICIO) this.enfocaBarra();
       else p.vista.webContents.focus();
       this.pinta();
       this.muestra();
@@ -134,12 +146,14 @@ module.exports = Base =>
     lleva(p, otra, grupo = null) {
       if (this.privada !== otra.privada) return;
       if (this.voz?.p === p) this.callaVoz();
+      this.separa(p);
       const i = this.pestanas.indexOf(p);
       this.pestanas.splice(i, 1);
       p.grupo = grupo;
       if (p.vista) {
         this.w.contentView.removeChildView(p.vista);
         otra.w.contentView.addChildView(p.vista, 0);
+        p.vista.setVisible((p.viendo = false));
         deWC.set(p.vista.webContents, { v: otra, p });
         Z.mudada(otra, p);
       }
@@ -164,12 +178,15 @@ module.exports = Base =>
       if (otra) this.elige(otra);
     }
     cierra(p) {
+      this.desvela(p, 'se cierra');
       if (p.vista && !p.vista.webContents.isDestroyed()) p.vista.webContents.close({ waitForBeforeUnload: true });
       else this.quita(p);
     }
     quita(p) {
       const i = this.pestanas.indexOf(p);
       if (i < 0) return;
+      const otra = this.otraDe(p);
+      if (otra) otra.par = p.par = null;
       this.pestanas.splice(i, 1);
       this.ordena();
       p.pedidos.forEach(x => x.fin(null));
@@ -189,8 +206,8 @@ module.exports = Base =>
         if (this.completa) this.pantallaCompleta(false);
         const l = this.pestanas,
           ve = this.visibles();
-        this.elige(l.find(x => x.id === p.madre) || ve.find(x => l.indexOf(x) >= i) || ve.at(-1) || l.at(-1));
-      }
+        this.elige(otra || l.find(x => x.id === p.madre) || ve.find(x => l.indexOf(x) >= i) || ve.at(-1) || l.at(-1));
+      } else if (otra) this.coloca(); // La que queda ocupa todo el sitio.
       if (!this.cerrando) guardaSesion();
       this.pinta();
     }

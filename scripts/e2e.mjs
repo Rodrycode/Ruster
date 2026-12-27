@@ -13,6 +13,8 @@ export const GRUPOS = [
   'side-tabs',
   'tab-groups',
   'side-tab-groups',
+  'sleep',
+  'split-view',
   'saved-windows',
   'pinned-startup',
   'side-windows',
@@ -66,6 +68,7 @@ export const GRUPOS = [
   'shield-updating',
   'shield-unnoticed',
   'suggestions',
+  'address-tabs',
   'site-data',
   'passwords',
   'addresses',
@@ -87,6 +90,11 @@ export const GRUPOS = [
   'updates',
   'profiles',
   'sync',
+  'tasks',
+  'bookmark-modes',
+  'leaks',
+  'qr',
+  'phishing',
 ];
 /// Estos bajan vídeos de verdad: pueden fallar por la conexión o porque la web no se fíe de ella.
 export const CON_INTERNET = ['media-button', 'download-progress'];

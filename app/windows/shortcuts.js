@@ -43,6 +43,7 @@ module.exports = Base =>
           }[k];
           if (!f && s)
             f = {
+              a: () => v.listaPestanas(),
               b: () => v.cambiaBarra(),
               o: () => v.abreInterna('ruster://favoritos/'),
               i: () => v.herramientas(),
@@ -87,7 +88,7 @@ module.exports = Base =>
         if (
           f &&
           !(v.emergente && ['t', 'T'].includes(i.key)) &&
-          !(v.web && (c || i.alt) && ['n', 'l', 'k', 'h', 'j', 'd', 'b', 'o', ',', 'Home'].includes(k))
+          !(v.web && (c || i.alt) && ['n', 'l', 'k', 'h', 'j', 'd', 'a', 'b', 'o', ',', 'Home'].includes(k))
         ) {
           e.preventDefault();
           f();
