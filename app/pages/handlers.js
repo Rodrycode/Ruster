@@ -18,6 +18,7 @@ const A = require('../windows/appearance'),
   T = require('../network/tor'),
   M = require('../network/own-vpn'),
   R = require('../network/vpn'),
+  { otra: otraSalida } = require('../network/vpn-refused'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
@@ -449,9 +450,12 @@ const ORDENES = {
     return n;
   },
   reintenta: (_, { v }) => v.recarga(),
+  /// La página de error, con la VPN de países: la misma web por otra salida.
+  'vpn-otra': (_, { v, p }) => R.cambiaSalida() && otraSalida(v, p),
   volver: (_, { v }) => v.atras(),
-  /// Con Tor, una web que no tiene https y el usuario quiere ver igual.
+  /// Con Tor o con la VPN, una web que no tiene https y el usuario quiere ver igual.
   'sin-cifrar': (u, { v, p }) => {
+    if (p.sinCifrar === u) return v.carga(p, u.replace('https:', 'http:'));
     if (!v.tor || !T.cambiadas.has(u)) return;
     T.sinCifrar.add(new URL(u).host);
     v.carga(p, u.replace('https:', 'http:'));
