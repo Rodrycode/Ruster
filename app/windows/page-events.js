@@ -43,7 +43,12 @@ module.exports = Base =>
           mia().ponFondo(p, u);
           p.articulo = false;
           if (mia().voz?.p === p) mia().callaVoz();
-          if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
+          if (mia().actual === p) {
+            mia().cierraPanel(['avanzada', 'guardar']);
+            // La que ya está hecha se queda, para guardarla.
+            if (!mia().captura?.imagenes) mia().cierraPanel(['captura']);
+            mia().quitaRecorte();
+          }
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;
           p.yendo = null;

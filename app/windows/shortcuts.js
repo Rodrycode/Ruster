@@ -29,7 +29,7 @@ module.exports = Base =>
             r: () => v.recarga(s),
             f: () => v.abre('buscar'),
             p: () => v.wc?.print(),
-            s: s ? null : () => v.guardaPagina(),
+            s: s ? () => v.capturar() : () => v.guardaPagina(),
             d: () => v.guardar(),
             0: () => v.zoom(0),
             '+': () => v.zoom(1),

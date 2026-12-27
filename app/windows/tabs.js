@@ -100,6 +100,7 @@ module.exports = Base =>
       Z.elegida(this, p);
       if (antes !== p) {
         this.cierraPanel();
+        this.sueltaCaptura();
         this.cierraBurbuja();
         if (antes?.vista) antes.vista.setVisible(false);
       }

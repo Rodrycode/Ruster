@@ -35,7 +35,7 @@ function sugiere(v, x, sigue) {
 }
 ipcMain.on('interfaz', (e, o, x) => {
   const v = [...ventanas].find(v =>
-    [v.w, v.panel, v.banda, v.voz?.vista, v.panelExtension?.cabeza].some(
+    [v.w, v.panel, v.banda, v.voz?.vista, v.recorte?.vista, v.panelExtension?.cabeza].some(
       y => y?.webContents === e.sender,
     ),
   );
@@ -169,6 +169,10 @@ ipcMain.on('interfaz', (e, o, x) => {
     bajar: () => (v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' })),
     flotante: () => W.cambia(v.actual),
     lectura: () => J.cambia(v),
+    captura: () => b?.tipo === 'captura' && v.haceCaptura(x),
+    'captura-copia': () => v.copiaCaptura(),
+    'captura-guarda': () => v.guardaCaptura(),
+    recorta: () => e.sender === v.recorte?.vista.webContents && v.recorta(x),
     luego: () => v.leeLuego(),
     lecturas: () => v.haceLectura(x || {}),
     voz: () => e.sender === v.voz?.vista.webContents && v.vozDice(x),

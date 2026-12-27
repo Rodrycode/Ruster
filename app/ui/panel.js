@@ -921,6 +921,52 @@ const P = {
     setTimeout(() => (document.getElementById(antes) || k.querySelector('input')).focus(), 30);
     return k;
   },
+  /// Capturar la página: elegir cómo, la marcha y lo que ha salido.
+  captura: d => {
+    const b = (...h) => el('div', { className: 'b' }, ...h);
+    if (d.paso === 'mal')
+      return caja(
+        'cap',
+        el('h2', { textContent: 'No se ha podido capturar' }),
+        el('p', { textContent: 'Prueba otra vez, o solo con lo que se ve.' }),
+        b(bot('Cerrar', fuera, true)),
+      );
+    if (d.paso === 'marcha')
+      return caja(
+        'cap',
+        el('h2', { textContent: 'Capturando la página…' }),
+        el('progress', { max: 1, value: 0, ariaLabel: 'Capturando' }),
+        b(bot('Cancelar', fuera)),
+      );
+    if (d.paso === 'hecha')
+      return caja(
+        'cap',
+        el('h2', { textContent: 'Captura de la página' }),
+        el('img', { ...d.foto, alt: 'La captura' }) /* Con sus medidas: el panel se mide antes de que cargue. */,
+        el('p', {
+          textContent: `${d.medidas} puntos` + (d.cuantas > 1 ? `, en ${d.cuantas} imágenes porque es muy larga` : ''),
+        }),
+        d.falta && el('p', { className: 'falta', textContent: d.falta }),
+        b(
+          bot('Cerrar', fuera),
+          d.cuantas === 1 && bot('Copiar', () => di('captura-copia')),
+          bot(d.cuantas > 1 ? 'Guardarlas' : 'Guardar', () => di('captura-guarda'), true),
+        ),
+      );
+    const k = caja(
+      'cap',
+      el('h2', { textContent: 'Capturar la página' }),
+      ...[
+        ['visible', 'Lo que se ve', 'M4 6h16v12H4z'],
+        ['trozo', 'Elegir un trozo', 'M7 3v14h14M3 7h14v14'],
+        ['entera', 'Página completa', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h6'],
+      ].map(([que, t, trazo]) =>
+        el('button', { className: 'op', onclick: () => di('captura', que) }, Dibujos.trazo(trazo), t),
+      ),
+    );
+    setTimeout(() => k.querySelector('button').focus(), 30);
+    return k;
+  },
   lecturas: d => {
     const hace = (o, url) => di('lecturas', { o, url }),
       boton = (x, o, title, dibujo) =>
@@ -1397,6 +1443,11 @@ ruster.oye('panel', x => {
     }
     vista.pinta(x.datos);
     return mide();
+  }
+  if (x?.avance >= 0) {
+    const b = document.querySelector('.cap progress');
+    if (b) b.value = x.avance;
+    return;
   }
   if (x?.zoom) {
     const z = document.getElementById('z');

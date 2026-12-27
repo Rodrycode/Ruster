@@ -23,6 +23,7 @@ const PARTES = [
   require('./shortcuts'),
   require('./voice'),
   require('./reading-list'),
+  require('./capture'),
 ];
 /// Entre 180 y 400, o el de siempre si no es un número.
 const anchoColumna = n => (Number.isFinite(+n) ? Math.min(400, Math.max(180, Math.round(+n))) : 220);
@@ -123,7 +124,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.pestanas = [];
       this.cierraBurbuja();
       this.cierraLateral();
-      for (const y of [this.panel, this.banda, this.voz?.vista])
+      for (const y of [this.panel, this.banda, this.voz?.vista, this.recorte?.vista])
         if (y && !y.webContents.isDestroyed()) y.webContents.close();
       if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) {
         this.ses.clearStorageData();
@@ -209,6 +210,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.claude.setBounds({ x: z.x + z.width, y: z.y, width: w - z.x - z.width, height: h - z.y });
     }
     this.colocaVoz(z);
+    this.colocaRecorte(z);
     this.colocaLateral(z);
     this.colocaPanel();
     this.colocaBanda();

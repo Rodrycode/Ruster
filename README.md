@@ -51,7 +51,7 @@ Baja solo aquello para lo que tengas permiso.
 - **Modo lectura**: solo el artículo y sus imágenes, con letra cómoda. Con el botón que sale en la barra. No se guarda nada.
 - **Lista de lectura**: páginas guardadas para después. Los artículos se leen también sin conexión.
 - **Leer en voz alta** un artículo o lo seleccionado, con las voces del equipo. Las que mandan el texto a internet no se usan. En Linux hacen falta `speech-dispatcher` y `espeak-ng`.
-- Guarda páginas como PDF.
+- Guarda páginas como PDF, o como imagen: lo que se ve, un trozo o la página entera.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - Varios iconos para la aplicación, o una imagen tuya.
@@ -154,6 +154,7 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Ventana nueva | `Ctrl+N` | `⌘N` |
 | Ventana de incógnito | `Ctrl+Mayús+N` | `⇧⌘N` |
 | Modo lectura | `Alt+R` | `⌥⌘R` |
+| Capturar la página | `Ctrl+Mayús+S` | `⇧⌘S` |
 | Ventana con Tor | `Alt+Mayús+N` | `⌥⇧N` |
 | Ir a la barra de direcciones | `Ctrl+L` | `⌘L` |
 | Buscar en la página | `Ctrl+F` | `⌘F` |
@@ -328,6 +329,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/ui/` | La barra, los menús y los avisos |
 | `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
 | `app/reading/` | El modo lectura: sacar el artículo con [Readability](https://github.com/mozilla/readability) y limpiarlo. Su página no tiene acceso a los ajustes |
+| `app/capture/` | La captura de la página entera |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |

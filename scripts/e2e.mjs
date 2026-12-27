@@ -23,6 +23,8 @@ export const GRUPOS = [
   'reading-mode',
   'read-aloud',
   'reading-list',
+  'capture',
+  'capture-dense',
   'theme',
   'home-columns',
   'home-saving',

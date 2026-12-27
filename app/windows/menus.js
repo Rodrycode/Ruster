@@ -380,6 +380,7 @@ module.exports = Base =>
           : []),
         sep,
         a('Imprimir…', 'CmdOrCtrl+P', () => this.wc?.print()),
+        a('Capturar la página…', 'CmdOrCtrl+Shift+S', () => this.capturar()),
         a('Guardar como PDF…', undefined, () => this.guardaPDF()),
         a('Guardar página como…', 'CmdOrCtrl+S', () => this.guardaPagina()),
         ...(S.Ventana.bajable(this.actual?.url || '', true)
