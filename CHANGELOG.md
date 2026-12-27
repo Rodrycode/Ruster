@@ -23,6 +23,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - El programa que baja los vídeos (yt-dlp) solo se actualiza si la versión nueva la firman sus autores (#159).
 - La VPN recuerda, solo en tu equipo, qué webs la rechazan y con qué país entraron, y te lo ofrece la próxima vez (#145).
 - La primera vez que Claude quiera usar el navegador, Ruster te lo pregunta (#158).
+- Código QR de cualquier página o enlace, para abrirlo en el móvil: con el botón derecho en la página, en un enlace o en la barra de direcciones. Se hace en el equipo, sin pasar por ninguna web (#150).
 
 ## 0.8.3
 
