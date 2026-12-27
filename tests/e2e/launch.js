@@ -54,6 +54,10 @@ app.on('web-contents-created', (_, wc) => {
 require(process.env.APP + '/main.js');
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');
+if (process.env.OPENS) {
+  R.D.datos().formaAbrir = process.env.OPENS;
+  require(process.env.APP + '/network/tor.js').listo = async () => {}; // Sin conectar de verdad.
+}
 if (process.env.TABS) R.D.datos().ladoPestanas = process.env.TABS;
 R.C = require(process.env.APP + '/storage/columns.js');
 R.H = require(process.env.APP + '/network/honest-sites.js');

@@ -26,6 +26,22 @@ seccion('general', 'General', d => {
             ver();
           }),
     ),
+    fila(
+      txt(
+        'Al abrir Ruster, usar',
+        'También para los enlaces de otras aplicaciones. De incógnito y con Tor no se vuelve a las pestañas de la última vez',
+        1,
+      ),
+      el(
+        'select',
+        { ariaLabel: 'Al abrir Ruster, usar', onchange: e => aj('formaAbrir', e.target.value) },
+        [
+          ['normal', 'Ventana normal'],
+          ['incognito', 'Ventana de incógnito'],
+          ['tor', 'Ventana con Tor'],
+        ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.formaAbrir })),
+      ),
+    ),
     int(d, 'restaurar', 'Seguir donde lo dejé', 'Al abrir, vuelve a las pestañas de la última vez'),
     fila(
       txt(
