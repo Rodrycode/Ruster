@@ -26,6 +26,8 @@ require('./harness')(async ({ R, ok, dor, hasta, foto }) => {
     ],
     formu: (u, e, m) =>
       m === 'POST' ? [403, 'Forbidden'] : [200, '<form method=post action=/x><button id=b>Pagar</button></form>'],
+    // Tarda en acabar de cargar: da tiempo a escribir antes de que se sepa que la web no admite el navegador.
+    escrito: () => [200, NO + '<form><input id=correo></form><img src=/lenta>'],
     articulo: () => [200, '<article><h1>Seguridad</h1><p>Es posible que el navegador no sea seguro.</p></article>'],
   };
   const s = http.createServer((q, r) => {
@@ -33,6 +35,7 @@ require('./harness')(async ({ R, ok, dor, hasta, foto }) => {
       e = /Electron/.test(q.headers['user-agent']),
       icono = q.url === '/favicon.ico',
       [c, t, h] = icono ? [404, ''] : WEBS[n](q.url, e, q.method);
+    if (q.url === '/lenta') return setTimeout(() => r.writeHead(404).end(), 4000);
     if (!icono) l.push([n, q.method, e]);
     r.writeHead(c, { 'content-type': 'text/html; charset=utf-8', ...h });
     r.end(
@@ -66,6 +69,18 @@ require('./harness')(async ({ R, ok, dor, hasta, foto }) => {
     },
     sabe = h => R((_, h) => R.D.datos().sinceras.includes(h), `${h}.localhost:${P}`),
     titulo = () => R(() => [...R.V.ventanas].at(-1).wc.getTitle());
+  {
+    await R((_, u) => {
+      const v = [...R.V.ventanas].at(-1);
+      v.carga(v.actual, u);
+    }, U('escrito'));
+    const js = c => R((_, c) => [...R.V.ventanas].at(-1).wc.mainFrame.executeJavaScript(c), c);
+    await hasta(() => js('!!document.getElementById("correo")'));
+    await js('document.getElementById("correo").value = "prueba@formulario.com"');
+    await dor(7000);
+    const r = await js('document.getElementById("correo").value');
+    ok('no recarga lo que ya se ha empezado a escribir', r === 'prueba@formulario.com', r);
+  }
   let x = await ve('verdad');
   ok('403 a Chrome: dice Electron y entra', x === 'CE' && (await sabe('verdad')), x);
   ok('la página ve lo mismo que el servidor', (await titulo()) === 'E');
