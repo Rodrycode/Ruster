@@ -16,6 +16,9 @@ app.commandLine.appendSwitch('lang', 'es');
 require('./network/languages').sinRepetir();
 // Los nombres que las webs piden por adelantado se consultan por la conexión normal aunque haya proxy o Tor: medido, y con esto no se piden.
 app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
+// Un programa WebAssembly que se sale de su memoria tiene que recibir un error y seguir. El motor lo deja en manos de una señal del
+// sistema que aquí nadie recoge, y se cerraba la pestaña. Así lo comprueba él mismo: un 9 % más lento, y solo en cálculos muy pesados.
+app.commandLine.appendSwitch('disable-features', 'WebAssemblyTrapHandler');
 // Con NVIDIA en Linux, cada fotograma de vídeo fallaba al compartirse por memoria de la gráfica y había que repetirlo.
 if (LINUX && fs.existsSync('/proc/driver/nvidia'))
   app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames');
@@ -86,6 +89,7 @@ Ventana.alQuedarse = () => {
 };
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  require('./network/engine-proxy').espera();
   // Solo en el primero: otro Ruster que se abre y se va no puede borrar lo de este.
   if (!web && D.datos().bloqueaTerceros) W.bloquea();
   app.on('second-instance', (_, a, dir) => {

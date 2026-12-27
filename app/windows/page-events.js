@@ -3,6 +3,8 @@
 const { dialog } = require('electron');
 const D = require('../storage/data'),
   L = require('../network/learned-sites'),
+  N = require('../network/vpn-refused'),
+  R = require('../network/vpn'),
   P = require('../network/proxy'),
   T = require('../network/tor'),
   S = require('./shared'),
@@ -109,6 +111,7 @@ module.exports = Base =>
           pinta();
         }, 400);
         S.Ventana.alParar?.(mia(), p);
+        N.mira(mia(), p);
         L.mira(mia(), p).catch(e => console.error('Cómo presentarse:', e.message));
       });
       wc.on('media-started-playing', () => F.mira(p));
@@ -120,15 +123,21 @@ module.exports = Base =>
       wc.on('did-fail-load', (_, c, texto, u, principal) => {
         if (!principal || c === -3 || !/^https?:/.test(u)) return;
         // «https» se supuso al escribirla sin él: si no contesta, se prueba sin cifrar, una vez.
+        // Con la VPN no: por la red Tor, quien hace de salida podría cortar lo cifrado para leer lo demás.
         if (p.supuesta === u) {
           p.supuesta = null;
-          if (c > -200) return mia().carga(p, u.replace('https:', 'http:'));
-        }
+          if (c > -200 && !R.cambiaSalida()) return mia().carga(p, u.replace('https:', 'http:'));
+          p.sinCifrar = u; // Se deja elegir en la página de error.
+        } else if (p.sinCifrar !== u) p.sinCifrar = null;
         // Con Tor se ha pedido cifrada. Si la web no puede, se dice y se deja entrar igual.
         const sin = mia().tor && T.cambiadas.has(u) && SIN_CIFRAR.includes(Math.trunc(c)) ? '&sin=1' : '';
-        wc.loadURL(`ruster://error/?c=${c}&t=${encodeURIComponent(texto)}&u=${encodeURIComponent(u)}${sin}`).catch(
-          () => {},
-        );
+        const vpn =
+          !mia().tor && R.activa()
+            ? '&vpn=' + (R.cambiaSalida() ? 'tor' : 'propia') + (p.sinCifrar === u ? '&http=1' : '')
+            : '';
+        wc.loadURL(
+          `ruster://error/?c=${c}&t=${encodeURIComponent(texto)}&u=${encodeURIComponent(u)}${sin}${vpn}`,
+        ).catch(() => {});
       });
       wc.on('render-process-gone', (_, d) => {
         if (d.reason !== 'clean-exit' && !wc.isDestroyed())

@@ -7,7 +7,9 @@ const AV = require('../downloads/media-finder'),
   G = require('../downloads/downloads'),
   L = require('./learned-sites'),
   { idiomas } = require('./languages'),
+  F = require('./vpn-refused'),
   P = require('./proxy'),
+  R = require('./vpn'),
   T = require('./tor'),
   S = require('../shield/decoys'),
   { CHROME, nombra, conPistas } = require('./user-agent'),
@@ -76,7 +78,21 @@ function prepara(ses, esPrivada, tor) {
   ses.setUserAgent(CHROME, idiomas());
   if (!MAC) {
     const l = ses.availableSpellCheckerLanguages;
-    ses.setSpellCheckerLanguages(['es-ES', 'es', 'en-US'].filter(x => l.includes(x)).slice(0, 2));
+    const pon = () => ses.setSpellCheckerLanguages(['es-ES', 'es', 'en-US'].filter(x => l.includes(x)).slice(0, 2));
+    pon();
+    // Los diccionarios se bajan la primera vez. Con la VPN aún conectando fallan, y el motor no lo repite.
+    if (!tor && R.activa()) {
+      let falta = false;
+      ses.once('spellcheck-dictionary-download-failure', () => (falta = true));
+      R.listo().then(
+        () => {
+          if (!falta) return;
+          ses.setSpellCheckerLanguages([]);
+          pon();
+        },
+        () => {},
+      );
+    }
   }
   ses.webRequest.onBeforeRequest((d, sigue) => {
     const cifrada = tor && T.cifrada(d.url);
@@ -112,7 +128,11 @@ function prepara(ses, esPrivada, tor) {
     conPistas(d.url, d.requestHeaders);
     sigue({ requestHeaders: d.requestHeaders });
   });
-  if (!tor) ses.webRequest.onCompleted(L.apunta);
+  if (!tor)
+    ses.webRequest.onCompleted(d => {
+      L.apunta(d);
+      F.apunta(d);
+    });
   ses.on('select-webauthn-account', (_, d, sigue) => cuentas(d, sigue));
   ses.setPermissionRequestHandler((wc, k, sigue, d) =>
     tor ? sigue(libre(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),

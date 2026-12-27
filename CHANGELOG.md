@@ -14,6 +14,10 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Bloquear las cookies de terceros**, si se quiere. Vale para todas las webs, sin excepciones (#96).
 - Al borrar las cookies se perdía también lo que guardaban las extensiones (#96).
 - JSFiddle ya no tapa la página pidiendo que quites el bloqueador (#137).
+- Algunas webs que usan WebAssembly cerraban la pestaña, como eBay al comprobar que no eres un robot (#136).
+- **Si una web no admite la VPN**, Ruster lo dice y ofrece probar otra salida del mismo país. También avisa si la página puede verse a medias o si YouTube no va a enseñar los comentarios (#134, #128).
+- Con la VPN gratuita, una dirección escrita sin `https://` ya no se abre sola sin cifrar: antes te lo pregunta (#135).
+- **Con la VPN encendida**, al abrir Ruster salían por la conexión normal la comprobación de Widevine y los diccionarios del corrector, las dos a Google. Ahora esperan a la VPN y van por ella (#132).
 
 ## 0.8.3
 
