@@ -1025,6 +1025,43 @@ const P = {
         bot(d.unavez ? 'Abrir' : 'Permitir', () => resp(true), true),
       ),
     ),
+  passkey: d =>
+    caja(
+      '',
+      el('h2', { textContent: d.crea ? `Crear una passkey en ${d.origen}` : `Entrar en ${d.origen} con una passkey` }),
+      el('p', { textContent: 'Conecta tu llave de seguridad USB y tócala.' }),
+      el('p', {
+        textContent:
+          'Con el móvil y un código QR, Ruster todavía no puede. Si no tienes llave, cancela y usa otra forma de entrar.',
+      }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Cancelar', () => resp(null)),
+      ),
+    ),
+  'cuenta-passkey': d =>
+    caja(
+      '',
+      el('h2', { textContent: `¿Con qué cuenta entras en ${d.origen}?` }),
+      el(
+        'div',
+        { className: 'lis' },
+        ...d.lista.map((c, i) =>
+          el(
+            'label',
+            { onclick: () => resp(i) },
+            c.nombre,
+            el('small', { textContent: c.de === c.nombre ? '' : c.de }),
+          ),
+        ),
+      ),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Cancelar', () => resp(null)),
+      ),
+    ),
   'guardar-clave': d =>
     caja(
       '',

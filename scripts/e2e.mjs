@@ -12,6 +12,7 @@ export const GRUPOS = [
   'panels',
   'side-tabs',
   'side-windows',
+  'passkeys',
   'side-panels',
   'side-shortcuts',
   'internal-pages',

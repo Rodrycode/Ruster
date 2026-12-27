@@ -250,6 +250,7 @@ Ruster quita sus anuncios y deja las promociones de sus propias series. **Las co
 - **Una web se ve mal o no funciona.** Pulsa el escudo, junto a la barra de direcciones, y apágalo en esa web.
 - **YouTube pide «confirmar que no eres un bot».** Depende sobre todo de la conexión y pasa más con perfiles nuevos. También puede afectar a las descargas.
 - **Netflix no se reproduce en Windows o Mac.** Falta la firma VMP de castLabs. Está [por hacer](#por-hacer).
+- **Una web pide una passkey.** En Linux y Mac vale una llave de seguridad USB. Con el móvil y un código QR todavía no se puede (#120): cancela y entra de otra forma.
 - **Linux no guarda las contraseñas.** Instala un llavero, por ejemplo `gnome-keyring`.
 
 ---
@@ -405,9 +406,9 @@ Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo núme
 
 ### Publicar una versión
 
-1. Sube una etiqueta con esa misma versión (`v0.8.2`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+1. Sube una etiqueta con esa misma versión (`v0.8.3`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
 2. Añade los de móvil a mano.
-3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.2` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.3` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
 4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
 
 **La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
@@ -432,7 +433,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.8.2 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.8.3 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 

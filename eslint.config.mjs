@@ -160,6 +160,7 @@ export default [
         __CARTELES__: 'readonly',
         __DISIMULO__: 'readonly',
         __ENLACES__: 'readonly',
+        __PASSKEYS__: 'readonly',
         __PARAMETROS__: 'readonly',
         __LIMPIADOR__: 'readonly',
         limpiador: 'readonly',
@@ -176,4 +177,5 @@ export default [
     rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^descuelga$', caughtErrors: 'none' }] },
   },
   { files: ['inject/unnoticed.js'], languageOptions: { globals: { sin: 'readonly' } } },
+  { files: ['inject/passkeys.js'], languageOptions: { globals: { pide: 'readonly', fin: 'readonly' } } },
 ];

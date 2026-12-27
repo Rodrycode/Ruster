@@ -78,6 +78,13 @@ if (location.protocol === 'ruster:') {
       },
       [k => ipcRenderer.sendSync('con-escudo', { permiso: k }) === true],
     );
+  if (isSecureContext && process.platform !== 'win32')
+    mundo(
+      (pide, fin) => {
+        __PASSKEYS__;
+      },
+      [(id, crea) => ipcRenderer.invoke('passkey', id, crea), id => ipcRenderer.send('passkey-fin', id)],
+    );
   // Chromium sin Chrome no trae prompt(): se pone aquí, y espera la respuesta como el de siempre.
   mundo(
     p => {
