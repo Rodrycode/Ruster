@@ -390,6 +390,21 @@ body:not(.emergente) #semaforo {
 #fav[hidden] {
   display: none;
 }
+#nocif {
+  flex: none;
+  color: #d93025;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#nocif[hidden] {
+  display: none;
+}
+@media (max-width: 560px) {
+  #nocif {
+    display: none;
+  }
+}
 #fav {
   width: 16px;
   height: 16px;

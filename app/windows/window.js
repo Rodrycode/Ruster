@@ -8,6 +8,7 @@ const path = require('path'),
   T = require('../network/tor'),
   S = require('./shared'),
   tema = require('./theme'),
+  { olvidaSesion } = require('../network/https'),
   { iconoDe, olvidaIconos, ponIcono, traeIconos } = require('./favicons'),
   { guardaSesion } = require('./saved-session');
 const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
@@ -124,6 +125,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close();
       if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) {
         this.ses.clearStorageData();
+        olvidaSesion(this.ses);
         if (this.tor) T.suelta(this.ses);
       }
       S.alCerrarUltima(ventanas.size);

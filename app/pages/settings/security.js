@@ -235,6 +235,17 @@ seccion('seguridad', 'Seguridad', d => {
       textContent:
         'Gratis y sin cuenta, por la red Tor: va más lento. La estrella los pone arriba. Si la VPN deja de responder, te quedas sin red; nunca sales por tu conexión sin saberlo.',
     }),
+    el('h2', { textContent: 'Webs sin cifrar' }),
+    el(
+      'section',
+      {},
+      int(
+        d,
+        'avisaSinCifrar',
+        'Avisar antes de abrir una web sin cifrar',
+        'Ruster las abre cifradas siempre que se puede. Si una no puede, la abre igual y lo dice en la barra; con esto, te pregunta antes',
+      ),
+    ),
     el('h2', { textContent: 'Webs falsas' }),
     el(
       'section',

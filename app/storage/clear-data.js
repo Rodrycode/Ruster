@@ -89,6 +89,7 @@ async function borra(x, conserva = []) {
     for (const y of V.ventanas) if (!y.privada) y.cerradas = [];
     L.olvida();
     require('../network/vpn-refused').olvida();
+    require('../network/https').olvida();
     C.olvidaVisitas();
     V.olvidaIconos();
   }

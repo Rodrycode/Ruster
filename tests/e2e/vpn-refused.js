@@ -7,6 +7,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, mira, caja })
       { EventEmitter } = r('events');
     R.N = r(process.env.APP + '/network/vpn.js');
     R.F = r(process.env.APP + '/network/vpn-refused.js');
+    R.Y = r(process.env.APP + '/network/https.js');
     Object.assign(R.F.mandos, { espera: 300, reto: 2500, comentarios: /^http:\/\/video\.test\/next/ });
     R.salida = 0;
     R.pedidos = [];
@@ -77,6 +78,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, mira, caja })
       await R((_, u) => {
         const v = [...R.V.ventanas][0];
         v.abierto = null;
+        R.Y.acepta(v.ses, u); // Las webs de prueba no van cifradas, y con la VPN gratuita se preguntaría.
         v.carga(v.actual, u);
       }, u);
     },
@@ -228,6 +230,21 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, mira, caja })
   foto('sin-cifrar');
   await c.getByRole('button', { name: 'Probar sin cifrar' }).click();
   ok('pero se puede elegir', await hasta(async () => (await titulo()) === 'Bien'));
+
+  await R(() => {
+    const v = [...R.V.ventanas][0];
+    R.pedidos.length = 0;
+    v.carga(v.actual, 'http://enlace.test/');
+  });
+  ok(
+    'un enlace http tampoco baja solo',
+    await hasta(async () => {
+      const x = await pag(/^ruster:\/\/error\/.*enlace\.test/);
+      return x && (await x.getByRole('button', { name: 'Probar sin cifrar' }).isVisible());
+    }),
+    await R(() => R.pedidos),
+  );
+  ok('ni pide nada en claro', await R(() => R.pedidos.every(x => x.endsWith(':443'))), await R(() => R.pedidos));
 
   await R(() => R.N.pon(''));
   ok('sin VPN, no hay aviso', await R(() => !R.N.cambiaSalida()));

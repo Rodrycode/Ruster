@@ -8,7 +8,8 @@ const D = require('../storage/data'),
   R = require('../network/vpn'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
-  { iconoDe } = require('./favicons');
+  { iconoDe } = require('./favicons'),
+  { esDeCasa } = require('../network/https');
 const { INICIO, ventanas } = S;
 
 /// El icono de una pestaña. Las dormidas de la última sesión llevan el que Ruster guardara de su web; en una privada no se mira.
@@ -91,6 +92,8 @@ module.exports = Base =>
         interna: !!p && !o,
         // El candado es de lo que se ve, no de la dirección que se acaba de pedir.
         segura: p?.url.startsWith('https:') && this.llegada(p) && !this.avisada(p),
+        // Sin cifrar y de fuera de casa: además del dibujo, se dice con letras.
+        abierta: !!p?.url.startsWith('http:') && this.llegada(p) && !esDeCasa(p.url),
         web: this.web && (p?.titulo || this.web.nombre),
         bajar: !this.emergente && S.Ventana.bajable(p?.url || '', false, p),
         flotante: this.emergente ? '' : F.estado(p),

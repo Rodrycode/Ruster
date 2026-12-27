@@ -8,6 +8,7 @@ const AV = require('../downloads/media-finder'),
   L = require('./learned-sites'),
   { idiomas } = require('./languages'),
   F = require('./vpn-refused'),
+  C = require('./https'),
   H = require('../shield/phishing'),
   P = require('./proxy'),
   R = require('./vpn'),
@@ -107,6 +108,24 @@ function prepara(ses, esPrivada, tor) {
       // El aviso sale al fallar la carga: page-events.js. En un marco basta con no cargarlo.
       if (s && d.resourceType === 'mainFrame' && y?.p) y.p.porFraude = { u: d.url, s };
       if (s) return sigue({ cancel: true });
+      if (d.resourceType === 'mainFrame' && !tor) {
+        const { p } = (d.webContents && deWC.get(d.webContents)) || {};
+        if (!p) return sigue({});
+        return void C.decide(d, { ses, privada: esPrivada, p }).then(
+          ({ a, para }) => {
+            if (para) p.porSinCifrar = { u: d.url, formulario: d.method !== 'GET' };
+            if (a) p.sube?.({ de: d.url, a });
+            else if (d.url === p.supuesta) p.sube?.({ de: C.descifra(d.url), a: d.url });
+            const y = p.yendo?.url || '',
+              ancla = /#.*/s.exec(d.url)?.[0] || (C.sinAncla(y) === d.url ? y.slice(d.url.length) : '');
+            sigue(para ? { cancel: true } : a ? { redirectURL: a + ancla } : {});
+          },
+          e => {
+            console.error('Pasar a https:', e.message);
+            sigue({});
+          },
+        );
+      }
     }
     if (d.resourceType === 'mainFrame' || !/^(https?|wss?):/.test(d.url)) return sigue({});
     const y = d.webContents && deWC.get(d.webContents);

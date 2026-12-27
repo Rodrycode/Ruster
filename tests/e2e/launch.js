@@ -35,7 +35,9 @@ if (process.platform !== 'linux') {
 }
 app.commandLine.appendSwitch(
   'host-resolver-rules',
-  'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND',
+  // RESOLVE: a qué puerto va cada nombre, para las pruebas que necesitan el 80 y el 443.
+  (process.env.RESOLVE ? process.env.RESOLVE + ', ' : '') +
+    'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND',
 );
 process.on('unhandledRejection', e => R.caidas.push('rechazo ' + (e?.stack || e)));
 process.on('uncaughtException', e => R.caidas.push('excepción ' + (e?.stack || e)));
