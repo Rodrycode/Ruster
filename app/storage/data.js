@@ -34,6 +34,7 @@ const PORDEFECTO = {
   permisos: {},
   sinClaves: [],
   sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
+  paises: null, // Desde qué países se puede navegar y cuándo se comprobó: network/countries.js.
   ventana: null,
   claudeManda: true,
   listasSolas: true,

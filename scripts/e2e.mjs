@@ -50,6 +50,7 @@ export const GRUPOS = [
   'private-suggestions',
   'startup-modes',
   'startup-default',
+  'countries',
   'streaming-ads',
   'updates',
 ];

@@ -71,6 +71,7 @@ module.exports = Base =>
           mudo: x.mudo,
         })),
         tor: this.tor ? T.texto() : null,
+        torPais: (this.tor && require('../network/countries').PAISES[T.pais()]) || '',
         actual: p?.id,
         url: !p || p.url === INICIO ? '' : p.url,
         atras: h?.canGoBack(),
