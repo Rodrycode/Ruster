@@ -10,6 +10,10 @@ import { contenedor } from './docker.mjs';
 export const GRUPOS = [
   'windows',
   'panels',
+  'side-tabs',
+  'side-windows',
+  'side-panels',
+  'side-shortcuts',
   'internal-pages',
   'theme',
   'home-columns',
@@ -17,6 +21,8 @@ export const GRUPOS = [
   'home-classic',
   'bookmarks-bar',
   'clipboard',
+  'extensions',
+  'extensions-background',
   'shortcuts',
   'private-access-settings',
   'private-access-modes',
@@ -30,6 +36,7 @@ export const GRUPOS = [
   'pdf',
   'window-closing',
   'browser-identity',
+  'learned-sites',
   'download-progress',
   'downloads',
   'torrents',
@@ -39,9 +46,14 @@ export const GRUPOS = [
   'shield-updating',
   'shield-unnoticed',
   'suggestions',
+  'address-menu',
   'private-suggestions',
   'startup-modes',
+  'startup-default',
+  'countries',
+  'tor-window',
   'streaming-ads',
+  'updates',
 ];
 /// Estos bajan vídeos de verdad: pueden fallar por la conexión o porque la web no se fíe de ella.
 export const CON_INTERNET = ['media-button', 'download-progress'];

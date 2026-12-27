@@ -2,12 +2,16 @@
 // Lo que avisa cada página: que cambia de dirección, de título o de icono, que falla, que abre ventanas o que pide pantalla completa.
 const { dialog } = require('electron');
 const D = require('../storage/data'),
+  L = require('../network/learned-sites'),
   P = require('../network/proxy'),
+  T = require('../network/tor'),
   S = require('./shared'),
   { icono } = require('./favicons'),
   { guardaSesion } = require('./saved-session');
 const { deWC, esInterna } = S;
 
+/// Los fallos que da una web que no atiende por https: rechaza, corta, no habla TLS, tarda o su certificado no vale.
+const SIN_CIFRAR = [-100, -101, -102, -104, -107, -113, -118, -120, -200, -201, -202];
 module.exports = Base =>
   class Paginas extends Base {
     vigila(p) {
@@ -102,6 +106,7 @@ module.exports = Base =>
           pinta();
         }, 400);
         S.Ventana.alParar?.(mia(), p);
+        L.mira(mia(), p).catch(e => console.error('Cómo presentarse:', e.message));
       });
       wc.on('audio-state-changed', e => {
         p.suena = e.audible;
@@ -114,7 +119,11 @@ module.exports = Base =>
           p.supuesta = null;
           if (c > -200) return mia().carga(p, u.replace('https:', 'http:'));
         }
-        wc.loadURL(`ruster://error/?c=${c}&t=${encodeURIComponent(texto)}&u=${encodeURIComponent(u)}`).catch(() => {});
+        // Con Tor se ha pedido cifrada. Si la web no puede, se dice y se deja entrar igual.
+        const sin = mia().tor && T.cambiadas.has(u) && SIN_CIFRAR.includes(Math.trunc(c)) ? '&sin=1' : '';
+        wc.loadURL(`ruster://error/?c=${c}&t=${encodeURIComponent(texto)}&u=${encodeURIComponent(u)}${sin}`).catch(
+          () => {},
+        );
       });
       wc.on('render-process-gone', (_, d) => {
         if (d.reason !== 'clean-exit' && !wc.isDestroyed())

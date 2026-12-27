@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Las bibliotecas de extensiones de Chrome de Ruster, en archivos sueltos. Se montan con «npm run build:extensions» desde la raíz.",
+  "dependencies": {
+    "electron-chrome-extensions": "4.10.0",
+    "electron-chrome-web-store": "0.13.0"
+  }
+}

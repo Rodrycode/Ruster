@@ -5,6 +5,7 @@ const D = require('../storage/data'),
   E = require('../shield/shield'),
   T = require('../network/tor'),
   S = require('./shared'),
+  Z = require('../extensions/extensions'),
   { iconoDe } = require('./favicons');
 const { INICIO, ventanas } = S;
 
@@ -51,8 +52,9 @@ module.exports = Base =>
       this.w.setTitle(
         this.web
           ? p?.titulo || this.web.nombre
-          : (p?.titulo || 'Nueva pestaña') +
-              (this.tor ? ' — Ruster (Tor)' : this.privada ? ' — Ruster (privada)' : ' — Ruster'),
+          : this.tor
+            ? 'Ruster (Tor)' // Sin decir qué web es: el título lo leen otros programas y sale en la barra del sistema.
+            : (p?.titulo || 'Nueva pestaña') + (this.privada ? ' — Ruster (privada)' : ' — Ruster'),
       );
       const avance = S.Ventana.avance(this);
       if (avance !== this.avanceVisto) {
@@ -70,6 +72,7 @@ module.exports = Base =>
           mudo: x.mudo,
         })),
         tor: this.tor ? T.texto() : null,
+        torPais: (this.tor && require('../network/countries').PAISES[T.pais()]) || '',
         actual: p?.id,
         url: !p || p.url === INICIO ? '' : p.url,
         atras: h?.canGoBack(),
@@ -85,8 +88,11 @@ module.exports = Base =>
         favorita: !!p && C.donde(p.url).length > 0,
         barra: this.verBarra() ? deLaBarra() : null,
         claude: !!this.claude,
+        extensiones: Z.botones(this),
         maximizada: this.w.isMaximized(),
         completa: this.completa,
+        entera: this.w.isFullScreen(),
+        columna: this.lateral ? this.columna() : null,
         enfocada: this.w.isFocused(),
         bajando: S.abrirDescargas(this).filter(x => x.estado === 'progressing').length,
         avance,

@@ -18,7 +18,12 @@
       <div id="pestanas" role="tablist"></div>
       <button id="nueva" title="Nueva pestaña">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button
-      ><span id="titulo"></span><span id="privada">Privada</span>
+      ><button id="contrae">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 5h16v14H4zM9 5v14" />
+          <path class="f" d="M16 9.500L13.500 12l2.500 2.500" />
+        </svg></button
+      ><i id="borde"></i><span id="titulo"></span><span id="privada">Privada</span>
     </div>
     <div id="nav">
       <button data-o="atras" id="atras" title="Atrás">
@@ -52,6 +57,7 @@
           </svg>
         </button>
       </div>
+      <div id="exts"></div>
       <button data-o="bajar" id="medio" title="Bajar la música o el vídeo">Bajar</button
       ><button data-o="escudo" id="escudo" title="Escudo">
         <span id="es"
@@ -73,6 +79,7 @@
     <div id="favoritos"></div>
     <div id="enlace"></div>
     <script src="drawings.js"></script>
+    <script src="field-menu.js"></script>
     <script src="toolbar.js"></script>
   </body>
 </html>

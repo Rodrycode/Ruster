@@ -8,6 +8,7 @@ const { BrowserWindow, session } = require('electron'),
   E = require('./shield'),
   P = require('../network/proxy'),
   { sincera } = require('../network/honest-sites'),
+  { idiomas } = require('../network/languages'),
   V = require('../windows/window'),
   { Ventana } = V;
 const ensayos = new Map(),
@@ -101,7 +102,7 @@ const misma = (a, b) => {
 async function ensaya(url, modo, [width, height], para) {
   const s = session.fromPartition('ensayo-' + Date.now() + '-' + numero++);
   await P.aplica(s);
-  s.setUserAgent(mandos.ua || s.getUserAgent(), 'es-ES,es,en');
+  s.setUserAgent(mandos.ua || s.getUserAgent(), idiomas());
   s.setPermissionRequestHandler((_, k, f) => f(false));
   s.setPermissionCheckHandler(() => false);
   s.on('will-download', e => e.preventDefault());

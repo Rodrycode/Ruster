@@ -11,6 +11,7 @@ __pycache__/
 *.apk
 *.ipa
 *.keystore
+*.pem
 *.xip
 clave.txt
 .idea/
@@ -18,4 +19,5 @@ clave.txt
 # Generados: los crea «npm run setup»
 /app/preload.js
 /app/downloads/webtorrent.js
+/app/extensions/generated/
 /app/shield/filters.dat

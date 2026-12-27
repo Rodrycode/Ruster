@@ -5,9 +5,12 @@ const AV = require('../downloads/media-finder'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
+  L = require('./learned-sites'),
+  { idiomas } = require('./languages'),
   P = require('./proxy'),
+  T = require('./tor'),
   S = require('../shield/decoys'),
-  { CHROME, nombra } = require('./user-agent'),
+  { CHROME, nombra, conPistas } = require('./user-agent'),
   { LIBRES, clavePermiso, permiso } = require('../windows/permissions'),
   { deWC } = require('../windows/window'),
   { interna } = require('../pages/serve'),
@@ -68,8 +71,8 @@ function prepara(ses, esPrivada, tor) {
   listas.add(ses);
   (tor ? (P.aplicaTor(ses), P.espera(ses)) : P.aplica(ses)).catch(e => console.error('Proxy:', e.message));
   // A las webs, como cualquier Chromium: WhatsApp echa a quien lleva un nombre que no conoce, y Zara o El Corte Inglés, a Electron.
-  // Las pocas que rechazan a quien lo calla, como el acceso de Google, están en honest-sites.js: a esas se les dice, en la cabecera (más abajo) y en preload.js.
-  ses.setUserAgent(CHROME, 'es-ES,es,en');
+  // Las pocas que rechazan a quien lo calla, como el acceso de Google, están en honest-sites.js, y las que se descubren, en learned-sites.js: a esas se les dice, en la cabecera (más abajo) y en preload.js.
+  ses.setUserAgent(CHROME, idiomas());
   // Con Tor, ni consultas de nombres por adelantado, ni ubicación, ni otras aplicaciones: todo eso sale por la conexión normal.
   if (tor)
     ses.webRequest.onHeadersReceived((d, sigue) => {
@@ -83,6 +86,11 @@ function prepara(ses, esPrivada, tor) {
     ses.setSpellCheckerLanguages(['es-ES', 'es', 'en-US'].filter(x => l.includes(x)).slice(0, 2));
   }
   ses.webRequest.onBeforeRequest((d, sigue) => {
+    const cifrada = tor && T.cifrada(d.url);
+    if (cifrada) {
+      if (d.resourceType === 'mainFrame') T.cambiadas.add(cifrada);
+      return sigue({ redirectURL: cifrada });
+    }
     if (d.resourceType === 'mainFrame' || !/^(https?|wss?):/.test(d.url)) return sigue({});
     const y = d.webContents && deWC.get(d.webContents);
     let pagina = '';
@@ -91,6 +99,8 @@ function prepara(ses, esPrivada, tor) {
     } catch {}
     const yendo = y?.p?.yendo;
     pagina = paginaDe(pagina, yendo?.url, d.referrer);
+    // Lo que pide una extensión para sí misma no es de ninguna web.
+    if (pagina.startsWith('chrome-extension://')) return sigue({});
     const q = pagina && E.decide(d.url, pagina, d.resourceType);
     if (!q) {
       if (y?.p && AV.apunta(y.p, d, pagina || y.p.url)) (deWC.get(d.webContents)?.v || y.v).pinta();
@@ -105,9 +115,11 @@ function prepara(ses, esPrivada, tor) {
   });
   ses.webRequest.onBeforeSendHeaders((d, sigue) => {
     d.requestHeaders['Sec-GPC'] = '1';
-    nombra(d.url, d.requestHeaders);
+    nombra(d.url, d.requestHeaders, { privada: esPrivada, tor });
+    conPistas(d.url, d.requestHeaders);
     sigue({ requestHeaders: d.requestHeaders });
   });
+  if (!tor) ses.webRequest.onCompleted(L.apunta);
   ses.setPermissionRequestHandler((wc, k, sigue, d) =>
     tor ? sigue(LIBRES.includes(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),
   );

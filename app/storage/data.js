@@ -33,15 +33,23 @@ const PORDEFECTO = {
   conEscudo: [],
   permisos: {},
   sinClaves: [],
+  sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
+  paises: null, // Desde qué países se puede navegar y cuándo se comprobó: network/countries.js.
   ventana: null,
   claudeManda: true,
   listasSolas: true,
+  versionesSolas: true,
+  versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
   sinCookies: true,
   patrocinados: false,
   gestor: '',
   icono: '2',
   tema: 'sistema', // O «claro», u «oscuro».
+  formaAbrir: 'normal', // La ventana que sale al abrir Ruster. O «incognito», o «tor».
   tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
+  ladoPestanas: 'arriba', // O «izquierda», en una columna.
+  anchoPestanas: 220,
+  pestanasContraidas: false,
   mayores: false,
   listaMayores: null,
   ordenMayores: 'categoria',
@@ -49,6 +57,7 @@ const PORDEFECTO = {
   proxy: { modo: 'sistema' },
   descargas: [],
   torrents: [],
+  extensiones: [], // Las lleva extensions.js: identificador, versión, si está encendida y si está fijada, en su orden.
   sinAnunciosMedios: true,
 };
 const BUSCADORES = {
@@ -199,6 +208,9 @@ function olvidaReservadas() {
     n += d[k].length - l.length;
     d[k] = l;
   }
+  const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
+  n += d.sinceras.length - l.length;
+  d.sinceras = l;
   return n;
 }
 
@@ -257,6 +269,8 @@ function sugerencias(t) {
 }
 /// Con Tor se busca siempre en DuckDuckGo, como hace el navegador de Tor, y en su dirección .onion: así la búsqueda no sale de la red Tor.
 const BUSCA_TOR = 'https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/?q=';
+/// ¿Es una dirección, o se buscará?
+const esDireccion = t => /^magnet:/i.test(t.trim()) || direccion(t) !== busca(t.trim());
 /// De lo escrito en la barra a una dirección; si no lo es, se busca.
 function direccion(t, tor) {
   t = t.trim();
@@ -332,6 +346,7 @@ module.exports = {
   deBusqueda,
   ultimasWebs,
   direccion,
+  esDireccion,
   claves,
   BUSCADORES,
   PORDEFECTO,

@@ -54,6 +54,13 @@ app.on('web-contents-created', (_, wc) => {
 require(process.env.APP + '/main.js');
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');
+if (process.env.OPENS) {
+  R.D.datos().formaAbrir = process.env.OPENS;
+  const T = require(process.env.APP + '/network/tor.js');
+  T.listo = async () => {}; // Sin conectar de verdad.
+  T.cifrada = () => ''; // Las webs de prueba no tienen https.
+}
+if (process.env.TABS) R.D.datos().ladoPestanas = process.env.TABS;
 R.C = require(process.env.APP + '/storage/columns.js');
 R.H = require(process.env.APP + '/network/honest-sites.js');
 /// Cierra una ventana como lo hace Ruster, pestaña a pestaña. Con destroy() y páginas cargando se caía el motor.

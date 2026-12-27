@@ -36,6 +36,18 @@ const clavePermiso = (o, k, d) =>
         t => `${o}|${t === 'video' ? 'camara' : 'micro'}`,
       )
     : [`${o}|${k}`];
+/// Los nombres que da la página a lo que aquí se llama de otra forma.
+const NOMBRES = {
+  camera: 'media|camara',
+  video_capture: 'media|camara',
+  microphone: 'media|micro',
+  audio_capture: 'media|micro',
+};
+/// ¿Se preguntaría al usuario si esta web lo pidiera ahora?
+function sinDecidir(o, nombre) {
+  const [k, medio] = (NOMBRES[nombre] || String(nombre).replace(/_/g, '-')).split('|');
+  return !!o && Object.hasOwn(PERMISOS, k) && D.datos().permisos[`${o}|${medio || k}`] === undefined;
+}
 async function permiso(wc, k, d, privadaSes) {
   if (LIBRES.includes(k)) return true;
   const y = deWC.get(wc),
@@ -70,4 +82,4 @@ async function permiso(wc, k, d, privadaSes) {
   }
   return !!r;
 }
-module.exports = { PERMISOS, LIBRES, clavePermiso, permiso };
+module.exports = { PERMISOS, LIBRES, clavePermiso, permiso, sinDecidir };

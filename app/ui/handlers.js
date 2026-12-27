@@ -6,10 +6,13 @@ const B = require('../downloads/media-download'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
   G = require('../downloads/downloads'),
+  N = require('../updates/updates'),
   X = require('../shield/broken-site'),
+  Z = require('../extensions/extensions'),
   { INICIO, Ventana, iconoDe, ventanas } = require('../windows/window'),
   { abreCarpeta } = require('../downloads/folders'),
   { avanzada, bajaElegidos } = require('../downloads/media-picker'),
+  { reinicia } = require('../updates/handlers'),
   { ponDefecto } = require('../windows/default-browser');
 /// Pinta las sugerencias y se las da a la barra, para recorrerlas con las flechas. Los iconos, solo los que ya haya:
 /// pedirlos avisaría a esas webs de lo que se está escribiendo. `sigue`: se ha quitado una y hay que volver a la barra.
@@ -42,6 +45,8 @@ ipcMain.on('interfaz', (e, o, x) => {
     suelta: () => {
       if (p && v.pestanas.length > 1) v.lleva(p, new Ventana({ privada: v.privada }));
     },
+    'menu-casilla': () => v.menuCasilla(e.sender, x),
+    columna: () => v.cambiaColumna(x),
     'menu-pestana': () => p && v.menuPestana(p),
     mudo: () => {
       if (p?.vista) {
@@ -143,6 +148,15 @@ ipcMain.on('interfaz', (e, o, x) => {
     'guarda-en': () => v.guardaEn(x),
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
+    extensiones: () => v.listaExtensiones(x),
+    'extension-pulsa': () => v.pulsaExtension(String(x.id), x),
+    'extension-menu': () => v.menuExtension(String(x)),
+    'extension-fija': () => v.fijaExtension(String(x.id), x.si),
+    'extension-ordena': () => Z.ordena(String(x.id), x.antes && String(x.antes)),
+    'extension-gestiona': () => {
+      v.cierraPanel();
+      v.abreInterna('ruster://extensiones/');
+    },
     'menu-hace': () => v.menuHace(x),
     'menu-favorito': () => v.menuFavorito(String(x)),
     'menu-barra': () => v.menuBarra(),
@@ -173,6 +187,13 @@ ipcMain.on('interfaz', (e, o, x) => {
     },
     responde: () => {
       if (b?.fin) b.fin(x);
+    },
+    version: () => {
+      v.cierraPanel(['version']);
+      if (x === 'reiniciar') return reinicia(v);
+      if (x === 'luego') return;
+      if (x === 'instalar') N.baja();
+      v.abreInterna('ruster://ajustes/#acerca'); // Las novedades y cómo va la descarga.
     },
     boton: () => {
       const h = b?.hacer;

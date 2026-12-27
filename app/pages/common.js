@@ -8,6 +8,7 @@ const di = ruster.di,
     favoritos: 'Marcadores',
     descargas: 'Descargas',
     claves: 'Contraseñas',
+    extensiones: 'Extensiones',
     ajustes: 'Ajustes',
   };
 const el = (t, p = {}, ...h) => {

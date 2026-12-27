@@ -2,13 +2,12 @@ const { test } = require('node:test'),
   assert = require('node:assert/strict');
 const { SINCERAS, sincera } = require('./fake-electron').app('network/honest-sites');
 
-test('se dice la verdad solo al acceso de Google y a la comprobación de Cloudflare', () => {
-  assert.deepEqual([...SINCERAS], ['challenges.cloudflare.com', 'accounts.google.com']);
+test('se dice la verdad solo al acceso de Google', () => {
+  assert.deepEqual([...SINCERAS], ['accounts.google.com']);
   for (const u of [
     'https://accounts.google.com/',
     'https://accounts.google.com/v3/signin/identifier?continue=https://mail.google.com/',
     'https://ACCOUNTS.google.com/ServiceLogin',
-    'https://challenges.cloudflare.com/turnstile/v0/api.js',
   ])
     assert.equal(sincera(u), true, u);
 });
@@ -26,6 +25,7 @@ test('las direcciones parecidas no cuentan', () => {
     'https://mail.google.com/',
     'https://accounts.youtube.com/',
     'https://www.cloudflare.com/',
+    'https://challenges.cloudflare.com/turnstile/v0/api.js', // Con Electron da el error 600010 (#59).
     'ftp://accounts.google.com/',
     'about:blank',
     'accounts.google.com',

@@ -24,6 +24,8 @@ const direcciones = a =>
 /// Cómo se pide que se abra: `ruster`, `ruster --incognito` o `ruster --tor`, con una dirección detrás si se quiere.
 const modo = a =>
   a.includes('--tor') ? 'tor' : a.some(x => x === '--incognito' || x === '--privada') ? 'incognito' : '';
+/// La que el usuario ha elegido en Ajustes. Vacío, la normal.
+const deSiempre = () => (web || D.datos().formaAbrir === 'normal' ? '' : D.datos().formaAbrir);
 const abreModo = (m, l) => {
   const v = V.abreComo(
     l.find(u => !torrente(u)),
@@ -38,6 +40,16 @@ const torrente = u => O.esMagnet(u) || /^file:.*\.torrent$/i.test(u),
   dejaTorrent = (v, u) =>
     setTimeout(() => (O.esMagnet(u) ? G.torrent(v, u) : G.abreTorrent(v, require('url').fileURLToPath(u))), 700);
 function abre(l) {
+  const m = deSiempre();
+  if (m) {
+    // Si ya hay una ventana así, ahí. Una normal no vale, aunque esté delante.
+    const v = [...ventanas].filter(x => x.privada && !x.emergente && x.tor === (m === 'tor')).at(-1);
+    if (!v) return abreModo(m, l);
+    for (const u of l) torrente(u) ? dejaTorrent(v, u) : v.nueva(u);
+    if (v.w.isMinimized()) v.w.restore();
+    v.w.focus();
+    return v;
+  }
   const tt = l.filter(torrente);
   l = l.filter(u => !torrente(u));
   if (web) {
@@ -60,4 +72,4 @@ function abre(l) {
   v.w.focus();
   return v;
 }
-module.exports = { enfocada, direcciones, modo, abreModo, abre };
+module.exports = { enfocada, direcciones, modo, abreModo, deSiempre, abre };

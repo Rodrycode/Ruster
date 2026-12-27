@@ -25,6 +25,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, va, 
       T = r(process.env.APP + '/network/tor.js'),
       P = r(process.env.APP + '/network/proxy.js');
     T.listo = async () => {};
+    T.cifrada = () => ''; // Las webs de prueba no tienen https.
     P.aplicaTor = async () => {};
     const e = P.espera;
     P.espera = async s => {

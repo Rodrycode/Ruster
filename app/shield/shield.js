@@ -5,7 +5,7 @@ const fs = require('fs'),
   { Worker } = require('worker_threads');
 const { motor, version } = require('./engine'),
   L = require('./lists'),
-  { enSuLugar } = require('./decoys'),
+  { enSuLugar, delReproductor } = require('./decoys'),
   D = require('../storage/data');
 const TIPOS = {
   subFrame: 'subdocument',
@@ -184,13 +184,17 @@ const RESTOS = {
   'startpage.com': ['iframe[name*="/sp/acl?"]'],
 };
 const muestra = pagina => D.datos().patrocinados === true && buscador(pagina);
+/// El aviso de cookies de Google no guarda lo que eliges si no puede mandar su registro, y sin eso no se pasa a la web que hay detrás.
+const AVISO_GOOGLE = /^https:\/\/consent\.(google(\.[a-z]{2,3}){1,2}|youtube\.com)\//;
 /// Vacío, pasa; «-», se corta; otra cosa, la dirección de la pieza inofensiva que va en su lugar.
 const decide = (url, pagina, tipo) => {
+  if (url.startsWith('https://play.google.com/log?') && AVISO_GOOGLE.test(pagina)) return '';
   if (tipo === 'mainFrame' || !encendido(pagina)) return '';
   if (tipo !== 'ping' && muestra(pagina)) {
     const h = D.huesped(url);
     if (h === D.huesped(pagina) || ANUNCIANTES.test(h)) return '';
   }
+  if (delReproductor(url, tipo)) return '';
   const r = m.decide(url, pagina, TIPOS[tipo] || 'other');
   return (r === '-' && enSuLugar(url, tipo)) || r;
 };
