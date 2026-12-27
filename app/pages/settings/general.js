@@ -59,6 +59,32 @@ seccion('general', 'General', d => {
         ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.tipoInicio })),
       ),
     ),
+    fila(
+      txt(
+        'Dormir las pestañas que no uses',
+        'Dejan de gastar memoria y vuelven donde estaban al entrar en ellas. No se duerme la que suena, está en una llamada, baja algo o tiene algo escrito',
+        1,
+      ),
+      el(
+        'select',
+        { ariaLabel: 'Dormir las pestañas que no uses', onchange: e => aj('dormir', +e.target.value) },
+        [
+          [0, 'Nunca'],
+          [30, 'A los 30 minutos'],
+          [120, 'A las 2 horas'],
+          [720, 'A las 12 horas'],
+        ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.dormir })),
+      ),
+    ),
+    d.despiertas.map(w =>
+      fila(
+        txt(w, 'Sus pestañas no se duermen'),
+        quita('Quitar', async () => {
+          await di('despierta-quita', w);
+          ver();
+        }),
+      ),
+    ),
     fila(txt('Página de inicio', 'La dirección que se abre al empezar y con el botón de la casa', 1), ini),
     int(d, 'barra', 'Barra de marcadores', 'Sale cuando hay algún marcador'),
     d.linux &&

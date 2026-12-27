@@ -370,3 +370,8 @@ if (location.protocol === 'ruster:') {
     );
   }
 }
+if (location.protocol !== 'ruster:') {
+  __ESCRITO__;
+}
+// Dónde se ha pulsado de verdad: con dos webs a la vez, esa pasa a ser la activa (app/windows/split-view.js).
+addEventListener('pointerdown', v => v.isTrusted && ipcRenderer.send('toca'), true);

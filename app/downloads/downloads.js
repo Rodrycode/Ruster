@@ -156,6 +156,8 @@ Ventana.avance = v => {
     return -1;
   return Math.min(1, t.reduce((n, b) => n + (b.estado === 'completed' ? 1 : lleva(b) || 0), 0) / t.length);
 };
+/// ¿Está bajando algo esa pestaña?
+Ventana.bajando = p => bajadas.some(b => b.pestana === p.id && viva(b));
 const tanda = d => bajadas.find(b => b.de === d && viva(b))?.tanda || siguiente;
 let reloj;
 const avisa = () => {
@@ -319,6 +321,7 @@ function alBajar(_, item, wc) {
     total: item.getTotalBytes(),
     ritmo: 0,
     referer: p?.url,
+    pestana: p?.id,
   };
   bajadas.push(b);
   b.otra = () => {

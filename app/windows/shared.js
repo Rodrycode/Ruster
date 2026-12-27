@@ -36,9 +36,12 @@ const S = {
       for (const v of S.ventanas) S.avisaInicio(v);
     }, 200);
   },
-  avisaInicio: ({ actual: p, privada }) => {
-    const wc = p?.vista?.webContents;
-    if (!privada && p?.url === S.INICIO && wc && !wc.isDestroyed()) wc.send('pagina', { columnas: true });
+  avisaInicio: v => {
+    if (v.privada) return;
+    for (const p of v.aLaVista()) {
+      const wc = p.vista?.webContents;
+      if (p.url === S.INICIO && wc && !wc.isDestroyed()) wc.send('pagina', { columnas: true });
+    }
   },
   /// Lo pone window.js.
   Ventana: null,

@@ -19,6 +19,9 @@ const { deFiar, deWC, esInterna } = S;
 const F = require('./floating-video'),
   J = require('../reading/reader'),
   { LECTURA, original } = require('../reading/address');
+const SAL = 'document.fullscreenElement&&document.exitFullscreen()',
+  // Puede avisar antes de que la página lo sepa. Negárselo no vale: Chromium no le contesta, y ya no podría pedirlo más.
+  SAL_YA = `${SAL}||addEventListener('fullscreenchange',()=>${SAL},{once:true});0`;
 
 /// La dirección de lo que se ve. La de lectura es la de su web. La página de error lleva dentro la que ha fallado, y solo vale si es de una web: lo demás («javascript:»)
 /// se ejecutaría con los permisos de las páginas de Ruster al pulsar «Reintentar».
@@ -34,10 +37,12 @@ const SIN_CIFRAR = [-100, -101, -102, -104, -107, -113, -118, -120, -200, -201, 
 module.exports = Base =>
   class Paginas extends Base {
     vigila(p) {
-      const wc = p.vista.webContents;
+      const { vista } = p,
+        wc = vista.webContents;
       deWC.set(wc, { v: this, p });
       const mia = () => deWC.get(wc)?.v || this,
         pinta = () => mia().pinta();
+      this.vigilaFoco(p);
       this.teclas(wc);
       P.webrtc(wc);
       /// Se está probando cifrada una dirección que no lo era (session.js). Si no contesta a tiempo, como si hubiera fallado.
@@ -104,11 +109,13 @@ module.exports = Base =>
           }
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;
+          p.enviado = !!p.yendo?.enviado;
           p.yendo = null;
           p.rota = '';
           p.videos = p.videoDebajo = null;
           I.nueva(p);
           U.nueva(p);
+          p.capta = false;
           p.vuelta = (p.vuelta || 0) + 1;
           p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
           p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]);
@@ -131,16 +138,16 @@ module.exports = Base =>
         pinta();
       };
       // El motor de Windows 7 da los datos sueltos; los nuevos, dentro del aviso.
-      const va = (e, u, dentro, principal) => {
+      const va = sigue => (e, u, dentro, principal) => {
         if ((e.isMainFrame ?? principal) && !(e.isSameDocument ?? dentro))
-          p.yendo = { url: e.url ?? u, quitados: 0, cortados: 0 };
+          p.yendo = { url: e.url ?? u, quitados: 0, cortados: 0, enviado: sigue && p.yendo?.enviado };
       };
       wc.on('did-start-navigation', (e, u, dentro, principal) => {
-        va(e, u, dentro, principal);
+        va(false)(e, u, dentro, principal);
         if ((e.isMainFrame ?? principal) && !(e.isSameDocument ?? dentro)) deja();
       });
       wc.on('did-redirect-navigation', (e, u, dentro, principal) => {
-        va(e, u, dentro, principal);
+        va(true)(e, u, dentro, principal);
         // La web ha contestado, aunque sea para mandar a otro sitio.
         if ((e.isMainFrame ?? principal) && p.subida && (e.url ?? u) !== p.subida.a) deja();
       });
@@ -218,6 +225,7 @@ module.exports = Base =>
       wc.on('media-paused', () => F.mira(p));
       wc.on('audio-state-changed', e => {
         p.suena = e.audible;
+        p.sono = Date.now();
         pinta();
       });
       wc.on('did-fail-load', (_, c, texto, u, principal) => {
@@ -335,6 +343,7 @@ module.exports = Base =>
       });
       wc.on('will-prevent-unload', e => {
         const v = mia();
+        if (p.durmiendo) return v.desvela(p, 'tiene cambios sin guardar');
         v.elige(p);
         v.preguntando = true;
         const r = dialog.showMessageBoxSync(v.w, {
@@ -357,7 +366,9 @@ module.exports = Base =>
         const v = mia();
         deWC.delete(wc);
         if (v.voz?.p === p) v.callaVoz();
-        v.quita(p);
+        if (p.vista !== vista) return;
+        if (p.durmiendo && !v.w.isDestroyed()) v.dormida(p);
+        else v.quita(p);
       });
       // Al cerrar, Chromium aún manda avisos sueltos cuando la ventana ya no está.
       const si = f => (_, x) => {
@@ -372,19 +383,23 @@ module.exports = Base =>
       });
       wc.on(
         'enter-html-full-screen',
-        si(v => v.pantallaCompleta(true)),
+        si(v => {
+          // Solo la activa: a la otra no la ha tocado nadie.
+          if (v.actual === p) v.pantallaCompleta(true);
+          else wc.executeJavaScript(SAL_YA).catch(() => {});
+        }),
       );
       wc.on(
         'leave-html-full-screen',
-        si(v => v.pantallaCompleta(false)),
+        si(v => v.actual === p && v.pantallaCompleta(false)),
       );
       wc.on(
         'found-in-page',
-        si((v, r) => v.alPanel({ encontrado: [r.activeMatchOrdinal, r.matches] })),
+        si((v, r) => v.actual === p && v.alPanel({ encontrado: [r.activeMatchOrdinal, r.matches] })),
       );
       wc.on(
         'zoom-changed',
-        si((v, s) => v.zoom(s === 'in' ? 1 : -1)),
+        si((v, s) => v.zoom(s === 'in' ? 1 : -1, wc)),
       );
       wc.on(
         'update-target-url',
@@ -395,7 +410,10 @@ module.exports = Base =>
       );
       wc.on(
         'context-menu',
-        si((v, c) => v.menuPagina(p, c)),
+        si((v, c) => {
+          v.toca(p);
+          v.menuPagina(p, c);
+        }),
       );
     }
     pantallaCompleta(si) {
@@ -409,14 +427,12 @@ module.exports = Base =>
         if (h) this.avisa(`${h} ocupa toda la pantalla. Para salir, pulsa Esc.`);
       } else {
         if (!this.yaCompleta) this.w.setFullScreen(false);
-        if (this.wc?.isCurrentlyAudible !== undefined)
-          this.wc?.executeJavaScript('document.fullscreenElement&&document.exitFullscreen()').catch(() => {});
+        if (this.wc?.isCurrentlyAudible !== undefined) this.wc?.executeJavaScript(SAL).catch(() => {});
       }
       this.coloca();
       this.pinta();
     }
-    zoom(n) {
-      const wc = this.wc;
+    zoom(n, wc = this.wc) {
       if (!wc) return;
       wc.setZoomLevel(n ? Math.max(-6, Math.min(8, wc.getZoomLevel() + n * 0.5)) : 0);
       this.avisa('Zoom: ' + Math.round(wc.getZoomFactor() * 100) + ' %');

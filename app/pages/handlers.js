@@ -37,6 +37,7 @@ const A = require('../windows/appearance'),
   { reinicia } = require('../windows/restart'),
   { dominio } = require('../storage/domain'),
   { abreSesion } = require('../windows/saved-session'),
+  { TIEMPOS } = require('../windows/sleep'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeCSV, escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
@@ -266,8 +267,12 @@ const ORDENES = {
       bloqueaTerceros,
       antifraude,
       avisaSinCifrar,
+      dormir,
+      despiertas,
     } = D.datos();
     return {
+      dormir,
+      despiertas,
       ...(I.mandos.listo && { idiomas: I.IDIOMAS, idioma: I.guardado() }),
       alSalir,
       conservan,
@@ -303,7 +308,8 @@ const ORDENES = {
       permisos,
       aparatos,
       carpeta: carpeta || app.getPath('downloads'),
-      buscadores: Object.keys(D.BUSCADORES),
+      buscadores: D.nombresBuscadores(),
+      propios: D.propios(),
       predeterminado: esDefecto(),
       linux: LINUX,
       ruster: fs.existsSync(rutaRuster()),
@@ -337,7 +343,8 @@ const ORDENES = {
       d[x.k] = !!x.v;
     if (x.k === 'ofreceTraducir') d.traducir = { ...d.traducir, ofrece: !!x.v };
     if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
-    if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
+    if (x.k === 'buscador' && D.nombresBuscadores().includes(x.v)) d.buscador = x.v;
+    if (x.k === 'dormir' && TIEMPOS.includes(+x.v)) d.dormir = +x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
     if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
     if (x.k === 'formaAbrir' && ['normal', 'incognito', 'tor'].includes(x.v)) d.formaAbrir = x.v;
@@ -360,6 +367,13 @@ const ORDENES = {
     D.guardar();
     for (const v of ventanas) v.coloca();
     todas();
+  },
+  'buscador-pon': x => D.ponBuscador(x || {}),
+  'buscador-quita': n => D.quitaBuscador(String(n)),
+  'despierta-quita': w => {
+    const d = D.datos();
+    d.despiertas = d.despiertas.filter(x => x !== w);
+    D.guardar();
   },
   'permiso-quita': k => {
     delete D.datos().permisos[k];

@@ -27,12 +27,22 @@ const B = require('../downloads/media-download'),
 function sugiere(v, x, sigue) {
   const t = String(x.t),
     manda = d => v.w.webContents.send('panel', { t, filas: [], completa: '', sigue, ...d });
-  if (v.privada) return manda();
-  const r = F.sugiere(t, !!x.c),
+  const r = F.sugiere(t, !!x.c, {
+      abiertas: v.abiertas().filter(y => !y.actual && y.url !== INICIO && y.url !== 'about:blank'),
+      privada: !!v.privada,
+      tor: v.tor,
+    }),
     lista = r.filas.map(y => (y.tipo === 'web' ? { ...y, icono: iconoDe(y.url) } : y));
   v.escribiendo = x;
   if (lista.length)
-    v.abre('sugerencias', { texto: t.trim(), lista, buscador: D.datos().buscador, x: x.x, w: x.w, i: x.i || 0 });
+    v.abre('sugerencias', {
+      texto: t.trim(),
+      lista,
+      buscador: v.tor ? 'DuckDuckGo' : D.datos().buscador,
+      x: x.x,
+      w: x.w,
+      i: x.i || 0,
+    });
   else v.cierraPanel(['sugerencias']);
   manda({ filas: lista, completa: r.completa });
 }
@@ -48,6 +58,8 @@ ipcMain.on('interfaz', (e, o, x) => {
   ({
     lista: () => v.pintaYa(),
     'panel-listo': () => v.muestra(),
+    'par-parte': () => v.parte(x),
+    'par-quita': () => v.separa(v.actual),
     elige: () => v.elige(p),
     cierra: () => p && !p.fijada && v.cierra(p),
     nueva: () => v.nueva(),
@@ -61,14 +73,8 @@ ipcMain.on('interfaz', (e, o, x) => {
     'menu-casilla': () => v.menuCasilla(e.sender, x),
     columna: () => v.cambiaColumna(x),
     'menu-pestana': () => p && v.menuPestana(p),
-    mudo: () => {
-      if (p?.vista) {
-        p.mudo = !p.mudo;
-        p.vista.webContents.setAudioMuted(p.mudo);
-        v.pinta();
-      }
-    },
     tele: () => TV.hace(v, x || {}),
+    mudo: () => p && v.silencia(p),
     vpn: () => !v.emergente && v.abreInterna('ruster://ajustes/#seguridad'),
     atras: () => v.atras(),
     adelante: () => v.wc?.navigationHistory.goForward(),
@@ -86,10 +92,13 @@ ipcMain.on('interfaz', (e, o, x) => {
       v.cierraPanel(['rellenar']);
       v.abreInterna(que === 'direcciones' ? 'ruster://ajustes/#datos' : 'ruster://claves/');
     },
-    'cierra-sugerencias': () =>
+    'cierra-sugerencias': () => {
+      const { escribiendo } = v;
       setTimeout(() => {
-        if (!(Date.now() < v.sigueHasta)) v.cierraPanel(['sugerencias']);
-      }, 150),
+        // Si mientras tanto se ha seguido escribiendo, la lista ya es otra.
+        if (!(Date.now() < v.sigueHasta) && v.escribiendo === escribiendo) v.cierraPanel(['sugerencias']);
+      }, 150);
+    },
     'olvida-sugerencia': () => {
       const f = v.abierto?.tipo === 'sugerencias' && v.abierto.datos.lista[x];
       if (!f?.quitar) return;
@@ -102,8 +111,10 @@ ipcMain.on('interfaz', (e, o, x) => {
     'elige-sugerencia': () => {
       const f = v.abierto?.tipo === 'sugerencias' && v.abierto.datos.lista[x];
       v.cierraPanel();
-      if (f) v.ir(f.va);
+      if (f?.tipo === 'pestana') v.salta(f.id);
+      else if (f) v.ir(f.va);
     },
+    salta: () => v.salta(x),
     escudo: () =>
       v.abierto?.tipo === 'escudo'
         ? v.cierraPanel()

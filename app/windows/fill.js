@@ -22,7 +22,7 @@ const manda = (q, x) => {
 };
 /// De los píxeles de la página a los de la ventana, sin salirse de la zona de la página.
 function ancla(v, wc, c) {
-  const z = v.zona(),
+  const z = v.sitioDe(v.actual),
     k = wc.getZoomFactor(),
     n = x => (Number.isFinite(+x) ? +x * k : 0),
     entre = (x, a, b) => Math.round(Math.min(b, Math.max(a, x)));
@@ -173,4 +173,4 @@ function menu(v, p, c) {
     m.push({ label: t('rellenar.conMisDatos'), click: () => manda(q, { pide: 'direccion' }) });
   return m;
 }
-module.exports = { elige, tecla, menu };
+module.exports = { ancla, elige, tecla, menu };

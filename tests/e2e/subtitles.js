@@ -133,6 +133,27 @@ navigator.requestMediaKeySystemAccess('org.w3.clearkey',[{initDataTypes:['keyids
   ok('en otra pestaña no salen', await hasta(async () => !(await visible())));
   await R(() => R.v0().elige(R.antes));
   ok('y al volver, sí', await hasta(visible));
+  // Con otra web al lado, encima de la suya y no de la otra.
+  await R(() => R.v0().alLado(R.v0().nueva('about:blank', { delante: false })));
+  const donde = () =>
+    R(() => {
+      const v = R.v0(),
+        s = v.w.contentView.children.find(x => x.webContents?.getURL().includes('subtitles.html')),
+        a = s.getBounds(),
+        b = R.antes.vista.getBounds();
+      return s.getVisible() && a.x >= b.x && a.x + a.width <= b.x + b.width && b.width < v.zona().width;
+    });
+  ok('con dos webs a la vez, sobre la suya', await hasta(donde));
+  await R(() => R.v0().elige(R.v0().otraDe(R.antes)));
+  ok('y siguen ahí al usar la otra', await hasta(donde));
+  await R(() => {
+    const v = R.v0(),
+      o = v.otraDe(R.antes);
+    v.elige(R.antes);
+    v.separa(R.antes);
+    v.cierra(o);
+  });
+  ok('y al quitarla, también', await hasta(visible));
   // Cambiar de idioma.
   await w.locator('#c').hover();
   await w.getByRole('combobox').selectOption('en');
@@ -141,7 +162,11 @@ navigator.requestMediaKeySystemAccess('org.w3.clearkey',[{initDataTypes:['keyids
   await w.getByRole('button', { name: 'Bajar y empezar' }).click();
   ok('y sigue', await hasta(async () => (await dice()).endsWith('400'), 15000));
   await w.locator('#c').hover();
-  await w.getByRole('button', { name: 'Quitar los subtítulos' }).click();
+  // Se cierra al pulsarlo, a veces antes de que el clic termine. Que se ha quitado se mira ahora.
+  await w
+    .getByRole('button', { name: 'Quitar los subtítulos' })
+    .click()
+    .catch(() => {});
   ok(
     'se quitan, y el motor se cierra',
     await hasta(async () => (await estado()) === 'puede' && !(await R(() => R.U.vivo()))),

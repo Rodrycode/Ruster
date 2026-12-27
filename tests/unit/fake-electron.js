@@ -8,7 +8,6 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'ruster-unidad-'));
 process.on('exit', () => fs.rmSync(carpeta, { recursive: true, force: true }));
 const falso = {
   app: { getPath: () => carpeta, getVersion: () => '0.6.0', on() {}, isPackaged: false, setProxy: async () => {} },
-  ipcMain: { on() {}, handle() {} },
   safeStorage: {
     isEncryptionAvailable: () => true,
     getSelectedStorageBackend: () => 'gnome_libsecret',
@@ -16,6 +15,7 @@ const falso = {
     decryptString: b => Buffer.from(b).reverse().toString(),
   },
   session: { defaultSession: { setProxy: async () => {}, resolveProxy: async () => 'DIRECT' } },
+  ipcMain: { on() {}, handle() {} },
   webContents: { getAllWebContents: () => [] },
 };
 const carga = Module._load;

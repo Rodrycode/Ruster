@@ -19,6 +19,7 @@ const Dibujos = (() => {
       carpeta: 'M3.500 6h6l2 2.500h9V19h-17z',
       hecho: 'M5 12.500l4.500 4.500L19 7',
       vuelve: 'M5 9h9a5 5 0 0 1 0 10H9M9 5L5 9l4 4',
+      pestana: 'M3 18h2.500V9a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9H21',
       equis: 'M6 6l12 12M18 6L6 18',
     };
   const trazo = d => {

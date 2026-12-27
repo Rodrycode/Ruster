@@ -199,7 +199,8 @@ function mira(v, p) {
       .then(async () => {
         const t = hechos.get(k);
         if (fuera() || (t && Date.now() - t < 600e3 && q !== 'insiste')) return;
-        const tam = [Math.max(400, v.zona().width), Math.max(400, v.zona().height)],
+        const z = v.sitioDe(p),
+          tam = [Math.max(400, z.width), Math.max(400, z.height)],
           modo = q === 'muro' || !p.cortados ? 'limpio' : 'sin';
         const sin = await ensaya(url, modo, tam, fuera);
         // Solo cuenta como mirada si el ensayo ha llegado al final: a medias, le toca al siguiente.

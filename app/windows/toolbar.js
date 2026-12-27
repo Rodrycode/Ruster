@@ -84,7 +84,9 @@ module.exports = Base =>
           suena: x.suena,
           mudo: x.mudo,
           fijada: x.fijada,
+          dormida: !x.vista,
           grupo: x.grupo,
+          par: x.par ? (x !== p && x.par === p?.par ? 've' : 'si') : '',
         })),
         grupos: this.grupos,
         tor: this.tor ? T.texto() : null,
@@ -92,6 +94,7 @@ module.exports = Base =>
         vpn: this.vpn(),
         perfil: this.emergente ? null : perfil,
         actual: p?.id,
+        par: this.par(),
         url: !p || p.url === INICIO ? '' : p.url,
         atras: h?.canGoBack(),
         adelante: h?.canGoForward(),
@@ -159,7 +162,7 @@ module.exports = Base =>
       }
       const u = D.direccion(t, this.tor);
       if (!u || !this.actual) return;
-      const supuesta = u.startsWith('https:') && !/^https:/i.test(t.trim()) && !u.includes('?q=') ? u : null;
+      const supuesta = u.startsWith('https:') && !/^https:/i.test(t.trim()) && D.esDireccion(t) ? u : null;
       this.cierraPanel();
       const otra = this.porLista(u);
       if (otra) {
@@ -231,6 +234,43 @@ module.exports = Base =>
       D.guardar();
       for (const v of ventanas) v.coloca();
       S.todas();
+    }
+    /// Las pestañas a las que se puede ir desde aquí: las de las ventanas de la misma clase. Cada privada solo ve las suyas.
+    abiertas() {
+      return [...ventanas]
+        .filter(v => v.privada === this.privada && !v.w.isDestroyed())
+        .flatMap(v =>
+          v.pestanas.map(p => ({
+            id: p.id,
+            url: p.url,
+            titulo: p.titulo || (p.url === INICIO ? 'Nueva pestaña' : p.url),
+            icono: iconoPestana(p, this.privada),
+            dibujo: S.esInterna(p.url) ? new URL(p.url).hostname : 'globo',
+            visto: p.visto,
+            actual: v === this && p === this.actual,
+            otra: v !== this,
+            dormida: !p.vista,
+          })),
+        );
+    }
+    /// A una pestaña de cualquiera de esas ventanas, sin cargar nada.
+    salta(id) {
+      for (const v of ventanas) {
+        const p = v.privada === this.privada && v.pestanas.find(x => x.id === id);
+        if (!p) continue;
+        this.cierraPanel();
+        v.elige(p);
+        if (v === this) return;
+        if (v.w.isMinimized()) v.w.restore();
+        return v.w.focus();
+      }
+    }
+    /// La lista de todas, con su buscador. Delante, lo último que se vio.
+    listaPestanas() {
+      if (this.abierto?.tipo === 'pestanas') return this.cierraPanel();
+      this.abre('pestanas', {
+        lista: this.abiertas().sort((a, b) => a.actual - b.actual || b.visto - a.visto),
+      });
     }
     abreInterna(u) {
       const y = this.pestanas.find(p => p.url.startsWith(u));

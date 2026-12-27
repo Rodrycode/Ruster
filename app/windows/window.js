@@ -17,6 +17,8 @@ const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
 const PARTES = [
   require('./tabs'),
   require('./tab-groups'),
+  require('./sleep'),
+  require('./split-view'),
   require('./page-events'),
   require('./toolbar'),
   require('./panel'),
@@ -99,7 +101,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     this.w.webContents.on('focus', () => this.cierraPanel(['rellenar']));
     this.panel.webContents.on('blur', () => {
       if (this.enCasilla) return; // Está abierto el menú de una de sus casillas.
-      const suelta = ['escudo', 'traducir', 'descargas', 'bajar', 'guardar', 'extensiones', 'lecturas'];
+      const suelta = ['escudo', 'traducir', 'descargas', 'bajar', 'guardar', 'extensiones', 'lecturas', 'pestanas'];
       if (suelta.includes(this.abierto?.tipo)) setTimeout(() => this.cierraPanel(suelta), 120);
       if (this.abierto?.tipo === 'menu') {
         this.menuCerrado = Date.now();
@@ -212,7 +214,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   coloca() {
     if (this.w.isDestroyed()) return;
     const z = this.zona();
-    this.actual?.vista?.setBounds(z);
+    this.enPantalla();
+    if (this.actual?.par) this.pinta(); // El separador y los rótulos van con las páginas.
     if (this.xVista !== z.x) {
       this.xVista = z.x;
       this.pinta(); // La barra tiene que saber si la columna se ha contraído sola.
@@ -223,7 +226,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.claude.setBounds({ x: z.x + z.width, y: z.y, width: w - z.x - z.width, height: h - z.y });
     }
     this.colocaVoz(z);
-    this.colocaRecorte(z);
+    this.colocaRecorte();
     this.colocaLateral(z);
     this.colocaPanel();
     this.colocaBanda();
@@ -246,7 +249,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.w.contentView.addChildView(this.panel);
     }
     if (si) {
-      const z = this.zona();
+      const z = this.sitioDe(this.actual);
       this.banda.setBounds({ x: z.x, y: z.y + z.height - 44, width: z.width, height: 44 });
     }
     this.banda.setVisible(si);
@@ -263,6 +266,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     if (this.cerrando) return;
     guardaSesion();
     this.cerrando = true;
+    for (const p of this.pestanas) this.desvela(p, 'se cierra la ventana');
     // Una a una: cualquiera puede avisar de que hay algo sin guardar.
     for (const p of [...this.pestanas]) {
       const wc = p.vista?.webContents;

@@ -76,7 +76,7 @@ module.exports = Base =>
       this.wc?.focus();
       if (!r || !x || r.wc.isDestroyed() || r.wc !== this.wc) return;
       const n = k => Math.max(0, Math.round(+x[k] || 0)),
-        z = this.zona(),
+        z = this.sitioDe(this.actual),
         width = Math.min(n('w'), z.width - n('x')),
         height = Math.min(n('h'), z.height - n('y'));
       if (!(width > 0 && height > 0)) return;
@@ -131,7 +131,7 @@ module.exports = Base =>
         this.avisa(t('captura.noGuardada'));
       }
     }
-    colocaRecorte(z) {
-      this.recorte?.vista.setBounds(z);
+    colocaRecorte() {
+      this.recorte?.vista.setBounds(this.sitioDe(this.actual));
     }
   };

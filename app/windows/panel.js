@@ -96,6 +96,7 @@ module.exports = Base =>
     muestra() {
       if (this.w.isDestroyed()) return;
       this.colocaBanda();
+      if (this.actual?.par) this.pinta(); // La otra puede tener una pregunta esperando.
       const x = this.abierto || this.actual?.pedidos[0];
       this.enPanel = x;
       if (!x) {
