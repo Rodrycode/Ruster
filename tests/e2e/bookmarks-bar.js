@@ -130,6 +130,8 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
   await panel.locator('.mar input').nth(1).fill('esto no vale');
   await panel.click('.mar .si');
   ok('una búsqueda no vale', await hasta(() => panel.locator('.mar .mal').isVisible()));
+  // El cuadro se pone el cursor un momento después de salir: antes, lo escrito acabaría en la otra casilla.
+  await dor(300);
   await panel.locator('.mar input').nth(0).fill('Mía');
   await panel.locator('.mar input').nth(1).fill('mia.test/a');
   await panel.click('.mar .si');
