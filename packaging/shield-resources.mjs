@@ -64,6 +64,14 @@ for (const s of builtinScriptlets)
   cambia('gpt.getVersion = noopstrfn;', "gpt.getVersion = function() { return '2026121001'; };");
   g.content = b(t);
 }
+// La de Amazon no atendía lo que la web había dejado en cola: llega en una lista, no en dos partes.
+{
+  const g = l.find(x => x.name === 'amazon_apstag.js'),
+    t = Buffer.from(g.content, 'base64').toString(),
+    a = '_Q.push = function(prefix, args) {';
+  if (t.split(a).length !== 2) throw Error('la pieza apstag ha cambiado');
+  g.content = b(t.replace(a, () => a + '\n        if ( Array.isArray(prefix) ) { [ prefix, args ] = prefix; }'));
+}
 const v = new Set(),
   u = l.filter(x => !v.has(x.name) && v.add(x.name));
 fs.writeFileSync(salida, JSON.stringify(u));

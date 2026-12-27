@@ -5,7 +5,7 @@ const fs = require('fs'),
   { Worker } = require('worker_threads');
 const { motor, version } = require('./engine'),
   L = require('./lists'),
-  { enSuLugar } = require('./decoys'),
+  { enSuLugar, delReproductor } = require('./decoys'),
   D = require('../storage/data');
 const TIPOS = {
   subFrame: 'subdocument',
@@ -194,6 +194,7 @@ const decide = (url, pagina, tipo) => {
     const h = D.huesped(url);
     if (h === D.huesped(pagina) || ANUNCIANTES.test(h)) return '';
   }
+  if (delReproductor(url, tipo)) return '';
   const r = m.decide(url, pagina, TIPOS[tipo] || 'other');
   return (r === '-' && enSuLugar(url, tipo)) || r;
 };
