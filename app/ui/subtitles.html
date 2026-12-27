@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+    <title>Subtítulos</title>
+    <link rel="stylesheet" href="subtitles.css" />
+  </head>
+  <body>
+    <main id="c" hidden>
+      <p id="t" aria-live="polite"></p>
+      <progress id="b" max="1" aria-label="Descarga" hidden></progress>
+      <select id="l" aria-label="Idioma en que se habla"></select>
+      <button id="si"></button>
+      <button id="no" title="Quitar los subtítulos" aria-label="Quitar los subtítulos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </main>
+    <script src="subtitles.js"></script>
+  </body>
+</html>

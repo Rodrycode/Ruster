@@ -12,6 +12,7 @@ const D = require('../storage/data'),
   { icono } = require('./favicons'),
   { dominio } = require('../storage/domain'),
   I = require('../language/translate'),
+  U = require('../language/subtitles'),
   { guardaSesion } = require('./saved-session');
 const { deWC, esInterna } = S;
 const F = require('./floating-video');
@@ -46,6 +47,7 @@ module.exports = Base =>
           p.rota = '';
           p.videos = p.videoDebajo = null;
           I.nueva(p);
+          U.nueva(p);
           p.vuelta = (p.vuelta || 0) + 1;
           p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
           p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]);

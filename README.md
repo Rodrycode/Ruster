@@ -243,6 +243,7 @@ Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 - bajar [wireproxy](https://github.com/whyvl/wireproxy) de GitHub la primera vez que enciendes una VPN de WireGuard, comprobando su huella;
 - con una VPN propia, abrir una conexión con `www.google.com` al encenderla, para saber si funciona;
 - bajar el traductor y sus idiomas del [depósito público de Mozilla](https://github.com/mozilla/translations), en Google Cloud Storage, y su guion de arranque, de GitHub. Solo la primera vez que traduces de cada idioma, comprobando su huella. Lo que traduces no sale del equipo;
+- bajar de [Moonshine](https://github.com/moonshine-ai/moonshine) lo que reconoce la voz, de GitHub y de `download.moonshine.ai`, solo la primera vez que pides subtítulos automáticos en cada idioma, comprobando su huella. Se oye la pestaña, nunca el micrófono, y el sonido no sale del equipo ni se guarda;
 - poner al día yt-dlp cuando bajas vídeos o música;
 - abrir claude.ai, solo si abres el panel de Claude;
 - buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.
@@ -311,7 +312,7 @@ Según lo que vayas a hacer, puede que necesites algo más:
 | `npm run release:key` | Crea la clave con la que se firman las versiones. Una sola vez |
 | `npm run release:sign` | Firma los instaladores del borrador |
 | `npm run update:versions` | Apunta las huellas de las versiones de `versions.json` |
-| `npm run update:models` | Apunta de dónde se bajan los modelos para traducir, con su huella |
+| `npm run update:models` | Apunta de dónde se bajan los modelos para traducir y para los subtítulos, con su huella |
 
 ## Cómo está hecho
 
@@ -352,7 +353,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 
 ### Versiones
 
-Electron, yt-dlp y Deno están fijados con su huella en `versions.json`; Node, en `.nvmrc`; Rust, en `rust-toolchain.toml`; y lo de npm, en `package-lock.json`. Para actualizar algo de `versions.json`, cambia su `version`, ejecuta `npm run update:versions` y revisa el cambio. Lo que se baja para traducir está en `app/language/pieces.json`: se pone al día con `npm run update:models` y se prueba con `node scripts/e2e.mjs light language-real`.
+Electron, yt-dlp y Deno están fijados con su huella en `versions.json`; Node, en `.nvmrc`; Rust, en `rust-toolchain.toml`; y lo de npm, en `package-lock.json`. Para actualizar algo de `versions.json`, cambia su `version`, ejecuta `npm run update:versions` y revisa el cambio. Lo que se baja para traducir y para los subtítulos está en `app/language/pieces.json`: se pone al día con `npm run update:models` y se prueba con `node scripts/e2e.mjs light language-real`.
 
 No están fijadas las listas del escudo ni el FFmpeg de Windows y Mac, que se bajan en su última versión: las listas viejas bloquean peor, y el de Windows solo se conserva unos días en su web. Siempre se comprueba la huella o la firma de FFmpeg.
 

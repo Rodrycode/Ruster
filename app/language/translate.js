@@ -23,6 +23,8 @@ const nombres = new Intl.DisplayNames('es', { type: 'language' });
 const nombre = l => ({ 'zh-Hans': 'chino', 'zh-Hant': 'chino tradicional', nb: 'noruego' })[l] || nombres.of(l);
 /// Cómo se llama en Ajustes cada cosa bajada.
 const pieza = k => {
+  if (k === 'oido') return 'Los subtítulos automáticos';
+  if (k.startsWith('voz-')) return `Subtítulos en ${nombre(k.slice(4))}`;
   const [, de, a] = /^(.+)-(\w+)$/.exec(k) || [];
   return de ? `Traducir del ${nombre(de)} al ${nombre(a)}` : 'El traductor';
 };

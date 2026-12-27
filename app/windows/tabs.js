@@ -5,6 +5,7 @@ const P = require('../network/proxy'),
   T = require('../network/tor'),
   R = require('../network/vpn'),
   Z = require('../extensions/extensions'),
+  U = require('../language/subtitles'),
   S = require('./shared'),
   tema = require('./theme'),
   { guardaSesion } = require('./saved-session');
@@ -105,6 +106,7 @@ module.exports = Base =>
       }
       p.vista.setBounds(this.zona());
       p.vista.setVisible(true);
+      U.coloca(this);
       if (esInterna(p.url) && p.url === INICIO) this.enfocaBarra();
       else p.vista.webContents.focus();
       this.pinta();

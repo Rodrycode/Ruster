@@ -12,6 +12,7 @@ const A = require('../windows/appearance'),
   H = require('../shield/phishing'),
   I = require('../language/translate'),
   IP = require('../language/pieces'),
+  US = require('../language/subtitles'),
   K = require('../storage/clipboard'),
   L = require('../windows/tasks'),
   LL = require('../storage/passkeys'),
@@ -287,7 +288,8 @@ const ORDENES = {
     if (['idiomas', 'webs'].includes(x?.t)) I.elegida(x.t, String(x.k), x.que);
   },
   'idioma-borra': k => {
-    I.para(); // En Windows no se borra lo que el motor tenga abierto.
+    I.para();
+    US.para(); // En Windows no se borra lo que el motor tenga abierto.
     IP.quita(String(k));
   },
   proxy: x => P.cambia(x || {}),

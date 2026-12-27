@@ -7,6 +7,7 @@ const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   F = require('./floating-video'),
   I = require('../language/translate'),
+  U = require('../language/subtitles'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -106,6 +107,14 @@ module.exports = Base =>
           F.estado(p) === 'flota'
             ? { label: 'Devolver el vídeo a la página', click: () => F.cambia(p) }
             : { label: 'Vídeo flotante', click: flota },
+          ...(U.estado(p)
+            ? [
+                {
+                  label: U.estado(p) === 'si' ? 'Quitar los subtítulos' : 'Subtítulos automáticos…',
+                  click: () => U.cambia(this, p),
+                },
+              ]
+            : []),
         );
         sep();
       }
@@ -355,6 +364,9 @@ module.exports = Base =>
         a('Pantalla completa', MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
         a('Buscar en la página…', 'CmdOrCtrl+F', () => this.abre('buscar')),
         ...(I.puede(this) ? [a('Traducir la página…', undefined, () => I.ensena(this))] : []),
+        ...(U.estado(this.actual)
+          ? [a('Subtítulos automáticos', undefined, () => U.cambia(this), { si: U.estado(this.actual) === 'si' })]
+          : []),
         ...(F.estado(this.actual)
           ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]
           : []),

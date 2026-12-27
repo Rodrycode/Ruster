@@ -9,7 +9,12 @@ seccion('idiomas', 'Idiomas', () => {
           el(
             'section',
             {},
-            fila(txt('Traducir páginas', 'En Windows 7 y 8 no se puede: su motor es demasiado antiguo')),
+            fila(
+              txt(
+                'Traducir páginas y subtítulos automáticos',
+                'En Windows 7 y 8 no se puede: su motor es demasiado antiguo',
+              ),
+            ),
           ),
         );
       const quien = (t, l) =>

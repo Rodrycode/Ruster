@@ -10,6 +10,7 @@ const path = require('path'),
   tema = require('./theme'),
   { iconoDe, olvidaIconos, ponIcono, traeIconos } = require('./favicons'),
   { guardaSesion } = require('./saved-session');
+const U = require('../language/subtitles');
 const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
 const PARTES = [
   require('./tabs'),
@@ -207,6 +208,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     this.colocaLateral(z);
     this.colocaPanel();
     this.colocaBanda();
+    U.coloca(this);
   }
   /// La banda de «puede que el escudo haya estropeado esta web», abajo y sin quitarle el sitio a la página.
   colocaBanda() {

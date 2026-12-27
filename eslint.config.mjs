@@ -55,7 +55,7 @@ export default [
   // Lo que corre dentro de una ventana.
   {
     files: [
-      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,download-rows,drawings,field-menu}.js',
+      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,download-rows,drawings,field-menu,subtitles}.js',
       'app/claude/page-control.js',
     ],
     languageOptions: {
@@ -173,6 +173,11 @@ export default [
         __REBOTES__: 'readonly',
       },
     },
+    rules: reglas,
+  },
+  {
+    files: ['app/ui/subtitles-audio.js'],
+    languageOptions: { sourceType: 'script', globals: globals.audioWorklet },
     rules: reglas,
   },
   // Lo que unas piezas toman de otras.
