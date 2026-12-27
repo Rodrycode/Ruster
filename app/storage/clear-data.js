@@ -29,7 +29,14 @@ function origenes(doms, cookies) {
   };
   for (const x of D.datos().historial) de(x.url);
   for (const v of V.ventanas) for (const p of v.pestanas) de(p.url);
-  return [...l].filter(o => URL.canParse(o)).map(o => new URL(o).origin);
+  // Sin URL.canParse, que el motor de Windows 7 no tiene.
+  return [...l].flatMap(o => {
+    try {
+      return [new URL(o).origin];
+    } catch {
+      return [];
+    }
+  });
 }
 /// Una a una: con nombres sin dominio de verdad, como localhost, Chromium se las salta.
 const quitaCookies = (ses, l) =>
