@@ -45,6 +45,8 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Enviar un vídeo a la tele** (Chromecast y teles con Google Cast), desde el menú o con el botón derecho. La red se mira solo al pedirlo; con VPN avisa antes, y con Tor no se puede. Probado con una tele de mentira, falta una de verdad (#155).
 - **Perfiles**: trabajo, personal o lo que haga falta, cada uno con sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes. En *Ajustes* > *Perfiles*. Si no creas ninguno, todo sigue igual (#105).
 - **Sincronizar** columnas, marcadores y ajustes entre tus equipos por una carpeta común, cifrado y sin servidor. En *Ajustes* > *Sincronizar*. El historial, solo si lo pides; las contraseñas y las passkeys, nunca (#106).
+- **Traducir páginas** en tu equipo, sin mandar el texto a nadie: con el botón que sale en la barra si la página está en otro idioma, o con el botón derecho sobre un texto. Desde más de 50 idiomas; cada uno se baja la primera vez (#102).
+- **Subtítulos automáticos** en cualquier vídeo o sonido, reconociendo la voz en tu equipo: con el botón derecho sobre el vídeo o en el menú. En español, inglés y alemán; se bajan la primera vez y no salen con vídeo protegido (#153).
 
 ## 0.8.3
 

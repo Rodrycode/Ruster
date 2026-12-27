@@ -57,7 +57,7 @@ export default [
   // Lo que corre dentro de una ventana.
   {
     files: [
-      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,voice-bar,capture-area,download-rows,drawings,field-menu}.js',
+      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,voice-bar,capture-area,download-rows,drawings,field-menu,subtitles}.js',
       'app/claude/page-control.js',
       'app/reading/{extract,marks}.js',
       'app/pages/reader.js',
@@ -172,6 +172,7 @@ export default [
         __YOUTUBE__: 'readonly',
         __MEDIOS__: 'readonly',
         __VISUAL__: 'readonly',
+        __TRADUCIR__: 'readonly',
         __CARTELES__: 'readonly',
         __DISIMULO__: 'readonly',
         __ENLACES__: 'readonly',
@@ -187,6 +188,11 @@ export default [
         __REBOTES__: 'readonly',
       },
     },
+    rules: reglas,
+  },
+  {
+    files: ['app/ui/subtitles-audio.js'],
+    languageOptions: { sourceType: 'script', globals: globals.audioWorklet },
     rules: reglas,
   },
   // Lo que unas piezas toman de otras.
@@ -219,5 +225,5 @@ export default [
     rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^direcciones$', caughtErrors: 'none' }] },
   },
   { files: ['inject/pdf.js'], languageOptions: { globals: { chrome: 'readonly' } } },
-  { files: ['inject/floating.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
+  { files: ['inject/floating.js', 'inject/translate.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
 ];

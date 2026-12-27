@@ -928,8 +928,13 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
 #flotante:not(.hay) {
   display: none;
 }
-#flotante.si {
+#flotante.si,
+#traduce.si,
+#traduce.va {
   color: var(--ac);
+}
+#traduce:not(.ofrece, .va, .si) {
+  display: none;
 }
 /* Las pestañas a la izquierda, en una columna. La página se coloca a su lado: el ancho lo dice window.js. */
 #contrae,

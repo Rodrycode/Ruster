@@ -9,6 +9,7 @@ const B = require('../downloads/media-download'),
   W = require('../windows/floating-video'),
   J = require('../reading/reader'),
   TV = require('../windows/tv'),
+  I = require('../language/translate'),
   K = require('../storage/clipboard'),
   Q = require('../storage/clear-data'),
   G = require('../downloads/downloads'),
@@ -116,6 +117,14 @@ ipcMain.on('interfaz', (e, o, x) => {
             patrocinados: E.buscador(v.actual?.url || '') ? D.datos().patrocinados === true : null,
             listas: E.estadoListas(),
           }),
+    traducir: () => (v.abierto?.tipo === 'traducir' ? v.cierraPanel() : I.ensena(v)),
+    'traducir-hace': () => I.hace(v, x),
+    'traduccion-sigue': () => I.sigueSeleccion(v),
+    'traduccion-copia': () => {
+      const t = v.abierto?.tipo === 'traduccion' && v.abierto.datos.sale;
+      v.cierraPanel();
+      if (t) K.escribe(t);
+    },
     'cambia-escudo': () => {
       if (v.actual) {
         E.cambiar(v.actual.url, !!v.privada);

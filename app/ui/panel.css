@@ -368,6 +368,49 @@ input:focus {
   background: none;
   font-size: 15px;
 }
+.baja {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.baja small {
+  color: var(--s);
+  font-variant-numeric: tabular-nums;
+}
+progress {
+  flex: 1;
+  height: 6px;
+  appearance: none;
+  border: 0;
+}
+progress::-webkit-progress-bar {
+  background: var(--campo);
+  border-radius: 3px;
+}
+progress::-webkit-progress-value {
+  background: var(--ac);
+  border-radius: 3px;
+}
+.eli {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+}
+.eli span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eli select {
+  width: 160px;
+}
+.trad .sale {
+  color: var(--t);
+  font-size: 14px;
+  max-height: 300px;
+  user-select: text;
+}
 .int {
   display: flex;
   align-items: center;

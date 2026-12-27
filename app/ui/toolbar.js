@@ -91,6 +91,9 @@ ruster.oye('estado', d => {
   $('lectura').hidden = !d.lectura;
   $('lectura').classList.toggle('si', d.lectura === 'dentro');
   $('lectura').title = d.lectura === 'dentro' ? 'Volver a la página' : 'Modo lectura';
+  $('traduce').className = d.traducir;
+  $('traduce').title =
+    { va: 'Traduciendo…', si: 'Página traducida: ver el original' }[d.traducir] || 'Traducir esta página';
   $('atras').disabled = !d.atras;
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);

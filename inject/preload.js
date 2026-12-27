@@ -200,6 +200,7 @@ if (location.protocol === 'ruster:') {
     );
   }
   __FLOTANTE__;
+  __TRADUCIR__;
   __FRAUDE__;
   // Contraseñas. Se rellenan al entrar en el campo, no solas: así un guion colado en la página no puede leerlas.
   if (window === top) {

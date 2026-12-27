@@ -127,6 +127,7 @@ module.exports = Base =>
           passkey: 90,
           'pin-passkey': 90,
           escudo: w - an - 90,
+          traducir: w - an - 90,
           menu: w - an,
           extensiones: Math.min((x.datos.der ?? w) - an + 14, w - an),
           extension: Math.max(0, w - an) >> 1,

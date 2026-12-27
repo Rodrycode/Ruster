@@ -15,5 +15,6 @@ tests/screenshots/
 *.md
 # Se leen mejor en una línea por elemento
 app/network/tracking-params.json
+app/language/pieces.json
 inject/redirects.json
 tests/fixtures/

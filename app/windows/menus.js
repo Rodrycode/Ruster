@@ -11,6 +11,8 @@ const D = require('../storage/data'),
   J = require('../reading/reader'),
   PDF = () => require('./pdf'),
   TV = () => require('./tv'),
+  I = require('../language/translate'),
+  U = require('../language/subtitles'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -111,6 +113,14 @@ module.exports = Base =>
           F.estado(p) === 'flota'
             ? { label: 'Devolver el vídeo a la página', click: () => F.cambia(p) }
             : { label: 'Vídeo flotante', click: flota },
+          ...(U.estado(p)
+            ? [
+                {
+                  label: U.estado(p) === 'si' ? 'Quitar los subtítulos' : 'Subtítulos automáticos…',
+                  click: () => U.cambia(this, p),
+                },
+              ]
+            : []),
         );
         sep();
       }
@@ -180,6 +190,9 @@ module.exports = Base =>
             label: `Buscar «${corto(s)}»`,
             click: () => this.nueva(D.busca(s, this.tor), { tras: p }),
           },
+          ...(p && I.posible && !this.emergente
+            ? [{ label: `Traducir «${corto(s)}»`, click: () => I.seleccion(this, p, s) }]
+            : []),
         );
         if (p) m.push({ label: 'Leer en voz alta', click: () => this.leeEnVoz(p, s) });
         sep();
@@ -415,6 +428,10 @@ module.exports = Base =>
               a('Modo lectura', MAC ? 'Alt+Cmd+R' : 'Alt+R', () => J.cambia(this), { si: J.enLectura(this.actual) }),
               a('Leer en voz alta', undefined, () => this.leeEnVoz(this.actual)),
             ]
+          : []),
+        ...(I.puede(this) ? [a('Traducir la página…', undefined, () => I.ensena(this))] : []),
+        ...(U.estado(this.actual)
+          ? [a('Subtítulos automáticos', undefined, () => U.cambia(this), { si: U.estado(this.actual) === 'si' })]
           : []),
         ...(F.estado(this.actual)
           ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]

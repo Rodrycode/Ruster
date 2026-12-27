@@ -12,6 +12,7 @@ const path = require('path'),
   { olvidaSesion } = require('../network/https'),
   { iconoDe, olvidaIconos, ponIcono, traeIconos } = require('./favicons'),
   { guardaSesion } = require('./saved-session');
+const U = require('../language/subtitles');
 const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
 const PARTES = [
   require('./tabs'),
@@ -98,7 +99,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     this.w.webContents.on('focus', () => this.cierraPanel(['rellenar']));
     this.panel.webContents.on('blur', () => {
       if (this.enCasilla) return; // Está abierto el menú de una de sus casillas.
-      const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones', 'lecturas'];
+      const suelta = ['escudo', 'traducir', 'descargas', 'bajar', 'guardar', 'extensiones', 'lecturas'];
       if (suelta.includes(this.abierto?.tipo)) setTimeout(() => this.cierraPanel(suelta), 120);
       if (this.abierto?.tipo === 'menu') {
         this.menuCerrado = Date.now();
@@ -226,6 +227,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     this.colocaLateral(z);
     this.colocaPanel();
     this.colocaBanda();
+    U.coloca(this);
   }
   /// La banda de «puede que el escudo haya estropeado esta web», abajo y sin quitarle el sitio a la página.
   colocaBanda() {

@@ -183,6 +183,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       'Tus datos',
       'Perfiles',
       'Sincronizar',
+      'Idiomas',
       'Traer mis cosas',
       'Acerca de',
     ],

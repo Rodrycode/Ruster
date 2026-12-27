@@ -43,6 +43,7 @@ const AV = require('./downloads/media-finder'),
   B = require('./downloads/media-download'),
   C = require('./claude/browser-control'),
   G = require('./downloads/downloads'),
+  IP = require('./language/pieces'),
   L = require('./network/learned-sites'),
   N = require('./updates/updates'),
   O = require('./downloads/torrent'),
@@ -132,6 +133,7 @@ else {
     T.para();
     R.para();
     O.para();
+    IP.olvida();
   });
   if (!web) app.on('browser-window-focus', PP.usado);
   app.whenReady().then(async () => {
@@ -143,6 +145,7 @@ else {
         if (![...ventanas].some(v => v.privada)) {
           E.olvida();
           L.olvidaPrivadas();
+          IP.olvida();
         }
         if (!n && saliendo) app.quit();
       },

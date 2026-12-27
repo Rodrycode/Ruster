@@ -26,14 +26,16 @@
     );
   };
   const mayor = l => l.sort((a, b) => area(b) - area(a))[0];
-  let dicho = '0 false',
+  /// Lo que llega cifrado (DRM), también si solo es sonido: a eso no se le ponen subtítulos.
+  const protegido = () => [...todos(), ...document.querySelectorAll('audio')].some(x => x.mediaKeys);
+  let dicho = '0 false false',
     reloj = null,
     bajo = null;
   /// Se cuenta solo si cambia. Mientras haya uno se vuelve a mirar: si la página lo quita, nadie avisa.
   const mira = () => {
     const v = mayor(todos().filter(x => !x.paused && !x.ended && vale(x))),
-      x = { area: v ? Math.round(area(v)) : 0, flota: !!document.pictureInPictureElement },
-      t = `${x.area} ${x.flota}`;
+      x = { area: v ? Math.round(area(v)) : 0, flota: !!document.pictureInPictureElement, drm: protegido() },
+      t = `${x.area} ${x.flota} ${x.drm}`;
     if (t !== dicho) ipcRenderer.send('video', x);
     dicho = t;
     if (!x.area && !x.flota) {
