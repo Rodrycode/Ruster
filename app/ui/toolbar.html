@@ -12,31 +12,32 @@
   <body>
     <div id="tira">
       <div id="semaforo">
-        <button data-o="cierra_ventana" title="Cerrar"></button><button data-o="minimiza" title="Minimizar"></button
-        ><button data-o="agranda" title="Agrandar"></button>
+        <button data-o="cierra_ventana" data-t-title="comun.cerrar"></button
+        ><button data-o="minimiza" data-t-title="barra.minimizar"></button
+        ><button data-o="agranda" data-t-title="barra.agrandar"></button>
       </div>
       <div id="pestanas" role="tablist"></div>
-      <button id="nueva" title="Nueva pestaña">
+      <button id="nueva" data-t-title="comun.nuevaPestana">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button
       ><button id="contrae">
         <svg viewBox="0 0 24 24">
           <path d="M4 5h16v14H4zM9 5v14" />
           <path class="f" d="M16 9.500L13.500 12l2.500 2.500" />
         </svg></button
-      ><i id="borde"></i><span id="titulo"></span><span id="privada">Privada</span>
+      ><i id="borde"></i><span id="titulo"></span><span id="privada" data-t="barra.privada"></span>
     </div>
     <div id="nav">
-      <button data-o="atras" id="atras" title="Atrás">
+      <button data-o="atras" id="atras" data-t-title="menu.atras">
         <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></button
-      ><button data-o="adelante" id="adelante" title="Adelante">
+      ><button data-o="adelante" id="adelante" data-t-title="menu.adelante">
         <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
-      <button data-o="recarga" id="recarga" title="Recargar">
+      <button data-o="recarga" id="recarga" data-t-title="comun.recargar">
         <svg viewBox="0 0 24 24">
           <path class="r" d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />
           <path class="x" d="M6 6l12 12M18 6L6 18" />
         </svg></button
-      ><button data-o="inicio" id="casa" title="Página de inicio">
+      ><button data-o="inicio" id="casa" data-t-title="general.inicio">
         <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /></svg>
       </button>
       <div id="caja">
@@ -45,51 +46,50 @@
           <path class="no" d="M12 4l9 16H3zM12 10v4M12 17v.1" />
           <path class="globo" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
           <path class="lupa" d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20" /></svg
-        ><span id="nocif" title="Quien esté en medio puede leer y cambiar lo que veas y escribas aquí" hidden
-          >No cifrada</span
+        ><span id="nocif" data-t="barra.noCifrada" data-t-title="barra.noCifradaNota" hidden></span
         ><img id="fav" alt="" hidden /><span id="donde" role="status" hidden></span
         ><input
           id="u"
           spellcheck="false"
           autocomplete="off"
-          placeholder="Busca o escribe una dirección"
-          aria-label="Dirección"
-        /><button data-o="lectura" id="lectura" title="Modo lectura" hidden>
+          data-t-placeholder="barra.busca"
+          data-t-aria-label="comun.direccion"
+        /><button data-o="lectura" id="lectura" data-t-title="lectura.titulo" hidden>
           <svg viewBox="0 0 24 24"><path d="M5 6h14M5 10.500h14M5 15h14M5 19.500h8" /></svg></button
-        ><button data-o="luego" id="luego" title="Guardar para leer después" hidden>
+        ><button data-o="luego" id="luego" data-t-title="menu.guardarLuego" hidden>
           <svg viewBox="0 0 24 24"><path d="M7 4.500h10v15l-5-4-5 4z" /></svg></button
-        ><button data-o="guardar" id="estrella" title="Guardar esta página">
+        ><button data-o="guardar" id="estrella" data-t-title="lecturas.guardar">
           <svg viewBox="0 0 24 24">
             <path d="M12 4l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z" />
           </svg>
         </button>
       </div>
       <div id="exts"></div>
-      <button data-o="bajar" id="medio" title="Bajar la música o el vídeo">Bajar</button
-      ><button data-o="flotante" id="flotante" title="Vídeo flotante">
+      <button data-o="bajar" id="medio" data-t="avanzada.bajar" data-t-title="barra.bajarNota"></button
+      ><button data-o="flotante" id="flotante" data-t-title="menu.videoFlotante">
         <svg viewBox="0 0 24 24"><path d="M10 19H4V5h16v6M13 14h8v6h-8z" /></svg></button
-      ><button data-o="traducir" id="traduce" title="Traducir esta página">
+      ><button data-o="traducir" id="traduce" data-t-title="barra.traducir">
         <svg viewBox="0 0 24 24">
           <path
             d="M3 6h10M8 4v2M11 6c-1 4-3.500 7-7 8.500M5.500 9c1 2.500 3 4.500 5.500 5.500M12.500 20l4-9.500 4 9.500M14 17h5"
           />
         </svg></button
       ><button data-o="vpn" id="vpn">VPN</button
-      ><button data-o="escudo" id="escudo" title="Escudo">
+      ><button data-o="escudo" id="escudo" data-t-title="escudo.titulo">
         <span id="es"
           ><svg viewBox="0 0 24 24">
             <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" />
             <path class="luz" pathLength="100" d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" /></svg
           ><i class="onda"></i><i class="chispa"></i></span
         ><b id="n"></b></button
-      ><button data-o="descargas" id="bajar" title="Descargas">
+      ><button data-o="descargas" id="bajar" data-t-title="paginas.descargas">
         <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14" /></svg><b id="pc"></b><u id="ya"></u
         ><i id="raya"><i></i></i>
       </button>
-      <button data-o="claude" id="claude" title="Panel de Claude">
+      <button data-o="claude" id="claude" data-t-title="menu.panelClaude">
         <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16M6.500 6.500l11 11M17.500 6.500l-11 11" /></svg></button
       ><button data-o="perfiles" id="perfil" hidden></button
-      ><button id="menu" title="Menú">
+      ><button id="menu" data-t-title="barra.menu">
         <svg viewBox="0 0 24 24"><path d="M12 5.500v.1M12 12v.1M12 18.500v.1" /></svg>
       </button>
     </div>
@@ -97,7 +97,13 @@
     <div id="enlace"></div>
     <div id="par" hidden>
       <div class="mitad"></div>
-      <div id="separa" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Repartir el sitio"></div>
+      <div
+        id="separa"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        data-t-aria-label="barra.repartir"
+      ></div>
       <div class="mitad"></div>
     </div>
     <script src="../i18n/t.js"></script>

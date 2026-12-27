@@ -87,52 +87,54 @@ ruster.oye('estado', d => {
   $('medio').classList.toggle('si', !!d.bajar);
   $('flotante').classList.toggle('hay', !!d.flotante);
   $('flotante').classList.toggle('si', d.flotante === 'flota');
-  $('flotante').title = d.flotante === 'flota' ? 'Devolver el vídeo a la página' : 'Vídeo flotante';
+  $('flotante').title = d.flotante === 'flota' ? t('barra.devolverVideo') : t('menu.videoFlotante');
   $('lectura').hidden = !d.lectura;
   $('lectura').classList.toggle('si', d.lectura === 'dentro');
-  $('lectura').title = d.lectura === 'dentro' ? 'Volver a la página' : 'Modo lectura';
+  $('lectura').title = d.lectura === 'dentro' ? t('lectura.volverPagina') : t('lectura.titulo');
   $('traduce').className = d.traducir;
-  $('traduce').title =
-    { va: 'Traduciendo…', si: 'Página traducida: ver el original' }[d.traducir] || 'Traducir esta página';
+  $('traduce').title = { va: t('traducir.traduciendo'), si: t('barra.traducida') }[d.traducir] || t('barra.traducir');
   $('atras').disabled = !d.atras;
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);
-  $('recarga').title = d.cargando ? 'Parar' : 'Recargar';
+  $('recarga').title = d.cargando ? t('tele.parar') : t('comun.recargar');
   $('perfil').hidden = !d.perfil;
   if (d.perfil) {
     $('perfil').textContent = d.perfil.letra;
     $('perfil').style.background = d.perfil.color;
-    $('perfil').title = `Perfil: ${d.perfil.nombre}`;
+    $('perfil').title = t('barra.perfil', { nombre: d.perfil.nombre });
   }
   c.toggle('vpn', !!d.vpn);
   vpn(d);
   if (d.tor !== null)
     $('privada').textContent =
       d.tor === 'listo'
-        ? 'Tor conectado' + (d.torPais ? ': ' + d.torPais : '')
+        ? d.torPais
+          ? t('barra.torPais', { pais: d.torPais })
+          : t('barra.torSi')
         : d.tor === 'mal' || !d.tor
-          ? 'Tor sin conexión'
+          ? t('barra.torNo')
           : d.tor === 'bajando'
-            ? 'Preparando Tor…'
-            : 'Conectando con Tor… ' + d.tor;
+            ? t('barra.torPreparando')
+            : t('barra.torVa', { cuanto: d.tor });
   else
-    $('privada').textContent = [c.contains('privada') && 'Privada', d.vpn && comoVa(d.vpn)].filter(Boolean).join(' · ');
+    $('privada').textContent = [c.contains('privada') && t('barra.privada'), d.vpn && comoVa(d.vpn)]
+      .filter(Boolean)
+      .join(' · ');
   $('escudo').classList.toggle('si', d.escudo);
   $('n').textContent = d.escudo && d.quitados ? (d.quitados > 999 ? '999+' : d.quitados) : '';
   escudo(d);
   $('luego').hidden = !d.luego;
   $('luego').classList.toggle('si', d.luego === 'si');
-  $('luego').title = d.luego === 'si' ? 'En tu lista de lectura' : 'Guardar para leer después';
+  $('luego').title = d.luego === 'si' ? t('barra.enLista') : t('menu.guardarLuego');
   $('estrella').classList.toggle('si', d.favorita);
-  $('estrella').title = d.favorita ? 'Guardada: cambiar dónde' : 'Guardar esta página';
+  $('estrella').title = d.favorita ? t('barra.guardada') : t('lecturas.guardar');
   $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : '';
   $('claude').classList.toggle('si', d.claude);
   pintaExtensiones(d.extensiones);
   avance(d.avance);
   $('ya').textContent = d.hecho > 9 ? '9+' : d.hecho || '';
   $('bajar').classList.toggle('hecho', d.hecho > 0);
-  if (d.hecho && !(d.avance >= 0))
-    $('bajar').title = d.hecho === 1 ? 'Descarga terminada' : `${d.hecho} descargas terminadas`;
+  if (d.hecho && !(d.avance >= 0)) $('bajar').title = t('barra.terminadas', { n: d.hecho });
   $('favoritos').classList.toggle('si', !!d.barra);
   if (d.barra) pintaBarra(d.barra);
   pareja(d.par);
@@ -141,33 +143,28 @@ ruster.oye('estado', d => {
 /// El país sale al pasar el ratón y a la derecha de las pestañas.
 const comoVa = ({ pais, estado }) =>
   estado === 'listo'
-    ? 'VPN: ' + pais
+    ? t('barra.vpnPais', { pais })
     : estado === 'mal'
-      ? 'VPN sin conexión: ' + pais
-      : `Conectando la VPN: ${pais}… ` + (/%/.test(estado) ? estado : '');
+      ? t('barra.vpnNo', { pais })
+      : t('barra.vpnVa', { pais, cuanto: /%/.test(estado) ? estado : '' });
 function vpn({ vpn: x, tor }) {
   const b = $('vpn'),
     k = !x ? '' : x.estado === 'listo' ? 'si' : x.estado === 'mal' ? 'mal' : 'va';
   b.className = k;
   b.title = {
-    '':
-      tor === null
-        ? 'VPN apagada. Pulsa para navegar desde otro país'
-        : 'Esta ventana ya sale por Tor. Pulsa para elegir país',
-    si: x?.propia
-      ? `VPN encendida: ${x.pais}. Pulsa para cambiarla o apagarla`
-      : `VPN encendida: navegas desde ${x?.pais}, por la red Tor. Pulsa para cambiarlo o apagarla`,
-    mal: `La VPN no conecta con ${x?.pais}. No sale nada por tu conexión: pulsa para elegir otro país o apagarla`,
+    '': tor === null ? t('barra.vpnApagada') : t('barra.vpnYaTor'),
+    si: x?.propia ? t('barra.vpnPropia', { nombre: x.pais }) : t('barra.vpnSi', { pais: x?.pais }),
+    mal: t('barra.vpnMal', { pais: x?.pais }),
     va: x && comoVa(x).trim(),
   }[k];
 }
-const COMO = { incognito: 'Se abre de incógnito', tor: 'Se abre con Tor' };
+const COMO = { incognito: t('barraMarcadores.deIncognito'), tor: t('barraMarcadores.conTor') };
 /// La barra de marcadores: las carpetas, los sueltos y, si no caben todos, un botón con los demás.
 const bar = $('favoritos'),
   resto = el('button', {
     id: 'resto',
-    title: 'Los demás marcadores',
-    ariaLabel: 'Los demás marcadores',
+    title: t('barra.losDemas'),
+    ariaLabel: t('barra.losDemas'),
     textContent: '»',
   });
 let barraVista = '';
@@ -290,7 +287,7 @@ bar.addEventListener('drop', v => {
   if (mueve || url) di('suelta-marcador', { mueve, url, titulo, antes, carpeta });
 });
 /// Las extensiones fijadas y la pieza de puzle, que abre la lista de todas. Sin ninguna, no hay nada.
-const PIEZA = el('button', { id: 'puzle', title: 'Extensiones' }, Dibujos.svg('extensiones'));
+const PIEZA = el('button', { id: 'puzle', title: t('paginas.extensiones') }, Dibujos.svg('extensiones'));
 let extsVistas = '';
 const sitio = e => {
   const r = e.getBoundingClientRect();
@@ -367,7 +364,7 @@ function columna(d) {
   if (d?.ancho && !estira) document.body.style.setProperty('--col', d.ancho + 'px');
   c.toggle('contraida', !!d?.contraida);
   $('contrae').hidden = !d || !!d.sola;
-  $('contrae').title = d?.contraida ? 'Ensanchar las pestañas' : 'Contraer las pestañas';
+  $('contrae').title = d?.contraida ? t('barra.ensanchar') : t('barra.contraer');
   if (cambia || antes?.contraida !== d?.contraida) setTimeout(aLaVista);
 }
 $('contrae').onclick = () => di('columna', { contrae: true });
@@ -398,9 +395,9 @@ let par = null,
 const mitades = [...document.querySelectorAll('.mitad')].map(m => {
   const av = Dibujos.svg('error'),
     n = el('bdi'),
-    pide = el('span', { className: 'aviso', textContent: 'Te pregunta algo' }),
+    pide = el('span', { className: 'aviso', textContent: t('barra.pregunta') }),
     q = el('button', { className: 'q' }, av, el('span', { className: 'sitio' }, n), pide),
-    x = el('button', { className: 'x', title: 'Dejar de ver las dos', ariaLabel: 'Dejar de ver las dos' }, equis());
+    x = el('button', { className: 'x', title: t('barra.dejarPar'), ariaLabel: t('barra.dejarPar') }, equis());
   let id;
   q.onclick = () => di('elige', id);
   x.onclick = () => di('par-quita');
@@ -414,9 +411,9 @@ const mitades = [...document.querySelectorAll('.mitad')].map(m => {
     n.textContent = d.sitio;
     q.setAttribute('aria-pressed', d.activa);
     q.title = [
-      d.sitio + (d.insegura ? ' (sin cifrar)' : ''),
+      d.insegura ? t('barra.sinCifrar', { web: d.sitio }) : d.sitio,
       d.titulo,
-      d.activa ? 'La barra de arriba es la de esta web' : 'Pulsa para usar esta web',
+      d.activa ? t('barra.esLaActiva') : t('barra.usarEsta'),
     ]
       .filter(Boolean)
       .join('\n');
@@ -434,7 +431,7 @@ function pareja(d) {
 {
   const s = $('separa'),
     pon = (parte, fin) => di('par-parte', { parte, fin });
-  s.title = 'Arrastra para repartir el sitio. Con doble clic, a medias';
+  s.title = t('barra.separa');
   s.onpointerdown = v => {
     if (v.button || !par) return;
     separando = { de: v.clientX - par.a, parte: par.parte };
@@ -473,8 +470,9 @@ function rotulo(id) {
     n.textContent = g.plegado ? cuantas : '';
     r.setAttribute('aria-expanded', !g.plegado);
     r.title = r.ariaLabel =
-      `${g.nombre || 'Grupo sin nombre'}: ${cuantas} ${cuantas === 1 ? 'pestaña' : 'pestañas'}. ` +
-      (g.plegado ? 'Pulsa para desplegarlo' : 'Pulsa para plegarlo');
+      t('barra.grupo', { nombre: g.nombre || t('grupos.sinNombre'), n: cuantas }) +
+      ' ' +
+      t(g.plegado ? 'barra.desplegar' : 'barra.plegar');
   };
   r.onclick = () => di('grupo-pliega', id);
   r.oncontextmenu = v => {
@@ -488,8 +486,8 @@ function ficha(id) {
     dib = el('i', { className: 'dib' }),
     g = el('div', { className: 'g' }),
     s = el('span'),
-    a = el('button', { className: 'a', title: 'Silenciar o activar' }),
-    x = el('button', { className: 'x', title: 'Cerrar' }, equis()),
+    a = el('button', { className: 'a', title: t('barra.mudo') }),
+    x = el('button', { className: 'x', title: t('comun.cerrar') }, equis()),
     f = el('div', { className: 'p' }, g, ic, dib, s, a, x);
   f.setAttribute('role', 'tab');
   f.pinta = (p, si, grupo) => {
@@ -515,7 +513,11 @@ function ficha(id) {
     f.classList.toggle('duerme', p.dormida);
     f.classList.toggle('par', p.par === 've');
     f.title =
-      p.titulo + (p.par ? ' (al lado de otra)' : '') + (p.fijada ? ' (fijada)' : '') + (p.dormida ? ' (dormida)' : '');
+      p.titulo +
+      [p.par && 'barra.enPar', p.fijada && 'barra.fijada', p.dormida && 'barra.dormida']
+        .filter(Boolean)
+        .map(k => ` (${t(k)})`)
+        .join('');
     f.ariaLabel = f.title;
     a.style.display = p.suena || p.mudo ? '' : 'none';
     if (a.m !== !!p.mudo) {
@@ -540,14 +542,14 @@ function ficha(id) {
   };
   f.onpointermove = v => {
     if (!arrastre || arrastre.f !== f) return;
-    // `c` es donde está el ratón a lo largo de la fila de pestañas, y `t`, a lo ancho.
-    const [c, t, eje] = col ? [v.clientY, v.clientX, 'y'] : [v.clientX, v.clientY, 'x'],
+    // `c` es donde está el ratón a lo largo de la fila de pestañas, y `a`, a lo ancho.
+    const [c, a, eje] = col ? [v.clientY, v.clientX, 'y'] : [v.clientX, v.clientY, 'x'],
       mueve = () => (f.style.transform = `translate${eje.toUpperCase()}(${c - arrastre[eje]}px)`);
-    if (!arrastre.dentro && Math.abs(c - arrastre[eje]) < 6 && Math.abs(t - arrastre[col ? 'x' : 'y']) < 25) return;
+    if (!arrastre.dentro && Math.abs(c - arrastre[eje]) < 6 && Math.abs(a - arrastre[col ? 'x' : 'y']) < 25) return;
     arrastre.dentro = true;
     f.classList.add('lleva');
     mueve();
-    arrastre.fuera = t > (col ? col.ancho + 40 : 95) || t < -30;
+    arrastre.fuera = a > (col ? col.ancho + 40 : 95) || a < -30;
     f.style.opacity = arrastre.fuera ? 0.35 : '';
     const h = [...$('pestanas').children],
       i = h.indexOf(f),
@@ -612,13 +614,13 @@ function escudo(d) {
     setTimeout(() => b.classList.remove('destello'), 1200);
   }
   b.title =
-    (d.escudo ? 'Escudo encendido' : 'Escudo apagado en esta web') +
+    (d.escudo ? t('barra.escudoSi') : t('barra.escudoNo')) +
     (va
-      ? ' · poniendo al día las listas'
+      ? ' ' + t('barra.listasVan')
       : d.listas === 'al-dia'
-        ? ' · listas al día'
+        ? ' ' + t('barra.listasSi')
         : d.listas
-          ? ' · no se han podido actualizar las listas'
+          ? ' ' + t('barra.listasNo')
           : '');
 }
 /// Sin icono propio, la inicial sobre un color, siempre el mismo para la misma web.
@@ -640,9 +642,13 @@ const avance = n => {
     pc = Math.floor(n * 100);
   b.classList.toggle('si', va);
   b.classList.toggle('busca', va && n < 0);
-  $('pc').textContent = va && n >= 0 ? pc + ' %' : '';
+  $('pc').textContent = va && n >= 0 ? t('comun.porciento', { n: pc }) : '';
   $('raya').firstChild.style.width = va && n >= 0 ? pc + '%' : '';
-  b.title = !va ? 'Descargas' : n < 0 ? 'Descargando…' : `Descargando: ${pc} %`;
+  b.title = !va
+    ? t('paginas.descargas')
+    : n < 0
+      ? t('barra.descargando')
+      : t('barra.descargandoVa', { cuanto: t('comun.porciento', { n: pc }) });
 };
 const estrecha = () => {
   for (const f of fichas.values()) f.classList.toggle('estrecha', !f.fijada && !f.hidden && f.offsetWidth < 76);

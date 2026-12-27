@@ -53,6 +53,7 @@ export const PASADOS = `capture/full-page.js
     pages/settings/addresses.js
     pages/settings/appearance.js
     pages/settings/connection.js
+    pages/settings/general.js
     pages/settings/import.js
     pages/settings/language.js
     pages/settings/languages.js
@@ -60,6 +61,7 @@ export const PASADOS = `capture/full-page.js
     pages/settings/privacy.js
     pages/settings/private-access.js
     pages/settings/profiles.js
+    pages/settings/search-downloads.js
     pages/settings/security.js
     pages/settings/shield.js
     pages/tasks.js
@@ -75,19 +77,24 @@ export const PASADOS = `capture/full-page.js
     storage/columns.js
     storage/import-files.js
     storage/owner.js
+    storage/search-engines.js
     ui/broken-site-bar.html
     ui/capture-area.html
     ui/download-rows.js
+    ui/handlers.js
     ui/side-panel-bar.html
     ui/subtitles-audio.js
     ui/subtitles.html
     ui/subtitles.js
+    ui/toolbar.html
+    ui/toolbar.js
     ui/voice-bar.html
     ui/voice-bar.js
     updates/download.js
     updates/handlers.js
     updates/install.js
     updates/updates.js
+    windows/app-menu.js
     windows/appearance.js
     windows/bookmarks-bar.js
     windows/capture.js
@@ -95,22 +102,29 @@ export const PASADOS = `capture/full-page.js
     windows/extensions-bar.js
     windows/fill.js
     windows/floating-video.js
+    windows/menus.js
+    windows/page-events.js
     windows/passkeys.js
     windows/pdf.js
     windows/permissions.js
     windows/reading-list.js
     windows/restart.js
+    windows/sleep.js
+    windows/split-view.js
     windows/tab-groups.js
+    windows/tabs.js
     windows/tasks.js
+    windows/toolbar.js
     windows/tv.js
     windows/voice.js
-    windows/web-messages.js`.split(/\s+/);
+    windows/web-messages.js
+    windows/window.js`.split(/\s+/);
 /// No llevan textos de Ruster: lo generado, lo que solo ve Claude y las listas.
 const FUERA =
   /^(i18n|claude)\/|generated\/|webtorrent\.js$|^pdf\/pdf-lib\.min\.js$|^reading\/readability\/|^preload\.js$|^downloads\/(torrent-engine|ytdlp-signature)\.js$|^extensions\/(api|crx)\.js$|^shield\/(lists|lookalike)\.js$|^updates\/manifest\.js$/;
 /// Nombres propios y palabras del código que parecen textos.
 const PROPIOS = new Set(
-  `Ruster Chromium Chrome Electron Safari Firefox Google DuckDuckGo Brave Bing Ecosia Spotify Netflix YouTube WhatsApp Tor VPN Claude GitHub
+  `Ruster Chromium Chrome Electron Safari Firefox Google DuckDuckGo Brave Bing Ecosia Spotify Netflix YouTube Wikipedia WhatsApp Tor VPN Claude GitHub
   WireGuard Widevine Discord Windows Linux GNOME Nautilus Dolphin Nemo Thunar Caja Finder Nitter Twitter Mullvad Proton Proxy ster Home Local Sync Enter`
     .split(/\s+/)
     .concat('Chrome Web Store', 'Hong Kong', 'Categories', 'Name', 'Microsoft', 'Extension Settings'),
@@ -125,6 +139,7 @@ const CLAVE = /^[a-z][\w-]*(\.[\w-]+)+$/,
 export function pareceTexto(s) {
   const t = s.trim();
   if (!/\p{L}{2}/u.test(t) || PROPIOS.has(t)) return false;
+  if (/^(CmdOrCtrl|Cmd|Ctrl|Alt|Shift)(\+|$)/.test(t)) return false; // Una tecla.
   if (
     /^[\w.+-]*:\/\/| HTTP\/1\.1|^\w+\\\[|^[./#@<]|[{};]\s*$|=>|^\w+\(|^--|^data:|^Windows\/|^Internet Explorer\/|^(Local|Sync|Managed) Extension|";v="|^GET |^Page\.|^Espera \(|\\powershell\.exe$|^Ruster: $|^Mozilla/.test(
       t,
@@ -310,7 +325,7 @@ export function revisa({
     const lineaDe = i => t.slice(0, i).split('\n').length;
     for (const m of t.matchAll(/<script>([^]*?)<\/script>/g)) pasa(m[1], lineaDe(m.index) - 1);
     // Con los mismos saltos de línea, para no perder la cuenta.
-    const limpio = t.replace(/<(script|style|svg)\b[^]*?<\/\1>|<!--[^]*?-->|<!doctype[^>]*>/gi, x =>
+    const limpio = t.replace(/<(script|style|svg)\b[^]*?<\/\1\s*>|<!--[^]*?-->|<!doctype[^>]*>/gi, x =>
       x.replace(/[^\n]/g, ' '),
     );
     for (const m of limpio.matchAll(/\s(data-t[\w-]*)="([^"]*)"/g)) {

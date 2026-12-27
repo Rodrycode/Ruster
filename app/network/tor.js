@@ -272,7 +272,7 @@ async function lanza() {
         if (m) visto = +m[1];
         if (/\[(err|warn)\]/.test(x)) ultimo = x.replace(/^.*?\] /, '');
         m = /Bootstrapped (\d+)%/.exec(x);
-        if (m && m[1] !== '100') di(m[1] + ' %');
+        if (m && m[1] !== '100') di(t('comun.porciento', { n: +m[1] }));
         else if (m && visto) {
           clearTimeout(reloj);
           puerto = visto;

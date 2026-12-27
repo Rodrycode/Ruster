@@ -198,7 +198,9 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   await va('ruster://ajustes/');
   // Las secciones que ya están traducidas. Al acabar la fase 3, todas.
   for (const s of [
+    'general',
     'aspecto',
+    'busqueda',
     'escudo',
     'privacidad',
     'acceso-privado',

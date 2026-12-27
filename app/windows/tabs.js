@@ -8,7 +8,8 @@ const P = require('../network/proxy'),
   U = require('../language/subtitles'),
   S = require('./shared'),
   tema = require('./theme'),
-  { guardaSesion } = require('./saved-session');
+  { guardaSesion } = require('./saved-session'),
+  { t } = require('../i18n');
 const { INICIO, PREF, deWC, esInterna } = S;
 let siguiente = 1;
 
@@ -178,7 +179,7 @@ module.exports = Base =>
       if (otra) this.elige(otra);
     }
     cierra(p) {
-      this.desvela(p, 'se cierra');
+      this.desvela(p, t('sueno.seCierra'));
       if (p.vista && !p.vista.webContents.isDestroyed()) p.vista.webContents.close({ waitForBeforeUnload: true });
       else this.quita(p);
     }

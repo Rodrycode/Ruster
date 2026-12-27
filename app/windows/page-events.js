@@ -14,7 +14,8 @@ const D = require('../storage/data'),
   { dominio } = require('../storage/domain'),
   I = require('../language/translate'),
   U = require('../language/subtitles'),
-  { guardaSesion } = require('./saved-session');
+  { guardaSesion } = require('./saved-session'),
+  { t } = require('../i18n');
 const { deFiar, deWC, esInterna } = S;
 const F = require('./floating-video'),
   J = require('../reading/reader'),
@@ -258,9 +259,9 @@ module.exports = Base =>
       wc.on('unresponsive', async () => {
         const v = mia();
         const { response } = await dialog.showMessageBox(v.w, {
-          message: 'Esta página no responde',
+          message: t('pagina.noResponde'),
           detail: p.titulo,
-          buttons: ['Esperar', 'Cerrar la página'],
+          buttons: [t('pagina.esperar'), t('pagina.cerrarla')],
           defaultId: 0,
         });
         if (response && !wc.isDestroyed()) wc.forcefullyCrashRenderer();
@@ -318,8 +319,8 @@ module.exports = Base =>
         // Ventanas que nadie ha pedido con un clic: se avisa y se dejan elegir, como en Chrome.
         if (Date.now() - p.gesto > 5000) {
           v.avisa(
-            'Se ha bloqueado una ventana emergente',
-            /^https?:/.test(d.url) ? { texto: 'Abrirla', hacer: () => v.nueva(d.url, { tras: p }) } : null,
+            t('pagina.emergente'),
+            /^https?:/.test(d.url) ? { texto: t('pagina.abrirla'), hacer: () => v.nueva(d.url, { tras: p }) } : null,
           );
           return { action: 'deny' };
         }
@@ -335,22 +336,22 @@ module.exports = Base =>
               });
               return n.nueva(d.url, { opciones: o }).vista.webContents;
             }
-            const t = v.nueva(d.url, { delante: d.disposition !== 'background-tab', opciones: o, tras: p });
-            t.madre = p.id;
-            return t.vista.webContents;
+            const n = v.nueva(d.url, { delante: d.disposition !== 'background-tab', opciones: o, tras: p });
+            n.madre = p.id;
+            return n.vista.webContents;
           },
         };
       });
       wc.on('will-prevent-unload', e => {
         const v = mia();
-        if (p.durmiendo) return v.desvela(p, 'tiene cambios sin guardar');
+        if (p.durmiendo) return v.desvela(p, t('sueno.sinGuardar'));
         v.elige(p);
         v.preguntando = true;
         const r = dialog.showMessageBoxSync(v.w, {
           type: 'question',
-          message: '¿Salir de esta página?',
-          detail: 'Puede que no se guarden los cambios que has hecho.',
-          buttons: ['Salir', 'Quedarme'],
+          message: t('pagina.salirDe'),
+          detail: t('pagina.salirNota'),
+          buttons: [t('pagina.salir'), t('pagina.quedarme')],
           defaultId: 1,
           cancelId: 1,
         });
@@ -379,7 +380,7 @@ module.exports = Base =>
       wc.on('select-bluetooth-device', (e, _, sigue) => {
         e.preventDefault();
         sigue('');
-        mia().avisa('Ruster no deja a las webs usar Bluetooth');
+        mia().avisa(t('pagina.sinBluetooth'));
       });
       wc.on(
         'enter-html-full-screen',
@@ -424,7 +425,7 @@ module.exports = Base =>
         this.w.setFullScreen(true);
         // Una web a pantalla completa puede dibujar un navegador entero, con su barra y su candado.
         const h = D.huesped(this.wc?.getURL() || '');
-        if (h) this.avisa(`${h} ocupa toda la pantalla. Para salir, pulsa Esc.`);
+        if (h) this.avisa(t('pagina.completa', { web: h }));
       } else {
         if (!this.yaCompleta) this.w.setFullScreen(false);
         if (this.wc?.isCurrentlyAudible !== undefined) this.wc?.executeJavaScript(SAL).catch(() => {});
@@ -435,7 +436,7 @@ module.exports = Base =>
     zoom(n, wc = this.wc) {
       if (!wc) return;
       wc.setZoomLevel(n ? Math.max(-6, Math.min(8, wc.getZoomLevel() + n * 0.5)) : 0);
-      this.avisa('Zoom: ' + Math.round(wc.getZoomFactor() * 100) + ' %');
+      this.avisa(t('pagina.zoom', { cuanto: this.porciento(wc) }));
       this.pinta();
     }
     /// Las herramientas para desarrolladores. Cerradas cuando aún se están abriendo, a veces se caía el motor entero.

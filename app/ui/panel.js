@@ -19,19 +19,19 @@ const dibujaMovil = q => {
     class: 'qr',
     viewBox: `0 0 ${q.lado} ${q.lado}`,
     role: 'img',
-    'aria-label': 'Código QR para el móvil',
+    'aria-label': t('panel.qrMovil'),
   });
   s.append(c('path', { d: q.d }));
   return s;
 };
 const caja = (clase, ...h) => el('div', { className: 'k ' + clase }, ...h);
+const decimales = (n, d) => t.numero(n, { minimumFractionDigits: d, maximumFractionDigits: d });
 const tam = n =>
-  (n >= 1e9
-    ? (n / 1e9).toFixed(2) + ' GB'
+  n >= 1e9
+    ? decimales(n / 1e9, 2) + ' GB'
     : n >= 1e6
-      ? (n / 1e6).toFixed(1) + ' MB'
-      : Math.max(1, Math.round(n / 1e3)) + ' kB'
-  ).replace('.', ',');
+      ? decimales(n / 1e6, 1) + ' MB'
+      : Math.max(1, Math.round(n / 1e3)) + ' kB';
 let elegido = null, // El aparato marcado.
   enMarcha, // El reloj de lo que hay en la tele.
   ahora = null,
@@ -74,8 +74,8 @@ const barraBaja = d =>
     el(
       'div',
       { className: 'baja' },
-      el('progress', { max: 1, value: d.total ? d.van / d.total : 0, ariaLabel: 'Descarga' }),
-      el('small', { textContent: `${tam(d.van)} de ${tam(d.total)}` }),
+      el('progress', { max: 1, value: d.total ? d.van / d.total : 0, ariaLabel: t('acerca.descarga') }),
+      el('small', { textContent: t('bajar.de', { va: tam(d.van), total: tam(d.total) }) }),
     ),
   pintaBaja = d => {
     const e = c.querySelector('.baja');
@@ -92,14 +92,14 @@ const elegir = (nombre, opciones, valor, f) =>
       ...opciones.map(([value, textContent]) => el('option', { value, textContent, selected: value === valor })),
     ),
   );
-const EN_EL_EQUIPO = 'Se traduce en tu equipo: el texto no se manda a ningún sitio.';
+const enElEquipo = pesa => t('traducir.primeraVez', { nota: t('traducir.enTuEquipo'), tam: tam(pesa) });
 /// Traducir la página: en qué está, bajar lo que falte, empezar y volver.
 function verTraducir(d) {
   const hace = (o, x) => di('traducir-hace', { o, x }),
     QUE = [
-      ['', 'Preguntar'],
-      ['siempre', 'Traducir siempre'],
-      ['nunca', 'No ofrecerlo'],
+      ['', t('traducir.preguntar')],
+      ['siempre', t('traducir.siempre')],
+      ['nunca', t('traducir.nunca')],
     ],
     baja = d.estado === 'baja',
     hecha = d.estado === 'va' || d.estado === 'si';
@@ -107,39 +107,40 @@ function verTraducir(d) {
     '',
     el('h2', {
       textContent: baja
-        ? 'Bajando el traductor'
+        ? t('traducir.bajando')
         : hecha
-          ? `Traducida del ${d.nombre}`
+          ? t('traducir.traducida', { idioma: d.nombre })
           : d.vale
-            ? `¿Traducir al ${d.a}?`
+            ? t('traducir.aEse', { idioma: d.a })
             : d.nombre
-              ? `Esta página ya está en ${d.nombre}`
-              : '¿En qué idioma está esta página?',
+              ? t('traducir.yaEsta', { idioma: d.nombre })
+              : t('traducir.enCual'),
     }),
     el('p', {
-      textContent: baja
-        ? 'Solo esta vez. Después se traduce sin conexión.'
-        : EN_EL_EQUIPO + (d.pesa && !hecha ? ` La primera vez se bajan ${tam(d.pesa)}.` : ''),
+      textContent: baja ? t('traducir.soloEstaVez') : d.pesa && !hecha ? enElEquipo(d.pesa) : t('traducir.enTuEquipo'),
     }),
     baja && barraBaja(d),
     d.mal && el('p', { className: 'mal', role: 'alert', textContent: d.mal }),
     !baja &&
       elegir(
-        'La página está en',
-        [...(d.vale ? [] : [['', d.nombre || 'Elige uno']]), ...d.idiomas.map(x => [x.l, x.nombre])],
+        t('traducir.estaEn'),
+        [...(d.vale ? [] : [['', d.nombre || t('traducir.eligeUno')]]), ...d.idiomas.map(x => [x.l, x.nombre])],
         d.vale ? d.de : '',
         x => x && hace('de', x),
       ),
-    !baja && !d.privada && d.vale && elegir(`Con el ${d.nombre}`, QUE, d.deIdioma, x => hace('idioma', x)),
-    !baja && !d.privada && d.web && elegir(`En ${d.web}`, QUE, d.deWeb, x => hace('web', x)),
+    !baja &&
+      !d.privada &&
+      d.vale &&
+      elegir(t('traducir.conEse', { idioma: d.nombre }), QUE, d.deIdioma, x => hace('idioma', x)),
+    !baja && !d.privada && d.web && elegir(t('traducir.enWeb', { web: d.web }), QUE, d.deWeb, x => hace('web', x)),
     el(
       'div',
       { className: 'b' },
       baja
-        ? bot('Cancelar', () => hace('para'))
+        ? bot(t('comun.cancelar'), () => hace('para'))
         : hecha
-          ? bot('Ver el original', () => hace('para'), true)
-          : d.vale && bot('Traducir', () => hace('empieza'), true),
+          ? bot(t('traducir.original'), () => hace('para'), true)
+          : d.vale && bot(t('traducir.traducir'), () => hace('empieza'), true),
     ),
   );
 }
@@ -147,27 +148,27 @@ function verTraducir(d) {
 function verTraduccion(d) {
   return caja(
     'trad',
-    el('h2', { textContent: d.de ? `Del ${d.de} al ${d.a}` : 'Traducir' }),
+    el('h2', { textContent: d.de ? t('traducir.deA', { de: d.de, a: d.a }) : t('traducir.traducir') }),
     d.sale !== undefined
       ? el('p', { className: 'sale', textContent: d.sale })
       : el('p', {
           textContent: !d.de
-            ? 'No se sabe en qué idioma está. Prueba a seleccionar una frase más larga.'
+            ? t('traducir.noSeSabe')
             : d.mal
               ? d.mal
               : d.total
-                ? 'Bajando el traductor. Solo esta vez.'
+                ? t('traducir.bajandoUna')
                 : d.pesa
-                  ? `${EN_EL_EQUIPO} La primera vez se bajan ${tam(d.pesa)}.`
-                  : 'Traduciendo…',
+                  ? enElEquipo(d.pesa)
+                  : t('traducir.traduciendo'),
         }),
     d.total && !d.mal && barraBaja(d),
     el(
       'div',
       { className: 'b' },
-      bot(d.total && !d.mal ? 'Cancelar' : 'Cerrar', fuera),
-      d.sale && bot('Copiar', () => di('traduccion-copia'), true),
-      d.pesa && !d.total && !d.mal && bot('Traducir', () => di('traduccion-sigue'), true),
+      bot(d.total && !d.mal ? t('comun.cancelar') : t('comun.cerrar'), fuera),
+      d.sale && bot(t('comun.copiar'), () => di('traduccion-copia'), true),
+      d.pesa && !d.total && !d.mal && bot(t('traducir.traducir'), () => di('traduccion-sigue'), true),
     ),
   );
 }
@@ -179,10 +180,10 @@ function avanzada(d) {
   if (!ahora || !marca || !d.lista.length) marca = { si: new Map(), mp3: new Map(), v: '1080', s: '320', y: 0 };
   const M = marca,
     l = d.lista;
-  const sel = (t, o, v, f) => {
+  const sel = (dice, o, v, f) => {
     const s = el(
       'select',
-      { ariaLabel: t, title: t, onchange: () => f(s.value) },
+      { ariaLabel: dice, title: dice, onchange: () => f(s.value) },
       ...o.map(([a, b]) => el('option', { textContent: a, value: b, selected: b === v })),
     );
     return s;
@@ -194,7 +195,7 @@ function avanzada(d) {
   const todos = el('input', { type: 'checkbox', id: 'todos' }),
     cuantos = el('span'),
     baja = bot(
-      'Bajar',
+      t('avanzada.bajar'),
       () =>
         di('baja-elegidos', {
           filas: l
@@ -211,8 +212,10 @@ function avanzada(d) {
     const n = l.filter((_, i) => esta(i)).length;
     todos.checked = n > 0 && n === l.length;
     todos.indeterminate = n > 0 && n < l.length;
-    cuantos.textContent = n ? `Marcar todos · ${n} de ${l.length}` : `Marcar todos · ${l.length}`;
-    baja.textContent = n > 1 ? `Bajar ${n}` : 'Bajar';
+    cuantos.textContent = n
+      ? t('avanzada.marcar', { n, total: l.length })
+      : t('avanzada.marcarTodos', { total: l.length });
+    baja.textContent = n > 1 ? t('avanzada.bajarN', { n }) : t('avanzada.bajar');
     baja.disabled = !n;
   };
   const forma = i => {
@@ -234,10 +237,10 @@ function avanzada(d) {
       f = [
         ['MP4', false],
         ['MP3', true],
-      ].map(([t, v]) =>
+      ].map(([formato, v]) =>
         el('button', {
-          textContent: t,
-          title: v ? 'Solo el sonido' : 'Vídeo',
+          textContent: formato,
+          title: v ? t('avanzada.soloSonido') : t('avanzada.video'),
           onclick: () => {
             M.mp3.set(i, v);
             forma(i);
@@ -271,9 +274,9 @@ function avanzada(d) {
         M.y = lis.scrollTop;
       },
     },
-    pag.length && enl.length && el('h3', { textContent: 'En esta página' }),
+    pag.length && enl.length && el('h3', { textContent: t('avanzada.enEsta') }),
     ...pag.map(fila),
-    enl.length && el('h3', { textContent: 'Enlazados desde ella' }),
+    enl.length && el('h3', { textContent: t('avanzada.enlazados') }),
     ...enl.map(fila),
   );
   todos.onchange = () => {
@@ -295,13 +298,13 @@ function avanzada(d) {
   };
   return caja(
     'avz',
-    el('h2', { textContent: 'Descarga avanzada' }),
+    el('h2', { textContent: t('avanzada.titulo') }),
     l.length
       ? el(
           'div',
           { className: 'cab' },
           el('label', {}, todos, cuantos),
-          el('span', { textContent: 'Todos en' }),
+          el('span', { textContent: t('avanzada.todosEn') }),
           el(
             'div',
             { className: 'fo' },
@@ -316,12 +319,11 @@ function avanzada(d) {
           'div',
           { className: 'bsc' },
           el('i'),
-          el('span', { textContent: l.length ? 'Buscando más…' : 'Buscando vídeos y música en la página…' }),
+          el('span', { textContent: l.length ? t('avanzada.masBuscando') : t('avanzada.buscando') }),
         )
       : !l.length &&
           el('p', {
-            textContent:
-              'No se ha encontrado ningún vídeo ni música que se pueda bajar. Si hay un reproductor, dale a reproducir y vuelve a buscar.',
+            textContent: t('avanzada.nada'),
           }),
     l.length
       ? el(
@@ -330,11 +332,11 @@ function avanzada(d) {
           el(
             'label',
             {},
-            'Vídeo',
+            t('avanzada.video'),
             sel(
-              'Calidad del vídeo',
+              t('avanzada.calidadVideo'),
               [
-                ['La mejor', '0'],
+                [t('avanzada.laMejor'), '0'],
                 ['4K', '2160'],
                 ['2K', '1440'],
                 ['1080p', '1080'],
@@ -350,9 +352,9 @@ function avanzada(d) {
           el(
             'label',
             {},
-            'Sonido',
+            t('avanzada.sonido'),
             sel(
-              'Calidad del sonido',
+              t('avanzada.calidadSonido'),
               [
                 ['320 kbps', '320'],
                 ['256 kbps', '256'],
@@ -371,11 +373,11 @@ function avanzada(d) {
       'div',
       { className: 'b' },
       !d.buscando &&
-        bot('Buscar otra vez', () => {
+        bot(t('avanzada.otraVez'), () => {
           marca = null;
           di('avanzada');
         }),
-      bot('Cerrar', fuera),
+      bot(t('comun.cerrar'), fuera),
       l.length ? baja : '',
     ),
   );
@@ -387,30 +389,25 @@ function verDescargas(d) {
     todo = el('div', { className: 'todo' }),
     num = el('span'),
     raya = el('i'),
-    vacio = el(
-      'div',
-      { className: 'nada' },
-      Filas.svg('carpeta'),
-      el('p', { textContent: 'Aquí verás lo que descargues' }),
-    ),
-    limpia = bot('Vaciar la lista', () => di('bajada', { o: 'limpia' })),
+    vacio = el('div', { className: 'nada' }, Filas.svg('carpeta'), el('p', { textContent: t('descargas.vacio') })),
+    limpia = bot(t('descargas.vaciar'), () => di('bajada', { o: 'limpia' })),
     caj = el('div', { className: 'des-c' }, filas);
   todo.append(
     num,
     el('div', { className: 'ba' }, raya),
-    el('button', { textContent: 'Cancelar todo', onclick: () => di('bajada', { o: 'cancela-todo' }) }),
+    el('button', { textContent: t('descargas.cancelarTodo'), onclick: () => di('bajada', { o: 'cancela-todo' }) }),
   );
   const k = caja(
     'des',
     el(
       'div',
       { className: 'cb' },
-      el('h2', { textContent: 'Descargas' }),
+      el('h2', { textContent: t('paginas.descargas') }),
       el(
         'button',
         { className: 'mas', onclick: () => di('lista_enlaces') },
         Filas.svg('pegar'),
-        el('span', { textContent: 'Descargar lista' }),
+        el('span', { textContent: t('lista.titulo') }),
       ),
     ),
     todo,
@@ -419,20 +416,25 @@ function verDescargas(d) {
     el(
       'div',
       { className: 'pi' },
-      bot('Abrir carpeta', () => di('carpeta-descargas')),
-      bot('Ver todas', () => di('todas-descargas')),
+      bot(t('descargas.abrirCarpeta'), () => di('carpeta-descargas')),
+      bot(t('descargas.verTodas'), () => di('todas-descargas')),
       limpia,
     ),
   );
   k.pinta = d => {
-    const t = d.tanda;
+    const { tanda } = d;
     filas.pinta(d.lista);
     vacio.hidden = !!d.lista.length;
     caj.hidden = !d.lista.length;
-    todo.hidden = !t;
-    if (t) {
-      num.textContent = `${t.hechas} de ${t.total}` + (t.mal ? ` · ${t.mal} sin bajar` : '');
-      raya.style.width = t.lleva * 100 + '%';
+    todo.hidden = !tanda;
+    if (tanda) {
+      num.textContent = [
+        t('descargas.hechasDe', { n: tanda.hechas, total: tanda.total }),
+        tanda.mal && t('descargas.sinBajar', { n: tanda.mal }),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      raya.style.width = tanda.lleva * 100 + '%';
     }
     limpia.hidden = !d.lista.some(b => b.estado !== 'progressing');
   };
@@ -447,28 +449,27 @@ function verLista(d) {
     caj = el('textarea', {
       value: B.t,
       spellcheck: false,
-      ariaLabel: 'Enlaces',
-      placeholder:
-        'Pega aquí los enlaces, uno debajo de otro.\nVídeos, música, listas de reproducción, archivos o torrents.',
+      ariaLabel: t('lista.enlaces'),
+      placeholder: t('lista.pega'),
     }),
     dice = el('p', { className: 'dice' }),
     baja = bot(
-      'Descargar',
+      t('comun.descargar'),
       () => {
-        const t = caj.value;
+        const texto = caj.value;
         B.t = '';
-        di('lista-baja', { texto: t, mp3: B.mp3, calidad: +(B.mp3 ? B.a : B.v) });
+        di('lista-baja', { texto, mp3: B.mp3, calidad: +(B.mp3 ? B.a : B.v) });
       },
       true,
     ),
     cal = el('span', { className: 'cali' });
   let reloj;
   const form = [
-    ['Audio MP3', true],
-    ['Vídeo MP4', false],
-  ].map(([t, v]) =>
+    [t('lista.audio'), true],
+    [t('lista.video'), false],
+  ].map(([formato, v]) =>
     el('button', {
-      textContent: t,
+      textContent: formato,
       onclick: () => {
         B.mp3 = v;
         pon();
@@ -481,13 +482,13 @@ function verLista(d) {
     });
     const l = B.mp3
         ? [
-            ['320 kbps · la mejor', '320'],
+            [t('lista.mejorAudio'), '320'],
             ['256 kbps', '256'],
             ['192 kbps', '192'],
             ['128 kbps', '128'],
           ]
         : [
-            ['La mejor que haya', '0'],
+            [t('lista.mejorVideo'), '0'],
             ['4K', '2160'],
             ['2K', '1440'],
             ['1080p', '1080'],
@@ -497,7 +498,7 @@ function verLista(d) {
       s = el(
         'select',
         {
-          ariaLabel: 'Calidad',
+          ariaLabel: t('lista.calidad'),
           onchange: () => {
             B[B.mp3 ? 'a' : 'v'] = s.value;
           },
@@ -519,26 +520,26 @@ function verLista(d) {
       return cambia();
     }
     const x = m.mira,
-      s = (n, a, b) => (n ? `${n} ${n === 1 ? a : b}` : '');
+      s = (n, clave) => (n ? t(clave, { n }) : '');
     baja.disabled = !x.n;
-    baja.textContent = x.n > 1 ? `Descargar ${x.n}` : 'Descargar';
+    baja.textContent = x.n > 1 ? t('lista.descargarN', { n: x.n }) : t('comun.descargar');
     dice.textContent =
       x.n || x.malas
         ? [
-            x.medios - x.listas && s(x.medios - x.listas, 'enlace', 'enlaces'),
-            s(x.listas, 'lista de reproducción', 'listas de reproducción'),
-            s(x.archivos, 'archivo', 'archivos'),
-            s(x.torrents, 'torrent', 'torrents'),
-            s(x.repes, 'repetido, fuera', 'repetidos, fuera'),
-            s(x.malas, 'que no vale', 'que no valen'),
+            s(x.medios - x.listas, 'lista.nEnlaces'),
+            s(x.listas, 'lista.nListas'),
+            s(x.archivos, 'lista.nArchivos'),
+            s(x.torrents, 'lista.nTorrents'),
+            s(x.repes, 'lista.nRepes'),
+            s(x.malas, 'lista.nMalas'),
           ]
             .filter(Boolean)
             .join(' · ')
-        : 'Tres a la vez, cada una con su progreso';
+        : t('lista.tres');
   };
   pon();
   baja.disabled = true;
-  dice.textContent = 'Tres a la vez, cada una con su progreso';
+  dice.textContent = t('lista.tres');
   if (B.t) cambia();
   setTimeout(() => caj.focus(), 30);
   return caja(
@@ -550,18 +551,18 @@ function verLista(d) {
         'button',
         {
           className: 'atr',
-          title: 'Volver a las descargas',
-          ariaLabel: 'Volver a las descargas',
+          title: t('lista.volver'),
+          ariaLabel: t('lista.volver'),
           onclick: () => di('descargas'),
         },
         Filas.svg('atras'),
       ),
-      el('h2', { textContent: 'Descargar lista' }),
+      el('h2', { textContent: t('lista.titulo') }),
       el(
         'button',
-        { className: 'mas', title: 'Pegar lo que hayas copiado', onclick: () => di('lista-pega') },
+        { className: 'mas', title: t('lista.pegarNota'), onclick: () => di('lista-pega') },
         Filas.svg('pegar'),
-        el('span', { textContent: 'Pegar' }),
+        el('span', { textContent: t('comun.pegar') }),
       ),
     ),
     caj,
@@ -570,9 +571,9 @@ function verLista(d) {
     el(
       'div',
       { className: 'pi' },
-      bot('Abrir un .torrent…', () => di('lista-torrent')),
+      bot(t('lista.abrirTorrent'), () => di('lista-torrent')),
       el('span'),
-      bot('Cancelar', fuera),
+      bot(t('comun.cancelar'), fuera),
       baja,
     ),
   );
@@ -583,25 +584,22 @@ function verTorrent(d) {
     return caja(
       'des tor',
       el('div', { className: 'cb' }, el('h2', { textContent: d.nombre, title: d.nombre })),
-      el(
-        'div',
-        { className: 'bsc' },
-        el('i'),
-        el('span', { textContent: 'Preguntando qué lleva a quien lo comparte…' }),
-      ),
-      el('div', { className: 'pi' }, el('span'), bot('Cancelar', fuera)),
+      el('div', { className: 'bsc' }, el('i'), el('span', { textContent: t('torrent.preguntando') })),
+      el('div', { className: 'pi' }, el('span'), bot(t('comun.cancelar'), fuera)),
     );
   if (!ahora || ahora.tipo !== 'torrent' || !torr || torr.nombre !== d.nombre || torr.n !== d.archivos.length)
     torr = { nombre: d.nombre, n: d.archivos.length, si: new Set(d.archivos.keys()) };
   const S = torr.si,
     uno = d.archivos.length === 1,
     tama = el('p', { className: 'dice' }),
-    baja = bot('Descargar', () => di('baja-torrent', [...S]), true),
+    baja = bot(t('comun.descargar'), () => di('baja-torrent', [...S]), true),
     todos = el('input', { type: 'checkbox', id: 'todos' }),
     cas = [];
   const cuenta = () => {
-    const t = d.archivos.reduce((n, x, i) => n + (S.has(i) ? x.tam : 0), 0);
-    tama.textContent = uno ? tam(d.tam) : `${tam(t)} · ${S.size} de ${d.archivos.length} archivos`;
+    const suma = d.archivos.reduce((n, x, i) => n + (S.has(i) ? x.tam : 0), 0);
+    tama.textContent = uno
+      ? tam(d.tam)
+      : t('torrent.elegidos', { tam: tam(suma), n: S.size, total: d.archivos.length });
     baja.disabled = !S.size;
     todos.checked = S.size === d.archivos.length;
     todos.indeterminate = S.size > 0 && !todos.checked;
@@ -646,16 +644,16 @@ function verTorrent(d) {
       el('span', { className: 'ic' }, Filas.svg('torrent')),
       el('div', { className: 'ti' }, el('h2', { textContent: d.nombre, title: d.nombre }), tama),
     ),
-    uno ? '' : el('label', { className: 'td' }, todos, el('span', { textContent: 'Todos los archivos' })),
+    uno ? '' : el('label', { className: 'td' }, todos, el('span', { textContent: t('torrent.todos') })),
     uno ? '' : el('div', { className: 'lis' }, ...filas),
     el(
       'div',
       { className: 'dn' },
       Filas.svg('carpeta'),
       el('span', { textContent: d.carpeta, title: d.carpeta }),
-      el('button', { textContent: 'Cambiar…', onclick: () => di('torrent-carpeta') }),
+      el('button', { textContent: t('busqueda.cambiarMas'), onclick: () => di('torrent-carpeta') }),
     ),
-    el('div', { className: 'pi' }, el('span'), bot('Cancelar', fuera), baja),
+    el('div', { className: 'pi' }, el('span'), bot(t('comun.cancelar'), fuera), baja),
   );
 }
 let torr = null;
@@ -683,17 +681,16 @@ const borraWeb = web => {
     pregunta = () =>
       pon(
         el('p', {
-          textContent: `Se borran las cookies y lo guardado de ${web} y de todas sus direcciones. Si has entrado con tu cuenta, tendrás que volver a entrar.`,
+          textContent: t('borraWeb.nota', { web }),
         }),
         el(
           'div',
           { className: 'b' },
-          bot('Cancelar', empieza),
-          bot('Borrar y recargar', () => di('borra-web'), true),
+          bot(t('comun.cancelar'), empieza),
+          bot(t('borraWeb.borrar'), () => di('borra-web'), true),
         ),
       ),
-    empieza = () =>
-      pon(el('button', { className: 'ava', textContent: 'Borrar los datos de esta web…', onclick: pregunta }));
+    empieza = () => pon(el('button', { className: 'ava', textContent: t('borraWeb.titulo'), onclick: pregunta }));
   empieza();
   return c;
 };
@@ -703,32 +700,32 @@ const P = {
       ? caja(
           'def',
           pollo(true),
-          el('h2', { textContent: '¡Pío, pío! ¡Gracias!' }),
-          el('p', { textContent: 'Ruster es tu navegador por defecto.' }),
-          el('div', { className: 'b' }, bot('¡Genial!', fuera, true)),
+          el('h2', { textContent: t('defecto.gracias') }),
+          el('p', { textContent: t('defecto.yaEsta') }),
+          el('div', { className: 'b' }, bot(t('defecto.genial'), fuera, true)),
         )
       : d.estado === 'falta'
         ? caja(
             'def',
             pollo(),
-            el('h2', { textContent: 'Ya casi está' }),
-            el('p', { textContent: 'Tu sistema quiere que lo confirmes: elige Ruster en sus ajustes.' }),
-            el('div', { className: 'b' }, bot('Vale', fuera, true)),
+            el('h2', { textContent: t('defecto.casi') }),
+            el('p', { textContent: t('defecto.confirma') }),
+            el('div', { className: 'b' }, bot(t('comun.vale'), fuera, true)),
           )
         : caja(
             'def',
             pollo(),
-            el('h2', { textContent: '¿Quieres que Ruster sea tu navegador por defecto?' }),
-            el('p', { textContent: 'Los enlaces de otras aplicaciones se abrirán aquí.' }),
+            el('h2', { textContent: t('defecto.quieres') }),
+            el('p', { textContent: t('defecto.nota') }),
             el(
               'div',
               { className: 'b' },
-              bot('Ahora no', () => di('defecto', 'luego')),
-              bot('Sí, claro', () => di('defecto', 'si'), true),
+              bot(t('comun.ahoraNo'), () => di('defecto', 'luego')),
+              bot(t('defecto.si'), () => di('defecto', 'si'), true),
             ),
             el('a', {
               className: 'nunca',
-              textContent: 'No volver a preguntar',
+              textContent: t('defecto.nunca'),
               onclick: () => di('defecto', 'nunca'),
             }),
           ),
@@ -739,9 +736,9 @@ const P = {
     if (!m)
       return caja(
         '',
-        el('h2', { textContent: 'No cabe en un código QR' }),
-        el('p', { textContent: 'La dirección de esta página es demasiado larga.' }),
-        el('div', { className: 'b' }, bot('Cerrar', fuera, true)),
+        el('h2', { textContent: t('qr.noCabe') }),
+        el('p', { textContent: t('qr.larga') }),
+        el('div', { className: 'b' }, bot(t('comun.cerrar'), fuera, true)),
       );
     // Siempre negro sobre blanco y con su margen, también con el tema oscuro: si no, muchas cámaras no lo leen.
     const n = m.length + 8,
@@ -754,37 +751,39 @@ const P = {
     m.forEach((f, y) => f.forEach((s, x) => s && p.fillRect((x + 4) * z, (y + 4) * z, z, z)));
     return caja(
       'cqr',
-      el('h2', { textContent: 'Ábrela en el móvil' }),
+      el('h2', { textContent: t('qr.titulo') }),
       el('p', { textContent: d.nombre }),
       c,
       el(
         'div',
         { className: 'b' },
-        bot('Guardar', () => saca(true)),
-        bot('Copiar', () => saca(false), true),
+        bot(t('comun.guardar'), () => saca(true)),
+        bot(t('comun.copiar'), () => saca(false), true),
       ),
     );
   },
   version: d =>
     caja(
       'def',
-      el('h2', { textContent: d.lista ? `Ruster ${d.version} está lista` : '¡Nueva versión!' }),
+      el('h2', { textContent: d.lista ? t('acerca.lista', { version: d.version }) : t('version.nueva') }),
       el('p', {
-        textContent: d.lista
-          ? 'Ruster se cerrará y se volverá a abrir con tus pestañas.'
-          : `Ya está Ruster ${d.version}. ¿Quieres instalarla?`,
+        textContent: d.lista ? t('version.reiniciarNota') : t('version.quieres', { version: d.version }),
       }),
       el(
         'div',
         { className: 'b' },
-        bot(d.lista ? 'Luego' : 'Ahora no', () => di('version', 'luego')),
+        bot(d.lista ? t('version.luego') : t('comun.ahoraNo'), () => di('version', 'luego')),
         d.lista
-          ? bot('Reiniciar y actualizar', () => di('version', 'reiniciar'), true)
-          : bot(d.dentro ? 'Instalar' : 'Cómo instalarla', () => di('version', d.dentro ? 'instalar' : 'ver'), true),
+          ? bot(t('acerca.reiniciar'), () => di('version', 'reiniciar'), true)
+          : bot(
+              d.dentro ? t('acerca.instalar') : t('version.comoInstalar'),
+              () => di('version', d.dentro ? 'instalar' : 'ver'),
+              true,
+            ),
       ),
       !d.lista &&
         d.dentro &&
-        el('a', { className: 'nunca', textContent: 'Ver las novedades', onclick: () => di('version', 'ver') }),
+        el('a', { className: 'nunca', textContent: t('version.novedades'), onclick: () => di('version', 'ver') }),
     ),
   sugerencias: d => {
     const k = caja(
@@ -792,10 +791,10 @@ const P = {
       ...d.lista.map((s, i) => {
         const web = s.tipo === 'web' || s.tipo === 'pestana',
           // La primera se completa sola e Intro la carga: para saltar a la que ya está abierta hay que pulsar aquí.
-          ve = s.pestana && el('button', { className: 've', textContent: 'Ir a la pestaña' }),
+          ve = s.pestana && el('button', { className: 've', textContent: t('sugerencias.irPestana') }),
           x =
             s.quitar &&
-            el('button', { title: 'Quitar del historial', ariaLabel: 'Quitar del historial' }, Dibujos.svg('equis'));
+            el('button', { title: t('sugerencias.quitar'), ariaLabel: t('sugerencias.quitar') }, Dibujos.svg('equis'));
         if (x)
           x.onmousedown = e => {
             e.stopPropagation();
@@ -814,10 +813,10 @@ const P = {
             : Dibujos.svg({ web: 'globo', ir: 'globo', pestana: 'pestana', antes: 'historial' }[s.tipo] || 'lupa'),
           el('span', {}, ...resalta(web ? s.titulo : s.texto, d.texto)),
           web && el('i', {}, ...resalta(s.url.replace(/^https?:\/\/(www\.)?/, ''), d.texto)),
-          s.tipo === 'busca' && el('small', { textContent: `Buscar en ${s.en || d.buscador}` }),
-          s.tipo === 'antes' && s.en && el('small', { textContent: `En ${s.en}` }),
-          s.tipo === 'pestana' && el('small', { className: 'salta', textContent: 'Ir a la pestaña' }),
-          s.tipo === 'ir' && el('small', { textContent: 'Ir a esta dirección' }),
+          s.tipo === 'busca' && el('small', { textContent: t('menu.buscarEn', { buscador: s.en || d.buscador }) }),
+          s.tipo === 'antes' && s.en && el('small', { textContent: t('sugerencias.en', { buscador: s.en }) }),
+          s.tipo === 'pestana' && el('small', { className: 'salta', textContent: t('sugerencias.irPestana') }),
+          s.tipo === 'ir' && el('small', { textContent: t('sugerencias.ir') }),
           ve,
           x,
         );
@@ -829,13 +828,13 @@ const P = {
   },
   /// Todas las pestañas. Se busca por palabras, y con las flechas e Intro se va a una.
   pestanas: d => {
-    const llano = t =>
-        t
+    const llano = x =>
+        x
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
           .toLowerCase(),
-      busca = el('input', { placeholder: 'Buscar entre las pestañas', ariaLabel: 'Buscar entre las pestañas' }),
-      lista = el('div', { className: 'lis', role: 'listbox', ariaLabel: 'Pestañas' });
+      busca = el('input', { placeholder: t('buscarPestanas.buscar'), ariaLabel: t('buscarPestanas.buscar') }),
+      lista = el('div', { className: 'lis', role: 'listbox', ariaLabel: t('buscarPestanas.pestanas') });
     let filas = [],
       n = 0;
     const marca = i => {
@@ -861,9 +860,9 @@ const P = {
                 el('b', { textContent: x.titulo }),
                 el('small', {
                   textContent: [
-                    x.actual && 'La que estás viendo',
-                    x.otra && 'En otra ventana',
-                    x.dormida && 'Dormida',
+                    x.actual && t('buscarPestanas.actual'),
+                    x.otra && t('buscarPestanas.otra'),
+                    x.dormida && t('sueno.dormida'),
                     x.url.replace(/^https?:\/\/(www\.)?/, ''),
                   ]
                     .filter(Boolean)
@@ -872,7 +871,7 @@ const P = {
               ),
             ),
           );
-        lista.replaceChildren(...(filas.length ? filas : [el('p', { textContent: 'Ninguna pestaña con ese nombre' })]));
+        lista.replaceChildren(...(filas.length ? filas : [el('p', { textContent: t('buscarPestanas.ninguna') })]));
         marca(0);
         if (lista.isConnected) mide();
       };
@@ -900,9 +899,9 @@ const P = {
               { className: 'zoo' },
               el('span', { textContent: x.texto }),
               ...[
-                ['−', -1, 'Alejar'],
-                [x.zoom, 0, 'Tamaño normal'],
-                ['+', 1, 'Acercar'],
+                ['−', -1, t('zoom.alejar')],
+                [x.zoom, 0, t('zoom.normal')],
+                ['+', 1, t('zoom.acercar')],
               ].map(([t, n, title]) =>
                 el('button', {
                   textContent: t,
@@ -967,21 +966,17 @@ const P = {
   },
   escudo: d =>
     !d.vale
-      ? caja(
-          '',
-          el('h2', { textContent: 'Escudo' }),
-          el('p', { textContent: 'Aquí no hace falta: es una página de Ruster.' }),
-        )
+      ? caja('', el('h2', { textContent: t('escudo.titulo') }), el('p', { textContent: t('escudo.noHaceFalta') }))
       : caja(
           '',
           el('h2', { textContent: d.host }),
           el(
             'div',
             { className: 'int' },
-            el('b', { textContent: d.si ? 'Escudo encendido' : 'Escudo apagado' }),
+            el('b', { textContent: d.si ? t('escudo.siEncendido') : t('escudo.siApagado') }),
             el('button', {
               className: 'pal' + (d.si ? ' si' : ''),
-              title: 'Encender o apagar',
+              title: t('escudo.cambia'),
               onclick: () => di('cambia-escudo'),
             }),
           ),
@@ -990,10 +985,10 @@ const P = {
                 el(
                   'div',
                   { className: 'int' },
-                  el('b', { textContent: 'Mostrar resultados patrocinados' }),
+                  el('b', { textContent: t('escudo.verPatrocinados') }),
                   el('button', {
                     className: 'pal' + (d.patrocinados ? ' si' : ''),
-                    title: 'Vale para todos los buscadores',
+                    title: t('escudo.todosBuscadores'),
                     onclick: () => di('cambia-patrocinados'),
                   }),
                 ),
@@ -1002,19 +997,19 @@ const P = {
           d.si && el('div', { className: 'num', textContent: d.quitados }),
           el('p', {
             textContent: d.si
-              ? 'anuncios y rastreadores bloqueados en esta página'
+              ? t('escudo.bloqueados')
               : d.delicada
-                ? '\nEn bancos, pagos, sitios oficiales, alojamiento web y reproductores empieza apagado para que nada falle.'
-                : '\nLa página carga sin que Ruster quite nada.',
+                ? '\n' + t('escudo.delicada')
+                : '\n' + t('escudo.sinQuitar'),
           }),
           el('p', {
             textContent: !d.listas
               ? ''
               : d.listas.ahora
-                ? 'Actualizando las listas…'
+                ? t('escudo.listasActualizando')
                 : d.listas.mirado
-                  ? `Listas al día: ${new Date(d.listas.mirado).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`
-                  : 'Listas: las que venían con Ruster',
+                  ? t('escudo.listasDia', { cuando: t.momento(d.listas.mirado) })
+                  : t('escudo.listasDeSerie'),
           }),
           borraWeb(d.dominio),
         ),
@@ -1035,37 +1030,37 @@ const P = {
       ),
       b = sel(
         [
-          ['La mejor que haya', 0],
+          [t('lista.mejorVideo'), 0],
           ['4K (2160p)', 2160],
           ['2K (1440p)', 1440],
           ['Full HD (1080p)', 1080],
           ['HD (720p)', 720],
-          ['Normal (480p)', 480],
+          [t('avanzada.normal'), 480],
         ],
         1080,
       );
     return caja(
       '',
-      el('h2', { textContent: 'Bajar' }),
+      el('h2', { textContent: t('avanzada.bajar') }),
       el('p', { textContent: d.titulo }),
       el(
         'div',
         { className: 'med' },
-        el('b', { textContent: 'MP3 · solo el sonido' }),
+        el('b', { textContent: t('avanzada.mp3') }),
         a,
-        bot('Bajar', () => di('baja-medio', { mp3: true, calidad: +a.value }), true),
+        bot(t('avanzada.bajar'), () => di('baja-medio', { mp3: true, calidad: +a.value }), true),
       ),
       el(
         'div',
         { className: 'med' },
-        el('b', { textContent: 'MP4 · vídeo' }),
+        el('b', { textContent: t('avanzada.mp4') }),
         b,
-        bot('Bajar', () => di('baja-medio', { mp3: false, calidad: +b.value }), true),
+        bot(t('avanzada.bajar'), () => di('baja-medio', { mp3: false, calidad: +b.value }), true),
       ),
       el('button', {
         className: 'ava',
-        textContent: 'Descarga avanzada…',
-        title: 'Busca todos los vídeos de esta página para elegir cuáles bajar',
+        textContent: t('avanzada.mas'),
+        title: t('avanzada.masNota'),
         onclick: () => di('avanzada'),
       }),
     );
@@ -1073,13 +1068,13 @@ const P = {
   avanzada: d => avanzada(d),
   guardar: d => {
     const nombre = el('input', {
-        placeholder: 'Nueva columna…',
-        ariaLabel: 'Nombre de la nueva columna',
+        placeholder: t('guardarEn.nueva'),
+        ariaLabel: t('guardarEn.nombreNueva'),
         maxLength: 60,
       }),
       k = caja(
         'gua',
-        el('h2', { textContent: 'Guardar en' }),
+        el('h2', { textContent: t('guardarEn.titulo') }),
         el('p', { textContent: d.titulo }),
         el(
           'div',
@@ -1105,9 +1100,9 @@ const P = {
             },
           },
           nombre,
-          el('button', { textContent: 'Crear' }),
+          el('button', { textContent: t('comun.crear') }),
         ),
-        el('div', { className: 'b' }, bot('Hecho', fuera, true)),
+        el('div', { className: 'b' }, bot(t('comun.hecho'), fuera, true)),
       ),
       // Al marcar una se vuelve a pintar: el foco sigue donde estaba.
       antes = document.activeElement?.id;
@@ -1120,39 +1115,39 @@ const P = {
     if (d.paso === 'mal')
       return caja(
         'cap',
-        el('h2', { textContent: 'No se ha podido capturar' }),
-        el('p', { textContent: 'Prueba otra vez, o solo con lo que se ve.' }),
-        b(bot('Cerrar', fuera, true)),
+        el('h2', { textContent: t('captura.noCapturada') }),
+        el('p', { textContent: t('captura.pruebaOtra') }),
+        b(bot(t('comun.cerrar'), fuera, true)),
       );
     if (d.paso === 'marcha')
       return caja(
         'cap',
-        el('h2', { textContent: 'Capturando la página…' }),
-        el('progress', { max: 1, value: 0, ariaLabel: 'Capturando' }),
-        b(bot('Cancelar', fuera)),
+        el('h2', { textContent: t('captura.capturandoPagina') }),
+        el('progress', { max: 1, value: 0, ariaLabel: t('captura.capturando') }),
+        b(bot(t('comun.cancelar'), fuera)),
       );
     if (d.paso === 'hecha')
       return caja(
         'cap',
-        el('h2', { textContent: 'Captura de la página' }),
-        el('img', { ...d.foto, alt: 'La captura' }) /* Con sus medidas: el panel se mide antes de que cargue. */,
+        el('h2', { textContent: t('captura.deLaPagina') }),
+        el('img', { ...d.foto, alt: t('captura.alt') }) /* Con sus medidas: el panel se mide antes de que cargue. */,
         el('p', {
-          textContent: `${d.medidas} puntos` + (d.cuantas > 1 ? `, en ${d.cuantas} imágenes porque es muy larga` : ''),
+          textContent: t(d.cuantas > 1 ? 'captura.enVarias' : 'captura.puntos', { medidas: d.medidas, n: d.cuantas }),
         }),
         d.falta && el('p', { className: 'falta', textContent: d.falta }),
         b(
-          bot('Cerrar', fuera),
-          d.cuantas === 1 && bot('Copiar', () => di('captura-copia')),
-          bot(d.cuantas > 1 ? 'Guardarlas' : 'Guardar', () => di('captura-guarda'), true),
+          bot(t('comun.cerrar'), fuera),
+          d.cuantas === 1 && bot(t('comun.copiar'), () => di('captura-copia')),
+          bot(d.cuantas > 1 ? t('captura.guardarlas') : t('comun.guardar'), () => di('captura-guarda'), true),
         ),
       );
     const k = caja(
       'cap',
-      el('h2', { textContent: 'Capturar la página' }),
+      el('h2', { textContent: t('captura.titulo') }),
       ...[
-        ['visible', 'Lo que se ve', 'M4 6h16v12H4z'],
-        ['trozo', 'Elegir un trozo', 'M7 3v14h14M3 7h14v14'],
-        ['entera', 'Página completa', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h6'],
+        ['visible', t('captura.visible'), 'M4 6h16v12H4z'],
+        ['trozo', t('captura.elegirTrozo'), 'M7 3v14h14M3 7h14v14'],
+        ['entera', t('captura.completa'), 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h6'],
       ].map(([que, t, trazo]) =>
         el('button', { className: 'op', onclick: () => di('captura', que) }, Dibujos.trazo(trazo), t),
       ),
@@ -1180,29 +1175,34 @@ const P = {
               'span',
               { textContent: x.titulo },
               el('small', {
-                textContent: [x.web, x.articulo && `${x.minutos} min`, x.articulo && 'sin conexión']
+                textContent: [x.web, x.articulo && `${x.minutos} min`, x.articulo && t('lecturas.sinConexion')]
                   .filter(Boolean)
                   .join(' · '),
               }),
             ),
           ),
-          boton(x, 'leida', x.leida ? 'Dejar sin leer' : 'Marcar como leída', x.leida ? 'vuelve' : 'hecho'),
-          boton(x, 'quita', 'Quitar de la lista', 'equis'),
+          boton(x, 'leida', x.leida ? t('lecturas.sinLeer') : t('lecturas.leida'), x.leida ? 'vuelve' : 'hecho'),
+          boton(x, 'quita', t('descargas.quitarLista'), 'equis'),
         ),
       parte = (t, l) => (l.length ? [el('h3', { textContent: t }), ...l.map(fila)] : []),
       hay = d.porLeer.length + d.leidas.length,
       arriba = document.querySelector('.lec .lis')?.scrollTop || 0,
       k = caja(
         'lec',
-        el('h2', { textContent: 'Lista de lectura' }),
+        el('h2', { textContent: t('lecturas.titulo') }),
         hay
-          ? el('div', { className: 'lis' }, ...parte('Por leer', d.porLeer), ...parte('Leídas', d.leidas))
-          : el('p', { textContent: 'Guarda aquí páginas para leerlas después. Los artículos, también sin conexión.' }),
+          ? el(
+              'div',
+              { className: 'lis' },
+              ...parte(t('lecturas.porLeer'), d.porLeer),
+              ...parte(t('lecturas.leidas'), d.leidas),
+            )
+          : el('p', { textContent: t('lecturas.vacia') }),
         d.esta &&
           el(
             'div',
             { className: 'b' },
-            bot('Guardar esta página', () => hace('guarda'), true),
+            bot(t('lecturas.guardar'), () => hace('guarda'), true),
           ),
       );
     // Al marcar o quitar una se vuelve a pintar: sigue por donde iba.
@@ -1217,8 +1217,8 @@ const P = {
     const n = el('input', {
         value: d.nombre,
         maxLength: 40,
-        placeholder: 'Trabajo, Viaje…',
-        ariaLabel: 'Nombre del grupo',
+        placeholder: t('grupos.ejemplos'),
+        ariaLabel: t('grupos.nombre'),
         oninput: () => di('grupo-cambia', { id: d.id, nombre: n.value }),
       }),
       colores = d.colores.map(([k, nombre]) => {
@@ -1239,7 +1239,7 @@ const P = {
     setTimeout(() => n.focus(), 30);
     return caja(
       'gru',
-      el('h2', { textContent: 'Grupo de pestañas' }),
+      el('h2', { textContent: t('grupos.titulo') }),
       el(
         'form',
         {
@@ -1249,28 +1249,28 @@ const P = {
           },
         },
         n,
-        el('div', { className: 'cols', role: 'group', ariaLabel: 'Color' }, ...colores),
-        el('div', { className: 'b' }, el('button', { className: 'si', textContent: 'Hecho' })),
+        el('div', { className: 'cols', role: 'group', ariaLabel: t('grupos.color') }, ...colores),
+        el('div', { className: 'b' }, el('button', { className: 'si', textContent: t('comun.hecho') })),
       ),
     );
   },
   marcador: d => {
     const n = el('input', { value: d.titulo, maxLength: 500, placeholder: d.nombre || '' }),
-      nota = el('p', { className: 'nota', textContent: 'Sin nombre, en la barra se ve solo el icono.' }),
+      nota = el('p', { className: 'nota', textContent: t('marcador.sinNombre') }),
       m = el(
         'select',
         {},
         ...[
-          ['', 'Como la ventana'],
-          ['incognito', 'De incógnito'],
-          ['tor', 'Con Tor'],
+          ['', t('marcadores.como.ventana')],
+          ['incognito', t('comun.deIncognito')],
+          ['tor', t('comun.conTor')],
         ].map(([value, textContent]) => el('option', { value, textContent, selected: value === (d.modo || '') })),
       ),
-      u = el('input', { value: d.url, spellcheck: false, placeholder: 'ejemplo.com' }),
+      u = el('input', { value: d.url, spellcheck: false, placeholder: t('comun.ejemplo') }),
       s = el(
         'select',
         {},
-        el('option', { value: '', textContent: 'La barra' }),
+        el('option', { value: '', textContent: t('barraMarcadores.laBarra') }),
         ...d.carpetas.map(k => el('option', { value: k.id, textContent: k.nombre, selected: k.id === d.carpeta })),
       ),
       campo = (t, i) => el('label', {}, el('span', { textContent: t }), i);
@@ -1288,26 +1288,28 @@ const P = {
             di('guarda-marcador', { titulo: n.value, url: u.value, carpeta: s.value, modo: m.value });
           },
         },
-        el('h2', { textContent: d.estrella ? 'Guardado en Marcadores' : d.de ? 'Editar marcador' : 'Añadir marcador' }),
-        campo('Nombre', n),
+        el('h2', {
+          textContent: d.estrella ? t('marcador.guardado') : d.de ? t('marcador.editar') : t('marcador.anadir'),
+        }),
+        campo(t('comun.nombre'), n),
         nota,
-        campo('Dirección', u),
+        campo(t('comun.direccion'), u),
         d.mal && el('p', { className: 'mal', textContent: d.mal }),
-        d.carpetas.length > 0 && campo('Guardar en', s),
-        campo('Abrir', m),
+        d.carpetas.length > 0 && campo(t('guardarEn.titulo'), s),
+        campo(t('comun.abrir'), m),
         el(
           'div',
           { className: 'b' },
           d.estrella
-            ? el('button', { type: 'button', textContent: 'Quitar', onclick: () => di('quita-estrella') })
-            : el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
-          el('button', { textContent: d.estrella ? 'Hecho' : 'Guardar', className: 'si' }),
+            ? el('button', { type: 'button', textContent: t('comun.quitar'), onclick: () => di('quita-estrella') })
+            : el('button', { type: 'button', textContent: t('comun.cancelar'), onclick: fuera }),
+          el('button', { textContent: d.estrella ? t('comun.hecho') : t('comun.guardar'), className: 'si' }),
         ),
       ),
     );
   },
   carpeta: d => {
-    const n = el('input', { value: d.nombre, maxLength: 60, ariaLabel: 'Nombre de la carpeta' });
+    const n = el('input', { value: d.nombre, maxLength: 60, ariaLabel: t('marcadores.nombreCarpeta') });
     setTimeout(() => {
       n.focus();
       n.select();
@@ -1322,19 +1324,19 @@ const P = {
             di('guarda-carpeta', n.value);
           },
         },
-        el('h2', { textContent: d.id ? 'Cambiar el nombre de la carpeta' : 'Carpeta nueva' }),
+        el('h2', { textContent: d.id ? t('marcador.cambiarCarpeta') : t('marcador.carpetaNueva') }),
         n,
         el(
           'div',
           { className: 'b' },
-          el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
-          el('button', { textContent: d.id ? 'Guardar' : 'Crear', className: 'si' }),
+          el('button', { type: 'button', textContent: t('comun.cancelar'), onclick: fuera }),
+          el('button', { textContent: d.id ? t('comun.guardar') : t('comun.crear'), className: 'si' }),
         ),
       ),
     );
   },
   buscar: () => {
-    const i = el('input', { placeholder: 'Buscar en la página', value: busca || '' }),
+    const i = el('input', { placeholder: t('buscarPagina.buscar'), value: busca || '' }),
       n = el('span', { id: 'n' }),
       va = (atras, sigue) => {
         busca = i.value;
@@ -1362,7 +1364,7 @@ const P = {
   extensiones: d =>
     caja(
       'exl',
-      el('h2', { textContent: 'Extensiones' }),
+      el('h2', { textContent: t('paginas.extensiones') }),
       ...d.lista.map(x =>
         el(
           'div',
@@ -1378,8 +1380,8 @@ const P = {
             'button',
             {
               className: 'fija' + (x.fijada ? ' si' : ''),
-              title: x.fijada ? 'Quitar de la barra' : 'Dejar en la barra',
-              ariaLabel: (x.fijada ? 'Quitar de la barra ' : 'Dejar en la barra ') + x.nombre,
+              title: x.fijada ? t('extensiones.quitarBarra') : t('extensiones.dejarBarra'),
+              ariaLabel: t(x.fijada ? 'extensiones.quitarBarraEsa' : 'extensiones.dejarBarraEsa', { nombre: x.nombre }),
               ariaPressed: String(x.fijada),
               onclick: () => di('extension-fija', { id: x.id, si: !x.fijada }),
             },
@@ -1390,7 +1392,7 @@ const P = {
       el(
         'div',
         { className: 'b' },
-        bot('Gestionar extensiones', () => di('extension-gestiona')),
+        bot(t('extensiones.gestionar'), () => di('extension-gestiona')),
       ),
     ),
   /// Antes de añadir una, o si pide más permisos.
@@ -1403,31 +1405,31 @@ const P = {
         d.icono && el('img', { src: d.icono, alt: '' }),
         el('h2', { textContent: d.titulo }),
       ),
-      el('p', { textContent: d.puede.length ? 'Podrá:' : 'No pide ningún permiso especial.' }),
+      el('p', { textContent: d.puede.length ? t('extensiones.podraLista') : t('extensiones.sinPermisos') }),
       d.puede.length && el('ul', {}, ...d.puede.map(t => el('li', { textContent: t }))),
       d.falta.length &&
         el('p', {
           className: 'falta',
-          textContent: `En Ruster no le funcionará: ${d.falta.join(', ')}. Puede que por eso falle alguna parte, o toda.`,
+          textContent: t('extensiones.noFuncionara', { cosas: d.falta.join(', ') }),
         }),
-      el('p', { textContent: 'Añade solo las de quien te fíes. En incógnito y con Tor no actúan.' }),
+      el('p', { textContent: t('extensiones.deFiar') }),
       el(
         'div',
         { className: 'b' },
-        bot('Cancelar', () => resp(null)),
+        bot(t('comun.cancelar'), () => resp(null)),
         bot(d.boton, () => resp(true), true),
       ),
     ),
   permiso: d =>
     caja(
       '',
-      el('h2', { textContent: `${d.origen} quiere ${d.que}` }),
+      el('h2', { textContent: t('permisos.quiere', { web: d.origen, que: d.que }) }),
       d.detalle && el('p', { textContent: d.detalle }),
       el(
         'div',
         { className: 'b' },
-        bot(d.unavez ? 'Cancelar' : 'Bloquear', () => resp(d.unavez ? null : false)),
-        bot(d.unavez ? 'Abrir' : 'Permitir', () => resp(true), true),
+        bot(d.unavez ? t('comun.cancelar') : t('permisos.bloquear'), () => resp(d.unavez ? null : false)),
+        bot(d.unavez ? t('comun.abrir') : t('comun.permitir'), () => resp(true), true),
       ),
     ),
   /// Enviar un vídeo a la tele: el aviso si hay VPN, las que se encuentran y, ya puesto, los mandos.
@@ -1440,74 +1442,76 @@ const P = {
     if (d.fase === 'aviso')
       return caja(
         'apa',
-        titulo('La tele no usa tu VPN ni tu proxy'),
-        dice('El vídeo se lo baja la tele por la conexión de casa: esa web verá tu dirección de verdad.'),
+        titulo(t('tele.noUsaVpn')),
+        dice(t('tele.noUsaVpnNota')),
         pie(
-          bot('Cancelar', fuera),
-          bot('Buscar teles', () => di2('sigue'), true),
+          bot(t('comun.cancelar'), fuera),
+          bot(t('tele.buscar'), () => di2('sigue'), true),
         ),
       );
     if (d.fase === 'nada')
       return caja(
         'apa',
-        titulo('Este vídeo no se puede enviar'),
-        dice(
-          'La web no da su dirección, o está protegido. Pasa en YouTube, Netflix y otras: usa su aplicación en la tele.',
-        ),
-        pie(bot('Cerrar', fuera, true)),
+        titulo(t('tele.noEsteVideo')),
+        dice(t('tele.noEsteVideoNota')),
+        pie(bot(t('comun.cerrar'), fuera, true)),
       );
     if (d.fase === 'mal')
       return caja(
         'apa',
         titulo(d.texto),
-        dice('Algunas webs solo dejan ver sus vídeos en el navegador.'),
+        dice(t('tele.soloNavegador')),
         pie(
-          bot('Cerrar', fuera),
-          bot('Buscar otra vez', () => di2('busca'), true),
+          bot(t('comun.cerrar'), fuera),
+          bot(t('avanzada.otraVez'), () => di2('busca'), true),
         ),
       );
     if (d.fase === 'conecta')
-      return caja('apa', titulo(`Enviando a ${d.texto}…`), pie(bot('Cancelar', () => di2('para'))));
+      return caja(
+        'apa',
+        titulo(t('tele.enviando', { tele: d.texto })),
+        pie(bot(t('comun.cancelar'), () => di2('para'))),
+      );
     if (d.fase === 'va') {
-      const t = () => Math.min(d.dura || 1e9, d.t + (d.pausa || !d.va ? 0 : (Date.now() - d.cuando) / 1000)),
+      const va = () => Math.min(d.dura || 1e9, d.t + (d.pausa || !d.va ? 0 : (Date.now() - d.cuando) / 1000)),
         hora = el('span', { className: 'hor' }),
         barra = el('input', {
           type: 'range',
           min: 0,
           max: Math.floor(d.dura),
-          ariaLabel: 'Por dónde va',
+          ariaLabel: t('tele.porDonde'),
           onchange: () => di2('va', +barra.value),
         });
       let tocando = false;
       barra.onpointerdown = () => (tocando = true);
       const pon = () => {
-        if (!tocando) barra.value = Math.floor(t());
-        hora.textContent = reloj(Math.floor(t())) + (d.dura ? ' / ' + reloj(Math.floor(d.dura)) : '');
+        if (!tocando) barra.value = Math.floor(va());
+        hora.textContent = reloj(Math.floor(va())) + (d.dura ? ' / ' + reloj(Math.floor(d.dura)) : '');
       };
       pon();
       if (!d.pausa) enMarcha = setInterval(pon, 1000);
       return caja(
         'apa',
-        titulo(`En «${d.en}»`),
+        titulo(t('tele.en', { tele: d.en })),
         d.titulo && el('p', { className: 'una', textContent: d.titulo }),
         d.dura > 0 && barra,
         el(
           'div',
           { className: 'b' },
           hora,
-          bot('Parar', () => di2('para')),
-          bot(d.pausa ? 'Seguir' : 'Pausar', () => di2('pausa'), true),
+          bot(t('tele.parar'), () => di2('para')),
+          bot(d.pausa ? t('descargas.seguir') : t('descargas.pausar'), () => di2('pausa'), true),
         ),
       );
     }
     return caja(
       'apa',
-      titulo('Enviar a la tele'),
-      d.teles?.length > 0 && dice('Pulsa a cuál.'),
+      titulo(t('tele.titulo')),
+      d.teles?.length > 0 && dice(t('tele.aCual')),
       d.videos?.length > 1 &&
         el(
           'select',
-          { ariaLabel: 'Qué vídeo', onchange: e => di2('video', e.target.selectedIndex) },
+          { ariaLabel: t('tele.queVideo'), onchange: e => di2('video', e.target.selectedIndex) },
           ...d.videos.map((x, i) => el('option', { textContent: x, selected: i === d.elegido })),
         ),
       d.teles?.length > 0 &&
@@ -1522,22 +1526,19 @@ const P = {
             ),
           ),
         ),
-      d.buscando
-        ? dice('Buscando en tu red…')
-        : !d.teles?.length &&
-            dice('No se ha encontrado ninguna. Tiene que estar encendida y en la misma red que este equipo.'),
-      pie(bot('Cancelar', fuera), !d.buscando && bot('Buscar otra vez', () => di2('busca'))),
+      d.buscando ? dice(t('tele.buscando')) : !d.teles?.length && dice(t('tele.ninguna')),
+      pie(bot(t('comun.cancelar'), fuera), !d.buscando && bot(t('avanzada.otraVez'), () => di2('busca'))),
     );
   },
   /// Qué aparato se le da a una web. La lista cambia sola al enchufar y desenchufar, y lo marcado se queda.
   aparato: d => {
     if (ahora?.tipo !== 'aparato' || !d.lista.some(x => x.id === elegido)) elegido = null;
-    const si = bot('Conectar', () => resp(elegido), true),
-      que = { usb: 'un aparato USB', hid: 'un mando u otro aparato', serial: 'un puerto serie' }[d.tipo];
+    const si = bot(t('aparatos.conectar'), () => resp(elegido), true),
+      que = d.tipo === 'hid' ? t('aparatos.usarHid') : t(d.tipo === 'usb' ? 'permisos.aparatoUsb' : 'permisos.serie');
     si.disabled = elegido === null;
     return caja(
       'apa',
-      el('h2', { textContent: `${d.origen} quiere usar ${que}` }),
+      el('h2', { textContent: t('permisos.quiere', { web: d.origen, que }) }),
       d.lista.length
         ? el(
             'div',
@@ -1564,12 +1565,12 @@ const P = {
               ),
             ),
           )
-        : el('p', { textContent: 'No hay ninguno conectado. Enchufa uno y saldrá aquí.' }),
-      el('p', { textContent: 'Solo podrá usar el que elijas.' }),
+        : el('p', { textContent: t('aparatos.ninguno') }),
+      el('p', { textContent: t('aparatos.soloEse') }),
       el(
         'div',
         { className: 'b' },
-        bot('Cancelar', () => resp(null)),
+        bot(t('comun.cancelar'), () => resp(null)),
         si,
       ),
     );
@@ -1580,17 +1581,16 @@ const P = {
   claude: d =>
     caja(
       '',
-      el('h2', { textContent: `Claude quiere ${d.que}` }),
+      el('h2', { textContent: t('claude.quiere', { que: d.que }) }),
       d.detalle && el('p', { textContent: d.detalle }),
       el('p', {
-        textContent:
-          'Permítelo solo si se lo has pedido tú. Una web o un correo pueden llevar órdenes escondidas para la IA.',
+        textContent: t('claude.nota'),
       }),
       el(
         'div',
         { className: 'b' },
-        bot('No', () => resp(null)),
-        bot('Permitir', () => resp(true), true),
+        bot(t('claude.no'), () => resp(null)),
+        bot(t('comun.permitir'), () => resp(true), true),
       ),
     ),
   passkey: d =>
@@ -1719,43 +1719,45 @@ const P = {
   'clave-ajena': d =>
     caja(
       '',
-      el('h2', { textContent: `Esa es tu contraseña de ${d.de}` }),
-      el('p', { textContent: `Estás en ${d.origen}, donde no habías entrado antes. No se ha enviado.` }),
+      el('h2', { textContent: t('ajena.esaEs', { web: d.de }) }),
+      el('p', { textContent: t('ajena.estasEn', { web: d.origen }) }),
       el('p', {
-        textContent: `Si creías estar en ${d.de}, es un engaño: cierra la página. Si te estás registrando, mejor pon otra.`,
+        textContent: t('ajena.engano', { web: d.de }),
       }),
       el(
         'div',
         { className: 'b' },
-        bot('Usarla igualmente', () => resp(true)),
-        bot('No enviarla', () => resp(null), true),
+        bot(t('ajena.usarla'), () => resp(true)),
+        bot(t('ajena.no'), () => resp(null), true),
       ),
     ),
   'guardar-clave': d =>
     caja(
       '',
-      el('h2', { textContent: d.cambia ? '¿Cambiar la contraseña guardada?' : '¿Guardar la contraseña?' }),
+      el('h2', { textContent: d.cambia ? t('guardarClave.cambiar') : t('guardarClave.guardar') }),
       el('p', { textContent: `${d.origen}${d.usuario ? '\n' + d.usuario : ''}` }),
       el(
         'div',
         { className: 'b' },
-        bot('Nunca aquí', () => resp('nunca')),
-        bot('Ahora no', () => resp(null)),
-        bot('Guardar', () => resp('guardar'), true),
+        bot(t('guardarClave.nunca'), () => resp('nunca')),
+        bot(t('comun.ahoraNo'), () => resp(null)),
+        bot(t('comun.guardar'), () => resp('guardar'), true),
       ),
     ),
   'guardar-direccion': d =>
     caja(
       '',
-      el('h2', { textContent: d.cambia ? `¿Completar «${d.cambia}» con estos datos?` : '¿Guardar estos datos?' }),
+      el('h2', {
+        textContent: d.cambia ? t('guardarDatos.completar', { ficha: d.cambia }) : t('guardarDatos.guardar'),
+      }),
       el('p', { textContent: d.lineas.join('\n') }),
-      el('p', { textContent: 'Para rellenarlos la próxima vez. Quedan cifrados en tu equipo.' }),
+      el('p', { textContent: t('guardarDatos.nota') }),
       el(
         'div',
         { className: 'b' },
-        bot('Nunca aquí', () => resp('nunca')),
-        bot('Ahora no', () => resp(null)),
-        bot('Guardar', () => resp('guardar'), true),
+        bot(t('guardarClave.nunca'), () => resp('nunca')),
+        bot(t('comun.ahoraNo'), () => resp(null)),
+        bot(t('comun.guardar'), () => resp('guardar'), true),
       ),
     ),
   /// Pegada a un campo de la web, que sigue teniendo el foco: las flechas las recoge windows/fill.js y aquí solo se marca.
@@ -1773,14 +1775,14 @@ const P = {
               { className: 'una', onclick: () => di('relleno-elige', i) },
               el('b', { textContent: x.t }),
               x.d && el('span', { textContent: x.d }),
-              x.r && el('small', { textContent: 'Rellena: ' + x.r }),
+              x.r && el('small', { textContent: t('rellenar.rellena', { que: x.r }) }),
             ),
           ),
         ),
-        pie(d.que === 'cuentas' ? 'Contraseñas…' : 'Mis datos…'),
+        pie(d.que === 'cuentas' ? t('rellenar.claves') : t('rellenar.misDatos')),
       );
     const n = el('output', { textContent: d.largo }),
-      largo = el('input', { type: 'range', min: 8, max: d.max, value: d.largo, ariaLabel: 'Largo' }),
+      largo = el('input', { type: 'range', min: 8, max: d.max, value: d.largo, ariaLabel: t('rellenar.largo') }),
       simbolos = el('input', { type: 'checkbox', checked: d.simbolos }),
       otra = () => {
         n.textContent = largo.value;
@@ -1792,23 +1794,23 @@ const P = {
       el(
         'button',
         { className: 'una', onclick: () => di('relleno-elige', 0) },
-        el('b', { textContent: 'Usar una contraseña segura' }),
+        el('b', { textContent: t('rellenar.segura') }),
         el('code', { id: 'propuesta', textContent: d.propuesta }),
-        el('small', { textContent: 'Al enviar el formulario, Ruster te ofrecerá guardarla' }),
+        el('small', { textContent: t('rellenar.seguraNota') }),
       ),
       el(
         'div',
         { className: 'aj' },
-        el('label', {}, 'Largo', largo, n),
-        el('label', {}, simbolos, 'Símbolos'),
-        el('button', { textContent: 'Otra', onclick: otra }),
+        el('label', {}, t('rellenar.largo'), largo, n),
+        el('label', {}, simbolos, t('rellenar.simbolos')),
+        el('button', { textContent: t('rellenar.otra'), onclick: otra }),
       ),
     );
   },
   prompt: d => {
     const i = el('input', {
         value: d.valor || '',
-        ariaLabel: d.texto || 'Respuesta',
+        ariaLabel: d.texto || t('entrar.respuesta'),
         type: d.clave ? 'password' : 'text',
       }),
       f = el(
@@ -1825,8 +1827,8 @@ const P = {
         el(
           'div',
           { className: 'b' },
-          el('button', { type: 'button', textContent: 'Cancelar', onclick: () => resp(null) }),
-          el('button', { textContent: 'Aceptar', className: 'si' }),
+          el('button', { type: 'button', textContent: t('comun.cancelar'), onclick: () => resp(null) }),
+          el('button', { textContent: t('entrar.aceptar'), className: 'si' }),
         ),
       );
     setTimeout(() => {
@@ -1836,8 +1838,8 @@ const P = {
     return caja('', f);
   },
   usuario: d => {
-    const u = el('input', { placeholder: 'Usuario' }),
-      p = el('input', { placeholder: 'Contraseña', type: 'password' });
+    const u = el('input', { placeholder: t('vpn.usuario') }),
+      p = el('input', { placeholder: t('vpn.clave'), type: 'password' });
     setTimeout(() => u.focus(), 30);
     return caja(
       '',
@@ -1849,15 +1851,15 @@ const P = {
             resp({ u: u.value, p: p.value });
           },
         },
-        el('h2', { textContent: `Entrar en ${d.origen}` }),
-        !d.segura && el('p', { textContent: 'La conexión no está cifrada: otros podrían ver la contraseña.' }),
+        el('h2', { textContent: t('entrar.en', { web: d.origen }) }),
+        !d.segura && el('p', { textContent: t('entrar.sinCifrar') }),
         u,
         p,
         el(
           'div',
           { className: 'b' },
-          el('button', { type: 'button', textContent: 'Cancelar', onclick: () => resp(null) }),
-          el('button', { textContent: 'Entrar', className: 'si' }),
+          el('button', { type: 'button', textContent: t('comun.cancelar'), onclick: () => resp(null) }),
+          el('button', { textContent: t('entrar.entrar'), className: 'si' }),
         ),
       ),
     );
@@ -1878,27 +1880,27 @@ const P = {
             ondblclick: () => resp(i),
           },
           x.nombre,
-          el('small', { textContent: `Emitido por ${x.de} · hasta ${x.hasta}` }),
+          el('small', { textContent: t('certificado.emitido', { de: x.de, hasta: x.hasta }) }),
         ),
       ),
     );
     return caja(
       '',
-      el('h2', { textContent: 'Elige tu certificado digital' }),
-      el('p', { textContent: `${d.origen} lo pide para saber quién eres.` }),
+      el('h2', { textContent: t('certificado.titulo') }),
+      el('p', { textContent: t('certificado.nota', { web: d.origen }) }),
       l,
       el(
         'div',
         { className: 'b' },
-        bot('Ninguno', () => resp(null)),
-        bot('Usar este', () => resp(n), true),
+        bot(t('certificado.ninguno'), () => resp(null)),
+        bot(t('certificado.este'), () => resp(n), true),
       ),
     );
   },
   pantalla: d =>
     caja(
       'pan',
-      el('h2', { textContent: `¿Qué quieres compartir con ${d.origen}?` }),
+      el('h2', { textContent: t('pantalla.titulo', { web: d.origen }) }),
       el(
         'div',
         { className: 'lis' },
@@ -1909,7 +1911,7 @@ const P = {
       el(
         'div',
         { className: 'b' },
-        bot('Cancelar', () => resp(null)),
+        bot(t('comun.cancelar'), () => resp(null)),
       ),
     ),
 };
@@ -1962,7 +1964,12 @@ ruster.oye('panel', x => {
   }
   if (x?.encontrado) {
     const n = document.getElementById('n');
-    if (n) n.textContent = x.encontrado[1] ? x.encontrado.join(' de ') : busca ? 'Nada' : '';
+    if (n)
+      n.textContent = x.encontrado[1]
+        ? t('buscarPagina.van', { n: x.encontrado[0], total: x.encontrado[1] })
+        : busca
+          ? t('buscarPagina.nada')
+          : '';
     return;
   }
   const pon = (an, al) => {

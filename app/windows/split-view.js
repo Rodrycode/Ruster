@@ -6,7 +6,8 @@ const { ipcMain } = require('electron'),
   { randomUUID } = require('crypto');
 const D = require('../storage/data'),
   S = require('./shared'),
-  { guardaSesion } = require('./saved-session');
+  { guardaSesion } = require('./saved-session'),
+  { t } = require('../i18n');
 const { deWC, esInterna } = S;
 /// En píxeles: el rótulo, el marco, el separador y lo menos que puede medir cada una.
 const ROTULO = 28,
@@ -35,7 +36,7 @@ const dentro = c => ({
 function quien(p) {
   const wc = p.vista?.webContents,
     u = wc && !wc.isDestroyed() ? wc.getURL() : '';
-  if (!u || u === 'about:blank') return { sitio: 'Página en blanco' };
+  if (!u || u === 'about:blank') return { sitio: t('alLado.enBlanco') };
   if (esInterna(u)) return { sitio: 'Ruster' };
   const h = D.huesped(u);
   if (!h || !/^https?:/.test(u)) return { sitio: u.slice(0, 80) };
@@ -91,7 +92,7 @@ const Parte = Base =>
         this.mueve(p, i < j ? i + 1 : i, p.grupo);
       }
       this.junta();
-      if (!this.mitades()) this.avisa('No caben las dos: agranda la ventana para verlas');
+      if (!this.mitades()) this.avisa(t('alLado.noCaben'));
     }
     separa(p) {
       if (!p?.par) return;
@@ -175,13 +176,13 @@ const Parte = Base =>
       if (this.emergente) return [];
       if (p.par)
         return [
-          { label: 'Dejar de ver al lado', click: () => this.separa(p) },
-          { label: 'Cambiar de lado', click: () => this.cambiaLado(p) },
+          { label: t('alLado.dejar'), click: () => this.separa(p) },
+          { label: t('alLado.cambiar'), click: () => this.cambiaLado(p) },
         ];
-      if (p !== this.actual) return [{ label: 'Ver al lado', click: () => this.alLado(p) }];
+      if (p !== this.actual) return [{ label: t('alLado.ver'), click: () => this.alLado(p) }];
       return [
         {
-          label: 'Ver otra al lado',
+          label: t('alLado.verOtra'),
           click: () => {
             const n = this.nueva(undefined, { delante: false, tras: p });
             this.alLado(n);
