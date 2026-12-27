@@ -175,6 +175,9 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caj
   ok('al irse a otra página, se quita', await quitado());
   ok('y tampoco cuenta', (await fallos()) === 0, await fallos());
   p = await va(S);
+  // El cambio de página quita lo que hubiera pedido: se espera a que acabe.
+  await hasta(() => R(() => ![...R.V.ventanas][0].actual.cargando));
+  await dor(400);
 
   await pide('get');
   await dice('Usar la de este equipo');
