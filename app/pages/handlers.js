@@ -10,6 +10,7 @@ const A = require('../windows/appearance'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   K = require('../storage/clipboard'),
+  L = require('../network/learned-sites'),
   N = require('../updates/updates'),
   P = require('../network/proxy'),
   V = require('../windows/window'),
@@ -352,6 +353,7 @@ const ORDENES = {
       D.datos().historial = [];
       previa.pestanas = [];
       for (const y of ventanas) if (!y.privada) y.cerradas = [];
+      L.olvida();
       C.olvidaVisitas();
       V.olvidaIconos();
     }

@@ -30,6 +30,7 @@ const AV = require('./downloads/media-finder'),
   B = require('./downloads/media-download'),
   C = require('./claude/browser-control'),
   G = require('./downloads/downloads'),
+  L = require('./network/learned-sites'),
   N = require('./updates/updates'),
   O = require('./downloads/torrent'),
   T = require('./network/tor'),
@@ -107,7 +108,10 @@ else {
       abrirDescargas: v => G.bajadas.filter(b => b.de === (v?.privada || null)),
       alCerrarUltima: n => {
         G.alCerrar();
-        if (![...ventanas].some(v => v.privada)) E.olvida();
+        if (![...ventanas].some(v => v.privada)) {
+          E.olvida();
+          L.olvidaPrivadas();
+        }
         if (!n && saliendo) app.quit();
       },
     });

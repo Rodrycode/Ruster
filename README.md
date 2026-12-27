@@ -214,6 +214,8 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 | Windows | `%APPDATA%\Ruster` |
 | Mac | `~/Library/Application Support/Ruster` |
 
+Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
+
 Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda.
 
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:

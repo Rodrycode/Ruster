@@ -33,6 +33,7 @@ const PORDEFECTO = {
   conEscudo: [],
   permisos: {},
   sinClaves: [],
+  sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
   ventana: null,
   claudeManda: true,
   listasSolas: true,
@@ -205,6 +206,9 @@ function olvidaReservadas() {
     n += d[k].length - l.length;
     d[k] = l;
   }
+  const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
+  n += d.sinceras.length - l.length;
+  d.sinceras = l;
   return n;
 }
 

@@ -4,7 +4,7 @@ const { ipcMain } = require('electron');
 const D = require('../storage/data'),
   E = require('../shield/shield'),
   X = require('../shield/broken-site'),
-  { sincera } = require('../network/honest-sites'),
+  { sincera } = require('../network/learned-sites'),
   { deWC } = require('./window');
 const arriba = e => {
   try {
@@ -27,8 +27,10 @@ ipcMain.on('cierrate', e => {
 ipcMain.on('con-escudo', (e, x) => {
   let r = false;
   try {
-    if (x === 'sincera') r = sincera(e.senderFrame?.url || '');
-    else
+    if (x === 'sincera') {
+      const v = deWC.get(e.sender)?.v;
+      r = sincera(e.senderFrame?.url || '', { privada: !!v?.privada, tor: v?.tor });
+    } else
       r = X.esEnsayo(e.sender)
         ? false
         : x === 'medios'

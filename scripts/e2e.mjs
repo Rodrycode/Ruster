@@ -36,6 +36,7 @@ export const GRUPOS = [
   'pdf',
   'window-closing',
   'browser-identity',
+  'learned-sites',
   'download-progress',
   'downloads',
   'torrents',
