@@ -56,6 +56,8 @@ function daPieza(r) {
     },
   });
 }
+/// Lo que una página usa de forma seguida: una llamada, un teclado de música, una impresora…
+const APARATOS = ['media', 'midi', 'midiSysex', 'hid', 'serial', 'usb'];
 const listas = new WeakSet();
 /// Cuenta lo quitado en esa pestaña.
 function apunta(y, d, pagina, yendo) {
@@ -130,7 +132,16 @@ function prepara(ses, esPrivada, tor) {
     if (!S.quizaInocente(d.url, pagina, d.resourceType)) return cortar();
     S.inocente(d.url, ses).then(si => (si ? sigue({}) : cortar()), cortar);
   });
+  /// Mientras dure esa página, su pestaña no se duerme.
+  const capta = wc => {
+    const p = deWC.get(wc)?.p;
+    if (p) p.capta = true;
+  };
   ses.webRequest.onBeforeSendHeaders((d, sigue) => {
+    if (d.resourceType === 'mainFrame') {
+      const yendo = d.webContents && deWC.get(d.webContents)?.p?.yendo;
+      if (yendo) yendo.enviado = d.method !== 'GET';
+    }
     d.requestHeaders['Sec-GPC'] = '1';
     nombra(d.url, d.requestHeaders, { privada: esPrivada, tor });
     conPistas(d.url, d.requestHeaders);
@@ -143,7 +154,15 @@ function prepara(ses, esPrivada, tor) {
     });
   ses.on('select-webauthn-account', (_, d, sigue) => cuentas(d, sigue));
   ses.setPermissionRequestHandler((wc, k, sigue, d) =>
-    tor ? sigue(libre(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),
+    tor
+      ? sigue(libre(k))
+      : permiso(wc, k, d, esPrivada).then(
+          si => {
+            if (si && APARATOS.includes(k)) capta(wc);
+            sigue(si);
+          },
+          () => sigue(false),
+        ),
   );
   ses.setPermissionCheckHandler((wc, k, o, d) => {
     if (libre(k)) return true;
@@ -171,6 +190,7 @@ function prepara(ses, esPrivada, tor) {
               lista: l.map(s => ({ nombre: s.name, foto: s.thumbnail.toDataURL() })),
             });
         if (i === null || !l[i]) return sigue({});
+        capta(wc);
         sigue({ video: l[i], ...(r.audioRequested && process.platform === 'win32' ? { audio: 'loopback' } : {}) });
       } catch {
         try {

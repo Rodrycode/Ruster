@@ -59,6 +59,8 @@ const PORDEFECTO = {
   tema: 'sistema', // O «claro», u «oscuro».
   formaAbrir: 'normal', // La ventana que sale al abrir Ruster. O «incognito», o «tor».
   tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
+  dormir: 120, // Minutos sin verla para dormir una pestaña: windows/sleep.js. 0, nunca.
+  despiertas: [], // Las webs que no se duermen.
   ladoPestanas: 'arriba', // O «izquierda», en una columna.
   anchoPestanas: 220,
   pestanasContraidas: false,

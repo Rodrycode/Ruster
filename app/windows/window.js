@@ -14,6 +14,7 @@ const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
 const PARTES = [
   require('./tabs'),
   require('./tab-groups'),
+  require('./sleep'),
   require('./page-events'),
   require('./toolbar'),
   require('./panel'),
@@ -150,6 +151,10 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     const p = this.actual?.vista?.webContents;
     return p && !p.isDestroyed() ? p : null;
   }
+  /// Las pestañas que se están viendo.
+  aLaVista() {
+    return this.actual ? [this.actual] : [];
+  }
   get altoBarra() {
     if (this.completa) return 0;
     return this.web ? 40 : this.emergente ? 84 : (this.lateral ? 44 : 84) + (this.verBarra() ? 34 : 0);
@@ -242,6 +247,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     if (this.cerrando) return;
     guardaSesion();
     this.cerrando = true;
+    for (const p of this.pestanas) this.desvela(p, 'se cierra la ventana');
     // Una a una: cualquiera puede avisar de que hay algo sin guardar.
     for (const p of [...this.pestanas]) {
       const wc = p.vista?.webContents;

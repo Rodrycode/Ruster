@@ -428,7 +428,8 @@ function ficha(id) {
       dib.replaceChildren(...(p.dibujo ? [Dibujos.svg(p.dibujo)] : []));
     }
     s.textContent = p.titulo;
-    f.title = p.fijada ? p.titulo + ' (fijada)' : p.titulo;
+    f.classList.toggle('duerme', p.dormida);
+    f.title = p.titulo + (p.fijada ? ' (fijada)' : '') + (p.dormida ? ' (dormida)' : '');
     f.ariaLabel = f.title;
     a.style.display = p.suena || p.mudo ? '' : 'none';
     if (a.m !== !!p.mudo) {

@@ -28,7 +28,8 @@ const SIN_CIFRAR = [-100, -101, -102, -104, -107, -113, -118, -120, -200, -201, 
 module.exports = Base =>
   class Paginas extends Base {
     vigila(p) {
-      const wc = p.vista.webContents;
+      const { vista } = p,
+        wc = vista.webContents;
       deWC.set(wc, { v: this, p });
       const mia = () => deWC.get(wc)?.v || this,
         pinta = () => mia().pinta();
@@ -41,9 +42,11 @@ module.exports = Base =>
           if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;
+          p.enviado = !!p.yendo?.enviado;
           p.yendo = null;
           p.rota = '';
           p.videos = p.videoDebajo = null;
+          p.capta = false;
           p.vuelta = (p.vuelta || 0) + 1;
           p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
           p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]);
@@ -65,12 +68,12 @@ module.exports = Base =>
         pinta();
       };
       // El motor de Windows 7 da los datos sueltos; los nuevos, dentro del aviso.
-      const va = (e, u, dentro, principal) => {
+      const va = sigue => (e, u, dentro, principal) => {
         if ((e.isMainFrame ?? principal) && !(e.isSameDocument ?? dentro))
-          p.yendo = { url: e.url ?? u, quitados: 0, cortados: 0 };
+          p.yendo = { url: e.url ?? u, quitados: 0, cortados: 0, enviado: sigue && p.yendo?.enviado };
       };
-      wc.on('did-start-navigation', va);
-      wc.on('did-redirect-navigation', va);
+      wc.on('did-start-navigation', va(false));
+      wc.on('did-redirect-navigation', va(true));
       wc.on('did-navigate', (_, u) => cambia(u, true));
       wc.on('did-navigate-in-page', (_, u, principal) => {
         if (principal) cambia(u, false);
@@ -137,6 +140,7 @@ module.exports = Base =>
       wc.on('media-paused', () => F.mira(p));
       wc.on('audio-state-changed', e => {
         p.suena = e.audible;
+        p.sono = Date.now();
         pinta();
       });
       wc.on('did-fail-load', (_, c, texto, u, principal) => {
@@ -253,6 +257,7 @@ module.exports = Base =>
       });
       wc.on('will-prevent-unload', e => {
         const v = mia();
+        if (p.durmiendo) return v.desvela(p, 'tiene cambios sin guardar');
         v.elige(p);
         v.preguntando = true;
         const r = dialog.showMessageBoxSync(v.w, {
@@ -274,7 +279,9 @@ module.exports = Base =>
       wc.on('destroyed', () => {
         const v = mia();
         deWC.delete(wc);
-        v.quita(p);
+        if (p.vista !== vista) return;
+        if (p.durmiendo && !v.w.isDestroyed()) v.dormida(p);
+        else v.quita(p);
       });
       // Al cerrar, Chromium aún manda avisos sueltos cuando la ventana ya no está.
       const si = f => (_, x) => {

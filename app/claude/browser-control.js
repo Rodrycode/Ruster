@@ -23,8 +23,10 @@ function buscar(d) {
     if (!v.privada)
       for (const p of v.pestanas)
         if (p.id === d.pestana) {
+          const dormia = !p.vista;
+          p.deClaude = Date.now();
           v.despierta(p);
-          return { v, p, wc: p.vista.webContents };
+          return { v, p, wc: p.vista.webContents, dormia };
         }
   throw Error(
     d.pestana === undefined
@@ -200,6 +202,7 @@ async function atender({ orden, datos: d }) {
   if (!D.origen(x.p.url) && orden !== 'navegar')
     throw Error('Esa pestaña no es una página web; usa «abrir» para ir a una.');
   anunciar(x.v, x.p);
+  if (x.dormia) await cargada(x.wc);
   return ORDENES[orden](d, x);
 }
 function escuchar() {

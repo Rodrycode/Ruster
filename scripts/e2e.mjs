@@ -13,6 +13,7 @@ export const GRUPOS = [
   'side-tabs',
   'tab-groups',
   'side-tab-groups',
+  'sleep',
   'saved-windows',
   'pinned-startup',
   'side-windows',

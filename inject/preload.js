@@ -249,3 +249,6 @@ if (location.protocol === 'ruster:') {
     addEventListener('mousedown', rellena, true);
   }
 }
+if (location.protocol !== 'ruster:') {
+  __ESCRITO__;
+}

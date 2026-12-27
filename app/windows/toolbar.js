@@ -77,6 +77,7 @@ module.exports = Base =>
           suena: x.suena,
           mudo: x.mudo,
           fijada: x.fijada,
+          dormida: !x.vista,
           grupo: x.grupo,
         })),
         grupos: this.grupos,

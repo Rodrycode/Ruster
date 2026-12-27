@@ -282,18 +282,14 @@ module.exports = Base =>
     menuPestana(p) {
       const otras = [...ventanas].filter(v => v !== this && v.privada === this.privada && !v.emergente);
       Menu.buildFromTemplate([
-        { label: 'Recargar', click: () => p.vista?.webContents.reload() },
+        { label: 'Recargar', click: () => (p.vista ? p.vista.webContents.reload() : this.despierta(p)) },
         { label: 'Duplicar', click: () => this.nueva(p.url, { tras: p }) },
         ...this.menuDeGrupos(p),
         {
           label: p.mudo ? 'Activar el sonido' : 'Silenciar',
-          enabled: !!p.vista,
-          click: () => {
-            p.mudo = !p.mudo;
-            p.vista.webContents.setAudioMuted(p.mudo);
-            this.pinta();
-          },
+          click: () => this.silencia(p),
         },
+        ...this.menuDeSueno(p),
         { type: 'separator' },
         {
           label: 'Mover a una ventana nueva',

@@ -29,6 +29,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Contraseñas filtradas**: si lo enciendes en *Contraseñas*, Ruster te dice cuáles han salido en una filtración, sin mandar a nadie la contraseña ni la web (#146).
 - **Buscar con una imagen** en Google Lens, Bing, TinEye o Yandex, con el botón derecho (#154).
 - **Marcadores**: sin nombre, en la barra se ve solo su icono; y cada uno puede abrirse de incógnito o con Tor. Con el inicio tradicional, la estrella guarda directamente en *Marcadores* (#125).
+- **Dormir pestañas**: las que llevan dos horas sin verse dejan de gastar memoria y vuelven donde estaban al entrar en ellas. Con 20 pestañas de prueba, de 1.750 MB a 345. No se duerme lo que suena, una llamada, una descarga ni algo a medio escribir. Se cambia en *Ajustes* > *General* (#98).
 
 ## 0.8.3
 

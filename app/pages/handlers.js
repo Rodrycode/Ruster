@@ -26,6 +26,7 @@ const A = require('../windows/appearance'),
   tema = require('../windows/theme'),
   { dominio } = require('../storage/domain'),
   { abreSesion } = require('../windows/saved-session'),
+  { TIEMPOS } = require('../windows/sleep'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
@@ -150,8 +151,12 @@ const ORDENES = {
       conservan,
       bloqueaTerceros,
       antifraude,
+      dormir,
+      despiertas,
     } = D.datos();
     return {
+      dormir,
+      despiertas,
       alSalir,
       conservan,
       bloqueaTerceros,
@@ -215,6 +220,7 @@ const ORDENES = {
       d[x.k] = !!x.v;
     if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
     if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
+    if (x.k === 'dormir' && TIEMPOS.includes(+x.v)) d.dormir = +x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
     if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
     if (x.k === 'formaAbrir' && ['normal', 'incognito', 'tor'].includes(x.v)) d.formaAbrir = x.v;
@@ -237,6 +243,11 @@ const ORDENES = {
     D.guardar();
     for (const v of ventanas) v.coloca();
     todas();
+  },
+  'despierta-quita': w => {
+    const d = D.datos();
+    d.despiertas = d.despiertas.filter(x => x !== w);
+    D.guardar();
   },
   'permiso-quita': k => {
     delete D.datos().permisos[k];

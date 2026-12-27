@@ -55,13 +55,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     'menu-casilla': () => v.menuCasilla(e.sender, x),
     columna: () => v.cambiaColumna(x),
     'menu-pestana': () => p && v.menuPestana(p),
-    mudo: () => {
-      if (p?.vista) {
-        p.mudo = !p.mudo;
-        p.vista.webContents.setAudioMuted(p.mudo);
-        v.pinta();
-      }
-    },
+    mudo: () => p && v.silencia(p),
     vpn: () => !v.emergente && v.abreInterna('ruster://ajustes/#seguridad'),
     atras: () => v.atras(),
     adelante: () => v.wc?.navigationHistory.goForward(),

@@ -210,6 +210,14 @@ body:not(.emergente) #semaforo {
   height: 13px;
   stroke-width: 2.3;
 }
+/* Dormidas: apagadas, sin más. Lo dice también su nombre. */
+.p.duerme :is(img, .dib) {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.p.duerme span {
+  color: var(--s);
+}
 .p.lleva {
   opacity: 0.75;
   z-index: 2;
