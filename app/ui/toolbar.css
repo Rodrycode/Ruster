@@ -419,21 +419,26 @@ input {
   user-select: text;
 }
 #estrella,
+#luego,
 #lectura {
   width: 28px;
   height: 28px;
 }
-#lectura {
+#lectura,
+#luego {
   margin-right: -6px;
 }
-#lectura[hidden] {
+#lectura[hidden],
+#luego[hidden] {
   display: none;
 }
 #estrella.si,
+#luego.si,
 #lectura.si {
   color: var(--ac);
 }
-#estrella.si path {
+#estrella.si path,
+#luego.si path {
   fill: currentColor;
 }
 #recarga .x,
@@ -849,6 +854,7 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
   }
 }
 @media (max-width: 560px) {
+  #luego,
   #casa,
   #claude,
   #adelante {

@@ -921,6 +921,58 @@ const P = {
     setTimeout(() => (document.getElementById(antes) || k.querySelector('input')).focus(), 30);
     return k;
   },
+  lecturas: d => {
+    const hace = (o, url) => di('lecturas', { o, url }),
+      boton = (x, o, title, dibujo) =>
+        el(
+          'button',
+          { className: 'fija', title, ariaLabel: `${title}: ${x.titulo}`, onclick: () => hace(o, x.url) },
+          Dibujos.svg(dibujo),
+        ),
+      fila = x =>
+        el(
+          'div',
+          { className: 'ex' },
+          el(
+            'button',
+            { className: 'abre', title: x.titulo, onclick: () => hace('abre', x.url) },
+            x.icono ? el('img', { src: x.icono, alt: '' }) : Dibujos.svg('globo'),
+            el(
+              'span',
+              { textContent: x.titulo },
+              el('small', {
+                textContent: [x.web, x.articulo && `${x.minutos} min`, x.articulo && 'sin conexión']
+                  .filter(Boolean)
+                  .join(' · '),
+              }),
+            ),
+          ),
+          boton(x, 'leida', x.leida ? 'Dejar sin leer' : 'Marcar como leída', x.leida ? 'vuelve' : 'hecho'),
+          boton(x, 'quita', 'Quitar de la lista', 'equis'),
+        ),
+      parte = (t, l) => (l.length ? [el('h3', { textContent: t }), ...l.map(fila)] : []),
+      hay = d.porLeer.length + d.leidas.length,
+      arriba = document.querySelector('.lec .lis')?.scrollTop || 0,
+      k = caja(
+        'lec',
+        el('h2', { textContent: 'Lista de lectura' }),
+        hay
+          ? el('div', { className: 'lis' }, ...parte('Por leer', d.porLeer), ...parte('Leídas', d.leidas))
+          : el('p', { textContent: 'Guarda aquí páginas para leerlas después. Los artículos, también sin conexión.' }),
+        d.esta &&
+          el(
+            'div',
+            { className: 'b' },
+            bot('Guardar esta página', () => hace('guarda'), true),
+          ),
+      );
+    // Al marcar o quitar una se vuelve a pintar: sigue por donde iba.
+    setTimeout(() => {
+      const l = k.querySelector('.lis');
+      if (l) l.scrollTop = arriba;
+    });
+    return k;
+  },
   /// Se aplica según se cambia; no hay nada que aceptar.
   grupo: d => {
     const n = el('input', {

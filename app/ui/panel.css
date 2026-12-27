@@ -1244,3 +1244,21 @@ button:disabled {
   margin-top: 12px;
   border-radius: 8px;
 }
+.lec {
+  width: 380px;
+}
+.lec .lis {
+  max-height: 420px;
+}
+.lec h3 {
+  margin: 10px 8px 4px;
+  color: var(--s);
+  font-size: 12px;
+  font-weight: 500;
+}
+.lec .ex .abre {
+  height: 46px;
+}
+.lec .fija:not(:hover, :focus-visible) {
+  opacity: 0.75;
+}

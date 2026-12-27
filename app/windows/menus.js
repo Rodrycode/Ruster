@@ -193,6 +193,9 @@ module.exports = Base =>
                 { type: 'separator' },
               ]
             : []),
+          ...(this.paraLuego(p) && !this.enLista(p)
+            ? [{ label: 'Guardar para leer después', click: () => this.leeLuego(p) }]
+            : []),
           { label: 'Guardar como…', click: () => this.guardaPagina() },
           { label: 'Imprimir…', click: () => wc.print() },
           {
@@ -357,6 +360,7 @@ module.exports = Base =>
         sep,
         a('Historial', MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),
         a('Marcadores', 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),
+        ...(this.privada ? [] : [a('Lista de lectura', undefined, () => this.listaLectura())]),
         a('Barra de marcadores', 'CmdOrCtrl+Shift+B', () => this.cambiaBarra(), { si: !!D.datos().barra }),
         a('Descargas', MAC ? 'Alt+Cmd+L' : 'Ctrl+J', () => this.abreInterna('ruster://descargas/')),
         a('Contraseñas', undefined, () => this.abreInterna('ruster://claves/')),

@@ -49,6 +49,7 @@ Baja solo aquello para lo que tengas permiso.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - **Modo lectura**: solo el artículo y sus imágenes, con letra cómoda. Con el botón que sale en la barra. No se guarda nada.
+- **Lista de lectura**: páginas guardadas para después. Los artículos se leen también sin conexión.
 - **Leer en voz alta** un artículo o lo seleccionado, con las voces del equipo. Las que mandan el texto a internet no se usan. En Linux hacen falta `speech-dispatcher` y `espeak-ng`.
 - Guarda páginas como PDF.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
@@ -230,6 +231,8 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 | Mac | `~/Library/Application Support/Ruster` |
 
 Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
+
+La lista de lectura guarda en `lecturas/` el texto y las imágenes de cada artículo, sin cifrar, hasta que lo quitas de ella. Al guardarlo se piden sus imágenes a la web, sin cookies. De incógnito, con Tor y de las webs de *Acceso privado* no se guarda.
 
 Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda.
 

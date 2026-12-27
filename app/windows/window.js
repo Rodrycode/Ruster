@@ -22,6 +22,7 @@ const PARTES = [
   require('./extensions-bar'),
   require('./shortcuts'),
   require('./voice'),
+  require('./reading-list'),
 ];
 /// Entre 180 y 400, o el de siempre si no es un número.
 const anchoColumna = n => (Number.isFinite(+n) ? Math.min(400, Math.max(180, Math.round(+n))) : 220);
@@ -86,7 +87,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     }
     this.panel.webContents.on('blur', () => {
       if (this.enCasilla) return; // Está abierto el menú de una de sus casillas.
-      const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones'];
+      const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones', 'lecturas'];
       if (suelta.includes(this.abierto?.tipo)) setTimeout(() => this.cierraPanel(suelta), 120);
       if (this.abierto?.tipo === 'menu') {
         this.menuCerrado = Date.now();

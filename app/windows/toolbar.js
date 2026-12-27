@@ -100,6 +100,7 @@ module.exports = Base =>
         escudo: E.encendido(p?.url || ''),
         quitados: p?.quitados || 0,
         listas: E.avisoListas(),
+        luego: this.enLista(p) ? 'si' : this.paraLuego(p) ? 'no' : '',
         favorita: !!p && this.marcada(p.url),
         barra: this.verBarra() ? deLaBarra() : null,
         claude: !!this.claude,

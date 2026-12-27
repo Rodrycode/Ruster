@@ -1,6 +1,7 @@
 'use strict';
 // Lo que se guarda en disco: ajustes, historial, columnas, sesión y contraseñas (cifradas con el llavero del sistema).
 const { app, safeStorage } = require('electron'),
+  { createHash } = require('crypto'),
   fs = require('fs'),
   path = require('path');
 const carpeta = () => app.getPath('userData');
@@ -62,6 +63,7 @@ const PORDEFECTO = {
   ladoPestanas: 'arriba', // O «izquierda», en una columna.
   anchoPestanas: 220,
   lectura: null, // Letra, ancho y colores del modo lectura: reading/reader.js.
+  leerLuego: [], // La lista de lectura: reading/list.js.
   voz: null, // La velocidad y la voz de leer en voz alta: windows/voice.js.
   pestanasContraidas: false,
   mayores: false,
@@ -231,6 +233,9 @@ function deLista(url) {
   );
 }
 const reservada = url => !!deLista(url);
+/// Dónde va el artículo de una página de la lista de lectura. El nombre no dice cuál es.
+const archivoLectura = url =>
+  path.join(carpeta(), 'lecturas', createHash('sha256').update(url).digest('hex').slice(0, 40) + '.json');
 /// De esas webs no se guarda nada: ni lo de ahora ni lo que hubiera de antes.
 function olvidaReservadas() {
   let n = 0;
@@ -240,6 +245,8 @@ function olvidaReservadas() {
     return r;
   };
   d.historial = sin(d.historial);
+  for (const x of d.leerLuego) if (reservada(x.url)) fs.rmSync(archivoLectura(x.url), { force: true });
+  d.leerLuego = sin(d.leerLuego);
   d.sesion = ventanasDe(d.sesion.map(v => ({ ...v, pestanas: sin(v.pestanas) })));
   const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
   n += d.sinceras.length - l.length;
@@ -375,6 +382,7 @@ module.exports = {
   deLista,
   ventanasDe,
   reservada,
+  archivoLectura,
   olvidaReservadas,
   sugerencias,
   deBusqueda,

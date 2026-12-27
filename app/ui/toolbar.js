@@ -25,7 +25,7 @@ const altavoz = m => {
 document.body.classList.add(...location.hash.slice(1).split(',').filter(Boolean));
 for (const b of document.querySelectorAll('[data-o]')) b.onclick = () => di(b.dataset.o);
 // Va dentro de la casilla: si se quedara con el foco, parecería que se está escribiendo.
-$('lectura').onmousedown = v => v.preventDefault();
+for (const k of ['lectura', 'luego']) $(k).onmousedown = v => v.preventDefault();
 $('nueva').onclick = () => di('nueva');
 $('menu').onclick = () => di('menu');
 const u = $('u'),
@@ -111,6 +111,9 @@ ruster.oye('estado', d => {
   $('escudo').classList.toggle('si', d.escudo);
   $('n').textContent = d.escudo && d.quitados ? (d.quitados > 999 ? '999+' : d.quitados) : '';
   escudo(d);
+  $('luego').hidden = !d.luego;
+  $('luego').classList.toggle('si', d.luego === 'si');
+  $('luego').title = d.luego === 'si' ? 'En tu lista de lectura' : 'Guardar para leer después';
   $('estrella').classList.toggle('si', d.favorita);
   $('estrella').title = d.favorita ? 'Guardada: cambiar dónde' : 'Guardar esta página';
   $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : '';

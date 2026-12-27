@@ -17,16 +17,19 @@ const Dibujos = (() => {
       error: 'M12 4l9 16H3zM12 10v4M12 17v.1',
       lupa: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20',
       carpeta: 'M3.500 6h6l2 2.500h9V19h-17z',
+      hecho: 'M5 12.500l4.500 4.500L19 7',
+      vuelve: 'M5 9h9a5 5 0 0 1 0 10H9M9 5L5 9l4 4',
       equis: 'M6 6l12 12M18 6L6 18',
     };
-  const svg = n => {
+  const trazo = d => {
     const s = document.createElementNS(NS, 'svg'),
       p = document.createElementNS(NS, 'path');
     s.setAttribute('viewBox', '0 0 24 24');
     s.setAttribute('aria-hidden', 'true');
-    p.setAttribute('d', TRAZOS[n] || TRAZOS.globo);
+    p.setAttribute('d', d);
     s.append(p);
     return s;
   };
-  return { svg };
+  const svg = n => trazo(TRAZOS[n] || TRAZOS.globo);
+  return { svg, trazo };
 })();

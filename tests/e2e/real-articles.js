@@ -1,13 +1,13 @@
 // Con internet de verdad (no va con las demás): un artículo de cada web, elegido de su portada, en modo lectura. Hay que mirar las capturas.
 const WEBS = [
-  'https://elpais.com/tecnologia/',
+  'https://www.eldiario.es/',
   'https://www.elmundo.es/',
   'https://www.rtve.es/noticias/',
   'https://www.20minutos.es/',
   'https://www.xataka.com/',
   'https://www.lavanguardia.com/',
   'https://www.theguardian.com/international',
-  'https://www.bbc.com/mundo/topics/ckdxnw959n7t',
+  'https://www.bbc.com/mundo',
   'https://www.microsiervos.com/',
   'https://danluu.com/',
   'https://es.wikipedia.org/wiki/Faro_de_Alejandr%C3%ADa',
@@ -32,8 +32,8 @@ require('./harness')(async ({ R, ok, dor, hasta, foto, tam }) => {
     await dor(5000);
     if (!/wikipedia/.test(w)) {
       const u =
-        await js(`[...document.links].filter(l => l.hostname.split('.').slice(-2).join() === location.hostname.split('.').slice(-2).join() && !/video|directo|live|podcast|album|#|autor|editorial|author|about|privacidad/i.test(l.href)
-          && l.pathname.length > (location.hostname === 'danluu.com' ? 5 : 32) && l.textContent.trim().length > (location.hostname === 'danluu.com' ? 5 : 28)).map(l => l.href)[2]`);
+        await js(`[...document.links].filter(l => l.hostname.split('.').slice(-2).join() === location.hostname.split('.').slice(-2).join() && (!/bbc/.test(l.hostname) || /mundo.articles/.test(l.pathname)) && !/video|directo|live|podcast|album|#|autor|editorial|author|about|privacidad/i.test(l.href)
+          && (!/^www.bbc/.test(location.hostname) || /mundo.articles/.test(l.pathname)) && l.pathname.length > (/danluu|bbc/.test(location.hostname) ? 5 : 32) && l.textContent.trim().length > (location.hostname === 'danluu.com' ? 5 : 28)).map(l => l.href)[2]`);
       if (!u) {
         ok(n, false, 'sin enlaces');
         continue;

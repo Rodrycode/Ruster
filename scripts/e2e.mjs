@@ -22,6 +22,7 @@ export const GRUPOS = [
   'internal-pages',
   'reading-mode',
   'read-aloud',
+  'reading-list',
   'theme',
   'home-columns',
   'home-saving',
