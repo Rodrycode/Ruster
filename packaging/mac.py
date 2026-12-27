@@ -89,12 +89,4 @@ subprocess.run([sys.executable,'-I',A+'/packaging/verify-mac.py',R],check=True) 
 
 os.symlink('/Applications',T+'/Applications'); shutil.copy(A+'/packaging/README-Mac.txt',T+'/LEEME.txt'); iso=SAL+'.iso'
 subprocess.run(['genisoimage','-quiet','-D','-l','-V','Ruster','-no-pad','-R','-uid','0','-gid','0','-publisher','','-p','','-A','Ruster','-o',iso,T],check=True)
-# Imagen de disco comprimida de Apple (UDIF, bloques zlib).
-b=lee(iso); b+=bytes(-len(b)%2048); ns=len(b)//512; out=bytearray(); ent=b''; TR=512*512
-suma=lambda x:struct.pack('>2I',2,32)+struct.pack('>I',x)+bytes(124)
-for i in range(0,len(b),TR): z=zlib.compress(b[i:i+TR],9); n=len(b[i:i+TR])//512; ent+=struct.pack('>2I4Q',0x80000005,0,i//512,n,len(out),len(z)); out+=z
-ent+=struct.pack('>2I4Q',0xffffffff,0,ns,0,len(out),0); c=zlib.crc32(b)
-mish=b'mish'+struct.pack('>I3Q2I',1,0,ns,0,0x208,0)+bytes(24)+suma(c)+struct.pack('>I',len(ent)//40)+ent
-pl=plistlib.dumps({'resource-fork':{'blkx':[{'Attributes':'0x0050','CFName':'whole disk (unknown partition : 0)','Data':mish,'ID':'0','Name':'whole disk (unknown partition : 0)'}],'plst':[{'Attributes':'0x0050','Data':bytes(1032),'ID':'0','Name':''}]}})
-koly=b'koly'+struct.pack('>3I5Q2I',4,512,1,0,0,len(out),0,0,1,1)+H(b)[:16]+suma(zlib.crc32(out))+struct.pack('>2Q',len(out),len(pl))+bytes(120)+suma(zlib.crc32(struct.pack('>I',c)))+struct.pack('>IQ3I',1,ns,0,0,0); assert len(koly)==512
-open(SAL,'wb').write(bytes(out)+pl+koly); os.remove(iso); shutil.rmtree(T); print('listo',SAL,os.path.getsize(SAL))
+subprocess.run([sys.executable,'-I',A+'/packaging/udif.py',iso,SAL],check=True); os.remove(iso); shutil.rmtree(T); print('listo',SAL,os.path.getsize(SAL))
