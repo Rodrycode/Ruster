@@ -1,6 +1,6 @@
 const { test } = require('node:test'),
   assert = require('node:assert/strict');
-const { enSuLugar, quizaInocente, noCarga } = require('./fake-electron').app('shield/decoys.js');
+const { enSuLugar, delReproductor, quizaInocente, noCarga } = require('./fake-electron').app('shield/decoys.js');
 
 test('a lo que solo mira si se corta se le contesta; los datos se cortan', () => {
   for (const [u, tipo, si] of [
@@ -35,4 +35,37 @@ test('un guion que carga algo no es inocente', () => {
     'eval(x)',
   ])
     assert.equal(noCarga(t), false, t.slice(0, 40));
+});
+test('el gestor de anuncios de un reproductor no se queda vacío: contesta que no hay', () => {
+  const vm = require('node:vm'),
+    corre = (url, w) => {
+      const m = /base64,(.*)$/s.exec(enSuLugar(url, 'script'));
+      vm.runInNewContext(Buffer.from(m[1], 'base64').toString(), w);
+      return w;
+    };
+  const w = {};
+  w.window = w;
+  corre('https://imasdk.googleapis.com/js/sdkloader/ima3.js?x=1', w);
+  for (const n of ['AdDisplayContainer', 'AdsLoader', 'AdsRequest', 'ImaSdkSettings'])
+    assert.equal(typeof w.google.ima[n], 'function', n);
+  // Con lo que la web dejó en cola antes de que cargara, y con lo que pide después.
+  const a = { console, avisos: [] };
+  a.window = a;
+  a.apstag = { _Q: [['f', [{}, x => a.avisos.push(['antes', x.length])]]] };
+  corre('https://c.amazon-adsystem.com/aax2/apstag.js', a);
+  a.apstag.fetchBids({}, x => a.avisos.push(['después', x.length]));
+  assert.deepEqual(JSON.parse(JSON.stringify(a.avisos)), [
+    ['antes', 0],
+    ['después', 0],
+  ]);
+});
+test('lo que hace sitio a los anuncios en el reproductor pasa; los anuncios, no', () => {
+  for (const [u, tipo, si] of [
+    ['https://web.test/plugins/videojs-contrib-ads.min.js?v=2', 'script', true],
+    ['https://web.test/player/videojs.ads.css', 'stylesheet', true],
+    ['https://web.test/videojs-contrib-ads.min.js', 'xhr', false],
+    ['https://red.test/ads.js', 'script', false],
+    ['https://red.test/a.js?u=/videojs-contrib-ads.js', 'script', false],
+  ])
+    assert.equal(delReproductor(u, tipo), si, u);
 });
