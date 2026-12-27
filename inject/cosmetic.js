@@ -97,6 +97,22 @@
         } catch {}
     return cambia;
   };
+  // Una ventana que solo traía un anuncio se queda vacía, tapando la página. Se cierra con Escape: así la quita la propia web y deja todo en su sitio.
+  const HUECO = '[id*="gpt-ad"],[id^="google_ads"],ins.adsbygoogle';
+  const cierraVacias = () => {
+    for (const e of document.querySelectorAll('[role="dialog"],[aria-modal="true"]')) {
+      const seVe = x => x.checkVisibility?.({ visibilityProperty: true, opacityProperty: true });
+      if (!seVe(e) || !e.querySelector(HUECO) || e.innerText.trim()) continue;
+      const algo = [...e.querySelectorAll('img,video,canvas,iframe,input,textarea,select')].some(
+        x => seVe(x) && x.getBoundingClientRect().width > 40,
+      );
+      if (algo) continue;
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+      );
+      return;
+    }
+  };
   // Un aviso que se quita puede dejar la página sin poder bajar. Si está bloqueada, hay más abajo y nada encima que lo explique, se suelta.
   const suelta = () => {
     const h = document.documentElement,
@@ -104,6 +120,7 @@
     if (window !== top || !b || document.readyState !== 'complete') return;
     // De fondo no se sabe qué la tapa: si no se ha mirado nunca mide cero, y parecería que no hay ningún aviso.
     if (document.hidden || !innerWidth || !innerHeight) return;
+    cierraVacias();
     const fija = e => /hidden|clip/.test(getComputedStyle(e).overflowY),
       // Algunos gestores de cookies, además, clavan la página entera en su sitio.
       clavada = getComputedStyle(b).position === 'fixed' && b.offsetHeight > innerHeight + 400;

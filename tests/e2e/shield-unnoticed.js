@@ -101,6 +101,11 @@ const SANO = {
   'entrada con contraseña': flota('Desactiva tu bloqueador de anuncios si falla<input type=password>'),
   'cabecera fija': `<header id=x style="position:fixed;top:0;left:0;right:0">Noticias Deportes Bloque de anuncios clasificados</header>${ALTO}`,
 };
+// Como las de verdad: al pulsar Escape, la web la quita y deja bajar.
+const ventana = texto =>
+  `<div id=v role=dialog style="${CAJA}">${texto}<div id=div-gpt-ad-1></div></div><script>
+    document.addEventListener('keydown', e => e.key === 'Escape' && (v.remove(), (document.body.style.overflow = 'auto')))
+  </script>`;
 // Se quedan sin poder bajar, como cuando se quita un aviso de cookies: solo se sueltan si no hay nada encima que lo explique.
 const TRABADA = {
   'con una cabecera fija alta': [
@@ -116,6 +121,8 @@ const TRABADA = {
     true,
     `<style>html{height:100vh}body{position:fixed!important;top:0;left:0;right:0;overflow:hidden!important}</style>`,
   ],
+  'con una ventana de publicidad vacía': [true, ventana('')],
+  'con una ventana de publicidad que dice algo': [false, ventana('Elige una opción para seguir')],
   'con un aviso a la vista': [false, `<div style="${CAJA}">Elige una opción para seguir</div>`],
   'con un velo': [false, `<div style="${VELO}"></div>`],
 };
