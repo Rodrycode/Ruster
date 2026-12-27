@@ -21,6 +21,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Correos y webs con órdenes escondidas para la IA**: Claude ya no lee lo que tú no ves, y para enviar, pagar, borrar o llevar datos de una web a otra te pregunta Ruster (#142).
 - La VPN gratuita a veces se quedaba en el 4 % y no conectaba nunca. Ahora prueba por otro camino a los 20 segundos (#141).
 - El programa que baja los vídeos (yt-dlp) solo se actualiza si la versión nueva la firman sus autores (#159).
+- La VPN recuerda, solo en tu equipo, qué webs la rechazan y con qué país entraron, y te lo ofrece la próxima vez (#145).
 
 ## 0.8.3
 

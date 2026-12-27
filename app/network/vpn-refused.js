@@ -17,23 +17,58 @@ const mandos = {
   // YouTube deja ver el vídeo, pero los comentarios se quedan dando vueltas para siempre (#128).
   comentarios: /^https:\/\/www\.youtube\.com\/youtubei\/v1\/next\b/,
 };
+/// Lo aprendido de otros días, solo en este equipo: qué webs rechazan la VPN y con qué país entraron. Las webs cambian, así que caduca.
+/// Las ventanas de incógnito ni lo usan ni dejan nada.
+const DURA = 14 * 86400e3,
+  TOPE = 200;
+function memoria(h, crea) {
+  const m = (D.datos().vpnWebs ||= {}),
+    k = dominio(h);
+  if (m[k] && Date.now() - m[k].t > DURA) delete m[k];
+  if (!m[k] && crea) {
+    m[k] = { t: Date.now(), pais: '', ninguna: false };
+    const l = Object.keys(m);
+    if (l.length > TOPE) delete m[l.reduce((a, b) => (m[a].t < m[b].t ? a : b))];
+  }
+  return Object.hasOwn(m, k) ? m[k] : null;
+}
+function recuerda(v, h, x) {
+  if (v.privada) return;
+  Object.assign(memoria(h, true), x, { t: Date.now() });
+  D.guardar();
+}
+const olvida = () => {
+  D.datos().vpnWebs = {};
+  probadas.clear();
+};
 /// Lo que se le dice al usuario, y el botón. En una VPN propia la salida es siempre la misma.
 function aviso(v, p, h, falta = '') {
-  const n = probadas.get(h) || 0,
+  const m = v.privada ? null : memoria(h),
+    n = m?.ninguna ? PRUEBAS : probadas.get(h) || 0,
     ver = { texto: 'Ver la VPN', hacer: () => v.abreInterna(AJUSTES) };
   if (!R.cambiaSalida()) return [`${h} no admite tu VPN${falta}`, ver];
-  if (n >= PRUEBAS) return [`${h} no admite la VPN${falta || '. Para entrar hay que apagarla'}`, ver];
+  if (m?.pais && m.pais !== R.pais() && R.vale(m.pais))
+    return [
+      `${h} rechaza esta VPN. Otro día entró por ${R.nombre(m.pais)}`,
+      { texto: 'Cambiar', hacer: () => otra(v, p, m.pais) },
+    ];
+  if (n >= PRUEBAS) {
+    // Los comentarios de YouTube y lo que sale a medias no impiden entrar.
+    if (!falta) recuerda(v, h, { ninguna: true, pais: '' });
+    return [`${h} no admite la VPN${falta || '. Para entrar hay que apagarla'}`, ver];
+  }
   return [`${h} no admite esta salida de la VPN${falta}`, { texto: 'Probar otra', hacer: () => otra(v, p) }];
 }
 /// La misma VPN, saliendo por otro sitio. Lo demás que hubiera abierto pasa también a la nueva.
-async function otra(v, p) {
+async function otra(v, p, pais) {
   const u = p.url,
     h = D.huesped(u);
   probadas.set(h, (probadas.get(h) || 0) + 1);
   if (probadas.size > 200) probadas.delete(probadas.keys().next().value);
   p.avisadaVpn = '';
   p.negado = null;
-  await R.reinicia();
+  p.trasRechazo = h;
+  await (pais ? R.pon(pais) : R.reinicia());
   // Espera a que conecte. Si mientras tanto se ha cerrado la pestaña o se ha ido a otra web, nada.
   const wc = p.vista?.webContents;
   if (p.url === u && wc && !wc.isDestroyed()) v.carga(p, u);
@@ -48,7 +83,13 @@ function mira(v, p) {
   const r = L.respuesta(wc.id, url);
   if (!r || !RECHAZO.includes(r.codigo)) {
     // En YouTube la página abre siempre: que abra no dice que valga la salida.
-    if (r?.codigo < 400 && !p.avisadaVpn) probadas.delete(h);
+    if (r?.codigo < 400 && !p.avisadaVpn) {
+      probadas.delete(h);
+      const m = v.privada ? null : memoria(h);
+      // Ha entrado después de que otra salida no valiera, o ya entra donde no entraba.
+      if (p.trasRechazo === h || (m && (m.ninguna || !m.pais))) recuerda(v, h, { ninguna: false, pais: R.pais() });
+      p.trasRechazo = '';
+    }
     return;
   }
   // Algunas comprueban primero que no es un robot, y luego entran solas.
@@ -88,4 +129,4 @@ function apunta(d) {
     if (p.url === url && v.actual === p && !v.w.isDestroyed()) v.avisa(...aviso(v, p, D.huesped(url), que));
   }, mandos.pausa);
 }
-module.exports = { mira, apunta, otra, mandos };
+module.exports = { mira, apunta, otra, olvida, mandos, probadas };
