@@ -120,6 +120,8 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, va, mira, tam, foto
     'este equipo se sigue abriendo directo',
     (await pide(U + '/')) === 200 && !(await R(() => R.pedidos.includes('localhost'))),
   );
+  const motor = () => R(({ app }) => app.resolveProxy('https://update.googleapis.com/'));
+  ok('lo que pide el motor, también', /^SOCKS5 127\.0\.0\.1:\d{4,}$/.test(await motor()), await motor());
   ok('los vídeos salen por ahí', /^socks5h:\/\/127\.0\.0\.1:\d{4,}$/.test(await R(() => R.P.descargas())));
   ok('pero Tor no sale por sí mismo', JSON.stringify(await R(() => R.T.porProxy())) === '[]');
   ok(
@@ -157,6 +159,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, va, mira, tam, foto
   );
   await dor(400);
   await R(() => (R.pedidos.length = 0));
+  ok('el motor también vuelve', (await motor()) === 'DIRECT', await motor());
   ok('y se vuelve a la conexión de siempre', (await pide(X + '/')) === 200 && !(await R(() => R.pedidos.length)));
   await interruptor.click();
   ok(
