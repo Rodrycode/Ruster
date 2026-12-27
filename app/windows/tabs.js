@@ -13,8 +13,9 @@ let siguiente = 1;
 
 module.exports = Base =>
   class Pestanas extends Base {
+    /// `callada`, al recuperar una ventana: ni se elige ni se ordena hasta que estén todas. Junto a una de un grupo, entra en él.
     /// `opciones` llega cuando la abre una web: así conserva la relación con quien la abrió (pagos, inicio de sesión).
-    nueva(url, { delante = true, opciones, tras, dormida, titulo } = {}) {
+    nueva(url, { delante = true, opciones, tras, dormida, titulo, callada, fijada, grupo } = {}) {
       const p = {
         id: siguiente++,
         url: url || INICIO,
@@ -25,9 +26,13 @@ module.exports = Base =>
         pedidos: [],
         gesto: 0,
         vista: null,
+        fijada: !!fijada,
+        grupo: grupo || (!tras?.fijada && tras?.grupo) || null,
       };
       const i = tras ? this.pestanas.indexOf(tras) + 1 : this.pestanas.length;
       this.pestanas.splice(i || this.pestanas.length, 0, p);
+      if (callada) return p;
+      this.ordena();
       if (!dormida) this.despierta(p, opciones);
       if (delante || !this.actual) this.elige(p);
       else this.pinta();
@@ -79,6 +84,8 @@ module.exports = Base =>
     elige(p) {
       if (!p || this.w.isDestroyed()) return;
       this.despierta(p);
+      const g = this.grupoDe(p);
+      if (g) g.plegado = false;
       if (this.completa) this.pantallaCompleta(false);
       const antes = this.actual;
       this.actual = p;
@@ -97,17 +104,27 @@ module.exports = Base =>
       S.avisaInicio(this); // Mientras no se veía no se le ha avisado.
       S.Ventana.alVer?.(this, p);
     }
-    mueve(p, i) {
+    /// `grupo`: en cuál queda, o ninguno. Si no se dice, en el de las dos de al lado, si es el mismo.
+    mueve(p, i, grupo) {
       const l = this.pestanas;
       l.splice(l.indexOf(p), 1);
+      const n = l.filter(x => x.fijada).length;
+      i = p.fijada ? Math.min(i, n) : Math.max(i, n);
       l.splice(Math.max(0, Math.min(i, l.length)), 0, p);
-      this.pinta();
+      if (!p.fijada) {
+        const [a, d] = [l[l.indexOf(p) - 1]?.grupo, l[l.indexOf(p) + 1]?.grupo];
+        if (grupo !== undefined) p.grupo = this.grupos.some(g => g.id === grupo) ? grupo : null;
+        else if (a && a === d) p.grupo = a;
+        else if (p.grupo !== a && p.grupo !== d) p.grupo = null;
+      }
+      this.recoloca();
     }
-    /// A otra ventana, con la página viva.
-    lleva(p, otra) {
+    /// A otra ventana, con la página viva. Con `grupo` van varias seguidas, y al final se elige.
+    lleva(p, otra, grupo = null) {
       if (this.privada !== otra.privada) return;
       const i = this.pestanas.indexOf(p);
       this.pestanas.splice(i, 1);
+      p.grupo = grupo;
       if (p.vista) {
         this.w.contentView.removeChildView(p.vista);
         otra.w.contentView.addChildView(p.vista, 0);
@@ -119,9 +136,20 @@ module.exports = Base =>
         this.elige(this.pestanas[Math.min(i, this.pestanas.length - 1)]);
       }
       otra.pestanas.push(p);
-      otra.elige(p);
+      otra.ordena();
+      if (!grupo) otra.elige(p);
+      this.ordena();
+      guardaSesion();
       this.pinta();
       if (!this.pestanas.length) this.w.close();
+    }
+    /// Con el teclado, una fijada no se cierra: se pasa a otra.
+    cierraActual() {
+      const p = this.actual;
+      if (!p?.fijada) return p && this.cierra(p);
+      const l = this.visibles().filter(x => x !== p),
+        otra = l.find(x => !x.fijada) || l[0];
+      if (otra) this.elige(otra);
     }
     cierra(p) {
       if (p.vista && !p.vista.webContents.isDestroyed()) p.vista.webContents.close({ waitForBeforeUnload: true });
@@ -131,6 +159,7 @@ module.exports = Base =>
       const i = this.pestanas.indexOf(p);
       if (i < 0) return;
       this.pestanas.splice(i, 1);
+      this.ordena();
       p.pedidos.forEach(x => x.fin(null));
       p.pedidos = [];
       if (p.url && !esInterna(p.url)) {
@@ -146,7 +175,9 @@ module.exports = Base =>
       if (this.actual === p) {
         this.actual = null;
         if (this.completa) this.pantallaCompleta(false);
-        this.elige(this.pestanas.find(x => x.id === p.madre) || this.pestanas[Math.min(i, this.pestanas.length - 1)]);
+        const l = this.pestanas,
+          ve = this.visibles();
+        this.elige(l.find(x => x.id === p.madre) || ve.find(x => l.indexOf(x) >= i) || ve.at(-1) || l.at(-1));
       }
       if (!this.cerrando) guardaSesion();
       this.pinta();

@@ -247,6 +247,7 @@ module.exports = Base =>
       Menu.buildFromTemplate([
         { label: 'Recargar', click: () => p.vista?.webContents.reload() },
         { label: 'Duplicar', click: () => this.nueva(p.url, { tras: p }) },
+        ...this.menuDeGrupos(p),
         {
           label: p.mudo ? 'Activar el sonido' : 'Silenciar',
           enabled: !!p.vista,
@@ -270,12 +271,16 @@ module.exports = Base =>
         { label: 'Cerrar', click: () => this.cierra(p) },
         {
           label: 'Cerrar las demás',
-          enabled: this.pestanas.length > 1,
-          click: () => this.pestanas.filter(x => x !== p).forEach(x => this.cierra(x)),
+          enabled: this.pestanas.some(x => x !== p && !x.fijada),
+          click: () => this.pestanas.filter(x => x !== p && !x.fijada).forEach(x => this.cierra(x)),
         },
         {
           label: this.lateral ? 'Cerrar las de abajo' : 'Cerrar las de la derecha',
-          click: () => this.pestanas.slice(this.pestanas.indexOf(p) + 1).forEach(x => this.cierra(x)),
+          click: () =>
+            this.pestanas
+              .slice(this.pestanas.indexOf(p) + 1)
+              .filter(x => !x.fijada)
+              .forEach(x => this.cierra(x)),
         },
         { label: 'Volver a abrir la cerrada', enabled: !!this.cerradas.length, click: () => this.reabre() },
       ]).popup({ window: this.w });

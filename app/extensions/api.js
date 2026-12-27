@@ -58,7 +58,7 @@ function pon(x, { puede, normal, abrible }) {
     cuenta = wc => x.api.tabs.createTabDetails(wc),
     sitio = d => {
       const y = S.deWC.get(almacen.getTabById(d.id));
-      return y?.p ? { ...d, index: y.v.pestanas.indexOf(y.p), highlighted: d.active } : d;
+      return y?.p ? { ...d, index: y.v.pestanas.indexOf(y.p), highlighted: d.active, pinned: y.p.fijada } : d;
     };
 
   // --- pestañas ---

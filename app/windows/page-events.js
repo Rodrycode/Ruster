@@ -7,6 +7,7 @@ const D = require('../storage/data'),
   T = require('../network/tor'),
   S = require('./shared'),
   { icono } = require('./favicons'),
+  { dominio } = require('../storage/domain'),
   { guardaSesion } = require('./saved-session');
 const { deWC, esInterna } = S;
 const F = require('./floating-video');
@@ -154,6 +155,14 @@ module.exports = Base =>
       });
       // En una web usada como aplicación, los enlaces de fuera van al navegador.
       wc.on('will-navigate', e => {
+        // Una fijada se queda en su web: el enlace a otra se abre aparte. Solo si se ha pulsado un enlace, no lo que cambie la página.
+        if (p.fijada && /^https?:/.test(e.url) && e.url === p.enlace && Date.now() - p.gesto < 1500) {
+          const [a, b] = [e.url, p.url].map(u => dominio(D.huesped(u)));
+          if (a !== b) {
+            e.preventDefault();
+            return void mia().nueva(e.url, { tras: p });
+          }
+        }
         const w = mia().web;
         if (w && /^https?:/.test(e.url) && !w.suya(e.url) && D.huesped(wc.getURL()) && w.suya(wc.getURL())) {
           e.preventDefault();
@@ -255,7 +264,10 @@ module.exports = Base =>
       );
       wc.on(
         'update-target-url',
-        si((v, u) => v.w.webContents.send('enlace', u)),
+        si((v, u) => {
+          if (u) p.enlace = u;
+          v.w.webContents.send('enlace', u);
+        }),
       );
       wc.on(
         'context-menu',

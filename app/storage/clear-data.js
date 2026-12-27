@@ -85,7 +85,7 @@ async function borra(x, conserva = []) {
   if (x.historial) {
     G.borra();
     D.datos().historial = [];
-    previa.pestanas = [];
+    previa.ventanas = [];
     for (const y of V.ventanas) if (!y.privada) y.cerradas = [];
     L.olvida();
     C.olvidaVisitas();
@@ -118,8 +118,9 @@ async function limpia() {
     new Promise(n => (tarda = setTimeout(n, TOPE))),
   ]);
   clearTimeout(tarda);
-  // Las pestañas de la última vez también son historial, salvo que se quiera volver a ellas.
-  if (s.historial && !d.restaurar) d.sesion = [];
+  // Las pestañas de la última vez también son historial, salvo que se quiera volver a ellas. Las fijadas se quedan: vuelven siempre.
+  if (s.historial && !d.restaurar)
+    d.sesion = D.ventanasDe(d.sesion.map(v => ({ ...v, pestanas: v.pestanas.filter(p => p.fijada) })));
   if (bien) d.sinLimpiar = false; // Si no, se acaba al abrir.
   D.ya();
 }

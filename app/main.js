@@ -40,6 +40,7 @@ const AV = require('./downloads/media-finder'),
   R = require('./network/vpn'),
   X = require('./shield/broken-site'),
   previa = require('./storage/previous-session'),
+  { abreSesion, congela } = require('./windows/saved-session'),
   { abreCarpeta } = require('./downloads/folders'),
   { atajosDelSistema, menuDeMac } = require('./windows/app-menu'),
   { abre, abreModo, deSiempre, direcciones, enfocada, modo } = require('./windows/open'),
@@ -66,6 +67,13 @@ Ventana.fuera = u => {
 };
 Ventana.bajable = (u, todas, p) =>
   todas ? B.posible() && !!D.origen(u) : B.conocida(u) || (B.posible() && AV.lleva(p));
+/// Las pestañas fijadas vuelven aunque no se siga donde se dejó, dormidas, y delante lo que se haya pedido abrir.
+const conFijadas = l => {
+  const p = web || deSiempre() ? [] : previa.fijadas();
+  if (!p.length) return abre(l);
+  const [v] = abreSesion([{ pestanas: p, actual: -1 }]);
+  return l.length ? abre(l) : v.nueva(D.datos().inicio);
+};
 let saliendo = false;
 Ventana.salir = () => {
   saliendo = true;
@@ -73,6 +81,7 @@ Ventana.salir = () => {
 };
 Ventana.alQuedarse = () => {
   saliendo = false;
+  congela(false);
   N.seQueda();
 };
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -97,7 +106,10 @@ else {
     listo ? abre([u]) : pendientes.push(u);
   });
   app.on('activate', () => {
-    if (!ventanas.size) abre([]);
+    if (ventanas.size) return;
+    // En Mac se puede cerrar todo sin salir: lo que se acaba de cerrar pasa a ser la sesión anterior.
+    if (!web) previa.ventanas = D.datos().sesion;
+    conFijadas([]);
   });
   app.on('window-all-closed', () => {
     if (!MAC || saliendo) app.quit();
@@ -105,6 +117,7 @@ else {
   if (!web) app.on('will-quit', Q.sale);
   app.on('before-quit', () => {
     saliendo = true;
+    congela(true);
     D.ya();
     T.para();
     R.para();
@@ -156,7 +169,7 @@ else {
     if (!web) await Q.abre();
     menuDeMac();
     if (web) return abre([]);
-    previa.pestanas = D.datos().sesion.filter(p => D.origen(p.url));
+    previa.ventanas = D.datos().sesion;
     const l = [...pendientes, ...direcciones(process.argv)];
     listo = true;
     G.inicia({ abreCarpeta, enfocada });
@@ -165,12 +178,8 @@ else {
     atajosDelSistema();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
     if (deSiempre()) return abre(l);
-    if ((N.vuelve() || D.datos().restaurar) && previa.pestanas.length && !l.length) {
-      const v = new Ventana(),
-        s = previa.pestanas;
-      previa.pestanas = [];
-      s.forEach((p, i) => v.nueva(p.url, { delante: !i, dormida: !!i, titulo: p.titulo }));
-    } else abre(l);
+    if ((N.vuelve() || D.datos().restaurar) && previa.cuantas() && !l.length) abreSesion(previa.coge());
+    else conFijadas(l);
   });
 }
 module.exports = { bajadas: G.bajadas, preguntaDefecto };

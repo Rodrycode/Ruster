@@ -79,7 +79,7 @@ module.exports = {
   // En una privada no se enseña nada de lo visitado ni de lo guardado.
   inicio: (_, { v }) => ({
     privada: !!v.privada,
-    anterior: v.privada ? 0 : previa.pestanas.length,
+    anterior: v.privada ? 0 : previa.cuantas(),
     buscador: v.tor ? 'DuckDuckGo' : D.datos().buscador,
     // Solo las usa la tradicional.
     recientes:
