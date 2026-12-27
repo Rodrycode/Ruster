@@ -25,7 +25,7 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 
 - **Escudo** contra anuncios, rastreadores y avisos de cookies. Se puede apagar en cada web y sus listas se actualizan solas una vez al día.
 - **Ventanas de incógnito** y **ventanas con Tor**. Si Tor se cae, esas ventanas se quedan sin red: no salen por la conexión normal. En *Ajustes* > *General* se elige cuál sale al abrir Ruster: normal, de incógnito o con Tor.
-- **Navegar desde otro país**, gratis y sin cuenta, por la red Tor: en *Ajustes* > *Seguridad* hay una lista que se comprueba, se ordena y quita sola los países que no responden.
+- **VPN**: navegar desde otro país, gratis y sin cuenta, por la red Tor, o con una VPN tuya (un archivo de WireGuard o un servidor SOCKS5). Los países salen de diez en diez, y con la estrella se quedan arriba. Se enciende con el botón *VPN* de la barra o en *Ajustes* > *Seguridad*, vale para las ventanas normales y las de incógnito, y se queda puesta hasta que la apagues. Si se cae, esas ventanas se quedan sin red.
 - En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
@@ -227,6 +227,8 @@ Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
+- bajar [wireproxy](https://github.com/whyvl/wireproxy) de GitHub la primera vez que enciendes una VPN de WireGuard, comprobando su huella;
+- con una VPN propia, abrir una conexión con `www.google.com` al encenderla, para saber si funciona;
 - poner al día yt-dlp cuando bajas vídeos o música;
 - abrir claude.ai, solo si abres el panel de Claude;
 - buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.

@@ -3,6 +3,7 @@
 // Va por la red Tor, con un Tor suyo: el de las ventanas con Tor es otro y puede estar en otro país.
 // Si no conecta o se cae, se quedan sin red: nunca se sale por la conexión normal sin que se sepa.
 const D = require('../storage/data'),
+  M = require('./own-vpn'),
   T = require('./tor'),
   { PAISES } = require('./countries');
 const ESPERA = 3000; // Lo que se tarda en volver a intentarlo si se cae.
@@ -12,7 +13,10 @@ let proc = null,
   reloj = null,
   estado = '',
   avisa = () => {};
-const pais = () => (Object.hasOwn(PAISES, D.datos().vpn || '') ? D.datos().vpn : ''),
+/// Un país o una de las que ha añadido el usuario.
+const vale = c => !!c && (Object.hasOwn(PAISES, c) || M.es(c)),
+  nombre = c => (Object.hasOwn(PAISES, c) ? PAISES[c] : M.nombre(c)),
+  pais = () => (vale(D.datos().vpn) ? D.datos().vpn : ''),
   activa = () => !!pais(),
   proxy = () => require('./proxy');
 const di = t => {
@@ -31,17 +35,21 @@ const regla = () => ({
 /// Para los programas que bajan vídeos. Vacía si no hay VPN.
 const direccion = () => (activa() ? `socks5h://127.0.0.1:${puerto || 1}` : '');
 
-const mandos = { abre: T.aparte };
+const mandos = { abre: T.aparte, propia: M.abre };
 async function lanza(este) {
   di('0 %');
   await proxy().espera();
-  const p = await mandos.abre('vpn', ['--ExitNodes', `{${pais()}}`, '--StrictNodes', '1'], {
-    va: n => este.vale && di(n + ' %'),
-    nace: p => {
-      if (este.vale) proc = p;
-      else p.kill();
+  const c = pais(),
+    avisos = {
+      va: n => este.vale && di(n + ' %'),
+      nace: p => {
+        if (este.vale) proc = p;
+        else p.kill();
+      },
     },
-  });
+    p = await (M.es(c)
+      ? mandos.propia(c, avisos)
+      : mandos.abre('vpn', ['--ExitNodes', `{${c}}`, '--StrictNodes', '1'], avisos));
   if (!este.vale) throw Error('La VPN ha cambiado');
   puerto = p.socks;
   p.proceso.on('exit', () => {
@@ -88,7 +96,7 @@ async function reinicia() {
 }
 /// `c`: el código del país, o nada para volver a la conexión de siempre.
 async function pon(c) {
-  c = Object.hasOwn(PAISES, c || '') ? c : '';
+  c = vale(c) ? c : '';
   if (c === pais()) return;
   D.datos().vpn = c;
   if (c) D.datos().vpnUltimo = c;
@@ -104,10 +112,11 @@ module.exports = {
   para,
   reinicia,
   pais,
-  nombre: () => PAISES[pais()] || '',
+  nombre: () => nombre(pais()),
   texto: () => estado,
   /// Para la barra y para Ajustes.
-  ficha: () => (activa() ? { pais: pais(), nombre: PAISES[pais()], estado: estado || '0 %' } : null),
+  ficha: () =>
+    activa() ? { pais: pais(), nombre: nombre(pais()), propia: M.es(pais()), estado: estado || '0 %' } : null,
   mandos,
   alAvisar: f => {
     avisa = f;

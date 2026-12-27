@@ -7,30 +7,62 @@ const fs = require('fs'),
   tls = require('tls'),
   D = require('../storage/data'),
   T = require('./tor');
-/// Los que suelen tener salidas de sobra. Los que no respondan no salen en la lista.
+/// Donde hay salidas (miradas en diciembre de 2026), de los que más tienen a los que menos: al final, muchos no responderán.
 const PAISES = {
   nl: 'Países Bajos',
   de: 'Alemania',
-  ch: 'Suiza',
-  fr: 'Francia',
-  lu: 'Luxemburgo',
+  us: 'Estados Unidos',
   at: 'Austria',
   se: 'Suecia',
+  fr: 'Francia',
+  ch: 'Suiza',
   no: 'Noruega',
-  fi: 'Finlandia',
   dk: 'Dinamarca',
+  ro: 'Rumanía',
+  it: 'Italia',
+  fi: 'Finlandia',
+  pl: 'Polonia',
   is: 'Islandia',
   gb: 'Reino Unido',
   es: 'España',
-  it: 'Italia',
-  pl: 'Polonia',
-  cz: 'Chequia',
-  ro: 'Rumanía',
-  us: 'Estados Unidos',
   ca: 'Canadá',
+  cz: 'Chequia',
+  lu: 'Luxemburgo',
   jp: 'Japón',
+  hu: 'Hungría',
+  bg: 'Bulgaria',
+  lt: 'Lituania',
+  ua: 'Ucrania',
+  hk: 'Hong Kong',
+  sg: 'Singapur',
+  za: 'Sudáfrica',
+  rs: 'Serbia',
+  ba: 'Bosnia y Herzegovina',
+  md: 'Moldavia',
+  be: 'Bélgica',
+  hr: 'Croacia',
+  ee: 'Estonia',
+  si: 'Eslovenia',
+  mx: 'México',
+  cl: 'Chile',
+  my: 'Malasia',
+  tw: 'Taiwán',
+  nz: 'Nueva Zelanda',
+  id: 'Indonesia',
+  tr: 'Turquía',
+  kr: 'Corea del Sur',
+  au: 'Australia',
+  il: 'Israel',
+  ae: 'Emiratos Árabes Unidos',
+  cy: 'Chipre',
+  pe: 'Perú',
+  cr: 'Costa Rica',
+  vn: 'Vietnam',
+  az: 'Azerbaiyán',
 };
-const MAXIMO = 10,
+/// Los que se prueban de primeras, y cuántos más cada vez que se piden.
+const PRIMEROS = 20,
+  TANDA = 10,
   VECES = 3,
   PRUEBA = { host: 'check.torproject.org', ruta: '/api/ip' };
 
@@ -128,14 +160,22 @@ async function arranca() {
 
 let marcha = null,
   hechos = 0,
+  total = PRIMEROS,
   nuevos = [];
+const CLAVES = Object.keys(PAISES),
+  probados = () => Math.max(PRIMEROS, D.datos().paises?.probados || 0);
 const mandos = { arranca, pide };
-async function mide() {
+/// `mas`: los siguientes, que se suman a la lista. Si no, otra vez todos los que ya se habían probado.
+async function mide(mas) {
+  const antes = probados(),
+    hasta = mas ? Math.min(CLAVES.length, antes + TANDA) : antes,
+    tocan = CLAVES.slice(mas ? antes : 0, hasta);
+  total = tocan.length;
   hechos = 0;
   nuevos = [];
   const t = await mandos.arranca();
   try {
-    for (const pais of Object.keys(PAISES)) {
+    for (const pais of tocan) {
       const vez = i => mandos.pide(t.socks, `${pais}-${i}-${Date.now()}`);
       if (await t.elige(pais)) {
         // Las dos primeras a la vez: si no va ninguna, no hace falta esperar a la tercera.
@@ -149,13 +189,19 @@ async function mide() {
   } finally {
     t.para();
   }
-  if (!nuevos.length) throw Error('No ha respondido ninguno. Mira si tienes conexión');
-  D.datos().paises = { cuando: Date.now(), lista: nuevos.slice(0, MAXIMO) };
+  if (!nuevos.length && !mas) throw Error('No ha respondido ninguno. Mira si tienes conexión');
+  const g = D.datos().paises;
+  D.datos().paises = {
+    cuando: mas && g ? g.cuando : Date.now(),
+    lista: mas ? ordena([...(g?.lista || []), ...nuevos]) : nuevos,
+    probados: hasta,
+  };
   D.guardar();
+  if (!nuevos.length) throw Error('Ninguno de estos ha respondido');
 }
 /// Una comprobación a la vez. Devuelve qué ha ido mal, o nada.
-const comprueba = () =>
-  (marcha ||= mide()
+const comprueba = mas =>
+  (marcha ||= mide(mas)
     .then(
       () => '',
       e => e.message || 'No se ha podido comprobar',
@@ -166,15 +212,15 @@ const estado = () => {
   return {
     comprobando: !!marcha,
     hechos,
-    total: Object.keys(PAISES).length,
+    total,
+    quedan: CLAVES.length - probados(),
     cuando: g.cuando || 0,
     actual: T.pais(),
     ultimo: D.datos().vpnUltimo || '',
     // Mientras se comprueba sigue la de antes, para poder elegir. La primera vez salen según responden.
     lista: (marcha && !g.lista?.length ? nuevos : g.lista || [])
       .filter(x => Object.hasOwn(PAISES, x.pais))
-      .slice(0, MAXIMO)
       .map(x => ({ ...x, nombre: PAISES[x.pais] })),
   };
 };
-module.exports = { PAISES, MAXIMO, pide, nota, ordena, comprueba, estado, mandos };
+module.exports = { PAISES, pide, nota, ordena, comprueba, estado, mandos };

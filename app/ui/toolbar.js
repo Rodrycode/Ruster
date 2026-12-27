@@ -112,7 +112,9 @@ function vpn({ vpn: x, tor }) {
       tor === null
         ? 'VPN apagada. Pulsa para navegar desde otro país'
         : 'Esta ventana ya sale por Tor. Pulsa para elegir país',
-    si: `VPN encendida: navegas desde ${x?.pais}, por la red Tor. Pulsa para cambiarlo o apagarla`,
+    si: x?.propia
+      ? `VPN encendida: ${x.pais}. Pulsa para cambiarla o apagarla`
+      : `VPN encendida: navegas desde ${x?.pais}, por la red Tor. Pulsa para cambiarlo o apagarla`,
     mal: `La VPN no conecta con ${x?.pais}. No sale nada por tu conexión: pulsa para elegir otro país o apagarla`,
     va: x && comoVa(x).trim(),
   }[k];

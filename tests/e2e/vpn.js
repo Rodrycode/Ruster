@@ -167,5 +167,79 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, va, mira, tam, foto
   await interruptor.click();
   ok('y la apaga', await hasta(async () => (await boton()).k === ''));
   await dor(300);
+
+  // Una propia, con usuario y contraseña. Su servidor también es de mentira.
+  const suyo = await R(async (_, puerto) => {
+    const net = process.mainModule.require('net');
+    R.M = process.mainModule.require(process.env.APP + '/network/own-vpn.js');
+    R.entran = [];
+    const s = net.createServer(c => {
+      let paso = 0;
+      c.on('error', () => {});
+      c.on('data', function lee(b) {
+        if (!paso++) return c.write(Buffer.from([5, 2]));
+        if (paso === 2) {
+          const u = b.toString('latin1', 2, 2 + b[1]),
+            k = b.toString('latin1', 3 + b[1]);
+          R.entran.push(u + ':' + k);
+          return c.write(Buffer.from([1, u === 'ana' && k === 'la buena' ? 0 : 1]));
+        }
+        R.pedidos.push(b.toString('latin1', 5, 5 + b[4]));
+        c.removeListener('data', lee);
+        const d = net.connect(puerto, '127.0.0.1', () => {
+          c.write(Buffer.from([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]));
+          c.pipe(d).pipe(c);
+        });
+        d.on('error', () => c.destroy());
+      });
+    });
+    await new Promise(z => s.listen(0, '127.0.0.1', z));
+    return s.address().port;
+  }, +new URL(U).port);
+  const anade = async clave => {
+    await p.getByRole('button', { name: 'Añadir una VPN propia' }).click();
+    await p.getByLabel('Tipo de VPN').selectOption('socks5');
+    await p.getByLabel('Nombre').fill('La mía');
+    await p.getByLabel('Servidor', { exact: true }).fill('127.0.0.1');
+    await p.getByLabel('Puerto').fill(String(suyo));
+    await p.getByLabel('Usuario').fill('ana');
+    await p.getByLabel('Contraseña').fill(clave);
+  };
+  await anade('la buena');
+  for (const [w, h] of TAMS) {
+    await tam(w, h);
+    await mira('añadir una vpn ' + w, p);
+    foto('vpn-propia-' + w);
+  }
+  await tam(1360, 900);
+  await p.getByRole('button', { name: 'Guardar y conectar' }).click();
+  ok(
+    'la propia se enciende',
+    await hasta(async () => /encendida: La mía/.test((await boton()).t), 9000),
+    await boton(),
+  );
+  ok('queda en la lista, elegida', await hasta(async () => /La mía/.test(await elegida())));
+  foto('vpn-propia-puesta');
+  await R(() => (R.pedidos.length = 0));
+  ok('y se sale por ella', (await pide(X + '/')) === 200 && (await R(() => R.pedidos.includes('fuera.test'))));
+  ok('con su contraseña', await R(() => R.entran.every(x => x === 'ana:la buena')));
+  ok(
+    'que no se guarda a la vista',
+    !/la buena|127\.0\.0\.1/.test(await R(() => JSON.stringify(R.D.datos().vpnPropias))),
+  );
+  await opcion('La mía').hover();
+  await p.getByLabel('Quitar La mía').click();
+  ok(
+    'al quitarla, desaparece y se apaga',
+    (await hasta(async () => (await boton()).k === '')) && !(await R(() => R.M.lista().length)),
+  );
+  await anade('otra');
+  await p.getByRole('button', { name: 'Guardar y conectar' }).click();
+  ok(
+    'con la contraseña mal, no conecta y no sale nada',
+    (await hasta(async () => (await boton()).k === 'mal', 12000)) && (await pide(X + '/')) === 0,
+  );
+  await opcion('Mi conexión normal').click();
+  await hasta(async () => (await boton()).k === '');
   ok('sin dejar nada encendido', await R(() => R.abiertos.every(x => x.p.muerto)));
 });

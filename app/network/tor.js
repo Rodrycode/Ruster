@@ -47,7 +47,7 @@ const reparte = () =>
   );
 
 /// Saca «tor» y «data» del paquete, ya con su huella comprobada. Windows 7 no trae el programa tar.
-function abreTar(b, dir) {
+function abreTar(b, dir, cuales = /^(\.\/)?(tor|data)\//) {
   const d = require('zlib').gunzipSync(b),
     txt = (o, n) => d.toString('utf8', o, o + n).replace(/\0.*$/s, '');
   for (let o = 0; o + 512 <= d.length && d[o];) {
@@ -56,7 +56,7 @@ function abreTar(b, dir) {
       tipo = d[o + 156],
       f = path.resolve(dir, n);
     o += 512;
-    if (/^(\.\/)?(tor|data)\//.test(n) && f.startsWith(path.resolve(dir) + path.sep)) {
+    if (cuales.test(n) && f.startsWith(path.resolve(dir) + path.sep)) {
       if (tipo === 53) fs.mkdirSync(f, { recursive: true });
       else if (tipo === 48 || !tipo) {
         fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -329,6 +329,7 @@ module.exports = {
   programa,
   porProxy,
   aparte,
+  abreTar,
   ponPais,
   reinicia,
   cifrada,

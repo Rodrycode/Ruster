@@ -191,12 +191,51 @@ h2 a {
 .opcion[aria-checked='true'] p {
   font-weight: 600;
 }
+.opcion .fav {
+  flex: none;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--s);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+}
+.opcion .fav:is(.si, :hover, :focus-visible) {
+  color: #e0a100;
+  opacity: 1;
+}
+.elige button:disabled {
+  opacity: 0.4;
+}
 .opcion .q {
   opacity: 0;
 }
 .opcion:hover .q,
 .opcion .q:focus-visible {
   opacity: 1;
+}
+.mas button {
+  color: var(--ac);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.anade[hidden],
+.anade [hidden] {
+  display: none;
+}
+.campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.campos input {
+  width: 160px;
 }
 section:has(+ h2 + .elige) .i {
   zoom: 0.72;
@@ -231,6 +270,7 @@ h2 a,
   text-align: center;
 }
 input[type='text'],
+input[type='password'],
 input[type='search'],
 select {
   height: 36px;

@@ -47,6 +47,31 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, tam, foto, TAMS }) =>
   await comprueba();
   const l = await lista();
   ok('el que deja de responder desaparece', l.length === 10 && !l.join().includes('Alemania'), l);
+  ok('se guardan todos los que responden', (await R(() => R.O.estado().lista.length)) === 19);
+  const mas = p.getByRole('button', { name: 'Ver más' });
+  await mas.click();
+  ok('«Ver más» enseña otros', await hasta(async () => (await lista()).length === 19), await lista());
+  await mas.click();
+  ok(
+    'y cuando se acaban, prueba diez más',
+    (await hasta(async () => (await lista()).length === 29, 9000)) && (await R(() => R.O.estado().quedan)) === 20,
+    await lista(),
+  );
+  const mio = () => p.locator('[aria-label="Desde dónde navegas"] p').allInnerTexts();
+  await p.getByLabel('Poner en favoritos Suiza').click();
+  await p.getByLabel('Poner en favoritos Hungría').click();
+  ok(
+    'los que llevan estrella pasan arriba',
+    (await hasta(async () => (await mio()).join() === 'Mi conexión normal,Suiza,Hungría')) &&
+      (await lista()).filter(x => x === 'Suiza').length === 1,
+    await mio(),
+  );
+  ok('y se recuerdan', (await R(() => R.D.datos().vpnFavoritos.join())) === 'ch,hu');
+  await tam(900, 640);
+  await mira('favoritos', p);
+  foto('favoritos');
+  await p.getByLabel('Quitar de favoritos Hungría').click();
+  ok('sin estrella, vuelve abajo', await hasta(async () => (await mio()).join() === 'Mi conexión normal,Suiza'));
   await p.getByLabel('Abrir ventana desde Suiza').click();
   ok(
     'abre una ventana con Tor desde ese país',
@@ -59,5 +84,5 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, tam, foto, TAMS }) =>
   await R(() => (R.va = {}));
   await comprueba();
   ok('si no responde ninguno, lo dice', /No ha respondido ninguno/.test(await p.innerText('main')));
-  ok('y se queda la lista de antes', (await R(() => R.O.estado().lista.length)) === 10);
+  ok('y se queda la lista de antes', (await R(() => R.O.estado().lista.length)) === 29);
 });

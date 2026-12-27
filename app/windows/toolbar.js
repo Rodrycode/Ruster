@@ -106,7 +106,8 @@ module.exports = Base =>
     /// Desde qué país se navega en esta ventana y cómo va, o nada si se sale por la conexión de siempre.
     vpn() {
       if (this.tor) return torPais() ? { pais: torPais(), estado: T.texto() || 'mal' } : null;
-      return R.activa() ? { pais: R.nombre(), estado: R.texto() || '0 %' } : null;
+      const x = R.ficha();
+      return x && { pais: x.nombre, propia: x.propia, estado: x.estado };
     }
     avisada(p) {
       return S.Ventana.confiadas.has(D.huesped(p.url));

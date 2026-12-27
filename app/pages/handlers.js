@@ -15,6 +15,7 @@ const A = require('../windows/appearance'),
   O = require('../network/countries'),
   P = require('../network/proxy'),
   T = require('../network/tor'),
+  M = require('../network/own-vpn'),
   R = require('../network/vpn'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
@@ -223,12 +224,60 @@ const ORDENES = {
     D.guardar();
   },
   proxy: x => P.cambia(x || {}),
-  paises: () => ({ ...O.estado(), vpn: R.ficha() }),
-  'paises-comprueba': () => O.comprueba(),
+  paises: () => ({
+    ...O.estado(),
+    vpn: R.ficha(),
+    propias: M.lista(),
+    favoritos: (D.datos().vpnFavoritos || [])
+      .filter(c => Object.hasOwn(O.PAISES, c))
+      .map(pais => ({ pais, nombre: O.PAISES[pais] })),
+  }),
+  'paises-comprueba': mas => O.comprueba(mas === true),
+  'pais-favorito': c => {
+    const d = D.datos(),
+      l = d.vpnFavoritos || [];
+    if (!Object.hasOwn(O.PAISES, c)) return;
+    d.vpnFavoritos = l.includes(c) ? l.filter(x => x !== c) : [...l, c];
+    D.guardar();
+  },
   /// Para todo Ruster, desde ahora y cada vez que se abra. Vacío: la conexión de siempre.
   'pais-defecto': async c => {
-    if (c && !O.estado().lista.some(x => x.pais === c)) return;
+    if (c && !M.es(c) && ![...O.estado().lista.map(x => x.pais), ...(D.datos().vpnFavoritos || [])].includes(c)) return;
     await R.pon(c);
+  },
+  /// Un archivo de WireGuard, para enseñar cómo se llama antes de guardarlo. Devuelve su nombre y lo que lleva.
+  'vpn-archivo': async (_, { v }) => {
+    const f = await elige(v, 'Archivo de WireGuard', ['conf']);
+    if (!f) return null;
+    if (fs.statSync(f).size > 64e3) return { mal: 'Ese archivo no es de WireGuard' };
+    const texto = fs.readFileSync(f, 'utf8');
+    try {
+      M.lee(texto);
+    } catch (e) {
+      return { mal: e.message };
+    }
+    return { nombre: path.basename(f).replace(/\.conf$/i, ''), texto };
+  },
+  /// Guarda una VPN propia y la enciende. Devuelve qué está mal, o nada.
+  'vpn-propia': async x => {
+    try {
+      await R.pon(M.pon(x || {}));
+      return '';
+    } catch (e) {
+      return e.message;
+    }
+  },
+  'vpn-quita': async (c, { v }) => {
+    if (!M.es(c)) return;
+    const { response } = await dialog.showMessageBox(v.w, {
+      message: `¿Quitar «${M.nombre(c)}»?`,
+      detail: 'Se borra también su clave. Para volver a usarla habrá que añadirla otra vez.',
+      buttons: ['Quitar', 'Cancelar'],
+      cancelId: 1,
+    });
+    if (response) return;
+    if (R.pais() === c) await R.pon('');
+    M.quita(c);
   },
   'pais-abre': async c => {
     if (!O.estado().lista.some(x => x.pais === c)) return;

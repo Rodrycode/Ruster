@@ -746,6 +746,12 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
     display: none;
   }
 }
+@media (max-width: 480px) {
+  #vpn {
+    margin: 0;
+    padding: 0 2px;
+  }
+}
 @media (max-width: 560px) {
   #casa,
   #claude,

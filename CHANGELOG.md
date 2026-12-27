@@ -2,6 +2,10 @@
 
 Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versiones anteriores están en [Releases](https://github.com/Rodrycode/Ruster/releases).
 
+## Sin publicar
+
+- **VPN para todo Ruster**, también en las ventanas normales: un país por la red Tor o una VPN tuya, de WireGuard o SOCKS5. Se recuerda al volver a abrir, y el botón *VPN* de la barra dice si está encendida (#111).
+
 ## 0.8.2
 
 - En Mac, Ruster bajaba la versión nueva, pero no podía instalarla: «No se ha podido preparar la versión nueva». El fallo estaba en el `.dmg`, así que la 0.8.0 y la 0.8.1 ya pueden instalar esta.

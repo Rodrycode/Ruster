@@ -205,8 +205,10 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       if (w !== 900) foto(`ajustes-${t}-${w}`);
     }
     await tam(1200, 860);
-    for (let i = 0; i < (await p.locator('input.i').count()); i++) {
-      const l = p.locator('input.i').nth(i),
+    // El de la VPN no: conectaría de verdad. Tiene su prueba, vpn.js.
+    const interruptores = p.locator('input.i:not([aria-label="VPN"])');
+    for (let i = 0; i < (await interruptores.count()); i++) {
+      const l = interruptores.nth(i),
         a = await l.isChecked();
       await l.click();
       ok('interruptor ' + n++, (await l.isChecked()) !== a);
