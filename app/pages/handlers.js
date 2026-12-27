@@ -224,6 +224,7 @@ const ORDENES = {
     }
     if (x.k === 'tipoInicio' && ['avanzada', 'tradicional'].includes(x.v) && d.tipoInicio !== x.v) {
       d.tipoInicio = x.v;
+      V.todas(); // La estrella habla de otra cosa.
       // Las que ya estén abiertas cambian también.
       for (const v of ventanas)
         for (const { url, vista } of v.pestanas)

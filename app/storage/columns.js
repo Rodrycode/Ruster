@@ -22,6 +22,8 @@ const SISTEMA = [
     ['#93a1b5', 'Pizarra'],
   ],
   ORDENES = ['manual', 'nombre', 'fecha'],
+  /// Cómo se abre un marcador. Sin nada, como la ventana en la que se pulse.
+  MODOS = ['incognito', 'tor'],
   VISTA = {
     densidad: ['compacta', 'normal', 'amplia'],
     tamano: ['pequeno', 'normal', 'grande'],
@@ -191,6 +193,8 @@ const mostrado = (p, v) => p?.propio || p?.titulo || v?.titulo || p?.url || v?.u
     puesta: r?.t || 0,
     fija: !!r?.fija,
     ...(r?.c ? { carpeta: r.c } : {}),
+    ...(r?.solo ? { soloIcono: true } : {}),
+    ...(MODOS.includes(r?.m) ? { modo: r.m } : {}),
   });
 const masVistas = m => [...m.values()].sort((a, b) => b.n - a.n || b.t - a.t).slice(0, TOPE);
 /// Las relaciones de una columna, en el orden en que se ven: las fijadas, siempre antes.
@@ -311,7 +315,7 @@ const nombreDe = url => `«${texto(mostrado(pagina(url), visitas().get(url)) || 
 /// La pone en una columna del usuario, una sola vez. `antes`: la dirección de la que tendrá debajo, o null para el final.
 /// Sin `antes`, si ya estaba no se mueve. Con `de`, sale de esa otra columna; de las automáticas no sale nunca.
 /// `carpeta` solo cuenta en Marcadores: la suya, o vacía para dejarla suelta. Si no viene, sigue donde estuviera.
-function pon({ url, titulo, a, de, antes, carpeta }) {
+function pon({ url, titulo, a, de, antes, carpeta, soloIcono, modo }) {
   const c = organizativa(a),
     o = de && de !== a ? organizativa(de) : null;
   if (!c || !vale(url)) return false;
@@ -328,11 +332,11 @@ function pon({ url, titulo, a, de, antes, carpeta }) {
         j = antes ? c.paginas.findIndex(r => dePagina(r.p).url === antes) : -1;
       c.paginas.splice(j < 0 ? c.paginas.length : j, 0, r);
     }
-    if (carpeta !== undefined && c.id === 'marcadores')
-      enCarpeta(
-        c.paginas.find(r => r.p === p.id),
-        carpeta,
-      );
+    if (c.id === 'marcadores') {
+      const r = c.paginas.find(r => r.p === p.id);
+      if (carpeta !== undefined) enCarpeta(r, carpeta);
+      pinta(r, { soloIcono, modo });
+    }
     if (o) o.paginas = o.paginas.filter(r => r.p !== p.id);
     return true;
   });
@@ -463,6 +467,30 @@ function enCarpeta(r, id) {
   if (id && carpeta(id)) r.c = id;
   else delete r.c;
 }
+/// Lo que es del marcador y no de la página: que en la barra salga solo su icono, y cómo se abre. Solo lo que venga.
+function pinta(r, { soloIcono, modo }) {
+  if (soloIcono !== undefined) {
+    if (soloIcono === true) r.solo = true;
+    else delete r.solo;
+  }
+  if (modo !== undefined) {
+    if (MODOS.includes(modo)) r.m = modo;
+    else delete r.m;
+  }
+}
+/// Cómo se abre el marcador de esa dirección, o vacío.
+const modoDe = url => {
+    const id = pagina(url)?.id,
+      m = id && columna('marcadores').paginas.find(r => r.p === id)?.m;
+    return MODOS.includes(m) ? m : '';
+  },
+  /// Las webs con algún marcador que se abre con Tor: a esas no se les pide nada por la conexión normal.
+  deTor = () =>
+    new Set(
+      columna('marcadores')
+        .paginas.filter(r => r.m === 'tor')
+        .map(r => D.origen(dePagina(r.p)?.url || '')),
+    );
 /// La que tenga ese nombre o, si no hay ninguna, una nueva.
 function carpetaDe(nombre) {
   const n = texto(nombre, 60) || 'Carpeta',
@@ -506,7 +534,7 @@ function mueveCarpeta(id, antes) {
   });
 }
 /// Cambia el nombre, la dirección o la carpeta de un marcador, sin moverlo de sitio.
-function editaMarcador(url, { titulo, url: nueva = url, carpeta: a }) {
+function editaMarcador(url, { titulo, url: nueva = url, carpeta: a, soloIcono, modo }) {
   const m = columna('marcadores'),
     r = m.paginas.find(r => r.p === pagina(url)?.id);
   if (!r || !vale(nueva)) return false;
@@ -521,6 +549,7 @@ function editaMarcador(url, { titulo, url: nueva = url, carpeta: a }) {
       if (t !== p.titulo) p.propio = t;
     }
     if (a !== undefined) enCarpeta(r, a);
+    pinta(r, { soloIcono, modo });
     return true;
   });
 }
@@ -558,6 +587,7 @@ function ponMarcadores(l) {
       }
       const r = antes.get(p.id) || { p: p.id, t: Date.now(), fija: false };
       if (x.carpeta !== undefined) enCarpeta(r, x.carpeta);
+      pinta(r, x);
       c.paginas.push(r);
     }
   });
@@ -639,6 +669,7 @@ function trae(t) {
           z = c.paginas.find(z => z.p === q.id);
         if (r.fija === true) z.fija = true;
         if (!habia.has(z) && suya.has(r.c)) z.c = suya.get(r.c);
+        if (!habia.has(z) && c.id === 'marcadores') pinta(z, { soloIcono: r.solo, modo: r.m });
         if (+r.t > 0) z.t = Math.min(z.t, +r.t);
         if (p.propio && !q.propio) q.propio = texto(p.propio, 500);
       }
@@ -678,6 +709,8 @@ module.exports = {
   quitaCarpeta,
   mueveCarpeta,
   editaMarcador,
+  modoDe,
+  deTor,
   vista,
   ponVista,
   saca,

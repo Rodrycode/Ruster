@@ -964,7 +964,17 @@ const P = {
     );
   },
   marcador: d => {
-    const n = el('input', { value: d.titulo, maxLength: 500 }),
+    const n = el('input', { value: d.titulo, maxLength: 500, placeholder: d.nombre || '' }),
+      nota = el('p', { className: 'nota', textContent: 'Sin nombre, en la barra se ve solo el icono.' }),
+      m = el(
+        'select',
+        {},
+        ...[
+          ['', 'Como la ventana'],
+          ['incognito', 'De incógnito'],
+          ['tor', 'Con Tor'],
+        ].map(([value, textContent]) => el('option', { value, textContent, selected: value === (d.modo || '') })),
+      ),
       u = el('input', { value: d.url, spellcheck: false, placeholder: 'ejemplo.com' }),
       s = el(
         'select',
@@ -984,19 +994,23 @@ const P = {
         {
           onsubmit: e => {
             e.preventDefault();
-            di('guarda-marcador', { titulo: n.value, url: u.value, carpeta: s.value });
+            di('guarda-marcador', { titulo: n.value, url: u.value, carpeta: s.value, modo: m.value });
           },
         },
-        el('h2', { textContent: d.de ? 'Editar marcador' : 'Añadir marcador' }),
+        el('h2', { textContent: d.estrella ? 'Guardado en Marcadores' : d.de ? 'Editar marcador' : 'Añadir marcador' }),
         campo('Nombre', n),
+        nota,
         campo('Dirección', u),
         d.mal && el('p', { className: 'mal', textContent: d.mal }),
         d.carpetas.length > 0 && campo('Guardar en', s),
+        campo('Abrir', m),
         el(
           'div',
           { className: 'b' },
-          el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
-          el('button', { textContent: 'Guardar', className: 'si' }),
+          d.estrella
+            ? el('button', { type: 'button', textContent: 'Quitar', onclick: () => di('quita-estrella') })
+            : el('button', { type: 'button', textContent: 'Cancelar', onclick: fuera }),
+          el('button', { textContent: d.estrella ? 'Hecho' : 'Guardar', className: 'si' }),
         ),
       ),
     );

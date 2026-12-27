@@ -303,3 +303,34 @@ test('un archivo de Chrome: la barra no es una carpeta, y las subcarpetas van a 
     ],
   );
 });
+
+test('solo icono y cómo se abre: son del marcador, y no se pierden', () => {
+  pon('marcadores', 'a', 'b', 'c');
+  const k = C.creaCarpeta('Una'),
+    de = x => {
+      const m = C.marcadores().find(p => p.url === u(x));
+      return [m.titulo, !!m.soloIcono, m.modo || ''];
+    };
+  C.editaMarcador(u('a'), { titulo: '', soloIcono: true, modo: 'tor' });
+  assert.deepEqual(de('a'), ['a', true, 'tor'], 'el nombre no se pierde');
+  assert.equal(C.modoDe(u('a')), 'tor');
+  assert.deepEqual([...C.deTor()], [new URL(u('a')).origin]);
+  C.pon({ url: u('a'), a: 'marcadores', antes: null, carpeta: k });
+  assert.deepEqual(de('a'), ['a', true, 'tor'], 'al moverlo');
+  C.editaMarcador(u('a'), { titulo: '', url: u('a9'), soloIcono: true });
+  assert.deepEqual(de('a9').slice(1), [true, 'tor'], 'al cambiar la dirección');
+  C.ponMarcadores(C.marcadores());
+  assert.deepEqual(de('a9').slice(1), [true, 'tor'], 'desde la página Marcadores');
+  C.ponMarcadores(C.marcadores().map(x => (x.url === u('a9') ? { ...x, url: u('a') } : x)));
+  assert.deepEqual(de('a').slice(1), [true, 'tor'], 'y con otra dirección desde ella');
+  const archivo = C.saca();
+  C.editaMarcador(u('a'), { titulo: 'A', soloIcono: false, modo: '' });
+  assert.deepEqual(de('a').slice(1), [false, '']);
+  C.deshace();
+  assert.deepEqual(de('a').slice(1), [true, 'tor'], 'se puede deshacer');
+  C.vacia('marcadores');
+  C.trae(archivo);
+  assert.deepEqual(de('a').slice(1), [true, 'tor'], 'en el archivo de columnas');
+  C.editaMarcador(u('b'), { titulo: 'b', soloIcono: 'sí', modo: 'raro' });
+  assert.deepEqual(de('b'), ['b', false, ''], 'lo que no vale cuenta como vacío');
+});

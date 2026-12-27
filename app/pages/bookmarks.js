@@ -1,4 +1,5 @@
 // ruster://favoritos/
+const COMO = { '': 'Como la ventana', incognito: 'De incógnito', tor: 'Con Tor' };
 /// Una casilla en lugar de lo que hubiera, para escribir un nombre. Intro lo da y Escape lo deja.
 const escribe = (donde, valor, f) => {
   let ya;
@@ -29,6 +30,11 @@ pagina(async () => {
     const r = fila(
       ico(f),
       web(f),
+      (f.soloIcono || f.modo) &&
+        el('small', {
+          className: 'como',
+          textContent: [f.soloIcono && 'Solo icono', f.modo && COMO[f.modo]].filter(Boolean).join(' · '),
+        }),
       carpetas.length > 0 &&
         el(
           'select',
@@ -51,13 +57,29 @@ pagina(async () => {
         }
       }),
       quita('Editar', () => {
-        const t = el('input', { type: 'text', value: f.titulo, style: 'flex:1;min-width:120px' }),
+        const t = el('input', {
+            type: 'text',
+            value: f.soloIcono ? '' : f.titulo,
+            placeholder: f.titulo,
+            ariaLabel: 'Nombre. Vacío, en la barra se ve solo el icono',
+            style: 'flex:1;min-width:120px',
+          }),
+          m = el(
+            'select',
+            { ariaLabel: 'Cómo se abre' },
+            Object.entries(COMO).map(([value, textContent]) =>
+              el('option', { value, textContent, selected: value === (f.modo || '') }),
+            ),
+          ),
           u = el('input', { type: 'text', value: f.url, style: 'flex:2;min-width:160px' });
         r.replaceChildren(
           t,
           u,
+          m,
           bot('Guardar', () => {
-            f.titulo = t.value;
+            f.soloIcono = !t.value.trim();
+            f.modo = m.value;
+            f.titulo = t.value.trim() || f.titulo;
             f.url = u.value;
             pon();
           }),

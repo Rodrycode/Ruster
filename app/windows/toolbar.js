@@ -28,7 +28,9 @@ const deLaBarra = () => {
   const m = C.marcadores();
   return {
     carpetas: C.carpetas().map(k => ({ ...k, n: m.filter(x => x.carpeta === k.id).length })),
-    sueltas: m.filter(x => !x.carpeta).map(({ url, titulo }) => ({ url, titulo, icono: iconoDe(url) })),
+    sueltas: m
+      .filter(x => !x.carpeta)
+      .map(({ url, titulo, soloIcono, modo }) => ({ url, titulo, icono: iconoDe(url), soloIcono, modo })),
   };
 };
 
@@ -95,7 +97,7 @@ module.exports = Base =>
         escudo: E.encendido(p?.url || ''),
         quitados: p?.quitados || 0,
         listas: E.avisoListas(),
-        favorita: !!p && C.donde(p.url).length > 0,
+        favorita: !!p && this.marcada(p.url),
         barra: this.verBarra() ? deLaBarra() : null,
         claude: !!this.claude,
         extensiones: Z.botones(this),
@@ -176,11 +178,20 @@ module.exports = Base =>
       if (wc.getURL().startsWith('ruster://error/')) this.carga(this.actual, this.actual.url);
       else todo ? wc.reloadIgnoringCache() : wc.reload();
     }
+    /// Con el inicio tradicional las columnas no se ven: la estrella habla solo de los marcadores.
+    tradicional() {
+      return D.datos().tipoInicio === 'tradicional';
+    }
+    marcada(url) {
+      const en = C.donde(url);
+      return this.tradicional() ? en.includes('marcadores') : en.length > 0;
+    }
     /// La estrella: en qué columnas está esta página, para ponerla o quitarla.
     guardar() {
-      if (this.abierto?.tipo === 'guardar') return this.cierraPanel();
+      if (this.abierto?.tipo === 'guardar' || this.abierto?.datos?.estrella) return this.cierraPanel();
       const p = this.actual;
       if (!p || !D.origen(p.url) || this.emergente) return;
+      if (this.tradicional()) return this.estrella(p);
       this.abre('guardar', this.sitios({ url: p.url, titulo: p.titulo || p.url }));
     }
     sitios({ url, titulo }) {

@@ -6,6 +6,9 @@ const C = require('../storage/columns'),
   K = require('../storage/clipboard'),
   S = require('./shared'),
   { iconoDe, traeIconos } = require('./favicons');
+/// De menos a más protegida.
+const CLASES = ['', 'incognito', 'tor'],
+  COMO = { incognito: 'Se abre de incógnito', tor: 'Se abre con Tor' };
 /// Lo cortado sigue en su sitio hasta que se pega.
 let cortado = '';
 const SEP = { type: 'separator' },
@@ -35,8 +38,29 @@ module.exports = Base =>
       if (this.w.isDestroyed()) return;
       Menu.buildFromTemplate(m).popup({ window: this.w, ...(p ? { x: Math.round(p.x), y: Math.round(p.y) } : {}) });
     }
-    /// En una pestaña nueva de esta ventana, salvo las de Acceso privado, que van a la suya.
-    abreMarcador(url) {
+    /// En qué clase de ventana le toca abrirse: lo más protegido entre esta, lo que diga el marcador y la lista de Acceso privado.
+    claseDe(url, modo = C.modoDe(url), base = this.tor ? 'tor' : this.privada ? 'incognito' : '') {
+      const l = D.datos().mayores === true ? D.deLista(url)?.modo : '';
+      return CLASES[Math.max(...[base, modo, l].map(x => CLASES.indexOf(x || '')))];
+    }
+    /// Un marcador, pulsado donde sea: en la barra, en una carpeta, en `»` o en la columna del inicio. `donde`: «aqui», «pestana» o «ventana».
+    abreMarcador(url, donde = 'aqui') {
+      const suya = this.tor ? 'tor' : this.privada ? 'incognito' : '',
+        c = this.claseDe(url);
+      if (c !== suya) {
+        const lista = this.porLista(url);
+        if (lista) return lista;
+        this.cierraPanel();
+        const v = S.abreComo(url, c);
+        v.avisa(c === 'tor' ? 'Se abre con Tor: así está el marcador' : 'Se abre de incógnito: así está el marcador');
+        return v;
+      }
+      if (donde === 'ventana') return new S.Ventana({ privada: this.privada }).nueva(url);
+      if (donde === 'pestana') return this.nueva(url, { delante: false, tras: this.actual });
+      return this.ir(url);
+    }
+    /// Pedido expresamente en una pestaña de aquí: no cuenta lo que diga el marcador. La lista de Acceso privado, sí.
+    enPestana(url) {
       return this.porLista(url) || this.nueva(url);
     }
     /// `donde`: «aqui», «ventana» o «privada». Se carga la primera y las demás esperan dormidas, como al recuperar la sesión.
@@ -50,18 +74,18 @@ module.exports = Base =>
         });
         if (response || this.w.isDestroyed()) return;
       }
-      const en = donde === 'privada' ? { privada: true, tor: false } : this,
-        van = l.filter(x => !this.porLista(x.url, en));
-      if (!van.length) return;
-      const v =
-        donde === 'aqui'
-          ? this
-          : donde === 'privada'
-            ? S.privada(van[0].url)
-            : new S.Ventana({ privada: this.privada });
-      van.forEach((x, i) => {
-        if (i || donde !== 'privada') v.nueva(x.url, { delante: !i, dormida: !!i, titulo: x.titulo });
-      });
+      // Cada uno en la clase de ventana que le toca, y una sola ventana por clase.
+      const suya = this.tor ? 'tor' : this.privada ? 'incognito' : '',
+        base = donde === 'privada' && !suya ? 'incognito' : suya;
+      for (const clase of CLASES) {
+        const van = l.filter(x => this.claseDe(x.url, x.modo, base) === clase);
+        if (!van.length) continue;
+        const otra = clase !== suya,
+          v = otra ? S.abreComo(van[0].url, clase) : donde === 'aqui' ? this : new S.Ventana({ privada: this.privada });
+        van.forEach((x, i) => {
+          if (i || !otra) v.nueva(x.url, { delante: !i, dormida: !!i, titulo: x.titulo });
+        });
+      }
     }
     abrirTodos(l) {
       const n = l.length,
@@ -115,7 +139,7 @@ module.exports = Base =>
         mueve = n => C.pon({ url, a: 'marcadores', antes: l[n]?.url ?? null }),
         copia = () => K.escribe(url);
       this.saca([
-        { label: 'Abrir en una pestaña nueva', click: () => this.abreMarcador(url) },
+        { label: 'Abrir en una pestaña nueva', click: () => this.enPestana(url) },
         {
           label: 'Abrir en una ventana nueva',
           click: () => this.porLista(url) || new S.Ventana({ privada: this.privada }).nueva(url),
@@ -182,12 +206,9 @@ module.exports = Base =>
     listaDe(l) {
       return l.map(x => ({
         label: corto(x.titulo),
-        toolTip: x.url,
+        toolTip: x.url + (x.modo ? '\n' + COMO[x.modo] : ''),
         ...dibujo(x.url),
-        click: (_, w, e) =>
-          e?.ctrlKey || e?.metaKey
-            ? this.porLista(x.url) || this.nueva(x.url, { delante: false, tras: this.actual })
-            : this.ir(x.url),
+        click: (_, w, e) => this.abreMarcador(x.url, e?.ctrlKey || e?.metaKey ? 'pestana' : 'aqui'),
       }));
     }
     abreCarpeta({ id, x, y }) {
@@ -225,26 +246,57 @@ module.exports = Base =>
       return response === 2 ? false : C.quitaCarpeta(id, response === 1);
     }
     /// El cuadro de un marcador. Sin `url` es para añadir, y viene relleno con la página que se está viendo.
-    editaMarcador({ url = '', titulo = '', carpeta = '' }) {
+    /// `estrella`: ya está guardado, y se ofrece quitarlo.
+    editaMarcador({ url = '', titulo = '', carpeta = '', soloIcono = false, modo = '' }, estrella) {
       const p = this.actual,
         esta = !url && D.origen(p?.url || '') ? p : null;
       this.abre('marcador', {
         de: url,
         url: url || esta?.url || '',
-        titulo: titulo || esta?.titulo || '',
+        titulo: soloIcono ? '' : titulo || esta?.titulo || '',
+        // El de la página, para no perderlo si la casilla se deja vacía.
+        nombre: titulo || esta?.titulo || '',
+        modo,
+        estrella: !!estrella,
         carpeta,
         carpetas: C.carpetas(),
       });
     }
-    guardaMarcador({ titulo, url, carpeta }) {
+    /// Con el inicio tradicional: se guarda al pulsar, y sale su cuadro por si se quiere cambiar algo.
+    estrella({ url, titulo }) {
+      const busca = () => C.marcadores().find(f => f.url === url);
+      if (!busca()) {
+        C.pon({ url, titulo, a: 'marcadores' });
+        if (!iconoDe(url)) traeIconos(true);
+      }
+      const x = busca();
+      if (x) this.editaMarcador(x, true);
+    }
+    quitaEstrella() {
+      const d = this.abierto?.datos;
+      if (!d?.estrella) return;
+      this.cierraPanel();
+      C.quita(d.de, 'marcadores');
+    }
+    guardaMarcador({ titulo, url, carpeta, modo }) {
       const a = this.abierto;
       if (a?.tipo !== 'marcador') return;
       const u = direccion(url);
-      if (!u) return this.abre('marcador', { ...a.datos, titulo, url, carpeta, mal: 'Eso no es una dirección web' });
+      if (!u)
+        return this.abre('marcador', { ...a.datos, titulo, url, carpeta, modo, mal: 'Eso no es una dirección web' });
       this.cierraPanel();
-      if (a.datos.de) C.editaMarcador(a.datos.de, { titulo, url: u, carpeta });
+      // Sin nombre no se pierde el que tenía: solo deja de verse en la barra.
+      const soloIcono = !String(titulo ?? '').trim();
+      if (a.datos.de) C.editaMarcador(a.datos.de, { titulo, url: u, carpeta, modo, soloIcono });
       else {
-        C.pon({ url: u, titulo, a: 'marcadores', carpeta });
+        C.pon({
+          url: u,
+          titulo: titulo || (u === a.datos.url ? a.datos.nombre : ''),
+          a: 'marcadores',
+          carpeta,
+          modo,
+          soloIcono,
+        });
         C.editaMarcador(u, { titulo });
       }
       if (!iconoDe(u)) traeIconos(true);

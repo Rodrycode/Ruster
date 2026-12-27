@@ -143,6 +143,7 @@ function vpn({ vpn: x, tor }) {
     va: x && comoVa(x).trim(),
   }[k];
 }
+const COMO = { incognito: 'Se abre de incógnito', tor: 'Se abre con Tor' };
 /// La barra de marcadores: las carpetas, los sueltos y, si no caben todos, un botón con los demás.
 const bar = $('favoritos'),
   resto = el('button', {
@@ -188,20 +189,23 @@ function pintaBarra(d) {
       const a = cosa(
         el(
           'a',
-          { title: x.titulo + '\n' + x.url, tabIndex: 0 },
+          { title: [x.titulo, x.url, COMO[x.modo]].filter(Boolean).join('\n'), tabIndex: 0 },
           x.icono ? el('img', { src: x.icono, alt: '', draggable: false }) : letra(x),
-          el('span', { textContent: x.titulo }),
+          x.soloIcono ? '' : el('span', { textContent: x.titulo }),
         ),
         () => di('menu-favorito', x.url),
       );
+      if (x.soloIcono) a.classList.add('solo');
+      if (x.modo) a.classList.add('m-' + x.modo);
+      a.setAttribute('aria-label', x.titulo + (x.modo ? `. ${COMO[x.modo]}` : ''));
       a.setAttribute('role', 'link');
       a.url = x.url;
-      a.onclick = v => di(v.ctrlKey || v.metaKey ? 'nueva-en' : 'ir', x.url);
+      a.onclick = v => di('abre-marcador', { url: x.url, aparte: v.ctrlKey || v.metaKey });
       a.onkeydown = v => {
         if (v.key === 'Enter') a.onclick(v);
       };
       a.onauxclick = v => {
-        if (v.button === 1) di('nueva-en', x.url);
+        if (v.button === 1) di('abre-marcador', { url: x.url, aparte: true });
       };
       a.ondragstart = v => {
         v.dataTransfer.setData('text/uri-list', x.url);

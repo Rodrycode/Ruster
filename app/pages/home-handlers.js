@@ -46,8 +46,10 @@ const ORDENES = {
   'pagina-fija': x => C.fija(x.url, x.c, x.si),
   'pagina-titula': x => C.titula(x.url, x.titulo),
   'pagina-copia': u => K.escribe(u),
-  'pagina-abre': ({ url, donde }, { v }) => {
+  'pagina-abre': ({ url, donde, marcador }, { v }) => {
     if (!C.vale(url)) return;
+    // Pulsado en la columna Marcadores se abre como diga él, y nunca se baja de Tor.
+    if (marcador) return void v.abreMarcador(url, donde);
     // Las de la lista de Acceso privado se abren en su ventana, se pida como se pida.
     if (donde === 'ventana') v.porLista(url) || new V.Ventana().nueva(url);
     else if (donde === 'pestana') v.porLista(url) || v.nueva(url, { delante: false, tras: v.actual });

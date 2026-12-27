@@ -28,6 +28,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - Antiphishing: Ruster avisa de las webs que imitan a tu banco o a otra web, de las denunciadas y de las que piden la contraseña de otra, las palabras de una cartera o que pegues una orden. Se decide en tu equipo, sin mandar a nadie lo que visitas (#161, #93).
 - **Contraseñas filtradas**: si lo enciendes en *Contraseñas*, Ruster te dice cuáles han salido en una filtración, sin mandar a nadie la contraseña ni la web (#146).
 - **Buscar con una imagen** en Google Lens, Bing, TinEye o Yandex, con el botón derecho (#154).
+- **Marcadores**: sin nombre, en la barra se ve solo su icono; y cada uno puede abrirse de incógnito o con Tor. Con el inicio tradicional, la estrella guarda directamente en *Marcadores* (#125).
 
 ## 0.8.3
 

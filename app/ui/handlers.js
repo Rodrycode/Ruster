@@ -195,8 +195,9 @@ ipcMain.on('interfaz', (e, o, x) => {
     'abre-resto': () => v.abreResto(x),
     'suelta-marcador': () => v.sueltaEnBarra(x),
     'guarda-marcador': () => v.guardaMarcador(x),
+    'quita-estrella': () => v.quitaEstrella(),
+    'abre-marcador': () => v.abreMarcador(String(x.url), x.aparte ? 'pestana' : 'aqui'),
     'guarda-carpeta': () => v.guardaCarpeta(x),
-    'nueva-en': () => v.porLista(String(x)) || v.nueva(String(x), { delante: false, tras: v.actual }),
     busca: () => {
       if (x.t) v.wc?.findInPage(x.t, { forward: !x.atras, findNext: !x.sigue });
       else {

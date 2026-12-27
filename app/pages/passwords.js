@@ -76,6 +76,7 @@ pagina(async () => {
             }),
           ),
           d.lista.length > 0 && filtradas(d),
+          d.lista.length > 0 && el('h2', { textContent: 'Guardadas' }),
           d.lista.length
             ? el(
                 'section',

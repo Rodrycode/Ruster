@@ -42,7 +42,7 @@ async function deshaz() {
   await trae();
   avisa(t ? 'Deshecho: ' + t : 'No hay nada que deshacer');
 }
-const abre = (url, donde) => di('pagina-abre', { url, donde });
+const abre = (url, donde, marcador) => di('pagina-abre', { url, donde, marcador });
 
 function pinta() {
   const { densidad, tamano, acento, fondo } = E.vista,
@@ -177,7 +177,7 @@ function fila(p, v) {
     ),
     mas = boton('puntos', 'Opciones de la página', () => menuDe(mas, opcionesPagina(p, v.c))),
     e = el('div', { className: 'fila', role: 'listitem', data: { url: p.url } }, a, mas);
-  alPulsar(a, p.url);
+  alPulsar(a, p.url, v.c?.tipo === 'marcadores');
   e.oncontextmenu = m => {
     m.preventDefault();
     menu(m.clientX, m.clientY, opcionesPagina(p, v.c));
@@ -186,15 +186,15 @@ function fila(p, v) {
   return e;
 }
 /// Los clics los lleva Ruster, y no el enlace: así las webs de Acceso privado se abren en su ventana.
-function alPulsar(a, url) {
+function alPulsar(a, url, marcador) {
   a.onclick = m => {
     m.preventDefault();
-    abre(url, m.shiftKey ? 'ventana' : m.ctrlKey || m.metaKey ? 'pestana' : 'aqui');
+    abre(url, m.shiftKey ? 'ventana' : m.ctrlKey || m.metaKey ? 'pestana' : 'aqui', marcador);
   };
   a.onauxclick = m => {
     if (m.button !== 1) return;
     m.preventDefault();
-    abre(url, 'pestana');
+    abre(url, 'pestana', marcador);
   };
 }
 
@@ -206,7 +206,7 @@ function opcionesPagina(p, c) {
       haz('pagina-pon', { url, titulo: p.titulo, a: x.id, de }, de ? `Movida a ${x.nombre}` : `Añadida a ${x.nombre}`),
     nueva = de => ({ t: 'Nueva columna…', f: () => cuadroColumna(null, id => pon({ id, nombre: 'la columna' }, de)) });
   return [
-    { t: 'Abrir', f: () => abre(url) },
+    { t: 'Abrir', f: () => abre(url, 'aqui', c?.tipo === 'marcadores') },
     { t: 'Abrir en una pestaña nueva', f: () => abre(url, 'pestana') },
     { t: 'Abrir en una ventana nueva', f: () => abre(url, 'ventana') },
     { t: 'Copiar dirección', f: () => di('pagina-copia', url).then(() => avisa('Dirección copiada')) },

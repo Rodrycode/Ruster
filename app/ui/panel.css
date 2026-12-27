@@ -1091,6 +1091,11 @@ button:disabled {
   height: 38px;
   margin-top: 3px;
 }
+.mar .nota {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--s);
+}
 .mar .mal {
   color: var(--mal);
   margin: 6px 0 0;
