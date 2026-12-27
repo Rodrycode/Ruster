@@ -2,6 +2,7 @@
 // Lo que avisa cada página: que cambia de dirección, de título o de icono, que falla, que abre ventanas o que pide pantalla completa.
 const { dialog } = require('electron');
 const D = require('../storage/data'),
+  L = require('../network/learned-sites'),
   P = require('../network/proxy'),
   S = require('./shared'),
   { icono } = require('./favicons'),
@@ -102,6 +103,7 @@ module.exports = Base =>
           pinta();
         }, 400);
         S.Ventana.alParar?.(mia(), p);
+        L.mira(mia(), p).catch(e => console.error('Cómo presentarse:', e.message));
       });
       wc.on('audio-state-changed', e => {
         p.suena = e.audible;

@@ -28,7 +28,7 @@ if (location.protocol === 'ruster:') {
       enumerable: true,
     });
   });
-  // Lo mismo que dice la cabecera: a qué webs, en app/network/honest-sites.js.
+  // Lo mismo que dice la cabecera: a qué webs, en app/network/honest-sites.js y learned-sites.js.
   if (ipcRenderer.sendSync('con-escudo', 'sincera'))
     mundo(
       v => {
