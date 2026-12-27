@@ -83,7 +83,7 @@ module.exports = Base =>
         const v = deWC.get(p.vista?.webContents)?.v;
         if (v) {
           v.muestra();
-          if (v.actual === p && !['permiso', 'guardar-clave', 'passkey', 'claude'].includes(tipo))
+          if (v.actual === p && !['permiso', 'guardar-clave', 'guardar-direccion', 'passkey', 'claude'].includes(tipo))
             v.panel.webContents.focus();
         }
       });
@@ -131,6 +131,7 @@ module.exports = Base =>
           torrent: w - an - 40,
           buscar: w - an - 60,
           'guardar-clave': w - an - 60,
+          'guardar-direccion': w - an - 60,
           rellenar: Math.min((x.datos.ancla?.x ?? 0) - 14, w - an),
         }[x.tipo] ?? (w - an) >> 1;
       // La de rellenar, pegada a su campo: debajo o, si no cabe, encima.

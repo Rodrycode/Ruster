@@ -33,6 +33,7 @@ const PORDEFECTO = {
   conEscudo: [],
   permisos: {},
   sinClaves: [],
+  sinDirecciones: [], // Webs donde no se ofrece guardar los datos de contacto: storage/addresses.js.
   generador: { largo: 20, simbolos: true }, // Cómo son las contraseñas que se proponen: storage/password-generator.js.
   vpnWebs: {}, // Webs que rechazan la VPN y el país con el que entraron. Lo lleva network/vpn-refused.js.
   sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.

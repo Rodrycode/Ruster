@@ -46,7 +46,7 @@ Baja solo aquello para lo que tengas permiso.
 - **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra. Si prefieres algo más simple, hay uno tradicional.
 - **Pestañas fijadas y grupos** con nombre y color, y cada ventana vuelve como estaba.
 - Pestañas, marcadores con carpetas, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
-- Propone contraseñas seguras.
+- Propone contraseñas seguras y rellena los formularios con tus datos de contacto.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
@@ -230,6 +230,8 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
 
 Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda. Para verlas, copiarlas, editarlas o exportarlas, el equipo pregunta antes quién eres, y vale un minuto: en Linux con polkit, en Mac con Touch ID o la clave, y en Windows con Windows Hello. Si el equipo no puede preguntarlo, la página de contraseñas lo dice. El archivo que se exporta no va cifrado.
+
+Los datos de contacto de *Ajustes* > *Tus datos* se cifran igual. Una web no sabe que los hay hasta que eliges una ficha, y recibe solo lo de los campos que se ven. En incógnito hay que pedirlo con el botón derecho, y con Tor no se rellenan.
 
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 

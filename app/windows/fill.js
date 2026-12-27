@@ -1,8 +1,9 @@
 'use strict';
-// Rellenar los formularios de las webs: la contraseña guardada o una nueva. La lista la dibuja Ruster encima de
+// Rellenar los formularios de las webs: la contraseña guardada, una nueva o los datos de contacto. La lista la dibuja Ruster encima de
 // la página, que no sabe qué hay guardado hasta que se elige. Lo que reconoce los campos está en inject/.
 const { ipcMain } = require('electron');
-const D = require('../storage/data'),
+const A = require('../storage/addresses'),
+  D = require('../storage/data'),
   G = require('../storage/password-generator'),
   H = require('../shield/phishing'),
   { deWC } = require('./shared');
@@ -72,6 +73,28 @@ ipcMain.on('clave-nueva', (e, caja, vez, tope) => {
       q.v.alPanel({ propuesta: x.propuesta });
     };
 });
+/// Los datos de contacto. En una ventana privada, solo si se pide con el botón derecho; con Tor, nunca: dirían quién eres.
+ipcMain.on('direccion-pide', (e, campos, caja, vez, pedida) => {
+  const q = deQuien(e);
+  if (!q || q.v.tor || (q.v.privada && !pedida)) return;
+  campos = (Array.isArray(campos) ? campos : []).slice(0, 40).map(String);
+  const l = A.lista()
+    .map(f => ({ f, d: A.para(f, campos) }))
+    .filter(x => Object.keys(x.d).length);
+  if (!l.length) return pedida === true && q.v.avisa('Ruster no ha encontrado aquí campos que rellenar');
+  ensena(
+    q,
+    caja,
+    {
+      que: 'direcciones',
+      lista: l.map(({ f, d }) => ({ t: f.etiqueta, d: A.resumen(f), r: A.queRellena(Object.keys(d)) })),
+    },
+    i => {
+      manda(q, { vez, d: l[i].d });
+      q.v.avisa('Datos rellenados', { texto: 'Deshacer', hacer: () => manda(q, { vez, deshaz: true }) });
+    },
+  );
+});
 ipcMain.on('rellenar-mueve', (e, caja) => {
   const y = deWC.get(e.sender),
     a = y?.v.abierto;
@@ -82,6 +105,30 @@ ipcMain.on('rellenar-mueve', (e, caja) => {
 ipcMain.on('rellenar-fuera', e => {
   const y = deWC.get(e.sender);
   if (y?.p && y.v.actual === y.p) y.v.cierraPanel(['rellenar']);
+});
+/// Un formulario enviado con datos de contacto que no están guardados.
+ipcMain.on('direccion-usada', async (e, x) => {
+  const q = deQuien(e);
+  if (!q || q.v.privada || !A.posible() || D.reservada(q.f.url) || D.datos().sinDirecciones.includes(q.o)) return;
+  const f = A.deFormulario(x),
+    n = f && A.novedad(f);
+  if (!n) return;
+  q.p.pedidos.filter(z => z.tipo === 'guardar-direccion').forEach(z => z.fin(null));
+  const r = await q.v.pide(
+    q.p,
+    'guardar-direccion',
+    {
+      origen: D.huesped(q.o),
+      cambia: n.id ? n.etiqueta : '',
+      lineas: A.CAMPOS.filter(([k]) => k !== 'pais' && n[k]).map(([k]) => n[k]),
+    },
+    true,
+  );
+  if (r === 'guardar') q.v.avisa(A.pon(n) || 'Datos guardados');
+  if (r === 'nunca') {
+    D.datos().sinDirecciones.push(q.o);
+    D.guardar();
+  }
 });
 /// Un clic que ya iba de camino cuando ha salido la lista no elige nada: la página podría haberlo buscado.
 const PRONTO = 350;
@@ -118,8 +165,11 @@ function menu(v, p, c) {
   if (!p || !D.origen(p.url) || c.frame !== p.vista.webContents.mainFrame || H.marcada(p.url)) return [];
   const q = { wc: p.vista.webContents, f: c.frame, o: D.origen(c.frame.url) },
     m = [];
-  if (c.formControlType === 'input-password' && !v.privada && D.claves.posible())
-    m.push({ label: 'Proponer una contraseña segura', click: () => manda(q, { pide: 'nueva' }) });
+  if (c.formControlType === 'input-password') {
+    if (!v.privada && D.claves.posible())
+      m.push({ label: 'Proponer una contraseña segura', click: () => manda(q, { pide: 'nueva' }) });
+  } else if (!v.tor && A.lista().length)
+    m.push({ label: 'Rellenar con mis datos', click: () => manda(q, { pide: 'direccion' }) });
   return m;
 }
 module.exports = { elige, tecla, menu };

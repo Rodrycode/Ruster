@@ -76,8 +76,9 @@ ipcMain.on('interfaz', (e, o, x) => {
     'relleno-elige': () => R.elige(v, +x),
     'relleno-genera': () => v.abierto?.tipo === 'rellenar' && v.abierto.genera?.(x),
     'relleno-gestiona': () => {
+      const que = v.abierto?.datos.que;
       v.cierraPanel(['rellenar']);
-      v.abreInterna('ruster://claves/');
+      v.abreInterna(que === 'direcciones' ? 'ruster://ajustes/#datos' : 'ruster://claves/');
     },
     'cierra-sugerencias': () =>
       setTimeout(() => {

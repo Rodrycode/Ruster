@@ -251,8 +251,10 @@ if (location.protocol === 'ruster:') {
     let pulsado = null;
     ipcRenderer.on('rellena', (_, x) => {
       if (x.pide === 'nueva') return pulsado && propone(pulsado, true);
+      if (x.pide === 'direccion') return pulsado && direcciones(pulsado, true);
       espera.l.get(x.vez)?.(x);
     });
+    __DIRECCIONES__;
     /// Los campos de una contraseña nueva, con el de repetirla. Si no está claro que lo sea, ninguno.
     const REPITE = /confirm|repe|repit|again|retype|verif|(pass(word)?|clave|contrase[nñ]a)[-_ ]?2/i;
     const nuevasDe = i => {
@@ -284,11 +286,12 @@ if (location.protocol === 'ruster:') {
     let ultimo = null;
     const rellena = async e => {
       const i = e.target;
-      if (!e.isTrusted || !i.matches?.('input') || hechos.has(i)) return;
+      if (!e.isTrusted || !i.matches?.('input,textarea') || hechos.has(i)) return;
       // Al volver a la ventana el foco vuelve solo: la lista que ya ha salido no sale otra vez.
       if (e.type === 'focusin' && ultimo === i) return;
       ultimo = i;
       if (i.value) return;
+      if (!i.matches('input')) return direcciones(i);
       if (nuevasDe(i).length) return propone(i);
       const c = i.type === 'password' ? i : claveDe(i.form)[0],
         u = i.type === 'password' ? usuarioDe(i) : i;
@@ -296,7 +299,7 @@ if (location.protocol === 'ruster:') {
         (i.type !== 'password' && !(c && usuarioDe(c) === i) && !/username|email/.test(i.autocomplete)) ||
         (c && nuevasDe(c).length)
       )
-        return;
+        return direcciones(i);
       const pone = k => {
         hechos.add(i);
         if (u && !u.value) pon(u, k.u);
@@ -304,6 +307,7 @@ if (location.protocol === 'ruster:') {
       };
       const k = await ipcRenderer.invoke('clave-pide', u?.value || '', ancla(i), espera.nueva(i, pone));
       if (k?.p) pone(k);
+      else if (!k && i.type !== 'password') direcciones(i);
     };
     // Una web puede poner el foco ella sola: solo cuenta si se acaba de pulsar o de teclear.
     addEventListener('focusin', e => navigator.userActivation?.isActive !== false && rellena(e), true);

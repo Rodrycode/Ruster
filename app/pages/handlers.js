@@ -8,6 +8,7 @@ const A = require('../windows/appearance'),
   C = require('../storage/columns'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
+  F = require('../storage/addresses'),
   G = require('../downloads/downloads'),
   H = require('../shield/phishing'),
   K = require('../storage/clipboard'),
@@ -174,6 +175,20 @@ const ORDENES = {
     if (o && D.claves.de(o).length) v.nueva(o + '/.well-known/change-password');
   },
   'clave-quita': x => D.claves.quita(x.o, x.u),
+  /// Los datos de contacto que se rellenan en los formularios.
+  direcciones: () => ({
+    posible: F.posible(),
+    campos: F.CAMPOS,
+    lista: F.lista().map(f => ({ ...f, resumen: F.resumen(f) })),
+    nunca: D.datos().sinDirecciones,
+  }),
+  'direccion-pon': x => F.pon(x || {}),
+  'direccion-quita': id => F.quita(String(id)),
+  'direccion-pregunta': o => {
+    const d = D.datos();
+    d.sinDirecciones = d.sinDirecciones.filter(x => x !== o);
+    D.guardar();
+  },
   'nunca-quita': x => {
     const d = D.datos();
     d.sinClaves = d.sinClaves.filter(o => o !== x);

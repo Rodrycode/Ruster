@@ -1221,6 +1221,20 @@ const P = {
         bot('Guardar', () => resp('guardar'), true),
       ),
     ),
+  'guardar-direccion': d =>
+    caja(
+      '',
+      el('h2', { textContent: d.cambia ? `¿Completar «${d.cambia}» con estos datos?` : '¿Guardar estos datos?' }),
+      el('p', { textContent: d.lineas.join('\n') }),
+      el('p', { textContent: 'Para rellenarlos la próxima vez. Quedan cifrados en tu equipo.' }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Nunca aquí', () => resp('nunca')),
+        bot('Ahora no', () => resp(null)),
+        bot('Guardar', () => resp('guardar'), true),
+      ),
+    ),
   /// Pegada a un campo de la web, que sigue teniendo el foco: las flechas las recoge windows/fill.js y aquí solo se marca.
   rellenar: d => {
     const pie = t => el('button', { className: 'ges', textContent: t, onclick: () => di('relleno-gestiona') });
@@ -1231,10 +1245,16 @@ const P = {
           'div',
           { className: 'lis' },
           ...d.lista.map((x, i) =>
-            el('button', { className: 'una', onclick: () => di('relleno-elige', i) }, el('b', { textContent: x.t })),
+            el(
+              'button',
+              { className: 'una', onclick: () => di('relleno-elige', i) },
+              el('b', { textContent: x.t }),
+              x.d && el('span', { textContent: x.d }),
+              x.r && el('small', { textContent: 'Rellena: ' + x.r }),
+            ),
           ),
         ),
-        pie('Contraseñas…'),
+        pie(d.que === 'cuentas' ? 'Contraseñas…' : 'Mis datos…'),
       );
     const n = el('output', { textContent: d.largo }),
       largo = el('input', { type: 'range', min: 8, max: d.max, value: d.largo, ariaLabel: 'Largo' }),

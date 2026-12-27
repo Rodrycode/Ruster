@@ -30,6 +30,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Buscar con una imagen** en Google Lens, Bing, TinEye o Yandex, con el botón derecho (#154).
 - **Marcadores**: sin nombre, en la barra se ve solo su icono; y cada uno puede abrirse de incógnito o con Tor. Con el inicio tradicional, la estrella guarda directamente en *Marcadores* (#125).
 - **Contraseñas**: buscar, ver, editar, añadir a mano y exportar. Antes de enseñar una, el equipo pregunta quién eres: tu clave en Linux, Touch ID o la clave en Mac y Windows Hello en Windows. Si una web tiene varias cuentas, eliges; y al registrarte, Ruster propone una segura (#95).
+- **Tus datos**: guarda nombre, correo, teléfono y dirección, cifrados, y rellena con ellos los formularios. La web no recibe nada hasta que eliges, y solo se rellena lo que se ve (#104).
 
 ## 0.8.3
 
