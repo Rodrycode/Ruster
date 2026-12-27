@@ -44,6 +44,7 @@ export const GRUPOS = [
   'window-closing',
   'browser-identity',
   'learned-sites',
+  'webassembly',
   'download-progress',
   'downloads',
   'torrents',
