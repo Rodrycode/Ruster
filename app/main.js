@@ -22,6 +22,7 @@ app.commandLine.appendSwitch('disable-features', 'WebAssemblyTrapHandler');
 // Con NVIDIA en Linux, cada fotograma de vídeo fallaba al compartirse por memoria de la gráfica y había que repetirlo.
 if (LINUX && fs.existsSync('/proc/driver/nvidia'))
   app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames');
+// Lo que sea de todos los perfiles y haga falta antes, como el idioma, se lee por encima de esto o en `PP.raiz()`, la del principal.
 const PP = require('./profiles/profiles');
 PP.elige(); // Desde aquí, la carpeta de datos es la del perfil.
 const web = require('./windows/web-app');
@@ -179,6 +180,7 @@ else {
     if (app.isPackaged) N.inicia();
     atajosDelSistema();
     require('./profiles/handlers').inicia();
+    require('./sync/handlers').inicia();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
     if (deSiempre()) return abre(l);
     if ((N.vuelve() || D.datos().restaurar) && previa.cuantas() && !l.length) abreSesion(previa.coge());

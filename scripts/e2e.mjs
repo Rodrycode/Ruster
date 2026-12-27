@@ -72,6 +72,7 @@ export const GRUPOS = [
   'streaming-ads',
   'updates',
   'profiles',
+  'sync',
 ];
 /// Estos bajan vídeos de verdad: pueden fallar por la conexión o porque la web no se fíe de ella.
 export const CON_INTERNET = ['media-button', 'download-progress'];

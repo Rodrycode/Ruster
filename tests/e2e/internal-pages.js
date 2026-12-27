@@ -181,6 +181,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       'Seguridad',
       'Conexión',
       'Perfiles',
+      'Sincronizar',
       'Traer mis cosas',
       'Acerca de',
     ],

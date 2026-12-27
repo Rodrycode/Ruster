@@ -680,9 +680,24 @@ function trae(t) {
   ponVista(x.vista);
   return n;
 }
+/// Para sync/content.js: cambia lo que haga falta de golpe. Lo de antes ya no se puede deshacer: volvería a poner lo que otro equipo quitó.
+function deFuera(f) {
+  f(datos(), { auto, asegura, nuevaColumna, viste, pinta, texto, ORDENES });
+  limpia();
+  hechos.length = 0;
+  D.guardar();
+  aviso();
+}
 module.exports = {
   COLORES,
   vale,
+  auto,
+  deFuera,
+  /// Las columnas y las páginas tal como se guardan.
+  crudo: () => {
+    const { columnas, paginas } = datos();
+    return { columnas, paginas };
+  },
   todas,
   recientes,
   marcadores,

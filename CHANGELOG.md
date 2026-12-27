@@ -33,6 +33,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Passkeys en este equipo**, en Linux y Mac: se guardan aquí, cifradas, y se usan con un PIN. Sin móvil, sin llave USB y sin cuenta en ningún sitio. Se ven y se borran en *Contraseñas* (#130).
 - **Entrar con el móvil y un código QR**: preparado, pero aún no sale. Se encenderá cuando el motor de Ruster lo ofrezca, y el equipo tendrá que tener Bluetooth 4.0 o más (#120).
 - **Perfiles**: trabajo, personal o lo que haga falta, cada uno con sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes. En *Ajustes* > *Perfiles*. Si no creas ninguno, todo sigue igual (#105).
+- **Sincronizar** columnas, marcadores y ajustes entre tus equipos por una carpeta común, cifrado y sin servidor. En *Ajustes* > *Sincronizar*. El historial, solo si lo pides; las contraseñas y las passkeys, nunca (#106).
 
 ## 0.8.3
 

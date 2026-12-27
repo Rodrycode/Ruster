@@ -50,6 +50,7 @@ const ORDENES = {
   ...require('./extension-handlers'),
   ...require('../updates/handlers').ordenes,
   ...require('../profiles/handlers').ordenes,
+  ...require('../sync/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
     if (!v.privada && previa.cuantas()) abreSesion(previa.coge(), v);
@@ -528,3 +529,4 @@ ipcMain.handle('pagina', (e, o, x) => {
   if (y?.p && e.senderFrame?.url.startsWith('ruster://error/') && !DE_ERROR.includes(o)) return;
   if (y?.p && Object.hasOwn(ORDENES, o)) return ORDENES[o](x, y);
 });
+module.exports = { ajuste: (k, v) => ORDENES.ajuste({ k, v }) };

@@ -169,7 +169,9 @@ const ya = () => {
       console.error(e);
     }
 };
+let cambios = 0;
 const guardar = () => {
+  cambios++;
   reloj ||= setTimeout(ya, 800);
 };
 
@@ -366,6 +368,8 @@ module.exports = {
   busca,
   datos,
   guardar,
+  /// Cuántas veces se ha cambiado algo: para saber si hay novedades sin mirarlo todo.
+  cambios: () => cambios,
   ya,
   origen,
   huesped,

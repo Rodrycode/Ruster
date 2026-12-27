@@ -637,3 +637,15 @@ section + section:not(:first-child) {
   width: 58px;
   text-align: center;
 }
+/* La frase de sincronizar: grande y que se pueda seleccionar. */
+.frase .palabras {
+  flex: 1;
+  font:
+    600 17px/1.7 ui-monospace,
+    monospace;
+  white-space: normal;
+  user-select: text;
+}
+.ojo {
+  box-shadow: inset 3px 0 0 #e3a27a;
+}

@@ -1,25 +1,10 @@
 // Perfiles: dos Ruster de verdad abiertos a la vez, cada uno con lo suyo.
-const { _electron } = require('playwright-core'),
-  fs = require('fs'),
+const fs = require('fs'),
+  otro = require('./second-process'),
   path = require('path'),
   { spawn } = require('child_process');
 const DATOS = process.env.DATA_DIR,
   LINUX = process.platform === 'linux';
-/// Abre otro proceso con ese perfil. `a.evaluate` habla con él.
-const otro = async (...args) => {
-  const a = await _electron.launch({
-    executablePath: process.env.ELECTRON,
-    args: [
-      ...(LINUX ? ['--ozone-platform=x11', '--disable-gpu'] : ['--use-mock-keychain']),
-      __dirname + '/launch.js',
-      ...args,
-    ],
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
-    timeout: 30000,
-    colorScheme: null,
-  });
-  return a;
-};
 require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, mira, va, U, TAMS, TEMA }) => {
   await tam(1200, 860);
   await R(() => {

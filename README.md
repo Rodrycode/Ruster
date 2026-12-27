@@ -52,6 +52,7 @@ Baja solo aquello para lo que tengas permiso.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - **Perfiles**: trabajo y personal por separado, cada uno con sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes.
+- **Sincronizar** columnas, marcadores y ajustes entre tus equipos, cifrado y sin servidor.
 - Varios iconos para la aplicación, o una imagen tuya.
 - Se actualiza desde dentro: avisa cuando hay una versión nueva y la instala si quieres.
 
@@ -225,6 +226,20 @@ Se crean en *Ajustes* > *Perfiles*. Cada uno tiene su carpeta de datos y su proc
 
 **Un perfil separa, no protege.** Quien use tu misma cuenta del equipo puede abrirlos todos, y en Linux y Mac comparten la clave del llavero. Para eso están las cuentas del sistema.
 
+### Sincronizar entre equipos
+
+En *Ajustes* > *Sincronizar*. No hay cuentas ni servidor de Ruster: eliges una carpeta que se vea desde todos tus equipos (de la nube, de la red o de un disco) y cada uno deja en ella un archivo cifrado con lo suyo. Ruster no se conecta a ninguna parte para esto; si la carpeta es de la nube, la sube su programa.
+
+1. En el primero, *Elegir carpeta*. Ruster te da una frase de ocho palabras. **Apúntala: si se pierde, no se puede recuperar.**
+2. En los demás, *Unir este equipo a otro*, con la frase y la misma carpeta.
+
+- **Se sincronizan** las columnas, los marcadores y los ajustes de aspecto y de uso. El historial, solo si lo activas.
+- **No salen del equipo** las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni *Acceso privado*.
+- Al empezar se guarda una copia: *Volver a como estaba* la recupera.
+- Quitar un equipo no borra lo que ya tenía copiado. Si lo has perdido, cambia también la frase.
+
+Es nuevo y su cifrado aún no lo ha revisado nadie de fuera. El formato está en [docs/sincronizar.md](docs/sincronizar.md).
+
 ### El tema
 
 En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
@@ -344,6 +359,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
 | `app/profiles/` | Los perfiles: cuál se abre, cómo se hablan entre ellos y lo que comparten |
+| `app/sync/` | Sincronizar entre equipos: el cifrado, cómo se junta y qué se lleva |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
 | `shield/` | El motor del escudo, en Rust, compilado a WebAssembly |
