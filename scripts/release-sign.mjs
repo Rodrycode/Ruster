@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { di, directo, haz, huella, sal, version } from './common.mjs';
+import { di, directo, haz, huella, lee, sal, version } from './common.mjs';
 import { PUBLICA, privada } from './release-key.mjs';
 
 const { EDICIONES, REPO, abre, archivo, claves, nombre, numeros } = createRequire(import.meta.url)(
@@ -39,6 +39,26 @@ export async function firma(carpeta, v, suya, publica) {
   return archivos;
 }
 
+/// Lo del borrador lo puede cambiar cualquiera con permiso para escribir en el repositorio; lo que guardó la compilación, no. Se firma solo si
+/// son iguales, byte a byte.
+export async function compara(borrador, compilado, v) {
+  for (const e of EDICIONES) {
+    const n = nombre(v, e),
+      f = path.join(compilado, n);
+    if (!fs.existsSync(f)) throw Error(`La compilación no guardó ${n}`);
+    if ((await huella(f)) !== (await huella(path.join(borrador, n))))
+      throw Error(`${n} no es el que salió de la compilación. No se firma: mira quién ha tocado el borrador.`);
+  }
+}
+/// La compilación de esa etiqueta: que haya acabado bien y que sea del código al que apunta la etiqueta ahora.
+export function deLaEtiqueta(l, v, commit) {
+  const x = l.find(x => x.headBranch === `v${v}` && x.event === 'push' && x.conclusion === 'success');
+  if (!x) throw Error(`No hay una compilación terminada y en verde de la etiqueta v${v}`);
+  if (x.headSha !== commit)
+    throw Error(`La etiqueta v${v} se ha movido después de compilar: apunta a ${commit}, y se compiló ${x.headSha}`);
+  return x.databaseId;
+}
+
 if (directo(import.meta)) {
   const args = process.argv.slice(2),
     suCarpeta = args.find(a => a.startsWith('--folder='))?.slice(9),
@@ -56,6 +76,22 @@ if (directo(import.meta)) {
     if (!suCarpeta) {
       di(`bajando los instaladores del borrador v${v}`);
       haz('gh', ['release', 'download', `v${v}`, ...deGitHub, '--dir', carpeta, '--pattern', `Ruster-${v}-*`]);
+    }
+    if (!suCarpeta) {
+      const l = JSON.parse(
+          lee('gh', [
+            ...['run', 'list', ...deGitHub, '--workflow', 'installers.yml', '--branch', `v${v}`],
+            ...['--json', 'databaseId,headBranch,headSha,event,conclusion'],
+          ]),
+        ),
+        id = deLaEtiqueta(l, v, lee('gh', ['api', `repos/${REPO}/commits/v${v}`, '--jq', '.sha'])),
+        otra = path.join(carpeta, 'compilado');
+      di(`comparando con lo que salió de la compilación ${id}`);
+      haz('gh', ['run', 'download', String(id), ...deGitHub, '--dir', otra]);
+      // Cada instalador viene en su carpeta.
+      for (const d of fs.readdirSync(otra))
+        for (const n of fs.readdirSync(path.join(otra, d))) fs.renameSync(path.join(otra, d, n), path.join(otra, n));
+      await compara(carpeta, otra, v);
     }
     for (const a of await firma(carpeta, v, suya, PUBLICA)) di(a.nombre, a.tam, a.sha256);
     if (suCarpeta) di(`hecho: ${path.join(carpeta, 'update.json')} y su firma`);

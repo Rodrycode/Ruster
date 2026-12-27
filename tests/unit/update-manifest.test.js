@@ -98,6 +98,28 @@ test('crear la clave y firmar los instaladores, de principio a fin', async t => 
   assert.ok(!fs.existsSync(path.join(d, 'update.json')), 'con una clave que no es la pareja no deja nada');
 });
 
+test('solo se firma lo que salió de la compilación de esa etiqueta', async t => {
+  const { compara, deLaEtiqueta } = await import('../../scripts/release-sign.mjs'),
+    d = fs.mkdtempSync(path.join(os.tmpdir(), 'compara-')),
+    [a, b] = ['borrador', 'compilado'].map(n => path.join(d, n));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+  for (const c of [a, b]) {
+    fs.mkdirSync(c);
+    for (const e of M.EDICIONES) fs.writeFileSync(path.join(c, M.nombre('0.9.0', e)), e);
+  }
+  await compara(a, b, '0.9.0');
+  fs.writeFileSync(path.join(a, M.nombre('0.9.0', 'Linux.deb')), 'Linux.dex');
+  await assert.rejects(compara(a, b, '0.9.0'), /no es el que salió/);
+  fs.rmSync(path.join(b, M.nombre('0.9.0', 'Linux.deb')));
+  await assert.rejects(compara(a, b, '0.9.0'), /no guardó/);
+
+  const x = { databaseId: 7, headBranch: 'v0.9.0', headSha: 'aaa', event: 'push', conclusion: 'success' };
+  assert.equal(deLaEtiqueta([x], '0.9.0', 'aaa'), 7);
+  assert.throws(() => deLaEtiqueta([x], '0.9.0', 'bbb'), /se ha movido/);
+  for (const y of [{ conclusion: 'failure' }, { event: 'workflow_dispatch' }, { headBranch: 'v0.8.3' }])
+    assert.throws(() => deLaEtiqueta([{ ...x, ...y }], '0.9.0', 'aaa'), /No hay una compilación/);
+});
+
 const publicada = (tag, x = {}) => ({
   tag_name: tag,
   prerelease: true,

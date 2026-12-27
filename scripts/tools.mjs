@@ -2,7 +2,7 @@
 // node scripts/tools.mjs SISTEMA CARPETA, con SISTEMA linux-x64, linux-arm64, win32-x64, win32-arm64, darwin-x64 o darwin-arm64
 import fs from 'node:fs';
 import path from 'node:path';
-import { PIEZAS, RAIZ, baja, descomprime, di, directo, haz, texto, versiones } from './common.mjs';
+import { PIEZAS, RAIZ, baja, descomprime, di, directo, haz, versiones } from './common.mjs';
 
 const GH = 'https://github.com';
 const DENO = {
@@ -43,37 +43,34 @@ async function deno(cual) {
   if (!fs.existsSync(f)) descomprime(zip, d);
   return f;
 }
-/// Quien hace el FFmpeg de Windows solo guarda sus versiones unos días, así que esta no se puede fijar: se usa la última y se compara con su lista de huellas.
+/// La última de cada mes se guarda unos dos años. Las de cada día, no: no sirven para fijar.
 async function ffmpegWindows(cual) {
-  const G = `${GH}/yt-dlp/FFmpeg-Builds/releases/download/latest`,
-    n = `ffmpeg-master-latest-${cual === 'win32-arm64' ? 'winarm64' : 'win64'}-gpl-shared.zip`,
-    d = path.join(PIEZAS, 'ff', cual);
+  const { version, sha256 } = versiones().ffmpegWindows,
+    { archivo, sha } = sha256[cual],
+    d = path.join(PIEZAS, 'ff', version, cual),
+    zip = await baja(`${GH}/yt-dlp/FFmpeg-Builds/releases/download/${version}/${archivo}`, `${d}.zip`, sha);
   if (!fs.existsSync(path.join(d, 'listo'))) {
-    const sha = (await texto(`${G}/checksums.sha256`))
-      .split('\n')
-      .find(l => l.trim().endsWith(` ${n}`))
-      ?.split(' ')[0];
-    if (!sha) throw Error(`No está la huella de ${n}`);
     fs.rmSync(d, { recursive: true, force: true });
-    fs.rmSync(`${d}.zip`, { force: true });
-    descomprime(await baja(`${G}/${n}`, `${d}.zip`, sha), d);
+    descomprime(zip, d);
     fs.writeFileSync(path.join(d, 'listo'), '');
   }
   const [dentro] = fs.readdirSync(d).filter(x => x.startsWith('ffmpeg-'));
   return path.join(d, dentro);
 }
-/// El de Mac no publica huellas: se comprueba la firma de Apple de su autor, Martin Riedl.
+/// Además de la huella, se comprueba la firma de Apple de su autor, Martin Riedl.
 async function ffmpegMac(cual) {
   const a = cual === 'darwin-arm64' ? 'arm64' : 'amd64',
-    d = path.join(PIEZAS, 'ff', cual),
+    { version, sha256 } = versiones().ffmpegMac[cual],
+    d = path.join(PIEZAS, 'ff', version, cual),
     l = ['ffmpeg', 'ffprobe'].map(n => path.join(d, n));
   if (!fs.existsSync(path.join(d, 'listo'))) {
     fs.rmSync(d, { recursive: true, force: true });
     for (const n of ['ffmpeg', 'ffprobe'])
       descomprime(
         await baja(
-          `https://ffmpeg.martin-riedl.de/redirect/latest/macos/${a}/release/${n}.zip`,
+          `https://ffmpeg.martin-riedl.de/download/macos/${a}/${version}/${n}.zip`,
           path.join(d, `${n}.zip`),
+          sha256[n],
         ),
         d,
       );
