@@ -731,7 +731,7 @@ test('perder el estado de un equipo no devuelve lo viejo a los demás', async ()
   // Solo queda el archivo propio: también vale.
   await b('C.titula("https://uno.test", "De b")');
   await todos(b, a);
-  fs.rmSync(archivos(c).find(f => !f.includes('x')) && path.join(dentroDe(c), (await conf(a)).id + '.rus'));
+  fs.rmSync(path.join(dentroDe(c), (await conf(a)).id + '.rus'));
   await b('D.datos().paginas[0].propio = "Viejo"; return 1');
   await b(pierde);
   await b.ya();
