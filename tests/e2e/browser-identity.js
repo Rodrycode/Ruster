@@ -7,7 +7,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
   });
   const l = [],
     h = http.createServer((q, r) => {
-      l.push([q.url, q.headers['user-agent'], 'http://' + q.headers.host]);
+      l.push([q.url, q.headers['user-agent'], 'http://' + q.headers.host, q.headers]);
       if (q.url.startsWith('/ir?')) {
         r.writeHead(302, { location: q.url.slice(4) });
         return r.end();
@@ -48,6 +48,31 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
     );
   };
   await mira(await va(S), 'normal');
+  // Lo que lleva cualquier Chromium y Electron no manda. Tiene que decir lo mismo que la página.
+  {
+    const p = await va(S + 'pnormal'),
+      c = l.find(y => y[0] === '/pnormal')?.[3] || {},
+      j = await p.evaluate(() => {
+        const d = navigator.userAgentData;
+        return {
+          marcas: d.brands.map(b => `"${b.brand}";v="${b.version}"`).join(', '),
+          movil: d.mobile ? '?1' : '?0',
+          sistema: `"${d.platform}"`,
+          nombre: navigator.userAgent,
+        };
+      });
+    ok(
+      'las cabeceras Sec-CH-UA dicen lo mismo que la página',
+      c['sec-ch-ua'] === j.marcas && c['sec-ch-ua-mobile'] === j.movil && c['sec-ch-ua-platform'] === j.sistema,
+      [c, j],
+    );
+    ok('la versión, recortada', /Chrome\/\d+\.0\.0\.0 /.test(j.nombre) && c['user-agent'] === j.nombre, j.nombre);
+    await p.evaluate(() => fetch('/pistas-fetch'));
+    ok('también en lo que pide la página', !!l.find(y => y[0] === '/pistas-fetch')?.[3]['sec-ch-ua']);
+    const seg = `http://otra.test:${h.address().port}/sin-cifrar`;
+    await va(seg);
+    ok('sin cifrar no se mandan', !l.find(y => y[0] === '/sin-cifrar')?.[3]['sec-ch-ua']);
+  }
   // A las webs de honest-sites.js se les dice Electron, en la cabecera y en la página. Aquí, a una inventada: no depende de Google.
   const SI = `http://sincera.test:${h.address().port}/`,
     NO = `http://sincera.test.otra.test:${h.address().port}/`,
