@@ -10,7 +10,8 @@ cat > $T/usr/bin/ruster <<'X'
 # «ruster --mcp» es el puente para que Claude maneje el navegador; lo demás abre el navegador.
 D=/opt/ruster
 if [ "$1" = --mcp ]; then ELECTRON_RUN_AS_NODE=1 RUSTER_COMMAND="$0" exec $D/ruster $D/resources/app/claude/mcp.js; fi
-unset ELECTRON_RUN_AS_NODE
+# Discord y otros dejan puesta CHROME_DESKTOP al abrir un enlace, y con ella heredada el motor se cae al arrancar.
+unset ELECTRON_RUN_AS_NODE CHROME_DESKTOP
 exec $D/ruster "$@"
 X
 cat > $T/usr/share/applications/com.yuanxrodry.ruster.desktop <<'X'
