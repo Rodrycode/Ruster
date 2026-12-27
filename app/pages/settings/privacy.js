@@ -3,14 +3,14 @@
 const alSalir = d => {
   const s = { ...d.alSalir },
     menos = el('div', { className: 'sigue' }),
-    casilla = (k, t, n) =>
+    casilla = (k, que, n) =>
       fila(
-        txt(t, n, 1),
+        txt(que, n, 1),
         el('input', {
           type: 'checkbox',
           className: 'i',
           checked: s[k],
-          ariaLabel: 'Al cerrar, borrar: ' + t,
+          ariaLabel: t('privacidad.alCerrarBorrar', { que }),
           onchange: async e => {
             s[k] = e.target.checked;
             await di('al-salir', { k, v: s[k] });
@@ -21,7 +21,11 @@ const alSalir = d => {
   function pinta(l) {
     d.conservan = l;
     if (!s.cookies) return menos.replaceChildren();
-    const web = el('input', { type: 'text', placeholder: 'ejemplo.com', ariaLabel: 'Web que se conserva' });
+    const web = el('input', {
+      type: 'text',
+      placeholder: t('comun.ejemplo'),
+      ariaLabel: t('privacidad.webConservada'),
+    });
     menos.replaceChildren(
       el(
         'form',
@@ -30,18 +34,18 @@ const alSalir = d => {
           onsubmit: async e => {
             e.preventDefault();
             const n = await di('conserva', { web: web.value, si: true });
-            if (!n) return avisa('Escribe la dirección de una web');
+            if (!n) return avisa(t('privacidad.escribeWeb'));
             pinta([...new Set([...l, n])].sort());
           },
         },
-        txt('Menos en estas webs', 'Conservan la sesión, con todas sus direcciones', 1),
+        txt(t('privacidad.menosEn'), t('privacidad.menosEnNota'), 1),
         web,
-        el('button', { className: 'b', textContent: 'Añadir' }),
+        el('button', { className: 'b', textContent: t('comun.anadir') }),
       ),
       ...l.map(n =>
         fila(
           txt(n),
-          quita('Quitar', async () => {
+          quita(t('comun.quitar'), async () => {
             await di('conserva', { web: n, si: false });
             pinta(l.filter(x => x !== n));
           }),
@@ -53,20 +57,20 @@ const alSalir = d => {
   return el(
     'section',
     {},
-    casilla(
-      'historial',
-      'Historial',
-      'También la lista de descargas y, si no sigues donde lo dejaste, las pestañas abiertas',
-    ),
-    casilla('cookies', 'Cookies y datos de las webs', 'Cierra tus sesiones. Al reiniciar para actualizar no se borra'),
-    casilla('cache', 'Archivos temporales'),
+    casilla('historial', t('privacidad.historial'), t('privacidad.historialNota')),
+    casilla('cookies', t('privacidad.cookiesYDatos'), t('privacidad.cookiesYDatosNota')),
+    casilla('cache', t('privacidad.temporales')),
     menos,
   );
 };
 /// Todas las que han dejado cookies. Pueden ser cientos: salen unas pocas y se busca.
 const datosDeWebs = () => {
   const DE_UNA_VEZ = 10,
-    busca = el('input', { type: 'search', placeholder: 'Buscar una web', ariaLabel: 'Buscar entre las webs' }),
+    busca = el('input', {
+      type: 'search',
+      placeholder: t('privacidad.buscarWeb'),
+      ariaLabel: t('privacidad.buscarEntre'),
+    }),
     lista = el('div', { className: 'sigue' });
   let webs = [],
     cuantas = DE_UNA_VEZ;
@@ -78,18 +82,16 @@ const datosDeWebs = () => {
         .replace(/\/.*$/, ''),
       l = webs.filter(x => x.web.includes(q) || q.endsWith('.' + x.web)),
       borra = x =>
-        quita('Borrar', async () => {
+        quita(t('comun.borrar'), async () => {
           await di('web-borra', x);
           await trae();
         });
     lista.replaceChildren(
-      ...l
-        .slice(0, cuantas)
-        .map(x => fila(txt(x.web, x.cookies === 1 ? '1 cookie' : `${x.cookies} cookies`), borra(x.web))),
+      ...l.slice(0, cuantas).map(x => fila(txt(x.web, t('privacidad.cookies', { n: x.cookies })), borra(x.web))),
       ...(l.length > cuantas
         ? [
             fila(
-              bot(`Ver más (quedan ${l.length - cuantas})`, () => {
+              bot(t('comun.verMas', { n: l.length - cuantas }), () => {
                 cuantas += 50;
                 pinta();
               }),
@@ -100,8 +102,8 @@ const datosDeWebs = () => {
       ...(!l.length
         ? [
             /^[^\s.]+(\.[^\s.]+)+$/.test(q)
-              ? fila(txt(q, 'No tiene cookies, pero puede haber guardado otros datos', 1), borra(q))
-              : fila(txt(q ? 'Ninguna con ese nombre' : 'Ninguna web ha dejado cookies')),
+              ? fila(txt(q, t('privacidad.sinCookies'), 1), borra(q))
+              : fila(txt(q ? t('privacidad.ningunaAsi') : t('privacidad.ninguna'))),
           ]
         : []),
     );
@@ -118,7 +120,7 @@ const datosDeWebs = () => {
   return el(
     'section',
     {},
-    fila(txt('Cookies y datos guardados', 'Borrar los de una web cierra tu sesión solo en ella', 1), busca),
+    fila(txt(t('privacidad.datosGuardados'), t('privacidad.datosGuardadosNota'), 1), busca),
     lista,
   );
 };
@@ -126,20 +128,16 @@ const tercero = d => {
   const como = el('small', { className: 'largo' }),
     pinta = si =>
       (como.textContent =
-        'Las que deja una web metida dentro de otra, y que sirven para seguirte. Algún inicio de sesión, comentario o vídeo incrustado puede fallar. Vale para todas las webs.' +
-        (si === d.terceros.activo
-          ? ''
-          : si
-            ? ' Se bloquearán cuando vuelvas a abrir Ruster.'
-            : ' Dejarán de bloquearse cuando vuelvas a abrir Ruster.'));
+        t('privacidad.tercerosNota') +
+        (si === d.terceros.activo ? '' : si ? ' ' + t('privacidad.tercerosSi') : ' ' + t('privacidad.tercerosNo')));
   pinta(d.bloqueaTerceros);
   return fila(
-    el('div', {}, el('p', { textContent: 'Bloquear las cookies de terceros' }), como),
+    el('div', {}, el('p', { textContent: t('privacidad.terceros') }), como),
     el('input', {
       type: 'checkbox',
       className: 'i',
       checked: d.bloqueaTerceros,
-      ariaLabel: 'Bloquear las cookies de terceros',
+      ariaLabel: t('privacidad.terceros'),
       onchange: e => {
         aj('bloqueaTerceros', e.target.checked);
         pinta(e.target.checked);
@@ -147,14 +145,14 @@ const tercero = d => {
     }),
   );
 };
-seccion('privacidad', 'Privacidad', d => {
+seccion('privacidad', t('privacidad.titulo'), d => {
   const c = { historial: 1, cookies: 0, cache: 1, permisos: 0 },
-    marca = (k, t) =>
+    marca = (k, que) =>
       el(
         'label',
         { style: 'margin-right:16px;display:inline-block' },
         el('input', { type: 'checkbox', checked: !!c[k], onchange: e => (c[k] = e.target.checked) }),
-        ' ' + t,
+        ' ' + que,
       );
   const per = Object.entries(d.permisos);
   return [
@@ -165,34 +163,37 @@ seccion('privacidad', 'Privacidad', d => {
         el(
           'div',
           {},
-          el('p', { textContent: 'Borrar datos de navegación' }),
+          el('p', { textContent: t('privacidad.borrarDatos') }),
           el(
             'div',
             { style: 'margin-top:8px' },
-            marca('historial', 'Historial'),
-            marca('cookies', 'Cookies (cierra tus sesiones)'),
-            marca('cache', 'Archivos temporales'),
-            marca('permisos', 'Permisos'),
+            marca('historial', t('privacidad.historial')),
+            marca('cookies', t('privacidad.cookiesSesiones')),
+            marca('cache', t('privacidad.temporales')),
+            marca('permisos', t('privacidad.permisos')),
           ),
         ),
-        bot('Borrar', () => di('borrar', c).then(ver)),
+        bot(t('comun.borrar'), () => di('borrar', c).then(ver)),
       ),
     ),
-    el('h2', { textContent: 'Al cerrar Ruster' }),
+    el('h2', { textContent: t('privacidad.alCerrar') }),
     alSalir(d),
-    el('h2', { textContent: 'Datos de las webs' }),
+    el('h2', { textContent: t('privacidad.datosWebs') }),
     datosDeWebs(),
     d.terceros.posible && el('section', {}, tercero(d)),
     per.length > 0 && [
-      el('h2', { textContent: 'Permisos de las webs' }),
+      el('h2', { textContent: t('privacidad.permisosWebs') }),
       el(
         'section',
         {},
         per.map(([k, v]) => {
           const [o, p] = k.split('|');
           return fila(
-            txt(o.replace(/^https?:\/\//, ''), (v ? 'Puede ' : 'No puede ') + (d.nombres[p] || p)),
-            quita('Quitar', async () => {
+            txt(
+              o.replace(/^https?:\/\//, ''),
+              t(v ? 'privacidad.puede' : 'privacidad.noPuede', { que: d.nombres[p] || p }),
+            ),
+            quita(t('comun.quitar'), async () => {
               await di('permiso-quita', k);
               ver();
             }),

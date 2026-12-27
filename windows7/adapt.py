@@ -16,7 +16,7 @@ for p, _, fs in os.walk(D):
         if f.endswith('.js') and f not in ('compat.js', 'webtorrent.js'):
             t = open(f'{p}/{f}', encoding='utf-8').read(); assert not re.search(r"\{[^}]*WebContentsView[^}]*\} = require\('electron'\)", t), f
 # Las extensiones piden un motor más nuevo: ni la página ni su enlace.
-cambia('pages/common.js', ("    extensiones: 'Extensiones',\n", ''))
+cambia('pages/common.js', ("    extensiones: t('paginas.extensiones'),\n", ''))
 shutil.rmtree(D + '/extensions/generated', ignore_errors=True)
 # Este motor no tiene executeInMainWorld. Lo que se pasa como función va por un puente con nombre al azar.
 cambia('preload.js', ("contextBridge.executeInMainWorld({ func, args });", """const a = args.map(x => {

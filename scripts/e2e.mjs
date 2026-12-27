@@ -22,6 +22,7 @@ export const GRUPOS = [
   'side-shortcuts',
   'internal-pages',
   'theme',
+  'language',
   'home-columns',
   'home-saving',
   'home-classic',

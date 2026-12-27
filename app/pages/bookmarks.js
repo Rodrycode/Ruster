@@ -1,9 +1,9 @@
 // ruster://favoritos/
-const COMO = { '': 'Como la ventana', incognito: 'De incógnito', tor: 'Con Tor' };
+const COMO = { '': t('marcadores.como.ventana'), incognito: t('comun.deIncognito'), tor: t('comun.conTor') };
 /// Una casilla en lugar de lo que hubiera, para escribir un nombre. Intro lo da y Escape lo deja.
 const escribe = (donde, valor, f) => {
   let ya;
-  const q = el('input', { type: 'text', value: valor, maxLength: 60, ariaLabel: 'Nombre de la carpeta' }),
+  const q = el('input', { type: 'text', value: valor, maxLength: 60, ariaLabel: t('marcadores.nombreCarpeta') }),
     fin = async si => {
       if (ya) return;
       ya = 1;
@@ -33,59 +33,59 @@ pagina(async () => {
       (f.soloIcono || f.modo) &&
         el('small', {
           className: 'como',
-          textContent: [f.soloIcono && 'Solo icono', f.modo && COMO[f.modo]].filter(Boolean).join(' · '),
+          textContent: [f.soloIcono && t('marcadores.soloIcono'), f.modo && COMO[f.modo]].filter(Boolean).join(' · '),
         }),
       carpetas.length > 0 &&
         el(
           'select',
           {
-            ariaLabel: 'Carpeta de ' + f.titulo,
+            ariaLabel: t('marcadores.carpetaDe', { titulo: f.titulo }),
             onchange: e => {
               f.carpeta = e.target.value;
               pon();
             },
           },
-          [{ id: '', nombre: 'Sin carpeta' }, ...carpetas].map(k =>
+          [{ id: '', nombre: t('marcadores.sinCarpeta') }, ...carpetas].map(k =>
             el('option', { value: k.id, textContent: k.nombre, selected: k.id === (f.carpeta || '') }),
           ),
         ),
-      quita('Subir', () => {
+      quita(t('marcadores.subir'), () => {
         if (i) {
           l.splice(l.indexOf(f), 1);
           l.splice(l.indexOf(suyas[i - 1]), 0, f);
           pon();
         }
       }),
-      quita('Editar', () => {
-        const t = el('input', {
+      quita(t('comun.editar'), () => {
+        const nombre = el('input', {
             type: 'text',
             value: f.soloIcono ? '' : f.titulo,
             placeholder: f.titulo,
-            ariaLabel: 'Nombre. Vacío, en la barra se ve solo el icono',
+            ariaLabel: t('marcadores.nombreVacio'),
             style: 'flex:1;min-width:120px',
           }),
           m = el(
             'select',
-            { ariaLabel: 'Cómo se abre' },
+            { ariaLabel: t('marcadores.comoSeAbre') },
             Object.entries(COMO).map(([value, textContent]) =>
               el('option', { value, textContent, selected: value === (f.modo || '') }),
             ),
           ),
           u = el('input', { type: 'text', value: f.url, style: 'flex:2;min-width:160px' });
         r.replaceChildren(
-          t,
+          nombre,
           u,
           m,
-          bot('Guardar', () => {
-            f.soloIcono = !t.value.trim();
+          bot(t('comun.guardar'), () => {
+            f.soloIcono = !nombre.value.trim();
             f.modo = m.value;
-            f.titulo = t.value.trim() || f.titulo;
+            f.titulo = nombre.value.trim() || f.titulo;
             f.url = u.value;
             pon();
           }),
         );
       }),
-      quita('Quitar', () => {
+      quita(t('comun.quitar'), () => {
         l.splice(l.indexOf(f), 1);
         pon();
       }),
@@ -96,7 +96,7 @@ pagina(async () => {
   const nueva = el(
       'span',
       {},
-      bot('Nueva carpeta…', () => escribe(nueva, '', n => di('carpeta-crea', n))),
+      bot(t('marcadores.nuevaCarpeta'), () => escribe(nueva, '', n => di('carpeta-crea', n))),
     ),
     sueltas = de('');
   return [
@@ -104,11 +104,11 @@ pagina(async () => {
       'div',
       { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px' },
       nueva,
-      bot('Importar de otro navegador…', async () => {
+      bot(t('marcadores.importar'), async () => {
         avisa(await di('favoritos-trae'));
         ver();
       }),
-      bot('Guardar en un archivo…', async () => avisa(await di('favoritos-saca'))),
+      bot(t('marcadores.guardarArchivo'), async () => avisa(await di('favoritos-saca'))),
     ),
     carpetas.map(k => {
       const suyas = de(k.id),
@@ -117,21 +117,21 @@ pagina(async () => {
           {},
           k.nombre,
           el('a', {
-            textContent: 'Cambiar nombre',
+            textContent: t('comun.cambiarNombre'),
             onclick: () => escribe(h, k.nombre, nombre => di('carpeta-nombra', { id: k.id, nombre })),
           }),
           el('a', {
-            textContent: 'Quitar carpeta',
+            textContent: t('marcadores.quitarCarpeta'),
             onclick: async () => {
               await di('carpeta-quita', k.id);
               ver();
             },
           }),
         );
-      return [h, suyas.length ? el('section', {}, suyas.map(una)) : nada('Vacía')];
+      return [h, suyas.length ? el('section', {}, suyas.map(una)) : nada(t('marcadores.vacia'))];
     }),
-    carpetas.length > 0 && sueltas.length > 0 && el('h2', { textContent: 'Sin carpeta' }),
+    carpetas.length > 0 && sueltas.length > 0 && el('h2', { textContent: t('marcadores.sinCarpeta') }),
     sueltas.length > 0 && el('section', {}, sueltas.map(una)),
-    !l.length && !carpetas.length && nada('Pulsa la estrella de la barra y marca Marcadores para tener aquí una web'),
+    !l.length && !carpetas.length && nada(t('marcadores.vacio')),
   ];
 });

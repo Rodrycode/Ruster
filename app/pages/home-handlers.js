@@ -6,11 +6,12 @@ const C = require('../storage/columns'),
   D = require('../storage/data'),
   K = require('../storage/clipboard'),
   V = require('../windows/window'),
-  previa = require('../storage/previous-session');
+  previa = require('../storage/previous-session'),
+  { t } = require('../i18n');
 
 /// Escrita a mano, sin https:// si se quiere. Una búsqueda no vale: aquí hace falta una dirección.
-const direccion = t => {
-  const s = String(t ?? '').trim(),
+const direccion = escrita => {
+  const s = String(escrita ?? '').trim(),
     u = D.direccion(s);
   return s && C.vale(u) && u !== D.busca(s) ? u : '';
 };
@@ -59,22 +60,22 @@ const ORDENES = {
   'inicio-vista': x => C.ponVista(x),
   deshacer: () => C.deshace(),
   'columnas-saca': async (_, { v }) => {
-    const r = await dialog.showSaveDialog(v.w, { defaultPath: 'columnas-ruster.json' });
+    const r = await dialog.showSaveDialog(v.w, { defaultPath: t('inicio.archivoColumnas') });
     if (!r.filePath) return;
     fs.writeFileSync(r.filePath, C.saca(), { mode: 0o600 });
-    return 'Columnas guardadas en el archivo';
+    return t('inicio.columnasGuardadas');
   },
   'columnas-trae': async (_, { v }) => {
     const r = await dialog.showOpenDialog(v.w, {
-      title: 'Archivo de columnas',
-      filters: [{ name: 'Columnas de Ruster', extensions: ['json'] }],
+      title: t('inicio.tituloArchivo'),
+      filters: [{ name: t('inicio.columnasDeRuster'), extensions: ['json'] }],
       properties: ['openFile'],
     });
     if (!r.filePaths[0]) return;
     const n = C.trae(fs.readFileSync(r.filePaths[0], 'utf8'));
-    if (n === null) return 'Ese archivo no es de columnas de Ruster';
+    if (n === null) return t('inicio.noEsDeColumnas');
     V.traeIconos(true);
-    return n ? `Páginas añadidas: ${n}` : 'Columnas al día: no había páginas nuevas';
+    return n ? t('inicio.paginasAnadidas', { n }) : t('inicio.columnasAlDia');
   },
 };
 module.exports = {

@@ -1,25 +1,25 @@
 <!doctype html>
 <html lang="es">
-  <meta charset="utf-8" /><title>Nueva pestaña</title>
+  <meta charset="utf-8" /><title data-t="comun.nuevaPestana"></title>
   <!--__CSS__-->
   <body>
     <header id="alto">
       <h1>R<i>u</i>ster</h1>
       <form role="search">
-        <input name="q" type="text" autocomplete="off" spellcheck="false" aria-label="Buscar" />
+        <input name="q" type="text" autocomplete="off" spellcheck="false" data-t-aria-label="comun.buscar" />
         <div id="res" hidden></div>
       </form>
       <div id="botones">
-        <button id="r" hidden>Recuperar sesión anterior</button>
+        <button id="r" hidden data-t="inicio.recuperar"></button>
         <a
           id="donar"
           href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;no_shipping=1&amp;business=yuanxvalencia%40gmail.com&amp;item_name=Ruster&amp;amount=5.00&amp;currency_code=EUR"
-          title="Apoya Ruster con un donativo de 5 €"
-          >♥ Apoyar</a
-        >
+          data-t-title="inicio.donativo"
+          data-t="inicio.apoyar"
+        ></a>
       </div>
     </header>
-    <div id="saltos" role="group" aria-label="Ir a una columna"></div>
+    <div id="saltos" role="group" data-t-aria-label="inicio.irAColumna"></div>
     <main id="cols"></main>
     <div id="av" role="status"></div>
     <!--__JS__-->

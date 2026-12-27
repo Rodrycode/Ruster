@@ -60,7 +60,7 @@ export default [
     ],
     languageOptions: {
       sourceType: 'script',
-      globals: { ...globals.browser, ruster: 'readonly', codigoQR: 'readonly', Filas: 'off' },
+      globals: { ...globals.browser, ruster: 'readonly', t: 'readonly', codigoQR: 'readonly', Filas: 'off' },
     },
     rules: reglas,
   },
@@ -76,10 +76,15 @@ export default [
   },
   { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly', Dibujos: 'readonly' } } },
   { files: ['app/ui/toolbar.js'], languageOptions: { globals: { Dibujos: 'readonly', Casilla: 'readonly' } } },
+  // Vale para el proceso principal y para las páginas.
+  {
+    files: ['app/i18n/t.js'],
+    languageOptions: { globals: { ...globals.node, document: 'readonly', ruster: 'readonly' } },
+  },
   // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.
   {
     files: ['app/pages/**/*.js'],
-    ignores: ['app/pages/{serve,handlers,home-handlers}.js', 'app/pages/home/'],
+    ignores: ['app/pages/{serve,handlers,home-handlers,extension-handlers}.js', 'app/pages/home/'],
     languageOptions: {
       sourceType: 'script',
       globals: {
@@ -89,6 +94,7 @@ export default [
         di: 'readonly',
         main: 'readonly',
         qui: 'readonly',
+        t: 'readonly',
         T: 'readonly',
         el: 'readonly',
         avisa: 'readonly',
@@ -105,12 +111,13 @@ export default [
         seccion: 'readonly',
         aj: 'readonly',
         int: 'readonly',
+        filaIdioma: 'readonly',
       },
     },
     rules: reglas,
   },
   {
-    files: ['app/pages/common.js', 'app/pages/settings/common.js'],
+    files: ['app/pages/common.js', 'app/pages/settings/{common,language}.js'],
     rules: { 'no-unused-vars': 'off', 'no-redeclare': 'off' },
   },
   // La de inicio, igual, pero con sus propias piezas: cada una usa lo de las otras.
@@ -124,6 +131,7 @@ export default [
           [
             ...[
               'ruster',
+              't',
               'di',
               '$',
               'el',

@@ -4,7 +4,8 @@ const { ipcMain } = require('electron');
 const D = require('../storage/data'),
   L = require('../storage/passkeys'),
   { dibujo } = require('./qr'),
-  { deWC } = require('./window');
+  { deWC } = require('./window'),
+  { t } = require('../i18n');
 // El código para el móvil lo da el motor, si sabe (electron/electron#55427). Mientras no lo dé, nada de esto se enciende y el aviso dice
 // que no se puede. Se guarda con la página que lo pidió: es de un solo uso y no vale para otra.
 const codigos = new WeakMap(),
@@ -122,12 +123,12 @@ async function conMaestra(y, p, datos) {
     if (typeof pin !== 'string') return null;
     if (nuevo) {
       if (L.vale(pin)) return L.estrena(pin);
-      error = `Pon al menos ${L.MINIMO} letras o cifras.`;
+      error = t('passkeys.pinCorto', { n: L.MINIMO });
       continue;
     }
     const m = await L.entra(pin);
     if (m) return m;
-    error = 'Ese no es el PIN.';
+    error = t('passkeys.pinMal');
   }
 }
 /// Con la de este equipo. Contesta lo que recibirá la web, o `true` si se deja.
@@ -140,7 +141,7 @@ async function usa(e, y, p, id, crea, a) {
       i = await y.v.pide(p, 'cuenta-passkey', {
         id,
         origen,
-        lista: a.llaves.map(c => ({ nombre: c.nombre || c.usuario || 'Sin nombre', de: c.usuario || '' })),
+        lista: a.llaves.map(c => ({ nombre: c.nombre || c.usuario || t('passkeys.sinNombre'), de: c.usuario || '' })),
       });
     x = a.llaves[i];
     if (!x) return true;
@@ -198,7 +199,7 @@ async function cuentas(d, sigue) {
       cierra(y.p);
       const i = await y.v.pide(y.p, 'cuenta-passkey', {
         origen: d.relyingPartyId,
-        lista: d.accounts.map(c => ({ nombre: c.displayName || c.name || 'Sin nombre', de: c.name || '' })),
+        lista: d.accounts.map(c => ({ nombre: c.displayName || c.name || t('passkeys.sinNombre'), de: c.name || '' })),
       });
       id = d.accounts[i]?.credentialId ?? null;
     }

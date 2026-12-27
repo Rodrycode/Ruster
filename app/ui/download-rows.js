@@ -59,14 +59,14 @@ const Filas = (() => {
     nom.onclick = ic.onclick = () => {
       if (d.estado === 'completed' && !d.falta) hace('abrir', d.id);
     };
-    const bot = (o, t, dibujo, letra) => {
+    const bot = (o, dice, dibujo, letra) => {
       const b = el(
         'button',
-        { title: t, className: letra ? 'tx' : '', onclick: () => hace(o, d.id) },
+        { title: dice, className: letra ? 'tx' : '', onclick: () => hace(o, d.id) },
         dibujo && svg(dibujo),
         letra && el('span', { textContent: letra }),
       );
-      b.setAttribute('aria-label', t + ': ' + d.nombre);
+      b.setAttribute('aria-label', dice + ': ' + d.nombre);
       return b;
     };
     f.pinta = x => {
@@ -90,7 +90,7 @@ const Filas = (() => {
       nom.title = x.ruta || x.nombre;
       if (tx.textContent !== x.texto) tx.textContent = x.texto;
       tx.title = x.texto;
-      eti.textContent = x.tipo === 'torrent' ? 'Torrent' : '';
+      eti.textContent = x.tipo === 'torrent' ? t('descargas.torrent') : '';
       f.className =
         'de ' +
         estado +
@@ -112,18 +112,21 @@ const Filas = (() => {
       const l =
         bien && !x.falta
           ? [
-              ['abrir', 'Abrir', null, 'Abrir'],
-              ['carpeta', 'Abrir la carpeta que lo contiene', 'carpeta', 'Carpeta'],
-              ['quitar', 'Quitar de la lista', 'quitar'],
+              ['abrir', t('comun.abrir'), null, t('comun.abrir')],
+              ['carpeta', t('descargas.abrirSuCarpeta'), 'carpeta', t('comun.carpeta')],
+              ['quitar', t('descargas.quitarLista'), 'quitar'],
             ]
           : va
             ? [
-                x.pausa && (x.pausada ? ['pausa', 'Seguir', 'seguir'] : ['pausa', 'Pausar', 'pausa']),
-                ['cancelar', 'Cancelar', 'quitar'],
+                x.pausa &&
+                  (x.pausada ? ['pausa', t('descargas.seguir'), 'seguir'] : ['pausa', t('descargas.pausar'), 'pausa']),
+                ['cancelar', t('comun.cancelar'), 'quitar'],
               ]
             : [
-                x.sigue ? ['seguir', 'Seguir', 'seguir'] : x.otra && ['otra', 'Probar otra vez', 'otra', 'Reintentar'],
-                ['quitar', 'Quitar de la lista', 'quitar'],
+                x.sigue
+                  ? ['seguir', t('descargas.seguir'), 'seguir']
+                  : x.otra && ['otra', t('descargas.probarOtraVez'), 'otra', t('descargas.reintentar')],
+                ['quitar', t('descargas.quitarLista'), 'quitar'],
               ];
       const n = l
         .filter(Boolean)

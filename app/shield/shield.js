@@ -73,22 +73,22 @@ const actualizar = () => {
     enMarcha = hazlo()
       .then(
         r => {
-          di('Al día');
+          di('al-dia');
           return r;
         },
         e => {
-          di('Sin actualizar');
+          di('mal');
           throw e;
         },
       )
       .finally(() => {
         enMarcha = null;
       });
-    di('Actualizando…');
+    di('va');
   }
   return enMarcha;
 };
-/// Lo que se lee junto al escudo. El resultado se queda hasta que se haya podido ver: diez segundos con Ruster delante.
+/// Cómo van las listas, para el escudo de la barra: «va», «al-dia», «mal» o nada. El resultado se queda hasta que se haya podido ver: diez segundos con Ruster delante.
 let aviso = '',
   oye = () => {},
   relojAviso;
@@ -96,7 +96,7 @@ function di(t) {
   aviso = t;
   oye();
   clearInterval(relojAviso);
-  if (!t || t === 'Actualizando…') return;
+  if (!t || t === 'va') return;
   let n = 0;
   relojAviso = setInterval(() => {
     if (require('electron').BrowserWindow.getFocusedWindow() && ++n >= 10) di('');

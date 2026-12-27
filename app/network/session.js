@@ -6,7 +6,8 @@ const AV = require('../downloads/media-finder'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   L = require('./learned-sites'),
-  { idiomas } = require('./languages'),
+  { correctores, idiomas } = require('./languages'),
+  { t } = require('../i18n'),
   F = require('./vpn-refused'),
   H = require('../shield/phishing'),
   P = require('./proxy'),
@@ -79,7 +80,7 @@ function prepara(ses, esPrivada, tor) {
   ses.setUserAgent(CHROME, idiomas());
   if (!MAC) {
     const l = ses.availableSpellCheckerLanguages;
-    const pon = () => ses.setSpellCheckerLanguages(['es-ES', 'es', 'en-US'].filter(x => l.includes(x)).slice(0, 2));
+    const pon = () => ses.setSpellCheckerLanguages(correctores(l, t.idioma, t.locale));
     pon();
     // Los diccionarios se bajan la primera vez. Con la VPN aún conectando fallan, y el motor no lo repite.
     if (!tor && R.activa()) {

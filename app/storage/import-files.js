@@ -1,6 +1,7 @@
 'use strict';
 // Lee los archivos de marcadores y contraseñas que exportan otros navegadores, y escribe el de marcadores.
-const D = require('./data');
+const D = require('./data'),
+  { t: di } = require('../i18n');
 function leeFavoritos(t) {
   if (t.trimStart().startsWith('{'))
     return (JSON.parse(t).favoritos || []).map(x => ({ url: x.url, titulo: x.titulo }));
@@ -13,7 +14,7 @@ function leeFavoritos(t) {
   let titulo = '';
   for (const m of t.matchAll(/<H3([^>]*)>(.*?)<\/H3>|<(\/?)DL\b[^>]*>|<A [^>]*HREF="([^"]+)"[^>]*>(.*?)<\/A>/gi)) {
     if (m[2] !== undefined)
-      titulo = /_FOLDER="true"/i.test(m[1]) ? '' : des(m[2].replace(/<[^>]+>/g, '')).trim() || 'Carpeta';
+      titulo = /_FOLDER="true"/i.test(m[1]) ? '' : des(m[2].replace(/<[^>]+>/g, '')).trim() || di('comun.carpeta');
     else if (m[4] === undefined) {
       m[3] ? dentro.pop() : dentro.push(titulo);
       titulo = '';
@@ -36,7 +37,7 @@ function escribeFavoritos(marcadores, carpetas) {
   return [
     '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
     '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
-    '<TITLE>Marcadores</TITLE>',
+    `<TITLE>${h(di('comun.marcadores'))}</TITLE>`,
     '<DL><p>',
     ...carpetas.flatMap(k => [`<DT><H3>${h(k.nombre)}</H3>`, '<DL><p>', ...de(k.id), '</DL><p>']),
     ...de(undefined),
@@ -76,6 +77,7 @@ function leeCSV(t) {
   }
   const n = (filas.shift() || []).map(x => x.toLowerCase().trim()),
     i = k => n.findIndex(x => k.includes(x)),
+    // Como las llaman los navegadores en su archivo: sin traducir.
     [a, b, d] = [i(['url', 'web', 'origin']), i(['username', 'usuario']), i(['password', 'contraseña', 'clave'])];
   return a < 0 || d < 0
     ? []

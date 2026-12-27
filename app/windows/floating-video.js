@@ -1,7 +1,8 @@
 'use strict';
 // El vídeo flotante. Cada marco de la página cuenta qué vídeo tiene (inject/floating.js), y aquí se elige cuál sacar.
 const { ipcMain } = require('electron');
-const { deWC } = require('./shared');
+const { deWC } = require('./shared'),
+  { t } = require('../i18n');
 
 const clave = f => `${f.processId} ${f.routingId}`;
 /// Los marcos de la pestaña que tienen vídeo, solo los que siguen en la página.
@@ -51,7 +52,7 @@ ipcMain.on('video', (e, x) => {
   const y = deWC.get(e.sender),
     f = e.senderFrame;
   if (!y?.p || !f) return;
-  if (x.mal) return y.v.avisa('Esta web no deja sacar el vídeo');
+  if (x.mal) return y.v.avisa(t('video.noDeja'));
   if ('bajo' in x) return void (y.p.videoDebajo = x.bajo ? f : null);
   (y.p.videos ||= new Map()).set(clave(f), { area: +x.area || 0, flota: !!x.flota });
   y.v.pinta();

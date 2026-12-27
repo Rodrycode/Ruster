@@ -1,28 +1,24 @@
 // Marcadores, contraseñas y certificados de otros sitios.
-seccion('importar', 'Traer mis cosas', d => {
+seccion('importar', t('importar.titulo'), d => {
   return el(
     'section',
     {},
     d.ruster &&
       fila(
-        txt('Marcadores del Ruster anterior', 'No cambia nada en el otro'),
-        bot('Traer', async () => avisa(await di('favoritos-ruster'))),
+        txt(t('importar.marcadoresAnterior'), t('importar.marcadoresAnteriorNota')),
+        bot(t('importar.traer'), async () => avisa(await di('favoritos-ruster'))),
       ),
     fila(
-      txt('Marcadores de otro navegador'),
-      bot('Importar…', async () => avisa(await di('favoritos-trae'))),
+      txt(t('importar.marcadores')),
+      bot(t('importar.importar'), async () => avisa(await di('favoritos-trae'))),
     ),
     fila(
-      txt('Contraseñas de otro navegador'),
-      bot('Importar…', async () => avisa(await di('claves-trae'))),
+      txt(t('importar.claves')),
+      bot(t('importar.importar'), async () => avisa(await di('claves-trae'))),
     ),
     fila(
-      txt(
-        'Certificado digital',
-        d.linux ? 'Para entrar en webs oficiales' : 'Instálalo en el sistema con doble clic: Ruster usa los del equipo',
-        1,
-      ),
-      d.linux && bot('Instalar…', async () => avisa(await di('certificado'))),
+      txt(t('importar.certificado'), d.linux ? t('importar.certificadoLinux') : t('importar.certificadoSistema'), 1),
+      d.linux && bot(t('importar.instalar'), async () => avisa(await di('certificado'))),
     ),
   );
 });

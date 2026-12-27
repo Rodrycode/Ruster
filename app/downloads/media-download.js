@@ -380,6 +380,8 @@ function cuenta(avisa) {
     return true;
   };
 }
+/// La ha parado el usuario: se distingue por `cancelada`, no por lo que dice.
+const cancelada = () => Object.assign(Error('cancelada'), { cancelada: true });
 /// Devuelve `{ promesa, cancela }`; la promesa da el archivo ya terminado, en una carpeta temporal.
 function bajar(url, que, privada, avisa) {
   const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'ruster-'));
@@ -387,7 +389,7 @@ function bajar(url, que, privada, avisa) {
     parada = false;
   const intento = () =>
     new Promise((s, n) => {
-      if (parada) return n(Error('Cancelada'));
+      if (parada) return n(cancelada());
       p = lanza(argumentos(url, que, dir, privada));
       let error = '',
         resto = '';
@@ -416,7 +418,7 @@ function bajar(url, que, privada, avisa) {
       p.on('close', c => {
         if (p.cortado && !parada) return n(Object.assign(Error('Ha cambiado la conexión'), { cortado: true }));
         const f = fs.readdirSync(dir).find(x => x.endsWith(que.mp3 ? '.mp3' : '.mp4'));
-        !c && f ? s(path.join(dir, f)) : n(Error(parada ? 'Cancelada' : error));
+        !c && f ? s(path.join(dir, f)) : n(parada ? cancelada() : Error(error));
       });
     });
   /// Por la VPN, cuando haya conectado. Las ventanas con Tor llevan su propia salida.
@@ -441,7 +443,7 @@ function bajar(url, que, privada, avisa) {
       throw e;
     })
     .catch(e => {
-      throw Error(claro(e.message));
+      throw e.cancelada ? e : Error(claro(e.message));
     });
   return {
     promesa,

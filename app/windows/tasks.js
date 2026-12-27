@@ -3,7 +3,8 @@
 const { app, webContents } = require('electron'),
   fs = require('fs');
 const V = require('./window'),
-  S = require('./shared');
+  S = require('./shared'),
+  { t } = require('../i18n');
 /// En Linux y macOS, `workingSetSize` cuenta también lo que comparten todos: sumarlo daría varias veces lo que hay.
 /// En Linux se le quita. En Windows ya viene lo propio.
 function memoria({ pid, memory: m }) {
@@ -31,8 +32,8 @@ const procesos = wc => {
   l.delete(0);
   return l;
 };
-const PROPIOS = { Browser: 'Ruster', GPU: 'Gráficos', Zygote: 'Arranque de procesos' };
-const SERVICIOS = { 'network.mojom.NetworkService': 'Red', 'audio.mojom.AudioService': 'Sonido' };
+const PROPIOS = { Browser: 'Ruster', GPU: t('tareas.graficos'), Zygote: t('tareas.arranque') };
+const SERVICIOS = { 'network.mojom.NetworkService': t('tareas.red'), 'audio.mojom.AudioService': t('tareas.sonido') };
 
 /// Lo ve la ventana `v`: de las demás ventanas privadas solo se dice que hay pestañas, no cuáles.
 function lista(v) {
@@ -54,20 +55,20 @@ function lista(v) {
   for (const y of S.ventanas)
     for (const p of y.pestanas) {
       const oculta = y !== v && y.privada,
-        t = {
+        ficha = {
           id: p.id,
-          titulo: oculta ? 'Pestaña de una ventana privada' : p.titulo || p.url,
+          titulo: oculta ? t('tareas.oculta') : p.titulo || p.url,
           url: oculta ? '' : p.url,
           icono: oculta ? '' : V.iconoDe(p.url),
         };
-      if (!p.vista) dormidas.push(t);
-      else abiertas.push([p.vista.webContents, t]);
+      if (!p.vista) dormidas.push(ficha);
+      else abiertas.push([p.vista.webContents, ficha]);
     }
   // Varias pestañas pueden ir en el mismo proceso: entonces van en la misma fila, porque no se sabe cuánto es de cada una.
-  for (const [wc, t] of abiertas) {
+  for (const [wc, ficha] of abiertas) {
     const pid = pidDe(wc),
       f = fila('p' + pid, 'pestana', { pestanas: [] });
-    f.pestanas.push(t);
+    f.pestanas.push(ficha);
     coge(f, pid);
   }
   for (const [wc] of abiertas) for (const pid of procesos(wc)) coge(filas.get('p' + pidDe(wc)), pid);
@@ -76,14 +77,16 @@ function lista(v) {
     if (!m.has(pid)) continue;
     const ex = /^chrome-extension:/.test(wc.getURL());
     coge(
-      ex ? fila('ex', 'extensiones', { titulo: 'Extensiones' }) : fila('ui', 'ruster', { titulo: 'Barra y paneles' }),
+      ex
+        ? fila('ex', 'extensiones', { titulo: t('paginas.extensiones') })
+        : fila('ui', 'ruster', { titulo: t('tareas.barra') }),
       pid,
     );
   }
   for (const [pid, x] of [...m])
-    if (x.type === 'Tab') coge(fila('ex', 'extensiones', { titulo: 'Extensiones y páginas en espera' }), pid);
+    if (x.type === 'Tab') coge(fila('ex', 'extensiones', { titulo: t('tareas.enEspera') }), pid);
     else {
-      const n = PROPIOS[x.type] || SERVICIOS[x.serviceName] || 'Otros servicios';
+      const n = PROPIOS[x.type] || SERVICIOS[x.serviceName] || t('tareas.otros');
       coge(fila(n, 'ruster', { titulo: n }), pid);
     }
   const l = [...filas.values()].sort((a, b) => b.memoria - a.memoria);

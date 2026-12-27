@@ -440,7 +440,7 @@ async function haz(b) {
     await fs.promises.copyFile(f, d, fs.constants.COPYFILE_EXCL);
     acaba(b, { ruta: d, estado: 'completed', recibido: fs.statSync(d).size });
   } catch (e) {
-    const c = e.message === 'Cancelada';
+    const c = !!e.cancelada;
     acaba(b, { estado: c ? 'cancelled' : 'interrupted', nota: c ? '' : e.message });
   }
   t.limpia();
@@ -621,6 +621,8 @@ P.alCambiar(() => {
   }
   avisa();
 });
+/// Un fallo que ya está escrito para el usuario. Los demás se cambian por uno que se entienda.
+const aviso = texto => Object.assign(Error(texto), { claro: true });
 async function torrent(v, dato, { directo, url } = {}) {
   if (!v || v.w.isDestroyed()) return;
   const no = noVale(v);
@@ -665,19 +667,19 @@ async function torrent(v, dato, { directo, url } = {}) {
       const r = await v.ses.fetch(dato);
       dato = Buffer.from(await r.arrayBuffer());
     }
-    if (!magnet && !T.esArchivo(dato)) throw Error('Ese torrent está dañado o no es válido');
+    if (!magnet && !T.esArchivo(dato)) throw aviso('Ese torrent está dañado o no es válido');
     m = T.mira(dato);
     const f = await m.promesa,
       no = noVale(v);
     if (no) {
       m.cancela();
-      throw Error(no); // Se ha encendido la VPN mientras tanto.
+      throw aviso(no); // Se ha encendido la VPN mientras tanto.
     }
     f.url = url || (magnet ? dato : '');
     if (b && !viva(b)) return m.cancela();
     if (bajadas.some(y => y.torrent && y !== b && y.hash === f.hash && viva(y))) {
       m.cancela();
-      throw Error('Ese torrent ya se está descargando');
+      throw aviso('Ese torrent ya se está descargando');
     }
     if (b)
       return empieza(
@@ -691,10 +693,8 @@ async function torrent(v, dato, { directo, url } = {}) {
     x.destino = Ventana.carpetaDescargas(de(v));
     v.abre('torrent', { nombre: f.nombre, tam: f.tam, archivos: f.archivos, carpeta: corta(x.destino) });
   } catch (e) {
-    if (e.message === 'Cancelada') return;
-    const t = /^(Ese|En esa|No |La desc|Los torrents)/.test(e.message)
-      ? e.message
-      : 'No se ha podido abrir ese torrent';
+    if (e.cancelada) return;
+    const t = e.claro ? e.message : 'No se ha podido abrir ese torrent';
     if (b) return acaba(b, { estado: 'interrupted', nota: t });
     if (v.mirando === x) {
       v.mirando = null;

@@ -3,6 +3,7 @@
 const { app, safeStorage } = require('electron'),
   fs = require('fs'),
   path = require('path');
+const { convierte } = require('./categories');
 const carpeta = () => app.getPath('userData');
 /// Crea una carpeta y las que falten por encima. El `recursive` de Node se queda en un bucle sin fin con rutas imposibles, como /proc/nada.
 function crea(d, mode = 0o777) {
@@ -45,6 +46,7 @@ const PORDEFECTO = {
   claudeVisto: false, // El usuario ya ha dicho que sí la primera vez que Claude ha querido entrar.
   listasSolas: true,
   versionesSolas: true,
+  reinicio: 0, // Cuándo se ha pedido volver a abrir Ruster, para recuperar las pestañas: windows/restart.js.
   versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
   sinCookies: true,
   alSalir: { historial: false, cookies: false, cache: false }, // Lo que se borra al cerrar: clear-data.js.
@@ -154,7 +156,8 @@ const datos = () => {
       pasado = temaDelInicio(g);
     d = { ...PORDEFECTO, ...(g || anterior()) };
     d.sesion = ventanasDe(d.sesion);
-    if (olvidaReservadas() || pasado || !g) guardar();
+    const categorias = convierte(d.listaMayores);
+    if (olvidaReservadas() || pasado || categorias || !g) guardar();
   }
   return d;
 };
@@ -193,8 +196,7 @@ let deSerie;
 const mayores = () =>
   datos().listaMayores ||
   (deSerie ||= Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'adult-sites.json'), 'utf8'))).flatMap(
-    ([k, v]) =>
-      v.map(x => ({ url: x.url, modo: 'incognito', cat: { adultos: 'Pornografía', apuestas: 'Apuestas' }[k] || k })),
+    ([k, v]) => v.map(x => ({ url: x.url, modo: 'incognito', cat: '@' + k })),
   ));
 /// ¿Está en esa lista? Vale con otro www, idioma o móvil delante y con sus subdominios. Si en la lista lleva ruta, solo cuenta de ahí para dentro.
 let reglas, deCual;

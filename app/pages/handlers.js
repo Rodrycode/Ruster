@@ -10,6 +10,7 @@ const A = require('../windows/appearance'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   H = require('../shield/phishing'),
+  I = require('../i18n'),
   K = require('../storage/clipboard'),
   L = require('../windows/tasks'),
   LL = require('../storage/passkeys'),
@@ -25,6 +26,8 @@ const A = require('../windows/appearance'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
+  { categoria } = require('../storage/categories'),
+  { reinicia } = require('../windows/restart'),
   { dominio } = require('../storage/domain'),
   { abreSesion } = require('../windows/saved-session'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
@@ -173,6 +176,7 @@ const ORDENES = {
       antifraude,
     } = D.datos();
     return {
+      ...(I.mandos.listo && { idiomas: I.IDIOMAS, idioma: I.guardado() }),
       alSalir,
       conservan,
       bloqueaTerceros,
@@ -214,6 +218,8 @@ const ORDENES = {
       nombres: PERMISOS,
     };
   },
+  idioma: x => I.mandos.listo && I.guarda(String(x)),
+  reinicia: (_, { v }) => reinicia(v),
   ajuste: x => {
     const d = D.datos();
     if (
@@ -355,10 +361,7 @@ const ORDENES = {
           url: u,
           modo: y.modo === 'tor' ? 'tor' : 'incognito',
           escudo: y.escudo !== false,
-          cat:
-            String(y.cat || '')
-              .trim()
-              .slice(0, 40) || 'Otras',
+          cat: categoria(y.cat),
         });
     }
     D.datos().listaMayores = x && [...m.values()];

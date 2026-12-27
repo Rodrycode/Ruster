@@ -10,7 +10,8 @@ const D = require('../storage/data'),
   X = require('./crx'),
   Q = require('./permissions'),
   A = require('./api'),
-  B = require('./ad-blockers');
+  B = require('./ad-blockers'),
+  { t } = require('../i18n');
 
 const TIENDA = 'https://chromewebstore.google.com',
   SERVICIO = 'https://clients2.google.com/service/update2/crx',
@@ -80,7 +81,7 @@ async function carga(x) {
     if (e.id !== x.id && x.carpeta) x.id = e.id;
   } catch (e) {
     console.error('Extensión', x.nombre, e.message);
-    x.fallo = 'No se ha podido abrir';
+    x.fallo = t('extensiones.noAbre');
   }
 }
 const descarga = id => {
@@ -130,9 +131,9 @@ const PUENTE = {
       m = { permissions: pide.permissions || [], host_permissions: pide.origins || [] };
     if (!v?.actual) return false;
     return !!(await v.pide(v.actual, 'extension', {
-      titulo: `«${e.name}» quiere más permisos`,
+      titulo: t('extensiones.quiereMas', { nombre: e.name }),
       icono: icono(e.id),
-      boton: 'Permitir',
+      boton: t('comun.permitir'),
       ...Q.explica(m),
     }));
   },
@@ -418,11 +419,11 @@ const avisaPulsada = (id, tab) =>
   api.ctx.router.sendEvent(id, 'browserAction.onClicked', api.ctx.store.tabDetailsCache.get(tab));
 
 // --- instalar ---
-/// Los nombres que lleva dentro: primero en español, luego el suyo y en inglés.
+/// Los nombres que lleva dentro: primero en el idioma de Ruster, luego el suyo y en inglés.
 function nombres(m, lee) {
   const k = /^__MSG_(.+)__$/.exec(m.name || '')?.[1]?.toLowerCase();
   if (!k) return [String(m.name || '')];
-  return ['es', 'es_419', m.default_locale, 'en'].flatMap(l => {
+  return [t.idioma, t.idioma === 'es' ? 'es_419' : 'en_US', m.default_locale, 'en'].flatMap(l => {
     try {
       const o = JSON.parse(String(lee(`_locales/${l}/messages.json`)).replace(/^\uFEFF/, ''));
       return Object.entries(o).find(x => x[0].toLowerCase() === k)?.[1].message || [];
@@ -468,15 +469,15 @@ async function instala(id, { v, p }, preparado) {
       l = X.archivos(x.zip),
       m = X.manifiesto(l),
       todos = nombres(m, f => l.find(y => y[0] === f)[1].toString('utf8')),
-      nombre = todos[0] ?? 'Extensión',
+      nombre = todos[0] ?? t('extensiones.una'),
       sobra = B.quitaAnuncios(id, m, todos),
       mal = sobra ? B.AVISO : Q.rechazo(m),
       i = l.find(y => y[0] === String(mejor(m.icons)).replace(/^\.?\//, ''));
     if (mal) throw Object.assign(Error(mal), { claro: true, sobra });
     const si = await v.pide(p, 'extension', {
-      titulo: `¿Añadir «${nombre}»?`,
+      titulo: t('extensiones.anadirEsa', { nombre }),
       icono: i ? nativeImage.createFromBuffer(i[1]).toDataURL() : '',
-      boton: 'Añadir extensión',
+      boton: t('extensiones.anadir'),
       ...Q.explica(m),
     });
     if (!si) return false;
@@ -494,7 +495,7 @@ async function instala(id, { v, p }, preparado) {
     await carga(e);
     D.guardar();
     S.todas();
-    v.avisa(e.fallo ? `«${e.nombre}» se ha añadido, pero no arranca` : `«${e.nombre}» añadida`);
+    v.avisa(t(e.fallo ? 'extensiones.anadidaSinArrancar' : 'extensiones.anadida', { nombre: e.nombre }));
     return true;
   } finally {
     instalando.delete(id);
@@ -505,15 +506,15 @@ async function deCarpeta(dir, { v, p }) {
   dir = path.resolve(dir);
   const m = manifiesto(dir) || (manifiestos.delete(dir), null);
   manifiestos.delete(dir);
-  if (!m) return 'En esa carpeta no hay ninguna extensión';
+  if (!m) return t('extensiones.sinExtension');
   const todos = nombres(m, f => fs.readFileSync(path.join(dir, f), 'utf8')),
     mal = B.quitaAnuncios('', m, todos) ? B.AVISO : Q.rechazo(m);
   if (mal) return mal;
-  if (lista().some(x => x.carpeta === dir)) return 'Esa ya está';
+  if (lista().some(x => x.carpeta === dir)) return t('extensiones.yaEsta');
   const si = await v.pide(p, 'extension', {
-    titulo: `¿Añadir «${/^__MSG_/.test(m.name) ? path.basename(dir) : m.name}»?`,
+    titulo: t('extensiones.anadirEsa', { nombre: /^__MSG_/.test(m.name) ? path.basename(dir) : m.name }),
     icono: imagen(dir, { path: m.icons }),
-    boton: 'Añadir extensión',
+    boton: t('extensiones.anadir'),
     ...Q.explica(m),
   });
   if (!si) return '';
@@ -532,7 +533,7 @@ async function deCarpeta(dir, { v, p }) {
   await carga(e);
   if (e.fallo || lista().some(x => x !== e && x.id === e.id)) {
     D.datos().extensiones = lista().filter(x => x !== e);
-    return e.fallo ? 'No se ha podido abrir: puede que le falte algo' : 'Esa ya está';
+    return e.fallo ? t('extensiones.leFaltaAlgo') : t('extensiones.yaEsta');
   }
   D.guardar();
   S.todas();
@@ -727,8 +728,8 @@ const TIENDA_PIDE = {
     } catch (e) {
       console.error('Instalar:', e.message);
       y.v.avisa(
-        e.claro ? e.message : 'No se ha podido instalar la extensión',
-        e.sobra && { texto: 'Ver el escudo', hacer: () => y.v.abreInterna('ruster://ajustes/#escudo') },
+        e.claro ? e.message : t('extensiones.noInstalada'),
+        e.sobra && { texto: t('extensiones.verEscudo'), hacer: () => y.v.abreInterna('ruster://ajustes/#escudo') },
       );
       return { result: 'install_error', message: e.message };
     }

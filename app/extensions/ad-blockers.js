@@ -1,7 +1,8 @@
 'use strict';
 // Las que se dedican a quitar anuncios no se instalan: eso ya lo hace el escudo, a ellas Electron no las deja bloquear, y dos a la vez
 // tocando la misma página se estorban. Ante la duda se deja instalar: muchas otras piden los mismos permisos.
-const AVISO = 'No hace falta: Ruster ya quita los anuncios con su escudo';
+const { t } = require('../i18n');
+const AVISO = t('extensiones.noHaceFalta');
 /// Las más usadas, por si cambian de nombre.
 const CONOCIDAS = new Set([
   'gighmmpiobklfepjocnamgkkbiglidom', // AdBlock

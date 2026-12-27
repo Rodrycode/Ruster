@@ -3,7 +3,8 @@
 // Si una lo echa, se le dice que es Electron y se prueba otra vez, una sola. Si entra, se recuerda; si algún día deja de valer, se olvida.
 const D = require('../storage/data'),
   H = require('./honest-sites'),
-  V = require('./vpn');
+  V = require('./vpn'),
+  { t } = require('../i18n');
 const NUNCA = -1, // Ya se probó y tampoco: no se insiste hasta volver a abrir Ruster.
   PROBANDO = 1,
   AVISADA = 2, // Se ha pedido al usuario que empiece otra vez.
@@ -62,7 +63,7 @@ const respuesta = (id, url) => {
   const r = respuestas.get(id);
   return r?.url === url.split('#')[0] ? r : null;
 };
-// Una página corta que dice que el navegador no vale. Un artículo que hable de ello no cuenta.
+// Una página corta que dice que el navegador no vale. Un artículo que hable de ello no cuenta. (Sin traducir: es lo que dicen ellas.)
 const QUIEN = '(navegador|browser|aplicaci[oó]n|app)',
   NO_VALE = [
     `${QUIEN}[^.]{0,60}\\b(no (es|sean?|est[áa]n?) (segur|compatible|admitid|soportad)|(is|may|might)( not|n.t) (be )?(secure|supported|compatible))`,
@@ -85,7 +86,7 @@ const pregunta = (wc, code, siNo) =>
     wc.executeJavaScriptInIsolatedWorld(998, [{ code }]),
     new Promise(s => setTimeout(s, 3000, siNo)),
   ]).catch(() => siNo);
-const OTRA_VEZ = 'Esta web no admitía el navegador. Prueba a entrar otra vez';
+const OTRA_VEZ = t('web.otraVez');
 
 /// Mira una pestaña que ha terminado de cargar.
 async function mira(v, p) {

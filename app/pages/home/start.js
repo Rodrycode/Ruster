@@ -15,19 +15,19 @@ function cierraRes() {
 }
 const buscaWeb = () => q.value.trim() && di('buscar', q.value);
 async function buscaPaginas() {
-  const t = q.value.trim(),
+  const texto = q.value.trim(),
     n = ++busqueda;
-  if (!t) return cierraRes();
-  const l = (await di('paginas-busca', t)) || [];
+  if (!texto) return cierraRes();
+  const l = (await di('paginas-busca', texto)) || [];
   if (n !== busqueda) return;
   elegido = -1;
   res.replaceChildren(
     ...l.map(resultado),
-    !l.length ? el('p', { className: 'vacia', textContent: 'No está en ninguna columna' }) : '',
+    !l.length ? el('p', { className: 'vacia', textContent: t('inicio.sinResultados') }) : '',
     el('button', {
       type: 'button',
       className: 'en-web',
-      textContent: `Buscar «${t}» en ${buscador}`,
+      textContent: t('inicio.buscarEn', { texto, buscador }),
       onclick: buscaWeb,
     }),
   );
@@ -58,7 +58,7 @@ function resultado(p) {
           }),
       ),
     ),
-    mas = boton('puntos', 'Opciones de la página', () => menuDe(mas, opcionesPagina(p))),
+    mas = boton('puntos', t('inicio.opcionesPagina'), () => menuDe(mas, opcionesPagina(p))),
     e = el('div', { className: 'fila' }, a, mas);
   alPulsar(a, p.url);
   e.oncontextmenu = m => {
@@ -114,15 +114,15 @@ di('inicio').then(d => {
   $('r').hidden = !d.anterior;
   $('r').onclick = () => di('recuperar');
   document.body.classList.add(d.privada ? 'privada' : 'lista-ya');
-  q.placeholder = 'Busca en ' + d.buscador + (d.privada ? '' : ' o en tus columnas');
+  q.placeholder = t(d.privada ? 'inicio.busca' : 'inicio.buscaTambien', { buscador });
   if (d.privada) return;
-  const vuelve = boton('deshacer', 'Deshacer', deshaz);
+  const vuelve = boton('deshacer', t('comun.deshacer'), deshaz);
   vuelve.id = 'deshacer';
   vuelve.hidden = true;
   $('botones').prepend(
     vuelve,
-    el('button', { type: 'button', id: 'nueva', onclick: () => cuadroColumna() }, dibujo('mas'), 'Columna'),
-    Object.assign(boton('ajustes', 'Personalizar el inicio', cuadroVista), { id: 'vista' }),
+    el('button', { type: 'button', id: 'nueva', onclick: () => cuadroColumna() }, dibujo('mas'), t('columnas.nueva')),
+    Object.assign(boton('ajustes', t('inicio.personalizar'), cuadroVista), { id: 'vista' }),
   );
   // Detrás de la última, como otra columna por estrenar.
   $('cols').append(
@@ -130,7 +130,7 @@ di('inicio').then(d => {
       'button',
       { type: 'button', id: 'otra-col', onclick: () => cuadroColumna() },
       dibujo('mas'),
-      'Añadir otra columna',
+      t('inicio.otraColumna'),
     ),
   );
   ruster.oye(() => trae());

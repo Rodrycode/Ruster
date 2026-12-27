@@ -42,6 +42,7 @@ seccion('general', 'General', d => {
         ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.formaAbrir })),
       ),
     ),
+    filaIdioma(d),
     int(d, 'restaurar', 'Seguir donde lo dejé', 'Al abrir, vuelve a las pestañas de la última vez'),
     fila(
       txt(

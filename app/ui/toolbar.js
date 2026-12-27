@@ -513,9 +513,9 @@ let porLucir = false,
   antes = '';
 function escudo(d) {
   const b = $('escudo'),
-    va = d.listas === 'Actualizando…';
+    va = d.listas === 'va';
   if (d.listas !== antes) {
-    if (d.listas === 'Al día' && antes !== 'Al día') porLucir = true;
+    if (d.listas === 'al-dia' && antes !== 'al-dia') porLucir = true;
     antes = d.listas;
   }
   b.classList.toggle('va', va);
@@ -528,7 +528,7 @@ function escudo(d) {
     (d.escudo ? 'Escudo encendido' : 'Escudo apagado en esta web') +
     (va
       ? ' · poniendo al día las listas'
-      : d.listas === 'Al día'
+      : d.listas === 'al-dia'
         ? ' · listas al día'
         : d.listas
           ? ' · no se han podido actualizar las listas'

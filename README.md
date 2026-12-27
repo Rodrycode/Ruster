@@ -216,6 +216,10 @@ En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia t
 
 Ahí mismo, *Posición de las pestañas*: arriba o a la izquierda, en una columna que se ensancha por su borde y se puede dejar solo con los iconos.
 
+### El idioma
+
+Español o inglés. La primera vez, Ruster coge el primero de los idiomas de tu sistema que tenga, y si no tiene ninguno, el inglés. Se cambia en *Ajustes* > *General* > *Idioma* y vale al reiniciar Ruster: tus pestañas vuelven, las ventanas de incógnito y con Tor no. Las webs te hablan en ese mismo idioma si lo tienen.
+
 ## Privacidad
 
 El historial, las columnas y los ajustes se guardan en tu equipo:
@@ -321,6 +325,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/windows/` | Ventanas, pestañas, menús, atajos y permisos. `window.js` crea la ventana y suma las demás partes |
 | `app/ui/` | La barra, los menús y los avisos |
 | `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
+| `app/i18n/` | Los textos de Ruster, un archivo por idioma, y en cuál se abre |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |
@@ -347,6 +352,15 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/shield/filters.dat` | Las listas públicas de ese día | `npm run build:lists` | No |
 | `app/shield/shield.wasm` | `shield/` | `npm run build:shield` | Sí, para que no todos necesiten Rust |
 | `app/shield/resources.json` | uBlock Origin y Brave | `packaging/shield-resources.mjs` | Sí |
+
+### Textos e idiomas
+
+Ningún texto que vea el usuario va escrito en el código: va en `app/i18n/es.json` y `en.json`, con la misma clave en los dos, y se pide con `t('clave', { dato })`. En el HTML, con `data-t="clave"`. Da siempre texto sin más, así que se pone con `textContent`: puede llevar datos de una web.
+
+- Los que cambian con la cantidad llevan `one` y `other`, y se elige con el dato `n`. Fechas, números y orden: `t.fecha`, `t.hora`, `t.momento`, `t.numero` y `t.compara`.
+- Nunca se compara ni se guarda un texto traducido: para eso, un código.
+- `npm run texts` dice qué textos siguen escritos en el código, y falla si a un idioma le falta una clave o un `{dato}`. Con el nombre de un archivo, dice cuáles. Lo que se queda en español a propósito lleva `sin traducir` en un comentario.
+- **Añadir otro idioma:** su archivo en `app/i18n/`, su línea en `IDIOMAS` (`app/i18n/index.js`), dejar su paquete de Chromium en `packaging/linux.sh`, `windows.sh` y `mac.py`, y sus frases en los `.desktop`, `windows.nsi` y `mac.py`.
 
 ### Versiones
 

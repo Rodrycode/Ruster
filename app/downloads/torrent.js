@@ -3,7 +3,8 @@
 const { app, utilityProcess } = require('electron'),
   fs = require('fs'),
   path = require('path'),
-  D = require('../storage/data');
+  D = require('../storage/data'),
+  { t } = require('../i18n');
 const oyen = new Map();
 let motor,
   reloj,
@@ -17,7 +18,7 @@ function proceso() {
   clearTimeout(reloj);
   if (motor) return motor;
   const m = (motor = utilityProcess.fork(path.join(__dirname, 'torrent-engine.js'), [], {
-    serviceName: 'Torrents de Ruster',
+    serviceName: t('torrent.servicio'),
     stdio: 'ignore',
   }));
   m.on('message', x => {
@@ -51,18 +52,18 @@ const para = () => {
   }
 };
 
-const claro = t =>
-  /metadata|identifier|missing required|bencode|decode|not a/i.test(t)
-    ? 'Ese torrent está dañado o no es válido'
-    : /ENOSPC|no space/i.test(t)
-      ? 'No queda sitio en el disco'
-      : /EACCES|EPERM|EROFS/.test(t)
-        ? 'En esa carpeta no se puede guardar'
-        : /duplicate/i.test(t)
-          ? 'Ese torrent ya se está descargando'
-          : t === 'motor'
-            ? 'La descarga se ha cortado'
-            : 'No se ha podido descargar: ' + t.slice(0, 120);
+const claro = e =>
+  /metadata|identifier|missing required|bencode|decode|not a/i.test(e)
+    ? t('torrent.danado')
+    : /ENOSPC|no space/i.test(e)
+      ? t('comun.sinSitio')
+      : /EACCES|EPERM|EROFS/.test(e)
+        ? t('torrent.carpeta')
+        : /duplicate/i.test(e)
+          ? t('torrent.repetido')
+          : e === 'motor'
+            ? t('torrent.cortada')
+            : t('torrent.noSePuede', { motivo: e.slice(0, 120) });
 /// Mira qué lleva. `dato` es un enlace magnet o lo leído de un .torrent. Devuelve `{ promesa, cancela }`.
 function mira(dato) {
   const id = numero++,
@@ -76,7 +77,7 @@ function mira(dato) {
       if (m.que === 'error') {
         deja(id);
         limpia();
-        no(Error(claro(m.texto)));
+        no(Object.assign(Error(claro(m.texto)), { claro: true }));
       }
     });
   });
@@ -91,7 +92,7 @@ function mira(dato) {
         deja(id);
       }
       limpia();
-      fin(Error('Cancelada'));
+      fin(Object.assign(Error('cancelada'), { cancelada: true }));
     },
   };
 }

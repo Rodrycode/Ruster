@@ -1,39 +1,39 @@
 // ruster://extensiones/
-const botonTienda = () => bot('Ir a la Web Store', () => di('tienda'));
+const botonTienda = () => bot(t('extensiones.irTienda'), () => di('tienda'));
 pagina(async () => {
   const { posible, lista } = await di('extensiones');
-  if (!posible) return nada('De incógnito y con Tor no hay extensiones. Ábrelas desde una ventana normal.');
+  if (!posible) return nada(t('extensiones.soloNormal'));
   const haz = async (o, x) => {
       avisa(await di(o, x));
       ver();
     },
-    detalle = (t, l) =>
+    detalle = (titulo, l) =>
       l.length > 0 && [
-        el('p', { className: 'largo', textContent: t }),
+        el('p', { className: 'largo', textContent: titulo }),
         el('ul', {}, ...l.map(y => el('li', { textContent: y }))),
       ];
   const una = x => {
     const mas = el(
         'div',
         { className: 'det', hidden: true },
-        detalle('Puede:', x.puede),
-        !x.puede.length && el('p', { textContent: 'No pide ningún permiso especial.' }),
-        detalle('En Ruster no le funciona:', x.falta),
-        x.carpeta && el('p', { className: 'largo', textContent: 'Está en ' + x.carpeta }),
+        detalle(t('extensiones.puede'), x.puede),
+        !x.puede.length && el('p', { textContent: t('extensiones.sinPermisos') }),
+        detalle(t('extensiones.noFunciona'), x.falta),
+        x.carpeta && el('p', { className: 'largo', textContent: t('extensiones.estaEn', { carpeta: x.carpeta }) }),
         el(
           'div',
           { className: 'acc' },
-          x.opciones && bot('Opciones', () => di('extension-opciones', x.id)),
+          x.opciones && bot(t('extensiones.opciones'), () => di('extension-opciones', x.id)),
           x.activa &&
-            bot(x.fijada ? 'Quitar de la barra' : 'Dejar en la barra', () =>
+            bot(x.fijada ? t('extensiones.quitarBarra') : t('extensiones.dejarBarra'), () =>
               haz('extension-fija', { id: x.id, si: !x.fijada }),
             ),
-          bot('Quitar de Ruster…', async () => (await di('extension-quita', x.id)) && ver()),
+          bot(t('extensiones.quitar'), async () => (await di('extension-quita', x.id)) && ver()),
         ),
       ),
-      ver_ = quita('Detalles', () => {
+      ver_ = quita(t('extensiones.detalles'), () => {
         mas.hidden = !mas.hidden;
-        ver_.textContent = mas.hidden ? 'Detalles' : 'Ocultar';
+        ver_.textContent = mas.hidden ? t('extensiones.detalles') : t('comun.ocultar');
         ver_.ariaExpanded = String(!mas.hidden);
       });
     ver_.ariaExpanded = 'false';
@@ -43,48 +43,49 @@ pagina(async () => {
         txt(
           x.nombre,
           x.fallo
-            ? `${x.fallo} · versión ${x.version}`
-            : [`Versión ${x.version}`, x.descripcion].filter(Boolean).join(' · '),
+            ? t('extensiones.falloVersion', { fallo: x.fallo, version: x.version })
+            : [t('extensiones.version', { version: x.version }), x.descripcion].filter(Boolean).join(' · '),
         ),
         ver_,
         el('input', {
           type: 'checkbox',
           className: 'i',
           checked: x.activa,
-          ariaLabel: 'Usar ' + x.nombre,
+          ariaLabel: t('extensiones.usar', { nombre: x.nombre }),
           onchange: e => haz('extension-activa', { id: x.id, si: e.target.checked }),
         }),
       ),
-      x.sobra && fila(txt(x.sobra, 'Puedes quitarla. Aquí no puede bloquear nada', 1)),
+      x.sobra && fila(txt(x.sobra, t('extensiones.puedesQuitarla'), 1)),
       x.espera &&
         fila(
-          txt(`La versión ${x.espera.version} pide más permisos`, 'Podrá: ' + x.espera.puede.join('. '), 1),
-          bot('Actualizar', () => haz('extension-sube', x.id)),
+          txt(
+            t('extensiones.pideMas', { version: x.espera.version }),
+            t('extensiones.podra', { permisos: x.espera.puede.join('. ') }),
+            1,
+          ),
+          bot(t('comun.actualizar'), () => haz('extension-sube', x.id)),
         ),
       mas,
     ];
   };
   return [
-    lista.length
-      ? el('section', {}, ...lista.map(una))
-      : nada('No hay ninguna. En la Web Store están las de Chrome; muchas funcionan en Ruster, no todas.'),
+    lista.length ? el('section', {}, ...lista.map(una)) : nada(t('extensiones.vacio')),
     el(
       'section',
       {},
-      fila(txt('Chrome Web Store', 'Al añadir una, Ruster enseña antes qué podrá hacer', 1), botonTienda()),
+      fila(txt('Chrome Web Store', t('extensiones.tiendaNota'), 1), botonTienda()),
       fila(
-        txt('Actualizaciones', 'Se buscan solas una vez al día. Si una pide más permisos, se te pregunta', 1),
-        bot('Buscar ahora', () => haz('extensiones-al-dia')),
+        txt(t('extensiones.actualizaciones'), t('extensiones.actualizacionesNota'), 1),
+        bot(t('extensiones.buscarAhora'), () => haz('extensiones-al-dia')),
       ),
       fila(
-        txt('Cargar una carpeta', 'Para probar una extensión que estés haciendo', 1),
-        bot('Elegir…', () => haz('extension-carpeta')),
+        txt(t('extensiones.carpeta'), t('extensiones.carpetaNota'), 1),
+        bot(t('comun.elegir'), () => haz('extension-carpeta')),
       ),
     ),
     el('p', {
       className: 'nota',
-      textContent:
-        'Una extensión puede leer lo que haces en las webs. En las páginas de Ruster, como esta o la de contraseñas, no pueden entrar. En el panel de Claude sí actúan.',
+      textContent: t('extensiones.nota'),
     }),
   ];
 });

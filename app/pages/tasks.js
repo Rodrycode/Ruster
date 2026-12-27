@@ -2,9 +2,9 @@
 const lista = el('section', { className: 'tareas' }),
   resumen = el('p', { className: 'resumen' }),
   hechas = new Map(),
-  num = (n, d = 0) => n.toLocaleString('es', { maximumFractionDigits: d, minimumFractionDigits: d }),
+  num = (n, d = 0) => t.numero(n, { maximumFractionDigits: d, minimumFractionDigits: d }),
   mem = b => (b >= 1024 ** 3 ? num(b / 1024 ** 3, 1) + ' GB' : num(b / 1024 ** 2) + ' MB'),
-  cpu = c => num(c, c < 10 ? 1 : 0) + ' %';
+  cpu = c => t('comun.porciento', { n: num(c, c < 10 ? 1 : 0) });
 let encima = false;
 lista.onmouseenter = () => (encima = true);
 lista.onmouseleave = () => (encima = false);
@@ -16,8 +16,8 @@ const cosa = p =>
     txt(p.titulo, p.url),
     el('button', {
       className: 'q',
-      textContent: 'Cerrar',
-      title: `Cerrar «${p.titulo}»`,
+      textContent: t('comun.cerrar'),
+      title: t('tareas.cerrarEsa', { titulo: p.titulo }),
       onclick: async e => {
         e.target.disabled = true;
         await di('tarea-cierra', p.id);
@@ -56,9 +56,12 @@ async function mira() {
   if (encima) lista.append(...l.filter(e => !e.isConnected));
   else l.forEach((e, i) => lista.children[i] !== e && lista.insertBefore(e, lista.children[i] || null));
   const n = d.dormidas.length;
-  resumen.textContent = `Ruster usa ${mem(d.memoria)} de memoria y el ${cpu(d.cpu)} del procesador.${
-    n ? ` ${n === 1 ? 'Hay una pestaña dormida, que no gasta' : `Hay ${n} pestañas dormidas, que no gastan`} nada.` : ''
-  }`;
+  resumen.textContent = [
+    t('tareas.resumen', { memoria: mem(d.memoria), cpu: cpu(d.cpu) }),
+    n && t('tareas.dormidas', { n }),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 pagina(async () => {
   await mira();

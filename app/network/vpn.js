@@ -5,7 +5,8 @@
 const D = require('../storage/data'),
   M = require('./own-vpn'),
   T = require('./tor'),
-  { PAISES } = require('./countries');
+  { PAISES } = require('./countries'),
+  { t } = require('../i18n');
 const ESPERA = 3000; // Lo que se tarda en volver a intentarlo si se cae.
 let proc = null,
   puerto = 0,
@@ -73,7 +74,7 @@ function listo() {
     if (!este.vale) return listo();
     para();
     di('mal');
-    throw Error('No se ha podido conectar con la VPN: ' + e.message);
+    throw Error(t('vpn.noConecta', { motivo: e.message }));
   });
   return este.promesa;
 }

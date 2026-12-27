@@ -1,6 +1,6 @@
 // ruster://historial/
 const H = { q: '', f: 3, n: 300 };
-const busca = el('input', { type: 'search', placeholder: 'Buscar en el historial' });
+const busca = el('input', { type: 'search', placeholder: t('historial.busca') });
 let espera;
 busca.oninput = () => {
   clearTimeout(espera);
@@ -17,10 +17,10 @@ pagina(async () => {
     mes = +new Date(a.getFullYear(), a.getMonth(), 1),
     semana = dia(-(a.getDay() + 6) % 7);
   const F = [
-      ['Hoy', hoy],
-      ['Esta semana', semana],
-      ['Este mes', mes],
-      ['Todo', 0],
+      [t('historial.hoy'), hoy],
+      [t('historial.semana'), semana],
+      [t('historial.mes'), mes],
+      [t('historial.todo'), 0],
     ],
     {
       lista: l,
@@ -48,15 +48,19 @@ pagina(async () => {
   const M = s => s[0].toUpperCase() + s.slice(1),
     nom = ({ k, porDia }) => {
       const f = new Date(k);
-      if (!porDia) return M(f.toLocaleDateString('es', { month: 'long', year: 'numeric' }));
-      const t = f.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
-      return k === hoy ? 'Hoy, ' + t : k === dia(-1) ? 'Ayer, ' + t : M(t);
+      if (!porDia) return M(t.fecha(f, { month: 'long', year: 'numeric' }));
+      const fecha = t.fecha(f, { weekday: 'long', day: 'numeric', month: 'long' });
+      return k === hoy
+        ? t('historial.hoyDia', { fecha })
+        : k === dia(-1)
+          ? t('historial.ayerDia', { fecha })
+          : M(fecha);
     };
   return [
     el(
       'div',
-      { className: 'chs', role: 'group', ariaLabel: 'Cuándo' },
-      F.map(([t], i) =>
+      { className: 'chs', role: 'group', ariaLabel: t('historial.cuando') },
+      F.map(([dice], i) =>
         el(
           'button',
           {
@@ -68,19 +72,19 @@ pagina(async () => {
               ver();
             },
           },
-          t,
-          el('small', { textContent: cuentas[i].toLocaleString('es') }),
+          dice,
+          el('small', { textContent: t.numero(cuentas[i]) }),
         ),
       ),
       (cuentas[3] > 0 || !!H.q) &&
         el('button', {
           className: 'b peligro',
-          textContent: 'Borrar todo el historial',
+          textContent: t('historial.borrarTodo'),
           onclick: async e => {
             const b = e.target;
             if (!b.dataset.si) {
               b.dataset.si = 1;
-              b.textContent = '¿Seguro? Se borra todo';
+              b.textContent = t('historial.borrarTodoSeguro');
               return;
             }
             await di('borrar', { historial: 1 });
@@ -99,13 +103,13 @@ pagina(async () => {
         nom(g),
         !H.q &&
           el('a', {
-            textContent: 'Borrar',
-            title: g.porDia ? 'Borrar este día' : 'Borrar este mes',
+            textContent: t('comun.borrar'),
+            title: g.porDia ? t('historial.borrarDia') : t('historial.borrarMes'),
             onclick: async e => {
               const b = e.target;
               if (!b.dataset.si) {
                 b.dataset.si = 1;
-                b.textContent = g.porDia ? '¿Borrar el día entero?' : '¿Borrar el mes entero?';
+                b.textContent = g.porDia ? t('historial.borrarDiaSeguro') : t('historial.borrarMesSeguro');
                 return;
               }
               await di('historial-quita', { desde: g.k, hasta: g.hasta });
@@ -119,12 +123,10 @@ pagina(async () => {
         g.v.map(h =>
           fila(
             el('time', {
-              textContent: g.porDia
-                ? new Date(h.t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
-                : new Date(h.t).toLocaleDateString('es', { day: 'numeric', month: 'short' }),
+              textContent: g.porDia ? t.hora(h.t) : t.fecha(h.t, { day: 'numeric', month: 'short' }),
             }),
             web(h),
-            quita('Quitar', async () => {
+            quita(t('comun.quitar'), async () => {
               await di('historial-quita', h);
               ver();
             }),
@@ -136,18 +138,14 @@ pagina(async () => {
       el(
         'p',
         { style: 'text-align:center' },
-        bot(`Ver más (quedan ${(total - l.length).toLocaleString('es')})`, () => {
+        bot(t('comun.verMas', { n: total - l.length }), () => {
           H.n += 600;
           ver();
         }),
       ),
     !l.length &&
       nada(
-        H.q
-          ? 'No hay nada con esas palabras'
-          : H.f < 3 && cuentas[3]
-            ? 'No hay visitas en estas fechas'
-            : 'Aquí saldrán las webs que visites',
+        H.q ? t('historial.sinEsasPalabras') : H.f < 3 && cuentas[3] ? t('historial.sinFechas') : t('historial.vacio'),
       ),
   ];
 }, busca);

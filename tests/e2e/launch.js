@@ -53,6 +53,12 @@ app.on('web-contents-created', (_, wc) => {
 });
 // Lo que se lee antes de que Chromium esté listo tiene que estar ya guardado.
 if (process.env.SAVED) require('fs').writeFileSync(require('path').join(D, 'datos.json'), process.env.SAVED);
+// Las pruebas leen los textos en español, esté como esté el equipo. ALL_LANGUAGES=1 deja que Ruster elija, como en la primera vez.
+if (process.env.ALL_LANGUAGES) require(process.env.APP + '/i18n').mandos.listo = true;
+else {
+  const f = require('path').join(D, 'idioma');
+  if (!require('fs').existsSync(f)) require('fs').writeFileSync(f, 'es\n');
+}
 require(process.env.APP + '/main.js');
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');

@@ -2,7 +2,8 @@
 // Pone la versión nueva en cada sistema. Aquí llega un instalador ya comprobado; en Linux se comprueba otra vez como administrador.
 const fs = require('fs'),
   path = require('path'),
-  { spawn } = require('child_process');
+  { spawn } = require('child_process'),
+  { t } = require('../i18n');
 /// Un fallo con lo que hay que decirle al usuario.
 const falla = para => Object.assign(Error(para), { para });
 
@@ -46,8 +47,15 @@ const suelta = (orden, args) => {
   p.unref();
 };
 /// Abre Ruster cuando el de ahora se haya cerrado.
-const reabre = (exe, pid) =>
-  suelta('/bin/sh', ['-c', 'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec "$2"', 'ruster', pid, exe]);
+const reabre = (exe, pid, args = []) =>
+  suelta('/bin/sh', [
+    '-c',
+    'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; shift; exec "$@"',
+    'ruster',
+    pid,
+    exe,
+    ...args,
+  ]);
 const puede = (f, m) => {
   try {
     fs.accessSync(f, m);
@@ -75,8 +83,8 @@ const PREPARA = {
     try {
       await corre('/usr/bin/pkexec', ['/bin/sh', '-c', LINUX, 'ruster', f, a.sha256]);
     } catch (e) {
-      if (e.codigo === 126 || e.codigo === 127) throw falla('No se ha instalado: hacía falta tu contraseña.');
-      throw Object.assign(falla('El sistema no ha podido instalarla. Prueba dentro de un rato.'), { cause: e });
+      if (e.codigo === 126 || e.codigo === 127) throw falla(t('version.sinClave'));
+      throw Object.assign(falla(t('version.sistemaNoPuede')), { cause: e });
     }
     return () => reabre(exe, pid);
   },
@@ -90,10 +98,7 @@ const PREPARA = {
       await corre('/bin/sh', ['-c', MAC_SACA, 'ruster', f, nueva]);
     } catch (e) {
       fs.rmSync(nueva, { recursive: true, force: true });
-      throw Object.assign(
-        falla('No se ha podido preparar la versión nueva. Puedes bajarla desde GitHub e instalarla a mano.'),
-        { cause: e },
-      );
+      throw Object.assign(falla(t('version.noPreparada')), { cause: e });
     }
     return () => suelta('/bin/sh', ['-c', MAC_CAMBIA, 'ruster', pid, de, nueva, en('.Ruster-vieja.app')]);
   },

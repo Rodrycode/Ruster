@@ -5,7 +5,8 @@ const D = require('../storage/data'),
   L = require('./learned-sites'),
   R = require('./vpn'),
   { dominio } = require('../storage/domain'),
-  { deWC } = require('../windows/shared');
+  { deWC } = require('../windows/shared'),
+  { t } = require('../i18n');
 const RECHAZO = [401, 403, 406, 418, 429, 451, 460, 503],
   AJUSTES = 'ruster://ajustes/#seguridad',
   PRUEBAS = 3; // Las otras salidas que se ofrecen. Si ninguna vale, es que no quiere a ninguna.
@@ -41,23 +42,27 @@ const olvida = () => {
   D.datos().vpnWebs = {};
   probadas.clear();
 };
-/// Lo que se le dice al usuario, y el botón. En una VPN propia la salida es siempre la misma.
+/// Lo que se le dice al usuario, y el botón. En una VPN propia la salida es siempre la misma. `falta`: qué no sale, si la web abre a medias.
 function aviso(v, p, h, falta = '') {
   const m = v.privada ? null : memoria(h),
     n = m?.ninguna ? PRUEBAS : probadas.get(h) || 0,
-    ver = { texto: 'Ver la VPN', hacer: () => v.abreInterna(AJUSTES) };
-  if (!R.cambiaSalida()) return [`${h} no admite tu VPN${falta}`, ver];
+    ver = { texto: t('vpnRechazo.ver'), hacer: () => v.abreInterna(AJUSTES) };
+  if (!R.cambiaSalida())
+    return [falta ? t('vpnRechazo.tuya', { web: h }) + ': ' + falta : t('vpnRechazo.tuya', { web: h }), ver];
   if (m?.pais && m.pais !== R.pais() && R.vale(m.pais))
     return [
-      `${h} rechaza esta VPN. Otro día entró por ${R.nombre(m.pais)}`,
-      { texto: 'Cambiar', hacer: () => otra(v, p, m.pais) },
+      t('vpnRechazo.otroDia', { web: h, pais: R.nombre(m.pais) }),
+      { texto: t('comun.cambiar'), hacer: () => otra(v, p, m.pais) },
     ];
   if (n >= PRUEBAS) {
     // Los comentarios de YouTube y lo que sale a medias no impiden entrar.
     if (!falta) recuerda(v, h, { ninguna: true, pais: '' });
-    return [`${h} no admite la VPN${falta || '. Para entrar hay que apagarla'}`, ver];
+    return [falta ? t('vpnRechazo.ninguna', { web: h }) + ': ' + falta : t('vpnRechazo.apagala', { web: h }), ver];
   }
-  return [`${h} no admite esta salida de la VPN${falta}`, { texto: 'Probar otra', hacer: () => otra(v, p) }];
+  return [
+    t('vpnRechazo.salida', { web: h }) + (falta && ': ' + falta),
+    { texto: t('vpnRechazo.probarOtra'), hacer: () => otra(v, p) },
+  ];
 }
 /// La misma VPN, saliendo por otro sitio. Lo demás que hubiera abierto pasa también a la nueva.
 async function otra(v, p, pais) {
@@ -107,13 +112,13 @@ function mira(v, p) {
 }
 /// Webs que abren pero a medias: la página pasa y a lo que pide después le dicen que no. ¿Qué falta? Nada, si no se nota.
 function falta(d, p) {
-  if (d.statusCode === 403 && mandos.comentarios.test(d.url)) return ': no saldrán los comentarios';
+  if (d.statusCode === 403 && mandos.comentarios.test(d.url)) return t('vpnRechazo.comentarios');
   if (![403, 429, 503].includes(d.statusCode) || !['script', 'stylesheet'].includes(d.resourceType)) return '';
   // Solo lo suyo: a los de fuera se les corta por muchas otras cosas. Un script suelto no suele notarse; los estilos, sí.
   if (dominio(D.huesped(d.url)) !== dominio(D.huesped(p.url))) return '';
   if (p.negado?.url !== p.url) p.negado = { url: p.url, n: 0 };
   p.negado.n += d.resourceType === 'stylesheet' ? 2 : 1;
-  return p.negado.n >= 2 ? ': puede verse a medias' : '';
+  return p.negado.n >= 2 ? t('vpnRechazo.aMedias') : '';
 }
 function apunta(d) {
   if (d.statusCode < 400 || d.resourceType === 'mainFrame' || !R.activa()) return;

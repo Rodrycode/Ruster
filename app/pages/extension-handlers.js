@@ -2,7 +2,8 @@
 // Lo que pide ruster://extensiones/.
 const { dialog } = require('electron');
 const Z = require('../extensions/extensions'),
-  D = require('../storage/data');
+  D = require('../storage/data'),
+  { t } = require('../i18n');
 const normal = v => {
   if (v.privada || !Z.posible) throw Error('Aquí no');
 };
@@ -36,25 +37,28 @@ module.exports = {
     const x = Z.busca(id);
     if (!x?.espera) return '';
     try {
-      if (await Z.sube(x, true)) return 'Actualizada';
-      return x.espera ? 'Hay otra versión más nueva: mira lo que pide' : 'No se ha podido actualizar';
+      if (await Z.sube(x, true)) return t('extensiones.actualizada');
+      return x.espera ? t('extensiones.otraMasNueva') : t('extensiones.noActualizada');
     } catch {
-      return 'No se ha podido actualizar';
+      return t('extensiones.noActualizada');
     }
   },
   'extensiones-al-dia': async (_, { v }) => {
     normal(v);
     try {
       const { puestas, esperan } = await Z.alDia(true);
-      if (esperan) return 'Alguna versión nueva pide más permisos: míralo en su ficha';
-      return puestas ? `Extensiones actualizadas: ${puestas}` : 'Están todas al día';
+      if (esperan) return t('extensiones.esperanPermiso');
+      return puestas ? t('extensiones.actualizadas', { n: puestas }) : t('extensiones.alDia');
     } catch {
-      return 'No se ha podido preguntar a la tienda';
+      return t('extensiones.sinTienda');
     }
   },
   'extension-carpeta': async (_, y) => {
     normal(y.v);
-    const r = await dialog.showOpenDialog(y.v.w, { title: 'Carpeta de la extensión', properties: ['openDirectory'] });
+    const r = await dialog.showOpenDialog(y.v.w, {
+      title: t('extensiones.tituloCarpeta'),
+      properties: ['openDirectory'],
+    });
     return r.filePaths[0] ? Z.deCarpeta(r.filePaths[0], y) : '';
   },
   tienda: (_, { v }) => {

@@ -5,19 +5,20 @@ const C = require('../storage/columns'),
   D = require('../storage/data'),
   K = require('../storage/clipboard'),
   S = require('./shared'),
-  { iconoDe, traeIconos } = require('./favicons');
+  { iconoDe, traeIconos } = require('./favicons'),
+  { t } = require('../i18n');
 /// De menos a más protegida.
 const CLASES = ['', 'incognito', 'tor'],
-  COMO = { incognito: 'Se abre de incógnito', tor: 'Se abre con Tor' };
+  COMO = { incognito: t('barraMarcadores.deIncognito'), tor: t('barraMarcadores.conTor') };
 /// Lo cortado sigue en su sitio hasta que se pega.
 let cortado = '';
 const SEP = { type: 'separator' },
-  corto = (t, n = 48) => (t.length > n ? t.slice(0, n - 1) + '…' : t).replace(/&/g, '&&'),
+  corto = (s, n = 48) => (s.length > n ? s.slice(0, n - 1) + '…' : s).replace(/&/g, '&&'),
   dentro = id => C.marcadores().filter(x => (x.carpeta || '') === id),
   /// Lo copiado, si es una dirección.
   copiado = async () => {
-    const t = (await K.lee()).trim();
-    return D.origen(t) && !/\s/.test(t) ? t : '';
+    const s = (await K.lee()).trim();
+    return D.origen(s) && !/\s/.test(s) ? s : '';
   };
 /// Escrita a mano, con https:// o sin él. Una búsqueda no vale.
 const direccion = t => {
@@ -52,7 +53,7 @@ module.exports = Base =>
         if (lista) return lista;
         this.cierraPanel();
         const v = S.abreComo(url, c);
-        v.avisa(c === 'tor' ? 'Se abre con Tor: así está el marcador' : 'Se abre de incógnito: así está el marcador');
+        v.avisa(c === 'tor' ? t('barraMarcadores.asiConTor') : t('barraMarcadores.asiDeIncognito'));
         return v;
       }
       if (donde === 'ventana') return new S.Ventana({ privada: this.privada }).nueva(url);
@@ -67,8 +68,8 @@ module.exports = Base =>
     async abreTodos(l, donde) {
       if (l.length > 15) {
         const { response } = await dialog.showMessageBox(this.w, {
-          message: `¿Abrir ${l.length} pestañas?`,
-          buttons: ['Abrir', 'Cancelar'],
+          message: t('barraMarcadores.abrirCuantas', { n: l.length }),
+          buttons: [t('comun.abrir'), t('comun.cancelar')],
           defaultId: 0,
           cancelId: 1,
         });
@@ -91,20 +92,20 @@ module.exports = Base =>
       const n = l.length,
         o = (label, donde) => ({ label, enabled: n > 0, click: () => this.abreTodos(l, donde) });
       return [
-        o(`Abrir todos (${n})`, 'aqui'),
-        o(`Abrir todos (${n}) en una ventana nueva`, 'ventana'),
-        ...(this.privada ? [] : [o(`Abrir todos (${n}) en una ventana privada`, 'privada')]),
+        o(t('barraMarcadores.abrirTodos', { n }), 'aqui'),
+        o(t('barraMarcadores.abrirTodosVentana', { n }), 'ventana'),
+        ...(this.privada ? [] : [o(t('barraMarcadores.abrirTodosPrivada', { n }), 'privada')]),
       ];
     }
     /// Lo que está en todos los menús de la barra. `carpeta`: dónde se añade.
     comunes(carpeta = '') {
       return [
-        { label: 'Añadir página…', click: () => this.editaMarcador({ carpeta }) },
-        { label: 'Añadir carpeta…', click: () => this.abre('carpeta', { nombre: '' }) },
+        { label: t('barraMarcadores.anadirPagina'), click: () => this.editaMarcador({ carpeta }) },
+        { label: t('barraMarcadores.anadirCarpeta'), click: () => this.abre('carpeta', { nombre: '' }) },
         SEP,
-        { label: 'Administrar marcadores', click: () => this.abreInterna('ruster://favoritos/') },
+        { label: t('barraMarcadores.administrar'), click: () => this.abreInterna('ruster://favoritos/') },
         {
-          label: 'Mostrar la barra de marcadores',
+          label: t('barraMarcadores.mostrar'),
           type: 'checkbox',
           checked: !!D.datos().barra,
           click: () => this.cambiaBarra(),
@@ -114,7 +115,7 @@ module.exports = Base =>
     /// `hay`: si al abrir el menú había una dirección copiada. Al pulsar se vuelve a mirar, por si ha cambiado.
     pegar(hay, sitio) {
       return {
-        label: 'Pegar',
+        label: t('comun.pegar'),
         enabled: hay,
         click: async () => {
           const url = await copiado();
@@ -139,25 +140,25 @@ module.exports = Base =>
         mueve = n => C.pon({ url, a: 'marcadores', antes: l[n]?.url ?? null }),
         copia = () => K.escribe(url);
       this.saca([
-        { label: 'Abrir en una pestaña nueva', click: () => this.enPestana(url) },
+        { label: t('comun.abrirPestana'), click: () => this.enPestana(url) },
         {
-          label: 'Abrir en una ventana nueva',
+          label: t('comun.abrirVentana'),
           click: () => this.porLista(url) || new S.Ventana({ privada: this.privada }).nueva(url),
         },
         ...(this.privada
           ? []
           : [
               {
-                label: 'Abrir en una ventana privada',
+                label: t('comun.abrirPrivada'),
                 click: () => this.porLista(url, { privada: true }) || S.privada(url),
               },
             ]),
         SEP,
-        { label: 'Editar…', click: () => this.editaMarcador(x) },
+        { label: t('barraMarcadores.editar'), click: () => this.editaMarcador(x) },
         {
-          label: 'Mover a',
+          label: t('barraMarcadores.moverA'),
           submenu: [
-            ...[{ id: '', nombre: 'La barra' }, ...C.carpetas()].map(k => ({
+            ...[{ id: '', nombre: t('barraMarcadores.laBarra') }, ...C.carpetas()].map(k => ({
               label: corto(k.nombre),
               type: 'radio',
               checked: k.id === (x.carpeta || ''),
@@ -165,20 +166,20 @@ module.exports = Base =>
             })),
           ],
         },
-        { label: 'Mover a la izquierda', enabled: i > 0, click: () => mueve(i - 1) },
-        { label: 'Mover a la derecha', enabled: i < l.length - 1, click: () => mueve(i + 2) },
+        { label: t('comun.moverIzquierda'), enabled: i > 0, click: () => mueve(i - 1) },
+        { label: t('comun.moverDerecha'), enabled: i < l.length - 1, click: () => mueve(i + 2) },
         SEP,
         {
-          label: 'Cortar',
+          label: t('comun.cortar'),
           click: () => {
             copia();
             cortado = url;
           },
         },
-        { label: 'Copiar', click: copia },
+        { label: t('comun.copiar'), click: copia },
         this.pegar(hay, { antes: url, carpeta: x.carpeta || '' }),
         SEP,
-        { label: 'Quitar', click: () => C.quita(url, 'marcadores') },
+        { label: t('comun.quitar'), click: () => C.quita(url, 'marcadores') },
         SEP,
         ...this.comunes(x.carpeta),
       ]);
@@ -191,13 +192,13 @@ module.exports = Base =>
       this.saca([
         ...this.abrirTodos(dentro(id)),
         SEP,
-        { label: 'Cambiar nombre…', click: () => this.abre('carpeta', l[i]) },
-        { label: 'Mover a la izquierda', enabled: i > 0, click: () => C.mueveCarpeta(id, l[i - 1].id) },
-        { label: 'Mover a la derecha', enabled: i < l.length - 1, click: () => C.mueveCarpeta(id, l[i + 2]?.id) },
+        { label: t('barraMarcadores.cambiarNombre'), click: () => this.abre('carpeta', l[i]) },
+        { label: t('comun.moverIzquierda'), enabled: i > 0, click: () => C.mueveCarpeta(id, l[i - 1].id) },
+        { label: t('comun.moverDerecha'), enabled: i < l.length - 1, click: () => C.mueveCarpeta(id, l[i + 2]?.id) },
         SEP,
         this.pegar(hay, { carpeta: id }),
         SEP,
-        { label: 'Quitar', click: () => this.quitaCarpeta(id) },
+        { label: t('comun.quitar'), click: () => this.quitaCarpeta(id) },
         SEP,
         ...this.comunes(id),
       ]);
@@ -213,10 +214,15 @@ module.exports = Base =>
     }
     abreCarpeta({ id, x, y }) {
       const l = dentro(id);
-      this.saca(l.length ? [...this.listaDe(l), SEP, this.abrirTodos(l)[0]] : [{ label: '(vacía)', enabled: false }], {
-        x,
-        y,
-      });
+      this.saca(
+        l.length
+          ? [...this.listaDe(l), SEP, this.abrirTodos(l)[0]]
+          : [{ label: t('barraMarcadores.vacia'), enabled: false }],
+        {
+          x,
+          y,
+        },
+      );
     }
     /// Los que no caben en la barra: las últimas `n` cosas de ella.
     abreResto({ n, x, y }) {
@@ -225,7 +231,7 @@ module.exports = Base =>
           const l = dentro(k.id);
           return {
             label: corto(k.nombre),
-            submenu: l.length ? this.listaDe(l) : [{ label: '(vacía)', enabled: false }],
+            submenu: l.length ? this.listaDe(l) : [{ label: t('barraMarcadores.vacia'), enabled: false }],
           };
         }),
         ...this.listaDe(dentro('')),
@@ -237,9 +243,9 @@ module.exports = Base =>
       const n = dentro(id).length;
       if (!n) return C.quitaCarpeta(id);
       const { response } = await dialog.showMessageBox(this.w, {
-        message: `La carpeta tiene ${n === 1 ? 'un marcador' : n + ' marcadores'}`,
-        detail: '¿Qué hacemos con lo que lleva dentro?',
-        buttons: ['Dejarlo suelto', 'Quitarlo también', 'Cancelar'],
+        message: t('barraMarcadores.tiene', { n }),
+        detail: t('barraMarcadores.queHacemos'),
+        buttons: [t('barraMarcadores.dejarloSuelto'), t('barraMarcadores.quitarloTambien'), t('comun.cancelar')],
         defaultId: 0,
         cancelId: 2,
       });
@@ -282,8 +288,7 @@ module.exports = Base =>
       const a = this.abierto;
       if (a?.tipo !== 'marcador') return;
       const u = direccion(url);
-      if (!u)
-        return this.abre('marcador', { ...a.datos, titulo, url, carpeta, modo, mal: 'Eso no es una dirección web' });
+      if (!u) return this.abre('marcador', { ...a.datos, titulo, url, carpeta, modo, mal: t('comun.noEsDireccion') });
       this.cierraPanel();
       // Sin nombre no se pierde el que tenía: solo deja de verse en la barra.
       const soloIcono = !String(titulo ?? '').trim();

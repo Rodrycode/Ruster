@@ -88,7 +88,7 @@ test('cancelar no lo vuelve a empezar', nada, async () => {
   const b = B.bajar('https://a.test/lento', {}, false, () => {});
   while (!fs.readFileSync(diario, 'utf8').includes('lento')) await dor(20);
   b.cancela();
-  await assert.rejects(b.promesa, /Cancelada/);
+  await assert.rejects(b.promesa, /cancelada/);
   assert.equal(lee().filter(a => /lento/.test(a.at(-1))).length, 1);
   assert.equal(P.descargas(), '');
   assert.ok(D);

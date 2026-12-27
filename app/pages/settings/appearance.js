@@ -1,5 +1,5 @@
 // El tema, dónde van las pestañas y el icono de Ruster.
-seccion('aspecto', 'Aspecto', d => {
+seccion('aspecto', t('aspecto.titulo'), d => {
   return (() => {
     const caja = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px' }),
       pinta = async () => {
@@ -29,25 +29,25 @@ seccion('aspecto', 'Aspecto', d => {
       'section',
       {},
       fila(
-        txt('Tema', 'También se lo dice a las webs que tienen modo oscuro', 1),
+        txt(t('aspecto.tema'), t('aspecto.temaNota'), 1),
         el(
           'select',
-          { ariaLabel: 'Tema', onchange: e => aj('tema', e.target.value) },
+          { ariaLabel: t('aspecto.tema'), onchange: e => aj('tema', e.target.value) },
           [
-            ['sistema', 'Automático'],
-            ['claro', 'Claro'],
-            ['oscuro', 'Oscuro'],
+            ['sistema', t('aspecto.automatico')],
+            ['claro', t('aspecto.claro')],
+            ['oscuro', t('aspecto.oscuro')],
           ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.tema })),
         ),
       ),
       fila(
-        txt('Posición de las pestañas', 'En todas las ventanas. A la izquierda dejan más alto para la página', 1),
+        txt(t('aspecto.pestanas'), t('aspecto.pestanasNota'), 1),
         el(
           'select',
-          { ariaLabel: 'Posición de las pestañas', onchange: e => aj('ladoPestanas', e.target.value) },
+          { ariaLabel: t('aspecto.pestanas'), onchange: e => aj('ladoPestanas', e.target.value) },
           [
-            ['arriba', 'Arriba'],
-            ['izquierda', 'A la izquierda'],
+            ['arriba', t('aspecto.arriba')],
+            ['izquierda', t('aspecto.izquierda')],
           ].map(([value, textContent]) => el('option', { value, textContent, selected: value === d.ladoPestanas })),
         ),
       ),
@@ -55,18 +55,16 @@ seccion('aspecto', 'Aspecto', d => {
         el(
           'div',
           { style: 'flex:1' },
-          el('p', { textContent: 'Icono de Ruster' }),
+          el('p', { textContent: t('aspecto.icono') }),
           el('small', {
-            textContent: d.linux
-              ? 'En la barra del escritorio puede no cambiar hasta que vuelvas a iniciar sesión'
-              : 'Se cambia al momento',
+            textContent: d.linux ? t('aspecto.iconoLinux') : t('aspecto.iconoOtros'),
           }),
           caja,
         ),
       ),
       fila(
-        txt('Usar una imagen tuya', 'PNG o JPG; se recorta en cuadrado'),
-        bot('Elegir…', async () => {
+        txt(t('aspecto.imagen'), t('aspecto.imagenNota')),
+        bot(t('comun.elegir'), async () => {
           const m = await di('icono-mio');
           if (m) avisa(m);
           pinta();

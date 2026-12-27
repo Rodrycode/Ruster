@@ -5,7 +5,8 @@ const { Menu, dialog } = require('electron');
 const path = require('path');
 const S = require('./shared'),
   tema = require('./theme'),
-  Z = require('../extensions/extensions');
+  Z = require('../extensions/extensions'),
+  { t } = require('../i18n');
 /// Lo que mide una ventanita, como en Chrome.
 const MAX = [800, 600],
   MIN = [40, 30],
@@ -18,13 +19,13 @@ module.exports = Base =>
     menuExtensiones(a) {
       if (!Z.posible) return [];
       if (this.privada)
-        return [a(`Extensiones (no ${this.tor ? 'con Tor' : 'en incógnito'})`, undefined, null, { no: true })];
+        return [a(t(this.tor ? 'extensiones.noConTor' : 'extensiones.noEnIncognito'), undefined, null, { no: true })];
       return [
         {
-          texto: 'Extensiones',
+          texto: t('paginas.extensiones'),
           sub: [
-            a('Gestionar extensiones', undefined, () => this.abreInterna('ruster://extensiones/')),
-            a('Ir a la Web Store', undefined, () => this.nueva(Z.TIENDA + '/')),
+            a(t('extensiones.gestionar'), undefined, () => this.abreInterna('ruster://extensiones/')),
+            a(t('extensiones.irTienda'), undefined, () => this.nueva(Z.TIENDA + '/')),
           ],
         },
       ];
@@ -201,19 +202,19 @@ module.exports = Base =>
       Menu.buildFromTemplate([
         { label: x.nombre, enabled: false },
         { type: 'separator' },
-        { label: 'Opciones', enabled: !!o, click: () => this.nueva(o) },
-        { label: 'Quitar de la barra', click: () => Z.fija(id, false) },
-        { label: 'Gestionar extensiones', click: () => this.abreInterna('ruster://extensiones/') },
+        { label: t('extensiones.opciones'), enabled: !!o, click: () => this.nueva(o) },
+        { label: t('extensiones.quitarBarra'), click: () => Z.fija(id, false) },
+        { label: t('extensiones.gestionar'), click: () => this.abreInterna('ruster://extensiones/') },
         { type: 'separator' },
-        { label: 'Quitar de Ruster…', click: () => this.preguntaQuitar(id).then(si => si && Z.quita(id)) },
+        { label: t('extensiones.quitar'), click: () => this.preguntaQuitar(id).then(si => si && Z.quita(id)) },
       ]).popup({ window: this.w });
     }
     async preguntaQuitar(id) {
       const { response } = await dialog.showMessageBox(this.w, {
         type: 'question',
-        message: `¿Quitar «${Z.busca(id)?.nombre}»?`,
-        detail: 'Se borra también lo que haya guardado.',
-        buttons: ['Quitar', 'Cancelar'],
+        message: t('comun.quitarEso', { nombre: Z.busca(id)?.nombre }),
+        detail: t('extensiones.seBorra'),
+        buttons: [t('comun.quitar'), t('comun.cancelar')],
         defaultId: 0,
         cancelId: 1,
       });

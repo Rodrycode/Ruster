@@ -2,10 +2,12 @@
 // Las páginas de Ruster: ruster://inicio/, ruster://ajustes/… Se mandan enteras en un solo archivo, con su estilo y sus guiones dentro.
 const fs = require('fs'),
   path = require('path');
-const D = require('../storage/data');
+const D = require('../storage/data'),
+  I = require('../i18n');
 const HOJAS = ['internal.css'],
   AJUSTES = [
     'common',
+    'language',
     'general',
     'appearance',
     'search-downloads',
@@ -37,7 +39,18 @@ const PAGINAS = {
 const lee = f => fs.readFileSync(path.join(__dirname, f), 'utf8'),
   junta = (l, e) => l.map(f => `<${e}>\n${lee(f)}</${e}>`).join('\n');
 
+/// Los textos en el idioma elegido, antes de los guiones de la página. Con `<` escapado no pueden cerrar el guion ni abrir otro.
+const conTextos = html =>
+  html.replace(
+    '<script>',
+    () =>
+      `<script>var textosDeRuster = ${JSON.stringify(I.paquete()).replace(/</g, '\\u003c')};</script>\n<script>\n${lee('../i18n/t.js')}</script>\n<script>`,
+  );
 function monta(h) {
+  const t = armazon(h);
+  return t && conTextos(t);
+}
+function armazon(h) {
   if (h === 'error') return lee('error.html');
   // Hay dos de inicio, y se elige en Ajustes. La tradicional va entera en su archivo.
   if (h === 'inicio' && D.datos().tipoInicio === 'tradicional') return lee('home-classic.html');

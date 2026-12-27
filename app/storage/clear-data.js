@@ -105,8 +105,9 @@ const alCerrar = () => {
   const s = D.datos().alSalir;
   return s.historial || s.cookies || s.cache ? s : null;
 };
-/// Al reiniciar para actualizar no se borra: vuelve todo como estaba. Si aquello se quedó a medias, ya no cuenta.
-const actualizando = () => Date.now() - (D.datos().versiones?.poniendo?.t || 0) < 3600e3;
+/// Al reiniciar para actualizar, o para cambiar de idioma, no se borra: vuelve todo como estaba. Si aquello se quedó a medias, ya no cuenta.
+const actualizando = () =>
+  Date.now() - Math.max(D.datos().versiones?.poniendo?.t || 0, D.datos().reinicio || 0) < 3600e3;
 async function limpia() {
   const d = D.datos(),
     s = alCerrar();

@@ -12,8 +12,10 @@ const MAC = process.platform === 'darwin',
 app.setName('Ruster');
 const { CHROME, nombra } = require('./network/user-agent');
 if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster');
-app.commandLine.appendSwitch('lang', 'es');
-require('./network/languages').sinRepetir();
+// Antes que cualquier otro archivo de Ruster: los textos y el idioma del motor salen de aquí.
+const I = require('./i18n');
+app.commandLine.appendSwitch('lang', I.arranca());
+require('./network/languages').sinRepetir(process.env, process.platform, I.mandos.listo ? I.t.idioma : '');
 // Los nombres que las webs piden por adelantado se consultan por la conexión normal aunque haya proxy o Tor: medido, y con esto no se piden.
 app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
 // Un programa WebAssembly que se sale de su memoria tiene que recibir un error y seguir. El motor lo deja en manos de una señal del
@@ -43,6 +45,7 @@ const AV = require('./downloads/media-finder'),
   R = require('./network/vpn'),
   X = require('./shield/broken-site'),
   previa = require('./storage/previous-session'),
+  reinicio = require('./windows/restart'),
   { abreSesion, congela } = require('./windows/saved-session'),
   { abreCarpeta } = require('./downloads/folders'),
   { atajosDelSistema, menuDeMac } = require('./windows/app-menu'),
@@ -86,6 +89,7 @@ Ventana.alQuedarse = () => {
   saliendo = false;
   congela(false);
   N.seQueda();
+  reinicio.seQueda();
 };
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -183,7 +187,8 @@ else {
     atajosDelSistema();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
     if (deSiempre()) return abre(l);
-    if ((N.vuelve() || D.datos().restaurar) && previa.cuantas() && !l.length) abreSesion(previa.coge());
+    if ((N.vuelve() || reinicio.vuelve() || D.datos().restaurar) && previa.cuantas() && !l.length)
+      abreSesion(previa.coge());
     else conFijadas(l);
   });
 }

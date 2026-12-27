@@ -7,6 +7,7 @@ const { BrowserWindow, session } = require('electron'),
   D = require('../storage/data'),
   E = require('./shield'),
   P = require('../network/proxy'),
+  { t } = require('../i18n'),
   { sincera } = require('../network/honest-sites'),
   { idiomas } = require('../network/languages'),
   V = require('../windows/window'),
@@ -224,7 +225,7 @@ function arregla(v) {
   v.colocaBanda();
   if (E.encendido(p.url)) E.cambiar(p.url, !!v.privada);
   v.recarga(true);
-  v.avisa('El escudo queda apagado en esta web');
+  v.avisa(t('webRota.apagado'));
 }
 /// Cerrado el aviso, no vuelve a salir en esa web. De las privadas solo se recuerda hasta cerrar Ruster.
 function deja(v) {

@@ -4,7 +4,8 @@
 const { app, session, webContents } = require('electron'),
   D = require('../storage/data'),
   T = require('./tor'),
-  V = require('./vpn');
+  V = require('./vpn'),
+  { t } = require('../i18n');
 const TIPOS = { http: 'HTTP', https: 'HTTPS', socks5: 'SOCKS5', socks4: 'SOCKS4' };
 const sesiones = new Set(),
   hechas = new WeakMap(),
@@ -109,12 +110,11 @@ function pon(x) {
       tipo = TIPOS[x.tipo] ? x.tipo : 'http';
     // Se admite pegar «socks5://servidor:1080» entero.
     const m = /^(?:(https?|socks[45]):\/\/)?(\[[0-9a-f:]+\]|[^\s:/@]+)(?::(\d+))?\/?$/i.exec(host);
-    if (!m) return 'Escribe el servidor, por ejemplo proxy.miempresa.com';
+    if (!m) return t('proxy.faltaServidor');
     if (m[1]) tipo = m[1].toLowerCase();
     host = m[2];
     puerto = m[3] || puerto;
-    if (!/^\d{1,5}$/.test(puerto) || +puerto < 1 || +puerto > 65535)
-      return 'Falta el puerto: un número entre 1 y 65535';
+    if (!/^\d{1,5}$/.test(puerto) || +puerto < 1 || +puerto > 65535) return t('proxy.faltaPuerto');
     Object.assign(p, {
       tipo,
       host,
@@ -130,7 +130,7 @@ function pon(x) {
       if (!/^https?:$/.test(u.protocol)) throw 0;
       p.pac = u.href;
     } catch {
-      return 'Escribe la dirección del archivo, que empieza por http:// o https://';
+      return t('proxy.faltaArchivo');
     }
   }
   D.datos().proxy = p;
@@ -150,9 +150,9 @@ async function cambia(x) {
       credentials: 'omit',
       signal: AbortSignal.timeout(12000),
     });
-    return { bien: 'Guardado. Hay conexión' };
+    return { bien: t('proxy.bien') };
   } catch {
-    return { mal: fijo() ? 'Guardado, pero por ese proxy no hay conexión' : 'Guardado, pero no hay conexión' };
+    return { mal: fijo() ? t('proxy.malPorProxy') : t('proxy.mal') };
   }
 }
 module.exports = {

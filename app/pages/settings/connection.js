@@ -1,5 +1,5 @@
 // El proxy.
-seccion('conexion', 'Conexión', d => {
+seccion('conexion', t('conexion.titulo'), d => {
   return (() => {
     const p = d.proxy || {},
       i = (k, ph, w) =>
@@ -11,15 +11,15 @@ seccion('conexion', 'Conexión', d => {
           'data-k': k,
           spellcheck: false,
         }),
-      opc = (v, t, s) => el('option', { value: v, textContent: t, selected: v === s });
+      opc = (v, dice, s) => el('option', { value: v, textContent: dice, selected: v === s });
     const modo = el(
         'select',
         { onchange: () => pinta() },
         [
-          ['sistema', 'El del sistema'],
-          ['no', 'Sin proxy'],
-          ['manual', 'A mano'],
-          ['auto', 'Automático (PAC)'],
+          ['sistema', t('conexion.sistema')],
+          ['no', t('conexion.no')],
+          ['manual', t('conexion.manual')],
+          ['auto', t('conexion.auto')],
         ].map(([v, t]) => opc(v, t, p.modo || 'sistema')),
       ),
       tipo = el(
@@ -27,25 +27,25 @@ seccion('conexion', 'Conexión', d => {
         {},
         Object.entries(d.tiposProxy).map(([v, t]) => opc(v, t, p.tipo || 'http')),
       ),
-      host = i('host', 'servidor', 150),
-      puerto = i('puerto', 'puerto', 62),
-      exc = i('excepto', 'localhost, *.miempresa.com', 280),
+      host = i('host', t('conexion.servidorCasilla'), 150),
+      puerto = i(t('conexion.puertoCasilla'), t('conexion.puertoCasilla'), 62),
+      exc = i('excepto', t('conexion.ejemploExcepto'), 280),
       pac = i('pac', 'https://…/proxy.pac', 280);
     const man = [
         fila(
-          txt('Servidor'),
+          txt(t('conexion.servidor')),
           el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto' }, tipo, host, puerto),
         ),
-        fila(txt('No usarlo en', 'Webs separadas por comas'), exc),
+        fila(txt(t('conexion.excepto'), t('conexion.exceptoNota')), exc),
       ],
-      aut = [fila(txt('Dirección del archivo'), pac)],
+      aut = [fila(txt(t('conexion.archivo')), pac)],
       res = el('small', { role: 'status' }),
       gu = el('button', {
         className: 'b',
-        textContent: 'Guardar y probar',
+        textContent: t('conexion.guardar'),
         onclick: async () => {
           gu.disabled = true;
-          res.textContent = 'Probando…';
+          res.textContent = t('conexion.probando');
           const r = await di('proxy', {
             modo: modo.value,
             tipo: tipo.value,
@@ -63,14 +63,7 @@ seccion('conexion', 'Conexión', d => {
       man.forEach(x => (x.style.display = modo.value === 'manual' ? '' : 'none'));
       aut.forEach(x => (x.style.display = modo.value === 'auto' ? '' : 'none'));
     };
-    const s = el(
-      'section',
-      {},
-      fila(txt('Proxy', 'Vale para todo Ruster, también las ventanas privadas', 1), modo),
-      ...man,
-      ...aut,
-      fila(res, gu),
-    );
+    const s = el('section', {}, fila(txt('Proxy', t('conexion.proxyNota'), 1), modo), ...man, ...aut, fila(res, gu));
     pinta();
     return s;
   })();

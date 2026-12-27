@@ -4,7 +4,8 @@ const { Menu } = require('electron'),
   { randomUUID } = require('crypto');
 const S = require('./shared'),
   { COLORES } = require('../storage/columns'),
-  { guardaSesion } = require('./saved-session');
+  { guardaSesion } = require('./saved-session'),
+  { t } = require('../i18n');
 const NOMBRE = 40;
 const limpio = t =>
   String(t ?? '')
@@ -124,54 +125,54 @@ module.exports = Base =>
       const g = this.grupoDe(p),
         otros = this.grupos.filter(x => x !== g);
       return [
-        { label: p.fijada ? 'Soltar' : 'Fijar', click: () => this.fija(p, !p.fijada) },
+        { label: p.fijada ? t('comun.soltar') : t('comun.fijar'), click: () => this.fija(p, !p.fijada) },
         ...(otros.length
           ? [
               {
-                label: 'Añadir a un grupo',
+                label: t('grupos.anadir'),
                 submenu: [
-                  { label: 'Grupo nuevo…', click: () => this.agrupa(p) },
+                  { label: t('grupos.nuevo'), click: () => this.agrupa(p) },
                   { type: 'separator' },
                   ...otros.map(x => ({ label: this.nombreDe(x), click: () => this.agrupa(p, x.id) })),
                 ],
               },
             ]
-          : [{ label: 'Añadir a un grupo nuevo…', click: () => this.agrupa(p) }]),
-        ...(g ? [{ label: 'Sacar del grupo', click: () => this.desagrupa(p) }] : []),
+          : [{ label: t('grupos.anadirNuevo'), click: () => this.agrupa(p) }]),
+        ...(g ? [{ label: t('grupos.sacar'), click: () => this.desagrupa(p) }] : []),
       ];
     }
     nombreDe(g) {
       const n = this.pestanas.filter(p => p.grupo === g.id).length;
-      return (g.nombre || 'Grupo sin nombre').replace(/&/g, '&&') + ` (${n})`;
+      return (g.nombre || t('grupos.sinNombre')).replace(/&/g, '&&') + ` (${n})`;
     }
     menuGrupo(id) {
       const g = this.grupos.find(x => x.id === id);
       if (!g) return;
       const suyas = () => this.pestanas.filter(p => p.grupo === id);
       Menu.buildFromTemplate([
-        { label: g.plegado ? 'Desplegar' : 'Plegar', click: () => this.pliega(id) },
-        { label: 'Cambiar nombre y color…', click: () => this.editaGrupo(id) },
+        { label: g.plegado ? t('grupos.desplegar') : t('grupos.plegar'), click: () => this.pliega(id) },
+        { label: t('grupos.cambiar'), click: () => this.editaGrupo(id) },
         {
-          label: 'Nueva pestaña en el grupo',
+          label: t('grupos.nuevaPestana'),
           click: () => {
             g.plegado = false;
             this.nueva(undefined, { tras: suyas().at(-1) });
           },
         },
         {
-          label: 'Mover a una ventana nueva',
+          label: t('grupos.moverVentana'),
           enabled: suyas().length < this.pestanas.length,
           click: () => this.llevaGrupo(id, new S.Ventana({ privada: this.privada })),
         },
         { type: 'separator' },
         {
-          label: 'Soltar las pestañas',
+          label: t('grupos.soltarPestanas'),
           click: () => {
             for (const p of suyas()) p.grupo = null;
             this.recoloca();
           },
         },
-        { label: 'Cerrar el grupo', click: () => suyas().forEach(p => this.cierra(p)) },
+        { label: t('grupos.cerrar'), click: () => suyas().forEach(p => this.cierra(p)) },
       ]).popup({ window: this.w });
     }
   };

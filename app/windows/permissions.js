@@ -2,25 +2,26 @@
 // Lo que piden las webs: cámara, micrófono, ubicación… Se pregunta una vez y se recuerda, salvo en las privadas.
 const D = require('../storage/data'),
   T = require('../network/third-party'),
-  { deWC } = require('./window');
+  { deWC } = require('./window'),
+  { t } = require('../i18n');
 const PERMISOS = {
-  media: 'usar la cámara o el micrófono',
-  camara: 'usar la cámara',
-  micro: 'usar el micrófono',
-  geolocation: 'saber dónde estás',
-  notifications: 'enviarte avisos',
-  midi: 'usar tus aparatos MIDI',
-  midiSysex: 'usar tus aparatos MIDI',
-  'clipboard-read': 'leer lo que has copiado',
-  openExternal: 'abrir otra aplicación',
-  'window-management': 'colocar ventanas en tus pantallas',
-  'idle-detection': 'saber si estás delante',
-  'speaker-selection': 'elegir el altavoz',
-  hid: 'usar un aparato USB',
-  serial: 'usar un puerto serie',
-  usb: 'usar un aparato USB',
-  fileSystem: 'cambiar archivos tuyos',
-  keyboardLock: 'quedarse con todas las teclas, también Esc',
+  media: t('permisos.media'),
+  camara: t('permisos.camara'),
+  micro: t('permisos.micro'),
+  geolocation: t('permisos.geolocation'),
+  notifications: t('permisos.notifications'),
+  midi: t('permisos.midi'),
+  midiSysex: t('permisos.midi'),
+  'clipboard-read': t('permisos.copiado'),
+  openExternal: t('permisos.openExternal'),
+  'window-management': t('permisos.ventanas'),
+  'idle-detection': t('permisos.presencia'),
+  'speaker-selection': t('permisos.altavoz'),
+  hid: t('permisos.aparatoUsb'),
+  serial: t('permisos.serie'),
+  usb: t('permisos.aparatoUsb'),
+  fileSystem: t('permisos.archivos'),
+  keyboardLock: t('permisos.teclas'),
 };
 const LIBRES = [
   'fullscreen',
@@ -37,7 +38,7 @@ const libre = k => LIBRES.includes(k) && !(T.activo && /storage-access$/.test(k)
 const clavePermiso = (o, k, d) =>
   k === 'media'
     ? [...new Set(d.mediaTypes?.length ? d.mediaTypes : [d.mediaType || 'audio'])].map(
-        t => `${o}|${t === 'video' ? 'camara' : 'micro'}`,
+        x => `${o}|${x === 'video' ? 'camara' : 'micro'}`,
       )
     : [`${o}|${k}`];
 /// Los nombres que da la página a lo que aquí se llama de otra forma.
@@ -64,13 +65,7 @@ async function permiso(wc, k, d, privadaSes) {
     if (l.some(x => g[x] === false)) return false;
   }
   if (k === 'openExternal' && Date.now() - y.p.gesto > 10000) return false;
-  const que =
-    k === 'media'
-      ? l
-          .map(x => PERMISOS[x.split('|')[1]].replace('usar ', ''))
-          .join(' y ')
-          .replace(/^/, 'usar ')
-      : PERMISOS[k];
+  const que = k !== 'media' ? PERMISOS[k] : l.length > 1 ? t('permisos.ambos') : PERMISOS[l[0].split('|')[1]];
   const r = await y.v.pide(y.p, 'permiso', {
     origen: new URL(o).host,
     que,

@@ -91,7 +91,7 @@ let relojAviso;
 function avisa(texto, vuelve) {
   if (!texto) return;
   $('av').replaceChildren(el('span', { textContent: texto }));
-  if (vuelve) $('av').append(el('button', { textContent: 'Deshacer', onclick: () => deshaz() }));
+  if (vuelve) $('av').append(el('button', { textContent: t('comun.deshacer'), onclick: () => deshaz() }));
   $('av').classList.add('si');
   clearTimeout(relojAviso);
   relojAviso = setTimeout(() => $('av').classList.remove('si'), vuelve ? 8000 : 5000);
@@ -116,22 +116,24 @@ function menu(x, y, opciones) {
     },
     pon = (l, atras) => {
       e.replaceChildren(
-        ...[atras && { t: '‹ Volver', f: () => pon(opciones), dentro: true }, ...l].filter(Boolean).map(o =>
-          o === '-'
-            ? el('hr')
-            : o.nodo ||
-              el(
-                'button',
-                {
-                  type: 'button',
-                  className: (o.si ? 'si ' : '') + (o.mal ? 'mal' : ''),
-                  disabled: !!o.no,
-                  onclick: () => (o.sub ? pon(o.sub(), true) : o.dentro ? o.f() : cierra(o.f)),
-                },
-                el('span', { textContent: o.t, title: o.t }),
-                o.sub && el('small', { textContent: '›' }),
-              ),
-        ),
+        ...[atras && { t: '‹ ' + t('comun.volver'), f: () => pon(opciones), dentro: true }, ...l]
+          .filter(Boolean)
+          .map(o =>
+            o === '-'
+              ? el('hr')
+              : o.nodo ||
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    className: (o.si ? 'si ' : '') + (o.mal ? 'mal' : ''),
+                    disabled: !!o.no,
+                    onclick: () => (o.sub ? pon(o.sub(), true) : o.dentro ? o.f() : cierra(o.f)),
+                  },
+                  el('span', { textContent: o.t, title: o.t }),
+                  o.sub && el('small', { textContent: '›' }),
+                ),
+          ),
       );
       for (const b of e.children)
         if (b.tagName !== 'DIV') b.setAttribute('role', b.tagName === 'HR' ? 'separator' : 'menuitem');
@@ -163,7 +165,7 @@ addEventListener('blur', () => menuAbierto && cierraMenu());
 addEventListener('resize', () => menuAbierto && cierraMenu());
 
 /// Un cuadro con sus campos. `acepta` guarda; si devuelve un texto, es lo que está mal y el cuadro sigue abierto.
-function cuadro(titulo, campos, acepta, si = 'Guardar') {
+function cuadro(titulo, campos, acepta, si = t('comun.guardar')) {
   const mal = el('p', { className: 'falla', role: 'alert' }),
     f = el(
       'form',
@@ -181,8 +183,8 @@ function cuadro(titulo, campos, acepta, si = 'Guardar') {
       el(
         'div',
         { className: 'pie' },
-        acepta && el('button', { type: 'button', textContent: 'Cancelar', onclick: () => d.close() }),
-        el('button', { className: 'si', textContent: acepta ? si : 'Hecho' }),
+        acepta && el('button', { type: 'button', textContent: t('comun.cancelar'), onclick: () => d.close() }),
+        el('button', { className: 'si', textContent: acepta ? si : t('comun.hecho') }),
       ),
     ),
     d = el('dialog', {}, f);
@@ -237,9 +239,14 @@ const muestras = (t, v, f, antes = []) =>
     'colores',
   );
 /// Y además, cualquier otro.
-const eligeColor = (t, v, f, antes) => {
-  const e = muestras(t, v, f, antes),
-    otro = el('input', { type: 'color', value: v || E.colores[0][0], title: 'Otro color', ariaLabel: 'Otro color' });
+const eligeColor = (titulo, v, f, antes) => {
+  const e = muestras(titulo, v, f, antes),
+    otro = el('input', {
+      type: 'color',
+      value: v || E.colores[0][0],
+      title: t('inicio.otroColor'),
+      ariaLabel: t('inicio.otroColor'),
+    });
   otro.oninput = () => {
     for (const b of e.querySelectorAll('button')) b.ariaPressed = 'false';
     f(otro.value);

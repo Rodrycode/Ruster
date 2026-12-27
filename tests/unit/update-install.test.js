@@ -4,7 +4,7 @@ const { test } = require('node:test'),
   os = require('node:os'),
   path = require('node:path'),
   { spawn, spawnSync } = require('node:child_process');
-const I = require('../../app/updates/install.js');
+const I = require('./fake-electron').app('updates/install.js');
 const sitio = t => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'poner-'));
   t.after(() => fs.rmSync(d, { recursive: true, force: true }));
