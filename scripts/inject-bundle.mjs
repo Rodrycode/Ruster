@@ -33,6 +33,7 @@ export function ordenador() {
   s = cambia(s, '__MEDIOS__', lee('media.js'));
   s = cambia(s, '__VISUAL__', cambia(visual(), PUENTE, "{ postMessage: x => ipcRenderer.invoke('visual', x) }"));
   s = cambia(s, '__DISIMULO__', lee('unnoticed.js'));
+  s = cambia(s, '__PASSKEYS__', lee('passkeys.js'));
   return cambia(s, '__ENLACES__', enlaces());
 }
 

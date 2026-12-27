@@ -10,6 +10,7 @@ const D = require('../storage/data'),
   AV = require('./media-finder'),
   T = require('./torrent'),
   P = require('../network/proxy'),
+  R = require('../network/vpn'),
   { Ventana, ventanas, deWC } = V;
 const bajadas = [],
   cola = [];
@@ -280,15 +281,23 @@ function guarda() {
 }
 
 // --- archivos corrientes ---
+/// Lo que pide una extensión: con el nombre que ella diga y, si quiere, preguntando dónde.
+const pedidas = [];
+const pide = x => {
+  pedidas.push(x);
+  setTimeout(() => pedidas.includes(x) && pedidas.splice(pedidas.indexOf(x), 1), 30e3).unref();
+};
 function alBajar(_, item, wc) {
   const ses = item.getSession?.() || wc?.session,
-    nombre = seguro(item.getFilename()) || 'descarga',
-    url = item.getURL();
+    url = item.getURL(),
+    i = pedidas.findIndex(x => x.url === url || x.url === item.getURLChain?.()[0]),
+    suyo = i < 0 ? null : pedidas.splice(i, 1)[0],
+    nombre = seguro(suyo?.nombre || item.getFilename()) || 'descarga';
   const suya = [...ventanas].find(x => x.ses === ses),
     dd = !ses || ses === session.defaultSession ? null : suya?.privada || 'privada';
   const v = deWC.get(wc)?.v || suya || (dd ? null : enfocada()),
     p = deWC.get(wc)?.p,
-    pide = wc?.session.rusterPreguntar;
+    pide = wc?.session.rusterPreguntar || suyo?.preguntar;
   if (wc) wc.session.rusterPreguntar = null;
   // La pestaña que solo se abrió para bajar algo se quita.
   const sobra = () => {
@@ -582,9 +591,11 @@ async function desplega(v, url, que) {
 const noVale = v =>
   v?.tor
     ? 'Los torrents no van por Tor: ábrelo en una ventana normal'
-    : P.fijo()
-      ? 'Los torrents no pasan por tu proxy y te descubrirían'
-      : '';
+    : R.activa()
+      ? 'Los torrents no van por la VPN y te descubrirían: quítala antes en Ajustes, Seguridad'
+      : P.fijo()
+        ? 'Los torrents no pasan por tu proxy y te descubrirían'
+        : '';
 async function torrent(v, dato, { directo, url } = {}) {
   if (!v || v.w.isDestroyed()) return;
   const no = noVale(v);
@@ -899,6 +910,7 @@ module.exports = {
   bajadas,
   inicia,
   alBajar,
+  pide,
   alCerrar,
   lista,
   paraPanel,

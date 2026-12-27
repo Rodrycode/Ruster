@@ -6,7 +6,8 @@ const { test } = require('node:test'),
   zlib = require('node:zlib');
 const { app, carpeta } = require('./fake-electron.js');
 const X = app('extensions/crx.js'),
-  Q = app('extensions/permissions.js');
+  Q = app('extensions/permissions.js'),
+  { quitaAnuncios } = app('extensions/ad-blockers.js');
 
 const n32 = n => {
     const b = Buffer.alloc(4);
@@ -109,6 +110,26 @@ test('lo que se dice de los permisos', () => {
   assert.match(Q.explica({ content_scripts: [{ matches: ['*://*/*'] }] }).puede[0], /todas las webs/);
   assert.ok(Q.rechazo({ manifest_version: 2 }) && Q.rechazo({ manifest_version: 3, theme: {} }));
   assert.equal(Q.rechazo(M), '');
+});
+test('las que quitan anuncios se reconocen, y solo ellas', () => {
+  const si = (name, m = {}, id = '') => quitaAnuncios(id, { name, ...m }),
+    red = { permissions: ['declarativeNetRequest'] };
+  for (const n of ['AdBlock — block ads', 'Super Ad Blocker', 'Adblock for Youtube™', 'Súper bloqueador de anuncios'])
+    assert.equal(si(n, red), true, n);
+  assert.equal(si('Adblock', { content_scripts: [{ matches: ['*://*.youtube.com/*'] }] }), true);
+  assert.equal(si('Otro nombre', {}, 'ddkjiahejlhfcafbddmgiahcphecmpfh'), true); // uBlock Origin Lite, por su identificador.
+  assert.equal(si('Adblock'), false); // Sin poder tocar las webs no es una de ellas.
+  for (const n of [
+    'Okta Browser Plugin', // Gestores de contraseñas, VPN y otras que piden los mismos permisos.
+    'Hola VPN - Your Website Unblocker',
+    'Meta Ads Data Advisor',
+    'Block Site: Site Blocker & Focus Mode',
+    'Popup Blocker (strict)', // Hacen algo que el escudo no.
+    'Pop up blocker for Chrome™ - Poper Blocker',
+    'Webmail Ad Blocker',
+    'Coupert Guard - Ad blocker & Cash Back Guard',
+  ])
+    assert.equal(si(n, red), false, n);
 });
 test('una versión nueva solo pregunta si pide más', () => {
   assert.deepEqual(Q.deMas(['storage'], ['storage', 'tabs']), ['tabs']);

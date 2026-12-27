@@ -14,14 +14,18 @@ module.exports = Base =>
         this.w.contentView.removeChildView(c);
         c.webContents.close();
       } else {
+        this.cierraLateral();
         this.claude = new WebContentsView({ webPreferences: { ...PREF, session: this.ses } });
         const wc = this.claude.webContents;
         deWC.set(wc, { v: this });
         this.teclas(wc);
         this.w.contentView.addChildView(this.claude, 0);
-        P.espera(this.ses).then(() => {
+        const va = () => {
           if (!wc.isDestroyed()) wc.loadURL('https://claude.ai/new').catch(() => {});
-        });
+        };
+        P.espera(this.ses)
+          .then(() => (this.tor ? this.conTor() : this.conVpn()))
+          .then(va, va);
         wc.setWindowOpenHandler(d => {
           if (/^https?:/.test(d.url)) this.nueva(d.url);
           return { action: 'deny' };
@@ -79,7 +83,7 @@ module.exports = Base =>
         const v = deWC.get(p.vista?.webContents)?.v;
         if (v) {
           v.muestra();
-          if (v.actual === p && !['permiso', 'guardar-clave'].includes(tipo)) v.panel.webContents.focus();
+          if (v.actual === p && !['permiso', 'guardar-clave', 'passkey'].includes(tipo)) v.panel.webContents.focus();
         }
       });
     }
@@ -113,6 +117,7 @@ module.exports = Base =>
           sugerencias: Math.min(m.x ?? 120, w - an),
           aviso: Math.min((w + this.columna().ancho - an) >> 1, w - an),
           permiso: 90,
+          passkey: 90,
           escudo: w - an - 90,
           menu: w - an,
           extensiones: Math.min((x.datos.der ?? w) - an + 14, w - an),

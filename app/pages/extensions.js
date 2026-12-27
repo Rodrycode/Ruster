@@ -55,6 +55,7 @@ pagina(async () => {
           onchange: e => haz('extension-activa', { id: x.id, si: e.target.checked }),
         }),
       ),
+      x.sobra && fila(txt(x.sobra, 'Puedes quitarla. Aquí no puede bloquear nada', 1)),
       x.espera &&
         fila(
           txt(`La versión ${x.espera.version} pide más permisos`, 'Podrá: ' + x.espera.puede.join('. '), 1),

@@ -25,7 +25,7 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 
 - **Escudo** contra anuncios, rastreadores y avisos de cookies. Se puede apagar en cada web y sus listas se actualizan solas una vez al día.
 - **Ventanas de incógnito** y **ventanas con Tor**. Si Tor se cae, esas ventanas se quedan sin red: no salen por la conexión normal. En *Ajustes* > *General* se elige cuál sale al abrir Ruster: normal, de incógnito o con Tor.
-- **Navegar desde otro país**, gratis y sin cuenta, por la red Tor: en *Ajustes* > *Seguridad* hay una lista que se comprueba, se ordena y quita sola los países que no responden.
+- **VPN**: navegar desde otro país, gratis y sin cuenta, por la red Tor, o con una VPN tuya (un archivo de WireGuard o un servidor SOCKS5). Los países salen de diez en diez, y con la estrella se quedan arriba. Se enciende con el botón *VPN* de la barra o en *Ajustes* > *Seguridad*, vale para las ventanas normales y las de incógnito, y se queda puesta hasta que la apagues. Si se cae, esas ventanas se quedan sin red.
 - En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
@@ -194,11 +194,17 @@ En el menú, *Extensiones* > *Ir a la Web Store*. Antes de añadir una, Ruster c
 
 **Una extensión puede leer lo que ves y escribes en las webs, contraseñas incluidas.** También actúa en el panel de Claude. No puede entrar en las páginas de Ruster, ni en las ventanas de incógnito o con Tor.
 
-| Abren bien en Linux | Fallan |
-|---|---|
-| Dark Reader (probada entera), Bitwarden, Vimium, Stylus, SponsorBlock, Traductor de Google | uBlock Origin Lite no arranca; Tampermonkey abre, pero no puede ejecutar guiones |
+Probadas a la vez las 100 más usadas con más de 4 estrellas: 63 van sin un error, 13 dan errores que no vienen de Ruster, a 16 les falta algo de lo de abajo, 2 no abren bien y 6 son de quitar anuncios. Está probado que se abren, no todo lo que hacen: en las que piden una cuenta, por ejemplo, no se ha entrado.
 
-Las que bloquean anuncios no pueden hacerlo: en Ruster manda el escudo. De las demás está probado que se abren, no todo lo que hacen: en Bitwarden, por ejemplo, falta entrar con una cuenta. No funcionan los atajos de teclado de las extensiones, el panel lateral, los marcadores ni el historial. Tampoco hay extensiones en Windows 7 ni en los móviles.
+| Funciona | No funciona |
+|---|---|
+| Ventanita, opciones, menús, avisos y atajos de teclado | Cambiar la conexión: **una VPN de extensión no protege** |
+| Panel lateral, en el sitio del de Claude | Guiones propios (Tampermonkey abre, pero no los ejecuta) |
+| Capturar la pestaña y descargar | Grabar el sonido de una pestaña |
+| Entrar con la cuenta de una web | Entrar con la cuenta de Google del navegador |
+| Guardar sus ajustes, sin sincronizarlos con otros equipos | Marcadores, historial y programas del equipo |
+
+**Las de quitar anuncios no se instalan**: de eso se encarga el escudo. Las que solo cortan ventanas emergentes, sí. Tampoco hay extensiones en Windows 7 ni en los móviles.
 
 ### El tema
 
@@ -227,6 +233,8 @@ Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
+- bajar [wireproxy](https://github.com/whyvl/wireproxy) de GitHub la primera vez que enciendes una VPN de WireGuard, comprobando su huella;
+- con una VPN propia, abrir una conexión con `www.google.com` al encenderla, para saber si funciona;
 - poner al día yt-dlp cuando bajas vídeos o música;
 - abrir claude.ai, solo si abres el panel de Claude;
 - buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.
@@ -242,6 +250,7 @@ Ruster quita sus anuncios y deja las promociones de sus propias series. **Las co
 - **Una web se ve mal o no funciona.** Pulsa el escudo, junto a la barra de direcciones, y apágalo en esa web.
 - **YouTube pide «confirmar que no eres un bot».** Depende sobre todo de la conexión y pasa más con perfiles nuevos. También puede afectar a las descargas.
 - **Netflix no se reproduce en Windows o Mac.** Falta la firma VMP de castLabs. Está [por hacer](#por-hacer).
+- **Una web pide una passkey.** En Linux y Mac vale una llave de seguridad USB. Con el móvil y un código QR todavía no se puede (#120): cancela y entra de otra forma.
 - **Linux no guarda las contraseñas.** Instala un llavero, por ejemplo `gnome-keyring`.
 
 ---
@@ -397,9 +406,9 @@ Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo núme
 
 ### Publicar una versión
 
-1. Sube una etiqueta con esa misma versión (`v0.8.2`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+1. Sube una etiqueta con esa misma versión (`v0.8.3`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
 2. Añade los de móvil a mano.
-3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.2` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.3` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
 4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
 
 **La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
@@ -424,7 +433,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.8.2 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.8.3 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 
