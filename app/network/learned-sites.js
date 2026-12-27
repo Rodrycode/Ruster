@@ -69,6 +69,10 @@ const QUIEN = '(navegador|browser|aplicaci[oó]n|app)',
   })()`,
   CAPTCHA = `!!document.querySelector('iframe[src*=captcha],script[src*=captcha],iframe[src*=arkoselabs],script[src*=arkoselabs],script[src*="challenges.cloudflare"],script[src*=awswaf],script[src*="px-cloud"],script[src*=perimeterx],[id*=captcha],[class*=captcha]')
     || /captcha|no (eres|soy) un robot|are (you )?(a )?human|not a robot|desaf[ií]o/i.test((document.title + ' ' + (document.body?.innerText || '')).slice(0, 3000))`;
+/// ¿Hay algo escrito, que se perdería al recargar?
+const ESCRITO = `[...document.querySelectorAll('input,textarea')].some(e =>
+    !/^(hidden|submit|button|reset|image)$/.test(e.type) && (/^(checkbox|radio)$/.test(e.type) ? e.checked !== e.defaultChecked : e.value !== e.defaultValue))
+    || document.activeElement?.isContentEditable === true`;
 /// Corre aparte: la web no puede notarlo. Si no contesta, se da por bueno lo que menos cambia.
 const pregunta = (wc, code, siNo) =>
   Promise.race([
@@ -106,17 +110,18 @@ async function mira(v, p) {
   // Si ya había contestado bien con este nombre, el 403 es por otra cosa: a mitad de una visita no se cambia.
   if (cortado && !e && !sabe(h, privada) && conocidas.has(h)) return;
   if (cortado && (await pregunta(wc, CAPTCHA, true))) return;
+  const recarga = suya?.get && !(await pregunta(wc, ESCRITO, true));
   if (otraPagina()) return;
   // Enviar dos veces un formulario podría repetir un pago: solo se vuelve a pedir lo que se pidió sin más.
   if (!e && sabe(h, privada)) {
     recuerda(h, false);
     prueba.set(h, NUNCA);
-    if (suya?.get) wc.reload();
+    if (recarga) wc.reload();
     return;
   }
   if (!e) {
     prueba.set(h, PROBANDO);
-    return suya?.get ? wc.reload() : v.avisa(OTRA_VEZ);
+    return recarga ? wc.reload() : v.avisa(OTRA_VEZ);
   }
   // En un acceso por pasos, recargar enseña el mismo rechazo aunque ya valga: hay que empezar de nuevo.
   if (e === PROBANDO && !cortado) {

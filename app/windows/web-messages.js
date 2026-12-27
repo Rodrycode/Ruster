@@ -5,7 +5,8 @@ const D = require('../storage/data'),
   E = require('../shield/shield'),
   X = require('../shield/broken-site'),
   { sincera } = require('../network/learned-sites'),
-  { deWC } = require('./window');
+  { deWC } = require('./window'),
+  { sinDecidir } = require('./permissions');
 const arriba = e => {
   try {
     return e.sender.getURL();
@@ -30,6 +31,11 @@ ipcMain.on('con-escudo', (e, x) => {
     if (x === 'sincera') {
       const v = deWC.get(e.sender)?.v;
       r = sincera(e.senderFrame?.url || '', { privada: !!v?.privada, tor: v?.tor });
+    } else if (x?.permiso) {
+      const y = deWC.get(e.sender),
+        o = D.origen(e.senderFrame?.url || '');
+      // Un marco de otra web puede no tener derecho a pedirlo: ahí se deja lo que diga el navegador.
+      r = !!y?.p && !y.v.tor && o === D.origen(arriba(e)) && sinDecidir(o, x.permiso);
     } else
       r = X.esEnsayo(e.sender)
         ? false

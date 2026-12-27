@@ -73,6 +73,57 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
     await va(seg);
     ok('sin cifrar no se mandan', !l.find(y => y[0] === '/sin-cifrar')?.[3]['sec-ch-ua']);
   }
+  // Los detectores de robots miran si las funciones del navegador son las suyas: con el código de Ruster a la vista, lo eran.
+  const aLaVista = p =>
+    p.evaluate(() => {
+      const n = k => Object.getOwnPropertyDescriptor(Navigator.prototype, k)?.get,
+        l = {
+          gpc: n('globalPrivacyControl'),
+          nombre: n('userAgent'),
+          close,
+          prompt,
+          estado: Object.getOwnPropertyDescriptor(PermissionStatus.prototype, 'state').get,
+          avisos: Object.getOwnPropertyDescriptor(Notification, 'permission').get,
+        };
+      return Object.keys(l).filter(k => !/\[native code\]/.test(Function.prototype.toString.call(l[k])));
+    });
+  {
+    const p = await va(S + 'snormal'),
+      r = await aLaVista(p);
+    ok('ningún cambio de Ruster deja su código a la vista', !r.length, r);
+    ok('el aviso de privacidad sigue puesto', await p.evaluate(() => navigator.globalPrivacyControl === true));
+    const c = l.find(y => y[0] === '/snormal')[3]['accept-language'],
+      j = await p.evaluate(async () => {
+        const w = new Worker(URL.createObjectURL(new Blob(['postMessage(navigator.languages.join())'])));
+        return [navigator.languages.join(), await new Promise(s => (w.onmessage = e => s(e.data)))];
+      }),
+      cab = c.replace(/;q=[\d.]+/g, '');
+    ok('los idiomas de la cabecera, los de la página', cab === j[0] && cab === j[1], [c, j]);
+    ok('sin idiomas repetidos', new Set(j[0].split(',')).size === j[0].split(',').length, j[0]);
+    const permisos = () =>
+      p.evaluate(async () => {
+        const r = { avisos: Notification.permission };
+        for (const name of ['geolocation', 'camera', 'microphone', 'notifications'])
+          r[name] = (await navigator.permissions.query({ name })).state;
+        return r;
+      });
+    let r2 = await permisos();
+    ok(
+      'lo que no se ha preguntado sale por preguntar',
+      r2.avisos === 'default' &&
+        ['geolocation', 'camera', 'microphone', 'notifications'].every(k => r2[k] === 'prompt'),
+      r2,
+    );
+    await R(
+      (_, o) => {
+        Object.assign(R.D.datos().permisos, { [o + '|geolocation']: false, [o + '|micro']: true });
+      },
+      S.slice(0, -1),
+    );
+    r2 = await permisos();
+    ok('lo decidido, como se decidió', r2.geolocation === 'denied' && r2.microphone === 'granted', r2);
+    ok('y lo demás, igual', r2.camera === 'prompt' && r2.avisos === 'default', r2);
+  }
   // A las webs de honest-sites.js se les dice Electron, en la cabecera y en la página. Aquí, a una inventada: no depende de Google.
   const SI = `http://sincera.test:${h.address().port}/`,
     NO = `http://sincera.test.otra.test:${h.address().port}/`,
@@ -138,6 +189,10 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, va, U })
       await dice(n + ', emergente', u, pestana);
     }
   };
+  {
+    const r = await aLaVista(await va(SI + 'tnormal'));
+    ok('tampoco cuando se dice Electron', !r.length, r);
+  }
   await sinceras('normal', va);
   await R(() => R.cierra(...[...R.V.ventanas].slice(1)));
   await dor(400);

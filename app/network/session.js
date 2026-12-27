@@ -6,6 +6,7 @@ const AV = require('../downloads/media-finder'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   L = require('./learned-sites'),
+  { idiomas } = require('./languages'),
   P = require('./proxy'),
   S = require('../shield/decoys'),
   { CHROME, nombra, conPistas } = require('./user-agent'),
@@ -70,7 +71,7 @@ function prepara(ses, esPrivada, tor) {
   (tor ? (P.aplicaTor(ses), P.espera(ses)) : P.aplica(ses)).catch(e => console.error('Proxy:', e.message));
   // A las webs, como cualquier Chromium: WhatsApp echa a quien lleva un nombre que no conoce, y Zara o El Corte Inglés, a Electron.
   // Las pocas que rechazan a quien lo calla, como el acceso de Google, están en honest-sites.js, y las que se descubren, en learned-sites.js: a esas se les dice, en la cabecera (más abajo) y en preload.js.
-  ses.setUserAgent(CHROME, 'es-ES,es,en');
+  ses.setUserAgent(CHROME, idiomas());
   // Con Tor, ni consultas de nombres por adelantado, ni ubicación, ni otras aplicaciones: todo eso sale por la conexión normal.
   if (tor)
     ses.webRequest.onHeadersReceived((d, sigue) => {
