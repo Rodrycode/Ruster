@@ -14,6 +14,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Bloquear las cookies de terceros**, si se quiere. Vale para todas las webs, sin excepciones (#96).
 - Al borrar las cookies se perdía también lo que guardaban las extensiones (#96).
 - **Con la VPN encendida**, al abrir Ruster salían por la conexión normal la comprobación de Widevine y los diccionarios del corrector, las dos a Google. Ahora esperan a la VPN y van por ella (#132).
+- La VPN gratuita a veces se quedaba en el 4 % y no conectaba nunca. Ahora prueba por otro camino a los 20 segundos (#141).
 
 ## 0.8.3
 
