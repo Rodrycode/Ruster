@@ -114,7 +114,8 @@ module.exports = {
   pais,
   /// Por la red Tor se puede salir por otro sitio del mismo país. Una propia sale siempre por el suyo.
   cambiaSalida: () => activa() && !M.es(pais()),
-  nombre: () => nombre(pais()),
+  vale,
+  nombre: (c = pais()) => nombre(c),
   texto: () => estado,
   /// Para la barra y para Ajustes.
   ficha: () =>

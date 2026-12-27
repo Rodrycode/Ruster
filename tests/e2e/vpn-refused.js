@@ -119,6 +119,46 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, mira, caja })
   ok('y lleva a Ajustes', !!(await pag('ruster://ajustes/#seguridad')));
   await R(() => [...R.V.ventanas][0].cierra([...R.V.ventanas][0].actual));
 
+  // Lo aprendido vale para otro día.
+  const memo = () => R(() => R.D.datos().vpnWebs);
+  let m = await memo();
+  ok('recuerda con qué país entró una', m['segunda.test']?.pais === 'dk' && !m['bien.test'], m);
+  ok('y que la otra no quiere ninguno', m['nunca.test']?.ninguna === true, m);
+  await R(() => {
+    const { probadas } = R.F;
+    probadas.clear();
+  });
+  await ve('http://nunca.test/');
+  ok('la próxima vez lo dice a la primera', await dice('Para entrar hay que apagarla'));
+  await R(() => ([...R.V.ventanas][0].privada = 'x'));
+  await ve('http://nunca.test/');
+  ok('de incógnito no usa lo aprendido', await dice('no admite esta salida'));
+  await R(() => ([...R.V.ventanas][0].privada = null));
+  await R(() => {
+    R.D.datos().vpnWebs['segunda.test'].pais = 'no';
+    R.buena = R.salida + 1;
+  });
+  await ve('http://segunda.test/');
+  ok('ofrece el país que valió', await dice('Otro día entró por Noruega'));
+  await dor(300);
+  await caja('recordada');
+  await mira('recordada', panel);
+  foto('recordada');
+  await pulsa('Cambiar');
+  ok(
+    'y con él entra',
+    await hasta(async () => (await titulo()) === 'Bien' && (await R(() => R.N.pais())) === 'no', 8000),
+  );
+  await R(() => {
+    R.D.datos().vpnWebs['nunca.test'].t -= 15 * 86400e3;
+  });
+  await ve('http://nunca.test/');
+  ok('a las dos semanas lo olvida', await dice('no admite esta salida'));
+  await R(() => {
+    R.F.olvida();
+    return R.N.pon('dk').then(() => R.N.listo());
+  });
+
   await R(() => (R.buena = R.salida + 2));
   await ve('http://video.test/');
   for (let i = 0; i < 2; i++) {
