@@ -109,7 +109,9 @@ async function bajar(trae, carpeta, { cookies = true, version = '' } = {}) {
   let que = DE_SERIE,
     deBrave = false;
   try {
-    que = elegir(JSON.parse(await uno(CATALOGO, t => Array.isArray(JSON.parse(t)))), cookies);
+    const t = await uno(CATALOGO, t => Array.isArray(JSON.parse(t)));
+    if (!t) throw Error('no se ha podido bajar; valen las de serie');
+    que = elegir(JSON.parse(t), cookies);
     deBrave = true;
   } catch (x) {
     console.error('Catálogo de Brave:', x.message);
@@ -140,6 +142,9 @@ async function bajar(trae, carpeta, { cookies = true, version = '' } = {}) {
 }
 
 /// Como Brave: los retoques con más poder (`trusted-`) solo valen en las listas de uBlock, y los `brave-`, en las de Brave.
+/// Van a veces entre comillas, y `trusted-replace-node-text` tiene otros dos nombres que no lo dicen.
+const DE_BRAVE = /\+js\(\s*['"`]?\s*brave-/,
+  CON_PODER = /\+js\(\s*['"`]?\s*(trusted-|(rpnt|replace-node-text)\b)/;
 const deFiar = (u, t) => {
   const deB = u.startsWith(RAIZ + 'brave/'),
     deU = u.startsWith(RAIZ + 'uBlockOrigin/');
@@ -147,7 +152,7 @@ const deFiar = (u, t) => {
     ? t
     : t
         .split('\n')
-        .filter(l => !/\+js\(\s*brave-/.test(l) && (deU || !/\+js\(\s*trusted-/.test(l)))
+        .filter(l => !DE_BRAVE.test(l) && (deU || !CON_PODER.test(l)))
         .join('\n');
 };
 
@@ -164,4 +169,4 @@ function toca({ mirado = 0, intento = 0 }, libre, ahora = Date.now()) {
   if (ahora - intento < HORA) return false;
   return edad > 3 * DIA || (edad > DIA && libre);
 }
-module.exports = { bajar, elegir, conInsertados, toca, leeEstado, guardaEstado, DE_SERIE, CATALOGO };
+module.exports = { bajar, deFiar, CON_PODER, elegir, conInsertados, toca, leeEstado, guardaEstado, DE_SERIE, CATALOGO };

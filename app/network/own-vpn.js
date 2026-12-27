@@ -148,6 +148,7 @@ async function wireguard(texto, nace) {
     puerto = await libre(),
     f = path.join(base(), crypto.randomUUID() + '.conf'),
     borra = () => fs.rmSync(f, { force: true });
+  for (const x of fs.readdirSync(base())) if (x.endsWith('.conf')) fs.rmSync(path.join(base(), x), { force: true }); // Si Ruster se cerró de golpe, quedó ahí.
   fs.writeFileSync(f, `${texto}\n[Socks5]\nBindAddress = 127.0.0.1:${puerto}\n`, { mode: 0o600 });
   const p = spawn(exe, ['-c', f, '-s'], { stdio: 'ignore', windowsHide: true });
   p.on('error', borra);
@@ -182,6 +183,7 @@ async function socks5({ host, puerto, usuario, clave }, nace) {
         b = Buffer.concat([b, x]);
         if (b.length < 2) return;
         const r = b[1];
+        if (b[0] !== (paso ? 1 : 5)) return corta(); // No es un SOCKS5.
         b = b.subarray(2);
         if (!paso && r === 2 && u.length) {
           paso = 1;
@@ -219,6 +221,7 @@ const llega = puerto =>
     s.on('error', () => fin(false)).on('close', () => fin(false));
     s.on('connect', () => s.write(Buffer.from([5, 1, 0])));
     s.on('data', b => {
+      if (b[0] !== 5) return fin(false);
       if (paso++) return fin(b[1] === 0);
       if (b[1] !== 0) return fin(false);
       s.write(
@@ -244,7 +247,8 @@ async function abre(c, { nace }) {
   p.on('exit', () => (muerto = true));
   p.on('error', () => (muerto = true));
   for (let i = 0; i < 5 && !muerto; i++) {
-    if (await llega(puerto)) {
+    // Si se ha cerrado, lo que contesta en ese puerto no es él: otro programa se lo ha quedado.
+    if ((await llega(puerto)) && !muerto) {
       listo();
       return { proceso: p, socks: puerto };
     }
