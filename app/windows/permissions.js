@@ -20,12 +20,12 @@ const PERMISOS = {
   serial: 'usar un puerto serie',
   usb: 'usar un aparato USB',
   fileSystem: 'cambiar archivos tuyos',
+  keyboardLock: 'quedarse con todas las teclas, también Esc',
 };
 const LIBRES = [
   'fullscreen',
   'clipboard-sanitized-write',
   'pointerLock',
-  'keyboardLock',
   'mediaKeySystem',
   'display-capture',
   'storage-access',

@@ -18,7 +18,9 @@ module.exports = Base =>
     nueva(url, { delante = true, opciones, tras, dormida, titulo, callada, fijada, grupo } = {}) {
       const p = {
         id: siguiente++,
-        url: url || INICIO,
+        // La que abre una web la rellena quien la abre, y puede no llegar nunca a la dirección que dice: hasta que llegue, en blanco.
+        url: opciones ? 'about:blank' : url || INICIO,
+        deWeb: !!opciones,
         titulo: titulo || '',
         icono: '',
         cargando: false,
@@ -58,10 +60,16 @@ module.exports = Base =>
       if (wc && !wc.isDestroyed()) p.vista.setBackgroundColor(tema.fondoPagina(url || wc.getURL() || p.url));
     }
     carga(p, u) {
+      if (/^\s*javascript:/i.test(u)) return;
+      const w = p.vista.webContents,
+        pide = (p.pide = { u });
       p.url = u;
-      const w = p.vista.webContents;
-      const va = () => {
-        if (!w.isDestroyed() && p.url === u) w.loadURL(u).catch(() => {});
+      const va = async () => {
+        if (w.isDestroyed() || p.pide !== pide) return;
+        if (p.url === u) await w.loadURL(u).catch(() => {});
+        if (p.pide !== pide) return;
+        p.pide = null;
+        p.asienta?.();
       };
       P.espera(this.ses)
         .then(() => (/^(ruster|file|data|about|blob):/.test(u) ? 0 : this.tor ? this.conTor() : this.conVpn()))

@@ -46,6 +46,7 @@ export const GRUPOS = [
   'learned-sites',
   'claude-guard',
   'webassembly',
+  'hostile-pages',
   'download-progress',
   'downloads',
   'torrents',
