@@ -29,6 +29,7 @@ export const GRUPOS = [
   'extensions',
   'extensions-background',
   'extensions-api',
+  'extensions-limits',
   'shortcuts',
   'private-access-settings',
   'private-access-modes',
