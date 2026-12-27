@@ -612,6 +612,39 @@ const P = {
               onclick: () => di('defecto', 'nunca'),
             }),
           ),
+  qr: d => {
+    const m = codigoQR(d.url),
+      c = el('canvas', { className: 'qr', title: d.url }),
+      saca = guarda => di('imagen-qr', { png: c.toDataURL('image/png'), guarda });
+    if (!m)
+      return caja(
+        '',
+        el('h2', { textContent: 'No cabe en un código QR' }),
+        el('p', { textContent: 'La dirección de esta página es demasiado larga.' }),
+        el('div', { className: 'b' }, bot('Cerrar', fuera, true)),
+      );
+    // Siempre negro sobre blanco y con su margen, también con el tema oscuro: si no, muchas cámaras no lo leen.
+    const n = m.length + 8,
+      z = Math.ceil(480 / n),
+      p = c.getContext('2d');
+    c.width = c.height = n * z;
+    p.fillStyle = '#fff';
+    p.fillRect(0, 0, n * z, n * z);
+    p.fillStyle = '#000';
+    m.forEach((f, y) => f.forEach((s, x) => s && p.fillRect((x + 4) * z, (y + 4) * z, z, z)));
+    return caja(
+      'cqr',
+      el('h2', { textContent: 'Ábrela en el móvil' }),
+      el('p', { textContent: d.nombre }),
+      c,
+      el(
+        'div',
+        { className: 'b' },
+        bot('Guardar', () => saca(true)),
+        bot('Copiar', () => saca(false), true),
+      ),
+    );
+  },
   version: d =>
     caja(
       'def',

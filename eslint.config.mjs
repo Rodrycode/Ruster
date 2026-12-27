@@ -55,10 +55,13 @@ export default [
   // Lo que corre dentro de una ventana.
   {
     files: [
-      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,download-rows,drawings,field-menu}.js',
+      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,download-rows,drawings,field-menu}.js',
       'app/claude/page-control.js',
     ],
-    languageOptions: { sourceType: 'script', globals: { ...globals.browser, ruster: 'readonly', Filas: 'off' } },
+    languageOptions: {
+      sourceType: 'script',
+      globals: { ...globals.browser, ruster: 'readonly', codigoQR: 'readonly', Filas: 'off' },
+    },
     rules: reglas,
   },
   {

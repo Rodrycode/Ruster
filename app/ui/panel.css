@@ -1225,3 +1225,17 @@ button:disabled {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
 }
+.cqr {
+  width: 276px;
+}
+.cqr p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qr {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  border-radius: 8px;
+}

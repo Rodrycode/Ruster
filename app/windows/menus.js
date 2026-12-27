@@ -84,6 +84,7 @@ module.exports = Base =>
             },
           },
           { label: 'Copiar dirección del enlace', click: () => K.escribe(c.linkURL) },
+          { label: 'Código QR del enlace', click: () => this.codigo(c.linkURL) },
         );
         sep();
       } else if (c.linkURL) {
@@ -162,6 +163,11 @@ module.exports = Base =>
           { label: 'Guardar como…', click: () => this.guardaPagina() },
           { label: 'Imprimir…', click: () => wc.print() },
           {
+            label: 'Código QR de la página',
+            enabled: /^https?:/.test(wc.getURL()),
+            click: () => this.codigo(wc.getURL()),
+          },
+          {
             label: 'Ver código fuente',
             enabled: /^https?:/.test(wc.getURL()),
             click: () => this.nueva('view-source:' + wc.getURL(), { tras: p }),
@@ -214,7 +220,17 @@ module.exports = Base =>
           },
           SEP,
         );
-        m.push({ label: 'Copiar enlace limpio', enabled: !!web, click: () => K.escribe(limpia(texto)) });
+        m.push(
+          { label: 'Copiar enlace limpio', enabled: !!web, click: () => K.escribe(limpia(texto)) },
+          {
+            label: 'Código QR de la página',
+            enabled: !!web,
+            click: () => {
+              seVa = true;
+              this.codigo(texto);
+            },
+          },
+        );
       }
       m.push(e.pegar);
       if (barra)
@@ -371,6 +387,22 @@ module.exports = Base =>
           () => this.avisa('Página guardada'),
           () => this.avisa('No se ha podido guardar'),
         );
+    }
+    /// Para abrirla en el móvil. Sin lo que rastrea ni la contraseña que pueda llevar la dirección.
+    codigo(u) {
+      const x = new URL(limpia(u));
+      x.username = x.password = '';
+      this.abre('qr', { url: x.href, nombre: D.huesped(x.href) });
+    }
+    async guardaQR(b) {
+      const r = await dialog.showSaveDialog(this.w, {
+        defaultPath: path.join(S.Ventana.carpetaDescargas(this.privada), 'Código QR.png'),
+      });
+      if (!r.filePath) return;
+      fs.promises.writeFile(r.filePath, b).then(
+        () => this.avisa('Código QR guardado'),
+        () => this.avisa('No se ha podido guardar'),
+      );
     }
     async guardaPDF() {
       const wc = this.wc,

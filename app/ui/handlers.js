@@ -1,11 +1,12 @@
 'use strict';
 // Las órdenes de la barra, del panel y del aviso de web rota.
-const { ipcMain } = require('electron');
+const { ipcMain, nativeImage } = require('electron');
 const B = require('../downloads/media-download'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
   W = require('../windows/floating-video'),
+  K = require('../storage/clipboard'),
   Q = require('../storage/clear-data'),
   G = require('../downloads/downloads'),
   N = require('../updates/updates'),
@@ -128,6 +129,14 @@ ipcMain.on('interfaz', (e, o, x) => {
       v.recarga();
     },
     descargas: () => (v.abierto?.tipo === 'descargas' ? v.cierraPanel() : G.ensena(v)),
+    /// La imagen la dibuja el panel.
+    'imagen-qr': () => {
+      const i = nativeImage.createFromDataURL(String(x?.png));
+      v.cierraPanel();
+      if (i.isEmpty()) return;
+      if (x.guarda) return v.guardaQR(i.toPNG());
+      K.imagen(i).then(si => v.avisa(si ? 'Código QR copiado' : 'No se ha podido copiar'));
+    },
     'todas-descargas': () => {
       v.cierraPanel();
       v.abreInterna('ruster://descargas/');

@@ -56,7 +56,7 @@ require('./harness')(async ({ R, a, ok, dor, hasta, barra, panel, va, tam, U, fo
   ok('sale el menú', await abre());
   ok('la dirección queda seleccionada', await es(LARGA, 0, LARGA.length, true), await estado());
   const TODAS =
-    'Buscar «|Deshacer|Rehacer|Cortar|Copiar|Copiar enlace limpio|Pegar|Pegar e ir|Eliminar|Seleccionar todo'.split(
+    'Buscar «|Deshacer|Rehacer|Cortar|Copiar|Copiar enlace limpio|Código QR de la página|Pegar|Pegar e ir|Eliminar|Seleccionar todo'.split(
       '|',
     );
   const nombres = await R(() => R.menu.filter(x => x.label).map(x => x.label));
