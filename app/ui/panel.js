@@ -949,6 +949,12 @@ const P = {
       return f;
     };
     const e = caja('men', ...d.lista.map(cosa));
+    // Si no cabe, con las filas más juntas. Se mira ya puesto y antes de que se vea.
+    queueMicrotask(() => {
+      if (e.scrollHeight <= e.clientHeight) return;
+      e.classList.add('junto');
+      mide();
+    });
     e.tabIndex = -1;
     setTimeout(() => e.focus(), 30);
     e.onkeydown = k => {

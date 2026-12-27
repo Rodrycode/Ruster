@@ -104,7 +104,7 @@ function abre(v, p) {
   coloca(v);
   return wc.loadFile(path.join(__dirname, '../ui/subtitles.html'));
 }
-/// Encima de la página, abajo, dejando ver los mandos del vídeo.
+/// Encima de la página, abajo, dejando ver los mandos del vídeo. A pantalla completa, también el aviso de cómo salir.
 function coloca(v) {
   if (!ahora) return;
   // La pestaña se puede llevar a otra ventana.
@@ -114,7 +114,7 @@ function coloca(v) {
     ancho = Math.min(820, z.width - 24);
   ahora.vista.setBounds({
     x: z.x + ((z.width - ancho) >> 1),
-    y: z.y + Math.max(0, z.height - ALTO - 64),
+    y: z.y + Math.max(0, z.height - ALTO - (v.completa ? 110 : 64)),
     width: ancho,
     height: ALTO,
   });

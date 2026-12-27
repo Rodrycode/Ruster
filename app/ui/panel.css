@@ -1064,6 +1064,15 @@ select {
   white-space: nowrap;
   position: relative;
 }
+.men.junto > button {
+  height: 25px;
+}
+.men.junto > .zoo {
+  height: 27px;
+}
+.men.junto hr {
+  margin: 3px 0;
+}
 .men span {
   flex: 1;
   overflow: hidden;
