@@ -16,7 +16,7 @@ const AV = require('../downloads/media-finder'),
   { CHROME, nombra, conPistas } = require('./user-agent'),
   { libre, clavePermiso, permiso } = require('../windows/permissions'),
   { deWC } = require('../windows/window'),
-  { cuentas } = require('../windows/passkeys'),
+  { cuentas, movil, movilFin } = require('../windows/passkeys'),
   { interna } = require('../pages/serve'),
   { paginaDe } = require('../shield/request-page');
 const MAC = process.platform === 'darwin',
@@ -142,6 +142,11 @@ function prepara(ses, esPrivada, tor) {
       F.apunta(d);
     });
   ses.on('select-webauthn-account', (_, d, sigue) => cuentas(d, sigue));
+  // En Windows la ventana de las passkeys es la del sistema.
+  if (process.platform !== 'win32') {
+    ses.on('webauthn-hybrid-request', (_, d) => movil(d));
+    ses.on('webauthn-hybrid-request-completed', (_, d) => movilFin(d));
+  }
   ses.setPermissionRequestHandler((wc, k, sigue, d) =>
     tor ? sigue(libre(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),
   );

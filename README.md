@@ -259,7 +259,7 @@ Ruster quita sus anuncios y deja las promociones de sus propias series. **Las co
 - **Una web se ve mal o no funciona.** Pulsa el escudo, junto a la barra de direcciones, y apágalo en esa web.
 - **YouTube pide «confirmar que no eres un bot».** Depende sobre todo de la conexión y pasa más con perfiles nuevos. También puede afectar a las descargas.
 - **Netflix no se reproduce en Windows o Mac.** Falta la firma VMP de castLabs. Está [por hacer](#por-hacer).
-- **Una web pide una passkey.** En Linux y Mac vale una llave de seguridad USB. Con el móvil y un código QR todavía no se puede (#120): cancela y entra de otra forma.
+- **Una web pide una passkey.** En Linux y Mac vale una llave de seguridad USB. Con el móvil y un código QR todavía no se puede: Ruster ya está preparado, pero falta que su motor lo ofrezca (#120). Cancela y entra de otra forma.
 - **Linux no guarda las contraseñas.** Instala un llavero, por ejemplo `gnome-keyring`.
 
 ---

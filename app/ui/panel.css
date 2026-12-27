@@ -78,6 +78,16 @@ p {
   max-height: 220px;
   overflow: auto;
 }
+.qr {
+  display: block;
+  width: 240px;
+  height: 240px;
+  margin: 0 auto 12px;
+  border-radius: 8px;
+  background: #fff;
+  fill: #000;
+  shape-rendering: crispEdges;
+}
 .b {
   display: flex;
   gap: 8px;

@@ -182,7 +182,10 @@ export default [
     rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^descuelga$', caughtErrors: 'none' }] },
   },
   { files: ['inject/unnoticed.js'], languageOptions: { globals: { sin: 'readonly' } } },
-  { files: ['inject/passkeys.js'], languageOptions: { globals: { pide: 'readonly', fin: 'readonly' } } },
   { files: ['inject/scam.js'], languageOptions: { globals: { ipcRenderer: 'readonly', mundo: 'readonly' } } },
+  {
+    files: ['inject/passkeys.js'],
+    languageOptions: { globals: { pide: 'readonly', fin: 'readonly', movil: 'readonly' } },
+  },
   { files: ['inject/floating.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
 ];

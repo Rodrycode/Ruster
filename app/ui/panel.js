@@ -8,6 +8,22 @@ const el = (t, p = {}, ...h) => {
 const bot = (t, f, si) => el('button', { textContent: t, className: si ? 'si' : '', onclick: f }),
   resp = x => di('responde', x),
   fuera = () => di('cierra_panel');
+/// El código para el móvil. Siempre negro sobre blanco: al revés, muchas cámaras no lo leen.
+const codigoQR = q => {
+  const c = (t, a) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', t);
+    for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+    return e;
+  };
+  const s = c('svg', {
+    class: 'qr',
+    viewBox: `0 0 ${q.lado} ${q.lado}`,
+    role: 'img',
+    'aria-label': 'Código QR para el móvil',
+  });
+  s.append(c('path', { d: q.d }));
+  return s;
+};
 const caja = (clase, ...h) => el('div', { className: 'k ' + clase }, ...h);
 const tam = n =>
   (n >= 1e9
@@ -1160,11 +1176,22 @@ const P = {
     caja(
       '',
       el('h2', { textContent: d.crea ? `Crear una passkey en ${d.origen}` : `Entrar en ${d.origen} con una passkey` }),
-      el('p', { textContent: 'Conecta tu llave de seguridad USB y tócala.' }),
-      el('p', {
-        textContent:
-          'Con el móvil y un código QR, Ruster todavía no puede. Si no tienes llave, cancela y usa otra forma de entrar.',
-      }),
+      ...(d.qr
+        ? [
+            el('p', { textContent: 'Escanea este código con la cámara de tu móvil.' }),
+            codigoQR(d.qr),
+            el('p', {
+              textContent:
+                'Tenlo cerca de este equipo y con el Bluetooth encendido. También vale una llave de seguridad USB.',
+            }),
+          ]
+        : [
+            el('p', { textContent: 'Conecta tu llave de seguridad USB y tócala.' }),
+            el('p', {
+              textContent:
+                'Con el móvil y un código QR, Ruster todavía no puede. Si no tienes llave, cancela y usa otra forma de entrar.',
+            }),
+          ]),
       el(
         'div',
         { className: 'b' },
