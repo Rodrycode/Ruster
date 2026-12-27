@@ -51,6 +51,7 @@ Baja solo aquello para lo que tengas permiso.
 - Guarda páginas como PDF.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
+- **Perfiles**: trabajo y personal por separado, cada uno con sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes.
 - Varios iconos para la aplicación, o una imagen tuya.
 - Se actualiza desde dentro: avisa cuando hay una versión nueva y la instala si quieres.
 
@@ -139,6 +140,7 @@ ruster --incognito              # ventana de incógnito
 ruster --tor                    # ventana con Tor
 ruster --tor https://ejemplo.com
 ruster --app=whatsapp           # WhatsApp Web como aplicación aparte
+ruster --perfil=ID              # con otro perfil; «principal» es el de siempre
 ```
 
 En Linux y Windows, las ventanas de incógnito y con Tor también salen con el botón derecho sobre el icono.
@@ -210,6 +212,19 @@ Probadas a la vez las 100 más usadas con más de 4 estrellas: 63 van sin un err
 
 **Las de quitar anuncios no se instalan**: de eso se encarga el escudo. Las que solo cortan ventanas emergentes, sí. Tampoco hay extensiones en Windows 7 ni en los móviles.
 
+### Los perfiles
+
+Se crean en *Ajustes* > *Perfiles*. Cada uno tiene su carpeta de datos y su proceso, así que nada de uno llega a otro, y dos abiertos gastan más memoria. Lo que ya tenías es el perfil principal y no se mueve de sitio.
+
+- **Cambiar**: el botón redondo de la barra, con su color y su inicial. Solo sale si hay más de uno. En Linux cada perfil tiene además su entrada en el menú de aplicaciones.
+- **Enlaces de otros programas**: van al último perfil que se usó, o al que elijas. Con el botón derecho en un enlace, *Abrir enlace en otro perfil*.
+- **Ajustes propios**: también la VPN y el proxy. Encenderla en uno no la enciende en los demás.
+- **Borrar** uno se lleva todo lo suyo de este equipo, menos lo descargado.
+- **Claude** habla con un solo perfil: el principal o, con `ruster --mcp --perfil=ID`, ese.
+- Las versiones nuevas, las listas del escudo, Tor, WireGuard y yt-dlp se bajan una vez para todos. Al actualizar se cierran todos y vuelven con sus pestañas.
+
+**Un perfil separa, no protege.** Quien use tu misma cuenta del equipo puede abrirlos todos, y en Linux y Mac comparten la clave del llavero. Para eso están las cuentas del sistema.
+
 ### El tema
 
 En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
@@ -225,6 +240,8 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 | Linux | `~/.config/Ruster` |
 | Windows | `%APPDATA%\Ruster` |
 | Mac | `~/Library/Application Support/Ruster` |
+
+Los demás perfiles van dentro, en `perfiles/`.
 
 Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
 
@@ -326,6 +343,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |
 | `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
+| `app/profiles/` | Los perfiles: cuál se abre, cómo se hablan entre ellos y lo que comparten |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
 | `shield/` | El motor del escudo, en Rust, compilado a WebAssembly |

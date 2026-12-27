@@ -4,6 +4,7 @@ const D = require('../storage/data'),
   C = require('../storage/columns'),
   E = require('../shield/shield'),
   F = require('./floating-video'),
+  P = require('../profiles/profiles'),
   T = require('../network/tor'),
   R = require('../network/vpn'),
   S = require('./shared'),
@@ -54,13 +55,15 @@ module.exports = Base =>
       if (this.w.isDestroyed()) return;
       const p = this.actual,
         h = this.wc?.navigationHistory,
-        o = p && D.origen(p.url);
+        o = p && D.origen(p.url),
+        perfil = this.web ? null : P.este(),
+        app = 'Ruster' + (perfil ? ` · ${perfil.nombre}` : '');
       this.w.setTitle(
         this.web
           ? p?.titulo || this.web.nombre
           : this.tor
-            ? 'Ruster (Tor)' // Sin decir qué web es: el título lo leen otros programas y sale en la barra del sistema.
-            : (p?.titulo || 'Nueva pestaña') + (this.privada ? ' — Ruster (privada)' : ' — Ruster'),
+            ? app + ' (Tor)' // Sin decir qué web es: el título lo leen otros programas y sale en la barra del sistema.
+            : (p?.titulo || 'Nueva pestaña') + ` — ${app}` + (this.privada ? ' (privada)' : ''),
       );
       const avance = S.Ventana.avance(this);
       if (avance !== this.avanceVisto) {
@@ -83,6 +86,7 @@ module.exports = Base =>
         tor: this.tor ? T.texto() : null,
         torPais: this.tor ? torPais() : '',
         vpn: this.vpn(),
+        perfil: this.emergente ? null : perfil,
         actual: p?.id,
         url: !p || p.url === INICIO ? '' : p.url,
         atras: h?.canGoBack(),

@@ -7,9 +7,9 @@ find $T/opt/ruster/locales -type f ! -name 'es*' ! -name 'en-US*' ! -name 'ca*' 
 cp -r app $T/opt/ruster/resources/app; node scripts/tools.mjs linux-x64 $T/opt/ruster/resources/herramientas
 cat > $T/usr/bin/ruster <<'X'
 #!/bin/sh
-# «ruster --mcp» es el puente para que Claude maneje el navegador; lo demás abre el navegador.
+# «ruster --mcp» es el puente para que Claude maneje el navegador, y con --perfil=… detrás, ese perfil; lo demás abre el navegador.
 D=/opt/ruster
-if [ "$1" = --mcp ]; then ELECTRON_RUN_AS_NODE=1 RUSTER_COMMAND="$0" exec $D/ruster $D/resources/app/claude/mcp.js; fi
+if [ "$1" = --mcp ]; then ELECTRON_RUN_AS_NODE=1 RUSTER_COMMAND="$0" exec $D/ruster $D/resources/app/claude/mcp.js "$@"; fi
 # Discord y otros dejan puesta CHROME_DESKTOP al abrir un enlace, y con ella heredada el motor se cae al arrancar.
 unset ELECTRON_RUN_AS_NODE CHROME_DESKTOP
 exec $D/ruster "$@"

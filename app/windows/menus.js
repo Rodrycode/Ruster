@@ -5,6 +5,7 @@ const { Menu, app, dialog, shell } = require('electron'),
   path = require('path');
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
+  P = require('../profiles/profiles'),
   F = require('./floating-video'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
@@ -81,6 +82,7 @@ module.exports = Base =>
           m.push(
             { label: 'Abrir enlace en una ventana privada', click: () => S.privada(c.linkURL) },
             { label: 'Abrir enlace en una ventana con Tor', click: () => S.conTor(c.linkURL) },
+            ...this.enOtroPerfil(c.linkURL),
           );
         sep();
         m.push(
@@ -203,6 +205,36 @@ module.exports = Base =>
       }
       m.push({ label: 'Inspeccionar', click: () => wc.inspectElement(c.x, c.y) });
       Menu.buildFromTemplate(m).popup({ window: this.w });
+    }
+    /// Solo si hay más de uno. Una web de la lista privada de este se abre en el otro sin dejar rastro, aunque allí no esté en la suya.
+    enOtroPerfil(u) {
+      if (!P.hay()) return [];
+      const x = D.datos().mayores === true && D.deLista(u),
+        como = x ? [x.modo === 'tor' ? '--tor' : '--incognito'] : [];
+      return [
+        {
+          label: 'Abrir enlace en otro perfil',
+          submenu: P.todos()
+            .filter(p => !p.actual)
+            .map(p => ({ label: p.nombre.replace(/&/g, '&&'), click: () => P.lanza(P.deNombre(p.id), [...como, u]) })),
+        },
+      ];
+    }
+    /// El del botón de la barra: cambiar de perfil es abrir su ventana.
+    menuPerfiles() {
+      if (this.abierto?.tipo === 'menu' || Date.now() - this.menuCerrado < 250) return this.cierraPanel(['menu']);
+      this.menu = [
+        ...P.todos().map(({ id, nombre, color, letra, actual }) => ({
+          texto: nombre,
+          color,
+          letra,
+          si: actual,
+          hacer: () => (actual ? null : P.lanza(P.deNombre(id))),
+        })),
+        { sep: true },
+        { texto: 'Gestionar perfiles…', hacer: () => this.abreInterna('ruster://ajustes/#perfiles') },
+      ];
+      this.abre('menu', { lista: this.menu.map(sinHacer) });
     }
     /// El de una casilla: la de la dirección (`wc` es la barra) o una del panel. `x` es lo que cuenta ui/field-menu.js.
     async menuCasilla(wc, x) {

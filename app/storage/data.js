@@ -101,7 +101,8 @@ const leer = f => {
 let d, reloj;
 /// La primera vez, trae lo que hubiera en el Ruster anterior (el de WebKit).
 function anterior() {
-  if (process.platform !== 'linux' || carpeta().includes('aplicaciones')) return {};
+  if (process.platform !== 'linux' || carpeta().includes('aplicaciones') || require('../profiles/profiles').actual())
+    return {};
   try {
     const a = JSON.parse(fs.readFileSync(path.join(app.getPath('home'), '.local/share/ruster/datos.json'), 'utf8')),
       s = l => (l || []).map(x => ({ url: x.url, titulo: x.titulo || x.url }));

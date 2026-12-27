@@ -613,3 +613,27 @@ section + section:not(:first-child) {
   flex: 1;
   min-width: 0;
 }
+/* Un perfil: su redondel, su nombre y su icono. */
+.per {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #1f1f1f;
+  font: 600 13px system-ui;
+  overflow: hidden;
+  cursor: pointer;
+}
+.per:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+.f .campos {
+  flex: 1;
+}
+.campos .signo {
+  width: 58px;
+  text-align: center;
+}

@@ -866,6 +866,17 @@ select {
 .men button:disabled {
   opacity: 0.45;
 }
+.men i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: -18px;
+  border-radius: 50%;
+  color: #1f1f1f;
+  font: 600 11px/20px system-ui;
+  text-align: center;
+  overflow: hidden;
+}
 .men .v::before {
   content: '✓';
   position: absolute;

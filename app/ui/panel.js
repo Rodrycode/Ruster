@@ -741,6 +741,7 @@ const P = {
             : el(
                 'button',
                 { className: x.si ? 'v' : '', disabled: !!x.no, onclick: () => di('menu-hace', i) },
+                x.color && el('i', { textContent: x.letra, style: `background:${x.color}`, ariaHidden: 'true' }),
                 el('span', { textContent: x.texto }),
                 x.tecla && el('small', { textContent: x.tecla }),
               );

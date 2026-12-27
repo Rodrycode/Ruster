@@ -316,6 +316,22 @@ body:not(.emergente) #semaforo {
   flex: none;
   white-space: nowrap;
 }
+/* El perfil de esta ventana: su color y su inicial. Con uno solo no sale. */
+#perfil {
+  width: 22px;
+  height: 22px;
+  margin: 0 5px;
+  color: #1f1f1f;
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+}
+#perfil:hover {
+  filter: brightness(1.08);
+}
+#perfil[hidden] {
+  display: none;
+}
 /* Discreto: letras pequeñas en gris y, encendida, en verde. */
 #vpn {
   width: auto;

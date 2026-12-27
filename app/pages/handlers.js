@@ -30,7 +30,7 @@ const A = require('../windows/appearance'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
-  { ponDefecto } = require('../windows/default-browser');
+  { esDefecto, ponDefecto } = require('../windows/default-browser');
 const { Ventana, ventanas, deWC, todas } = V;
 const LINUX = process.platform === 'linux';
 const interno = e => {
@@ -49,6 +49,7 @@ const ORDENES = {
   ...require('./home-handlers'),
   ...require('./extension-handlers'),
   ...require('../updates/handlers').ordenes,
+  ...require('../profiles/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
     if (!v.privada && previa.cuantas()) abreSesion(previa.coge(), v);
@@ -206,7 +207,7 @@ const ORDENES = {
       permisos,
       carpeta: carpeta || app.getPath('downloads'),
       buscadores: Object.keys(D.BUSCADORES),
-      predeterminado: app.isDefaultProtocolClient('https'),
+      predeterminado: esDefecto(),
       linux: LINUX,
       ruster: fs.existsSync(rutaRuster()),
       version: app.getVersion(),

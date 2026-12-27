@@ -4,12 +4,18 @@ const { dialog } = require('electron'),
   D = require('../storage/data'),
   G = require('../downloads/downloads'),
   N = require('./updates'),
-  S = require('../windows/shared');
+  S = require('../windows/shared'),
+  { abiertos } = require('../profiles/channel');
 /// «Reiniciar y actualizar». Se pregunta solo si se va a perder algo: lo que se está bajando y las ventanas privadas, que no vuelven.
 async function reinicia(v) {
+  const otros = await abiertos(),
+    varios = k => otros.some(x => x.como[k] > 0);
   const l = [
-    G.bajadas.some(b => b.estado === 'progressing') && 'Se cortarán las descargas en marcha.',
-    [...S.ventanas].some(x => x.privada) && 'Las ventanas de incógnito y de Tor se cerrarán y no se recuperan.',
+    otros.length &&
+      `También se ${otros.length > 1 ? 'cerrarán los perfiles' : 'cerrará el perfil'} ${otros.map(x => `«${x.nombre}»`).join(', ')}, y al acabar ${otros.length > 1 ? 'vuelven' : 'vuelve'} con sus pestañas.`,
+    (G.bajadas.some(b => b.estado === 'progressing') || varios('bajando')) && 'Se cortarán las descargas en marcha.',
+    ([...S.ventanas].some(x => x.privada) || varios('privadas')) &&
+      'Las ventanas de incógnito y de Tor se cerrarán y no se recuperan.',
   ].filter(Boolean);
   if (l.length) {
     const { response } = await dialog.showMessageBox(v.w, {

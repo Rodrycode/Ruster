@@ -69,7 +69,7 @@ const abierto = () => {
     const t = new Date();
     fs.utimesSync(destino, t, t);
   }
-  L.guardaEstado(C, r.estado);
+  L.guardaEstado(C, { ...r.estado, cookies: d.sinCookies !== false });
   console.log(r.cambia ? 'Listas nuevas:' : 'Sin cambios:', r.estado.cuantas, 'listas,', r.estado.fallos, 'fallos');
 })().catch(e => {
   console.error('Listas del escudo:', e.message);

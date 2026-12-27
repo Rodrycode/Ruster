@@ -90,6 +90,12 @@ ruster.oye('estado', d => {
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);
   $('recarga').title = d.cargando ? 'Parar' : 'Recargar';
+  $('perfil').hidden = !d.perfil;
+  if (d.perfil) {
+    $('perfil').textContent = d.perfil.letra;
+    $('perfil').style.background = d.perfil.color;
+    $('perfil').title = `Perfil: ${d.perfil.nombre}`;
+  }
   c.toggle('vpn', !!d.vpn);
   vpn(d);
   if (d.tor !== null)

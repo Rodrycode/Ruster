@@ -5,6 +5,7 @@ const fs = require('fs'),
   path = require('path'),
   D = require('../storage/data'),
   G = require('./guard'),
+  P = require('../profiles/profiles'),
   V = require('../windows/window');
 const JS = fs.readFileSync(path.join(__dirname, 'page-control.js'), 'utf8'),
   MUNDO = 4242,
@@ -13,7 +14,12 @@ const APAGADO =
   'El usuario ha detenido el control. No insistas: puede volver a activarlo en los ajustes de Ruster, «Permitir que Claude use el navegador».';
 const escalas = new Map(),
   texto = t => [{ type: 'text', text: t }];
-const canal = () => path.join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid()}`, 'ruster-claude.sock');
+/// Uno por perfil: cada servidor habla siempre con el mismo.
+const canal = () =>
+  path.join(
+    process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid()}`,
+    `ruster-claude${P.actual() && '-' + P.actual()}.sock`,
+  );
 const visibles = () => [...V.ventanas].filter(v => !v.privada && !v.emergente);
 const permitido = () => {
   if (!D.datos().claudeManda) throw Error(APAGADO);
@@ -171,11 +177,12 @@ async function atender({ orden, datos: d }) {
   d ||= {};
   if (orden === 'pestanas')
     return texto(
-      visibles()
-        .flatMap((v, n) =>
-          v.pestanas.map(p => `${estado(p)}${p === v.actual ? ' [a la vista]' : ''} (ventana ${n + 1})`),
-        )
-        .join('\n') || 'No hay pestañas abiertas.',
+      (P.este() ? `Perfil: «${G.linea(P.este().nombre, 40)}». Los demás perfiles no se ven desde aquí.\n` : '') +
+        (visibles()
+          .flatMap((v, n) =>
+            v.pestanas.map(p => `${estado(p)}${p === v.actual ? ' [a la vista]' : ''} (ventana ${n + 1})`),
+          )
+          .join('\n') || 'No hay pestañas abiertas.'),
     );
   if (orden === 'abrir') {
     const u = D.direccion(String(d.direccion || ''));
