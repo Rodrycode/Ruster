@@ -56,7 +56,9 @@ R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');
 if (process.env.OPENS) {
   R.D.datos().formaAbrir = process.env.OPENS;
-  require(process.env.APP + '/network/tor.js').listo = async () => {}; // Sin conectar de verdad.
+  const T = require(process.env.APP + '/network/tor.js');
+  T.listo = async () => {}; // Sin conectar de verdad.
+  T.cifrada = () => ''; // Las webs de prueba no tienen https.
 }
 if (process.env.TABS) R.D.datos().ladoPestanas = process.env.TABS;
 R.C = require(process.env.APP + '/storage/columns.js');

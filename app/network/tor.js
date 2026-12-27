@@ -234,6 +234,8 @@ function suelta(ses) {
   sesiones.delete(ses);
   if (sesiones.size) return;
   pais = '';
+  sinCifrar.clear();
+  cambiadas.clear();
   para();
 }
 function para() {
@@ -248,10 +250,25 @@ function para() {
 async function ponPais(c) {
   if (c === pais) return;
   pais = c;
-  if (!proc) return; // Aún no ha arrancado: cuando lo haga, ya será con este.
+  await reinicia();
+}
+/// Tor arranca de nuevo: por otro camino y con otra salida. Mientras tanto, sus ventanas se quedan sin red.
+async function reinicia() {
+  if (!proc) return; // Aún no ha arrancado: cuando lo haga, ya será con lo nuevo.
   para();
   listo().catch(() => {});
   await reparte();
+}
+/// Con Tor, lo de «http» lo puede leer y cambiar el último equipo de la cadena: se pide cifrado. Las .onion ya lo van por la propia
+/// red. Aquí, las webs que el usuario ha querido abrir sin cifrar, hasta que cierre la última ventana.
+const sinCifrar = new Set(),
+  cambiadas = new Set(); // Las que se han pedido cifradas sin que la página lo dijera, para explicarlo si fallan.
+function cifrada(u) {
+  if (!/^(http|ws):/.test(u)) return '';
+  const x = new URL(u);
+  if (/\.onion$/i.test(x.hostname) || sinCifrar.has(x.host)) return '';
+  // Con el puerto de siempre se cambia solo. Con otro no hay forma de saber cuál es el cifrado, y se deja que falle.
+  return u.replace(/^http|^ws/, '$&s');
 }
 module.exports = {
   base,
@@ -259,6 +276,10 @@ module.exports = {
   porProxy,
   mapas,
   ponPais,
+  reinicia,
+  cifrada,
+  sinCifrar,
+  cambiadas,
   pais: () => pais,
   es,
   PREFIJO,

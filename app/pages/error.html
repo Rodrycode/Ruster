@@ -80,8 +80,12 @@
         }
       })(),
       n = +c;
-    const [t, a] =
-      c === 'caida'
+    const [t, a] = q.get('sin')
+      ? [
+          h + ' no va cifrada',
+          'Con Tor, cualquiera por donde pasa la conexión podría leer o cambiar lo que veas y escribas. Puedes entrar, pero no pongas contraseñas ni datos tuyos.',
+        ]
+      : c === 'caida'
         ? ['Esta página se ha cerrado sola', 'Algo ha fallado al mostrarla o se ha quedado sin memoria.']
         : n === -106
           ? ['No hay conexión a internet', 'Comprueba el wifi o el cable.']
@@ -102,7 +106,10 @@
     $('c').textContent = (q.get('t') || '') + (c === 'caida' ? '' : ' (' + c + ')');
     $('r').onclick = () => ruster.di('reintenta');
     $('v').onclick = () => ruster.di('volver');
-    if (n <= -200 && n > -300) {
+    if (q.get('sin')) {
+      $('s').hidden = false;
+      $('s').onclick = () => ruster.di('sin-cifrar', u);
+    } else if (n <= -200 && n > -300) {
       $('s').hidden = false;
       $('s').onclick = () => ruster.di('confiar', u);
     }

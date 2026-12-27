@@ -385,6 +385,12 @@ const ORDENES = {
   },
   reintenta: (_, { v }) => v.recarga(),
   volver: (_, { v }) => v.atras(),
+  /// Con Tor, una web que no tiene https y el usuario quiere ver igual.
+  'sin-cifrar': (u, { v, p }) => {
+    if (!v.tor || !T.cambiadas.has(u)) return;
+    T.sinCifrar.add(new URL(u).host);
+    v.carga(p, u.replace('https:', 'http:'));
+  },
   confiar: (u, { v, p }) => {
     const h = D.huesped(u);
     if (p.malCertificado === h) {

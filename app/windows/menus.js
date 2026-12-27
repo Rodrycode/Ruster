@@ -280,6 +280,12 @@ module.exports = Base =>
         a('Nueva ventana', 'CmdOrCtrl+N', () => new S.Ventana().nueva()),
         a('Nueva ventana privada', 'CmdOrCtrl+Shift+N', () => S.privada()),
         a('Nueva ventana privada con Tor', 'Alt+Shift+N', () => S.conTor()),
+        ...(this.tor
+          ? [
+              a('Nuevo circuito para esta página', undefined, () => S.nuevoCircuito(this)),
+              a('Nueva identidad: cerrar lo de Tor y empezar', undefined, () => S.nuevaIdentidad()),
+            ]
+          : []),
         a('Volver a abrir la cerrada', 'CmdOrCtrl+Shift+T', () => this.reabre(), { no: !this.cerradas.length }),
         sep,
         a('Historial', MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),

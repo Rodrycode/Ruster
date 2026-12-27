@@ -10,6 +10,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
       T = r(process.env.APP + '/network/tor.js'),
       P = r(process.env.APP + '/network/proxy.js');
     T.listo = async () => {};
+    T.cifrada = () => ''; // Las webs de prueba no tienen https.
     P.aplicaTor = async () => {};
     R.D.datos().mayores = true;
   });
