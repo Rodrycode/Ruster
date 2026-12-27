@@ -235,12 +235,15 @@ Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 - preguntar a GitHub si hay una versión nueva de Ruster, sin cookies ni ningún dato tuyo, y bajarla si pulsas *Instalar*. Se apaga en *Ajustes* > *Acerca de*;
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
+- bajar los diccionarios del corrector, también de Google, en Linux y Windows;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
 - bajar [wireproxy](https://github.com/whyvl/wireproxy) de GitHub la primera vez que enciendes una VPN de WireGuard, comprobando su huella;
 - con una VPN propia, abrir una conexión con `www.google.com` al encenderla, para saber si funciona;
 - poner al día yt-dlp cuando bajas vídeos o música;
 - abrir claude.ai, solo si abres el panel de Claude;
 - buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.
+
+Con la VPN encendida todo esto va también por ella, menos bajar Tor o wireproxy, que hacen falta para que la haya.
 
 En un torrent, los demás participantes ven tu dirección IP.
 

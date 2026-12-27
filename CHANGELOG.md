@@ -13,6 +13,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Borrar al cerrar** el historial, las cookies o los archivos temporales, menos en las webs que digas (#96).
 - **Bloquear las cookies de terceros**, si se quiere. Vale para todas las webs, sin excepciones (#96).
 - Al borrar las cookies se perdía también lo que guardaban las extensiones (#96).
+- **Con la VPN encendida**, al abrir Ruster salían por la conexión normal la comprobación de Widevine y los diccionarios del corrector, las dos a Google. Ahora esperan a la VPN y van por ella (#132).
 
 ## 0.8.3
 

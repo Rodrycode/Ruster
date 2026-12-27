@@ -86,6 +86,7 @@ Ventana.alQuedarse = () => {
 };
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  require('./network/engine-proxy').espera();
   // Solo en el primero: otro Ruster que se abre y se va no puede borrar lo de este.
   if (!web && D.datos().bloqueaTerceros) W.bloquea();
   app.on('second-instance', (_, a, dir) => {
