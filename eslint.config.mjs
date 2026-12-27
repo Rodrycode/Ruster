@@ -218,7 +218,7 @@ export default [
     languageOptions: {
       globals: {
         ...Object.fromEntries(
-          ['CAMPOS', 'ipcRenderer', 'claveDe', 'visible', 'pon', 'ancla', 'espera'].map(n => [n, 'readonly']),
+          ['CAMPOS', 'ipcRenderer', 'claveDe', 'seVe', 'pon', 'ancla', 'espera'].map(n => [n, 'readonly']),
         ),
         direcciones: 'off',
       },

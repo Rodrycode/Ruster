@@ -557,6 +557,7 @@
   "panelLateral.cerrar": "Close panel",
   "passkeys.pinCorto": "Use at least {n} letters or digits.",
   "passkeys.pinMal": "That’s not the PIN.",
+  "passkeys.sinLlavero": "Your computer’s keyring isn’t responding. Unlock it and try again.",
   "passkeys.sinNombre": "No name",
   "pdf.abrirCarpeta": "Open folder",
   "pdf.ahiNo": "Can’t save there",

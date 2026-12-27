@@ -123,7 +123,11 @@ const ORDENES = {
   'passkey-pin': async x => {
     if (!LL.vale(x?.nuevo)) return `Pon al menos ${LL.MINIMO} letras o cifras`;
     if (LL.espera()) return `Demasiados intentos. Espera ${LL.espera()} segundos`;
-    return (await LL.cambiaPin(x.viejo, x.nuevo)) ? '' : 'Ese no es el PIN de ahora';
+    try {
+      return (await LL.cambiaPin(x.viejo, x.nuevo)) ? '' : 'Ese no es el PIN de ahora';
+    } catch {
+      return 'El llavero del equipo no contesta. Desbloquéalo y prueba otra vez';
+    }
   },
   /// Todo lo que enseña una contraseña pasa antes por storage/owner.js.
   'claves-comprueba': () => U.posible(),

@@ -4,6 +4,9 @@ const NO =
     'The operation either timed out or was not allowed. See: https://www.w3.org/TR/webauthn-2/#sctn-privacy-considerations-client.',
   YA =
     'The user attempted to register an authenticator that contains one of the credentials already registered with the relying party.',
+  // Se guardan antes de que la web pueda cambiarlos. Lo que de verdad manda se comprueba fuera de la página.
+  llama = Reflect.apply,
+  luegoDe = Promise.prototype.then,
   AC = AbortController,
   junta = AbortSignal.any.bind(AbortSignal),
   luego = setTimeout.bind(window),
@@ -97,14 +100,17 @@ const espera = async (f, t, o, crea) => {
     // Lo que falla en el acto, como una dirección que no toca, no llega a enseñar nada.
     aviso = luego(() => {
       puesta = true;
-      pide(id, crea, lee(o.publicKey, crea)).then(x => {
-        if (typeof x === 'object') propia = x;
-        if (x) deja();
-      }, deja);
+      llama(luegoDe, pide(id, crea, lee(o.publicKey, crea)), [
+        x => {
+          if (typeof x === 'object') propia = x;
+          if (x) deja();
+        },
+        deja,
+      ]);
     }, 400),
     tope = luego(deja, Math.min(Math.max(Number(o.publicKey.timeout) || 3e5, 6e4), 6e5));
   try {
-    return await Reflect.apply(f, t, [
+    return await llama(f, t, [
       Object.create(o, { signal: { value: o.signal ? junta([o.signal, c.signal]) : c.signal } }),
     ]);
   } catch (e) {
@@ -121,18 +127,18 @@ const C = window.CredentialsContainer?.prototype;
 for (const k of C ? ['get', 'create'] : [])
   C[k] = new Proxy(C[k], {
     apply: (f, t, a) =>
-      a[0]?.publicKey && a[0].mediation !== 'conditional' ? espera(f, t, a[0], k === 'create') : Reflect.apply(f, t, a),
+      a[0]?.publicKey && a[0].mediation !== 'conditional' ? espera(f, t, a[0], k === 'create') : llama(f, t, a),
   });
 // Dice que puede usar el móvil aunque el motor no dé el código QR: solo se deja si lo ha dado.
 const P = window.PublicKeyCredential;
 if (P?.isUserVerifyingPlatformAuthenticatorAvailable)
   P.isUserVerifyingPlatformAuthenticatorAvailable = new Proxy(P.isUserVerifyingPlatformAuthenticatorAvailable, {
-    apply: async (f, t, a) => (await Reflect.apply(f, t, a)) || (await aqui().catch(() => false)),
+    apply: async (f, t, a) => (await llama(f, t, a)) || (await aqui().catch(() => false)),
   });
 if (P?.getClientCapabilities)
   P.getClientCapabilities = new Proxy(P.getClientCapabilities, {
     apply: async (f, t, a) => {
-      const r = await Reflect.apply(f, t, a);
+      const r = await llama(f, t, a);
       r.hybridTransport = !!r.hybridTransport && (await movil().catch(() => false));
       r.passkeyPlatformAuthenticator = await P.isUserVerifyingPlatformAuthenticatorAvailable();
       return r;

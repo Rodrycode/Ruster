@@ -2,7 +2,7 @@
 require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caja, U }) => {
   const S = U + '/',
     PIN = 'gato-azul-7';
-  let p = await va(S);
+  const p = await va(S);
   const pide = (k, o = {}) =>
     p.evaluate(
       ([k, o]) => {
@@ -166,6 +166,35 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caj
     await fin(),
   );
   ok('y no cuenta como un intento', (await fallos()) === 0, await fallos());
+  // Lo que se sigue tecleando es el PIN: la página no lo recibe.
+  await p.evaluate(() => {
+    window.teclas = '';
+    addEventListener('keydown', e => (window.teclas += e.key), true);
+  });
+  const teclea = k =>
+    R((_, k) => {
+      const wc = [...R.V.ventanas][0].wc;
+      wc.focus();
+      for (const type of ['keyDown', 'char', 'keyUp']) wc.sendInputEvent({ type, keyCode: k });
+    }, k);
+  await pide('get');
+  await dice('Usar la de este equipo');
+  await pulsa('Usar la de este equipo');
+  await dice('Escribe el PIN');
+  await p.evaluate(() => window.corta());
+  await quitado();
+  for (const k of ['a', 'z', 'u', 'l']) {
+    await teclea(k);
+    await dor(250);
+  }
+  ok(
+    'ni recibe el final del PIN',
+    (await p.evaluate(() => window.teclas)) === '',
+    await p.evaluate(() => window.teclas),
+  );
+  await dor(900);
+  await teclea('s');
+  ok('al parar, las teclas vuelven', await hasta(() => p.evaluate(() => window.teclas === 's')));
 
   await pide('get');
   await dice('Usar la de este equipo');
@@ -174,7 +203,9 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caj
   await p.goto(U + '/dos');
   ok('al irse a otra página, se quita', await quitado());
   ok('y tampoco cuenta', (await fallos()) === 0, await fallos());
-  p = await va(S);
+  // La misma pestaña: Ruster abre otra escondida con esta dirección cuando mira si el escudo rompe la web.
+  await va(S);
+  await p.waitForURL(S);
   // El cambio de página quita lo que hubiera pedido: se espera a que acabe.
   await hasta(() => R(() => ![...R.V.ventanas][0].actual.cargando));
   await dor(400);
@@ -219,23 +250,26 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caj
   ok('y no para otro ni para uno público', !Object.values(dom).slice(3).some(Boolean), dom);
   const quien = await R(() => {
     const { quienPide: f } = process.mainModule.require(process.env.APP + '/windows/passkeys.js'),
-      m = (url, parent = null) => f({ url, parent })?.origen || null,
-      a = { url: 'https://a.com/', parent: null };
+      de = (url, parent, origin = new URL(url).origin) => ({ url, parent, origin }),
+      m = (url, parent = null, origin) => f(de(url, parent, origin))?.origen || null,
+      a = de('https://a.com/', null);
     return [
       m('https://a.com/x'),
       m('https://a.com/y', a),
       m('https://b.com/', a),
-      m('https://a.com/', { url: 'https://b.com/', parent: a }),
+      m('https://a.com/', de('https://b.com/', a)),
       m('http://a.com/'),
       m('https://10.0.0.1/'),
       m('about:srcdoc', a),
       m('file:///etc/passwd'),
+      m('https://a.com/x', null, 'null'),
+      m('https://a.com/x', de('https://a.com/', null, 'null')),
       f(null),
     ];
   });
   ok(
     'solo webs seguras y sin recuadros de otra',
-    JSON.stringify(quien) === JSON.stringify(['https://a.com', 'https://a.com', ...Array(7).fill(null)]),
+    JSON.stringify(quien) === JSON.stringify(['https://a.com', 'https://a.com', ...Array(9).fill(null)]),
     quien,
   );
 

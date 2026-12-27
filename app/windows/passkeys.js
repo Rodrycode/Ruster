@@ -5,6 +5,7 @@ const D = require('../storage/data'),
   L = require('../storage/passkeys'),
   { dibujo } = require('./qr'),
   { deWC } = require('./window'),
+  { origenDe } = require('./shared'),
   { t } = require('../i18n');
 // El código para el móvil lo da el motor, si sabe (electron/electron#55427). Mientras no lo dé, nada de esto se enciende y el aviso dice
 // que no se puede. Se guarda con la página que lo pidió: es de un solo uso y no vale para otra.
@@ -62,9 +63,10 @@ function quienPide(f) {
   try {
     const u = new URL(f.url),
       casa = u.hostname === 'localhost' || u.hostname.endsWith('.localhost');
+    if (!origenDe(f)) return null;
     if (u.protocol !== 'https:' && !(casa && u.protocol === 'http:')) return null;
     if (/^[\d.]+$/.test(u.hostname) || u.hostname.includes(':')) return null;
-    for (let p = f.parent; p; p = p.parent) if (new URL(p.url).origin !== u.origin) return null;
+    for (let p = f.parent; p; p = p.parent) if (origenDe(p) !== u.origin) return null;
     return { origen: u.origin, huesped: u.hostname };
   } catch {
     return null;
@@ -126,9 +128,13 @@ async function conMaestra(y, p, datos) {
       error = t('passkeys.pinCorto', { n: L.MINIMO });
       continue;
     }
-    const m = await L.entra(pin);
-    if (m) return m;
-    error = t('passkeys.pinMal');
+    try {
+      const m = await L.entra(pin);
+      if (m) return m;
+      error = t('passkeys.pinMal');
+    } catch {
+      error = t('passkeys.sinLlavero');
+    }
   }
 }
 /// Con la de este equipo. Contesta lo que recibirá la web, o `true` si se deja.
@@ -164,6 +170,8 @@ ipcMain.handle('passkey', async (e, id, crea, o) => {
     p = y?.p,
     origen = D.huesped(e.senderFrame?.url || '');
   if (!p || !origen) return false;
+  // Aislada, o con un certificado que no vale: ni la de este equipo ni una llave. Se deja sin preguntar nada.
+  if (!origenDe(e.senderFrame)) return true;
   id = String(id);
   crea = !!crea;
   const a = await deAqui(e, y, crea, o).catch(() => null);

@@ -99,7 +99,7 @@ test('se cambia el PIN sin perder ninguna', async () => {
 });
 test('no se puede estrenar otro PIN encima, ni poner uno corto', async () => {
   await assert.rejects(L.estrena('12345'));
-  await L.estrena(PIN);
+  L.crea(await L.estrena(PIN), ANA);
   await assert.rejects(L.estrena('otro-pin'));
 });
 test('la misma cuenta se cambia por la nueva; al borrar la última se empieza de cero', async () => {
@@ -112,4 +112,47 @@ test('la misma cuenta se cambia por la nueva; al borrar la última se empieza de
   assert.ok(L.conPin());
   L.quita(d.id);
   assert.ok(!L.conPin());
+});
+test('dos estrenos a la vez: vale el primero que guarda, y el otro no estropea nada', async () => {
+  const [a, b] = await Promise.all([L.estrena('111111'), L.estrena('222222')]),
+    c = L.crea(b, ANA);
+  assert.throws(() => L.crea(a, { ...ANA, uid: 'bHVpcw' }));
+  otra();
+  assert.equal(await L.entra('111111'), null);
+  assert.ok(firmada(c, L.firma(await L.entra('222222'), c.id, WEB)));
+  assert.equal(L.lista().length, 1);
+});
+test('un PIN que se queda sin ninguna passkey no obliga a nada', async () => {
+  await L.estrena(PIN);
+  assert.ok(!L.conPin());
+  assert.ok(!fs.existsSync(F));
+  // También si ya estaba así en el disco, con sus fallos.
+  L.crea(await L.estrena(PIN), ANA);
+  const t = JSON.parse(fs.readFileSync(F, 'utf8'));
+  fs.writeFileSync(F, JSON.stringify({ ...t, llaves: [], fallos: 9, hasta: Date.now() + 9e5 }));
+  otra();
+  assert.ok(!L.conPin());
+  assert.equal(L.espera(), 0);
+  const c = L.crea(await L.estrena('otro-pin'), ANA);
+  assert.ok(firmada(c, L.firma(await L.entra('otro-pin'), c.id, WEB)));
+});
+test('la clave de antes de empezar de cero ya no guarda nada', async () => {
+  const c = L.crea(await L.estrena(PIN), ANA),
+    m = await L.entra(PIN);
+  L.quita(c.id);
+  assert.throws(() => L.crea(m, ANA));
+  assert.equal(L.lista().length, 0);
+});
+test('con el llavero cerrado falla sin contar como un PIN malo', async t => {
+  L.crea(await L.estrena(PIN), ANA);
+  const { safeStorage } = require('electron'),
+    antes = safeStorage.decryptString;
+  t.after(() => (safeStorage.decryptString = antes));
+  safeStorage.decryptString = () => {
+    throw Error('cerrado');
+  };
+  for (let i = 0; i < 6; i++) await assert.rejects(L.entra(PIN));
+  assert.equal(L.espera(), 0);
+  safeStorage.decryptString = antes;
+  assert.ok(await L.entra(PIN));
 });

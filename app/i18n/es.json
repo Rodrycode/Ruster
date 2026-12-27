@@ -557,6 +557,7 @@
   "panelLateral.cerrar": "Cerrar el panel",
   "passkeys.pinCorto": "Pon al menos {n} letras o cifras.",
   "passkeys.pinMal": "Ese no es el PIN.",
+  "passkeys.sinLlavero": "El llavero del equipo no contesta. Desbloquéalo y prueba otra vez.",
   "passkeys.sinNombre": "Sin nombre",
   "pdf.abrirCarpeta": "Abrir carpeta",
   "pdf.ahiNo": "Ahí no se puede guardar",
