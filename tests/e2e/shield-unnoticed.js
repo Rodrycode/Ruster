@@ -108,6 +108,10 @@ const TRABADA = {
     `<header style="position:fixed;top:0;left:0;right:0;height:210px;background:#fff">Noticias</header>`,
   ],
   'con una barra abajo': [true, `<div style="position:fixed;bottom:0;left:0;right:0;height:230px">Suscríbete</div>`],
+  'con una franja debajo de la cabecera': [
+    true,
+    `<div style="position:fixed;top:25%;left:0;right:0;margin-top:-30px;height:64px;background:#fff">Rebajas</div>`,
+  ],
   'con la página clavada': [
     true,
     `<style>html{height:100vh}body{position:fixed!important;top:0;left:0;right:0;overflow:hidden!important}</style>`,

@@ -108,10 +108,11 @@
     if (!fija(h) && !fija(b) && !clavada) return;
     if (Math.max(h.scrollHeight, b.scrollHeight) < innerHeight + 400) return;
     if (document.querySelector('dialog[open]')) return;
-    // La cabecera de la web, o una barra de abajo, no es lo que la bloquea.
+    // La cabecera de la web, una barra de abajo o una franja estrecha no es lo que la bloquea.
     const barra = e => {
-      const r = e.getBoundingClientRect();
-      return r.width >= innerWidth * 0.9 && r.height < innerHeight * 0.5 && (r.top <= 0 || r.bottom >= innerHeight);
+      const r = e.getBoundingClientRect(),
+        alBorde = r.top <= 0 || r.bottom >= innerHeight;
+      return r.width >= innerWidth * 0.9 && r.height < innerHeight * (alBorde ? 0.5 : 0.2);
     };
     for (const x of [0.2, 0.5, 0.8])
       for (const y of [0.25, 0.5, 0.75])
