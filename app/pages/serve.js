@@ -80,7 +80,7 @@ function interna(r) {
   const u = new URL(r.url);
   let t = u.pathname === '/' && monta(u.hostname),
     politica = POLITICA;
-  if (!t) return new Response('No existe', { status: 404 });
+  if (!t) return new Response(I.t('error.noExiste'), { status: 404 });
   if (u.hostname === 'lectura') {
     const clave = randomBytes(18).toString('base64');
     t = t.replace(/<(script|style)>/g, `<$1 nonce="${clave}">`);

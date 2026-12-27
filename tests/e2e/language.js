@@ -17,6 +17,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   let pide;
   const h = http.createServer((q, r) => {
     if (q.url.startsWith('/idiomas')) pide = q.headers['accept-language'];
+    if (q.url === '/a.pdf') r.setHeader('content-type', 'application/pdf');
     if (cuerpos[q.url]) return r.end(cuerpos[q.url]);
     r.writeHead(200, { 'content-type': 'text/html' });
     r.end({ '/article': ARTICULO, '/noticia': NOTICIA, '/video': VIDEO }[q.url] || '<title>Idiomas</title>hola');
@@ -29,6 +30,16 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     cuerpos['/' + k] = b;
     piezas[k] = [{ n: k, u: 'p:' + k, t: b.length, h: createHash('sha256').update(b).digest('hex') }];
   }
+  cuerpos['/a.pdf'] = Buffer.from(
+    await R(async ({ BrowserWindow }) => {
+      const w = new BrowserWindow({ show: false });
+      await w.loadURL('data:text/html,<h1>Bill</h1>');
+      const x = (await w.webContents.printToPDF({})).toString('base64');
+      w.destroy();
+      return x;
+    }),
+    'base64',
+  );
   const NOTICIA =
       '<!doctype html><meta charset=utf-8><html lang=es><title>Noticia</title><p id=uno>El ayuntamiento de la ciudad ha votado las obras de la calle y los vecinos están contentos con esta decisión que se ha tomado.</p>',
     VIDEO =
@@ -137,7 +148,9 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   await R(() => R.G.bajadas.splice(0));
   let c = await va('ruster://claves/');
   const deClaves = async n => {
-    const mal = (await lee(c)).split('\n').filter(l => ESPANOL.test(l));
+    // En la lista de países hay nombres con tilde también en inglés.
+    const paises = await c.locator('select[name=pais] option').allInnerTexts(),
+      mal = (await lee(c)).split('\n').filter(l => ESPANOL.test(l) && !paises.includes(l.trim()));
     ok(n + ': en inglés', !mal.length, mal.slice(0, 5));
     await mira(n, c);
     foto(n.replace(/\W+/g, '-'));
@@ -145,6 +158,31 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   await c.getByRole('button', { name: 'Add…' }).click();
   await c.getByRole('button', { name: 'Generate a strong one' }).click();
   await deClaves('añadir una contraseña');
+  // Con passkeys guardadas, de mentira, y sin contestar nada a lo que pregunta.
+  await R(() => {
+    const L = process.mainModule.require(process.env.APP + '/storage/passkeys.js');
+    R.lista = L.lista;
+    L.lista = () => [{ id: 'x', rp: 'bank.test', usuario: '', nombre: '', creada: 1, usada: 1 }];
+  });
+  c = await va('ruster://claves/?p');
+  await c.getByText('Passkeys on this computer').waitFor();
+  await deClaves('las passkeys');
+  await c.getByLabel('New PIN').fill('123');
+  await c.getByLabel('Again').fill('123');
+  await c.getByRole('button', { name: 'Change PIN' }).click();
+  await c.getByText('Use at least').waitFor();
+  await R(() => {
+    process.mainModule.require(process.env.APP + '/storage/passkeys.js').lista = R.lista;
+  });
+  // Los datos para rellenar, con una ficha y el formulario.
+  await R(() => {
+    const F = process.mainModule.require(process.env.APP + '/storage/addresses.js');
+    F.pon({ nombre: 'Ann', email: 'ann@web.test', pais: 'GB' });
+    F.pon({ nombre: 'Bob', pais: 'US' });
+  });
+  c = await va('ruster://ajustes/#datos');
+  await c.getByRole('button', { name: 'Edit' }).first().click();
+  await deClaves('los datos con una ficha');
 
   // Traducir del español, que en español no se ofrece, y sin que nada diga otra cosa.
   await R(
@@ -191,12 +229,26 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   ok('los subtítulos empiezan por el inglés', (await c.locator('#l').inputValue()) === 'en');
   await deClaves('subtítulos');
   await R(() => R.S.para());
+  // El visor de los PDF es de Chromium, con el idioma que se le da al arrancar.
+  await va(`http://localhost:${h.address().port}/a.pdf`);
+  const visor = await hasta(
+    () =>
+      R(() => {
+        const f = [...R.V.ventanas][0].wc.mainFrame.framesInSubtree.find(x => /^chrome-extension:/.test(x.url));
+        return f?.executeJavaScript(
+          "document.querySelector('pdf-viewer')?.shadowRoot.querySelector('viewer-toolbar')?.shadowRoot.querySelector('#print')?.title",
+        );
+      }),
+    15000,
+  );
+  ok('el visor de PDF, en inglés', visor === 'Print', visor);
+  await dor(500);
+  foto('pdf');
   // Otro perfil, para que Ajustes los enseñe.
   const perfil = await R(() => R.PP.crea({ nombre: 'Work' }));
   ok('el perfil de siempre, con su nombre en inglés', (await R(() => R.PP.todos()[0].nombre)) === 'Main');
 
   await va('ruster://ajustes/');
-  // Las secciones que ya están traducidas. Al acabar la fase 3, todas.
   for (const s of [
     'general',
     'aspecto',
@@ -220,6 +272,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     // «Español» es como se llama a sí mismo en la lista de idiomas.
     const mal = (await p.innerText('main')).split('\n').filter(l => ESPANOL.test(l) && l.trim() !== 'Español');
     ok(`ajustes ${s}: todo en inglés`, !mal.length, mal.slice(0, 5));
+    if (s === 'busqueda') ok('la Wikipedia, la inglesa', /en\.wikipedia\.org/.test(await lee(p)));
   }
   await R((_, id) => R.PP.borra(id), perfil);
   // Sincronizar ya encendido, con todos sus avisos, y lo que pregunta.
@@ -383,7 +436,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     lengua,
   ]);
   await R(() => R.D.ya());
-  fs.rmSync(casa, { recursive: true, force: true });
+  fs.rmSync(casa, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
   fs.mkdirSync(casa);
   for (const f of ['datos.json', 'idioma']) fs.copyFileSync(path.join(DATOS, f), path.join(casa, f));
   const b = await _electron.launch({
@@ -418,5 +471,32 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   } finally {
     await b.evaluate(({ app }) => app.exit(0)).catch(() => {});
     h.close();
+  }
+
+  // Con el equipo en español, y a quien ya usaba Ruster aunque lo tenga en inglés, le sigue hablando en español.
+  for (const [n, lengua, datos] of [
+    ['con el equipo en español', 'es_ES:en_GB', ''],
+    ['quien ya lo usaba', 'en_GB:es_ES', '{"historial":[]}'],
+    ['quien no, con el equipo en inglés', 'en_GB:es_ES', ''],
+  ]) {
+    fs.rmSync(casa, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+    fs.mkdirSync(casa);
+    const x = await _electron.launch({
+      executablePath: process.env.ELECTRON,
+      args: [
+        ...(process.platform === 'linux' ? ['--ozone-platform=x11', '--disable-gpu'] : ['--use-mock-keychain']),
+        __dirname + '/launch.js',
+      ],
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined, DATA_DIR: casa, LANGUAGE: lengua, SAVED: datos },
+      timeout: 20000,
+    });
+    try {
+      const w = await hasta(() => x.windows().find(y => /toolbar\.html/.test(y.url()))),
+        es = n.startsWith('quien no') ? 'en' : 'es';
+      ok(`${n}: ${es}`, (await w.evaluate(() => document.documentElement.lang)) === es);
+      ok(`${n}: se guarda`, fs.readFileSync(path.join(casa, 'idioma'), 'utf8').trim() === es);
+    } finally {
+      await x.evaluate(({ app }) => app.exit(0)).catch(() => {});
+    }
   }
 });

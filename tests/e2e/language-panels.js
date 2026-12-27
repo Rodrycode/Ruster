@@ -148,6 +148,9 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, foto, tam, caja, barr
   await menu('de una pestaña', deLaPestana);
   await menu('de otra pestaña', () => [...R.V.ventanas][0].menuPestana(R.otra));
   await R(() => [...R.V.ventanas][0].alLado(R.otra));
+  await dor(600);
+  enIngles('barra con dos webs', await lee(barra));
+  foto('dos-webs');
   await menu('de una pareja', deLaPestana);
   await R(() => [...R.V.ventanas][0].cierra(R.otra));
   await dor(300);
@@ -173,7 +176,7 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, foto, tam, caja, barr
   // El panel, con datos de mentira.
   const O = 'some-long-address.of-a-company.test',
     PIDE =
-      /^(permiso|extension|aparato|claude|clave-ajena|guardar-clave|guardar-direccion|prompt|usuario|certificado|pantalla)$/,
+      /^(permiso|extension|aparato|claude|clave-ajena|guardar-clave|guardar-direccion|prompt|usuario|certificado|pantalla|.*passkey)$/,
     trad = {
       ...{ de: 'es', a: 'English', nombre: 'Spanish', vale: true, web: 'web.test', deIdioma: '', deWeb: '' },
       idiomas: [{ l: 'es', nombre: 'Spanish' }],
@@ -322,6 +325,13 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, foto, tam, caja, barr
     ['prompt', 'prompt', { origen: O, texto: 'Name?', valor: '' }],
     ['usuario', 'usuario', { origen: O, segura: false }],
     ['certificado', 'certificado', { origen: O, lista: [{ nombre: 'ANN', de: 'Some CA', hasta: '1/1/2028' }] }],
+    ['crear passkey', 'passkey', { origen: O, crea: true, aqui: true }],
+    ['passkey', 'passkey', { origen: O, aqui: true }],
+    ['passkey sin nada', 'passkey', { origen: O }],
+    ['pin nuevo', 'pin-passkey', { origen: O, nuevo: true, crea: true, minimo: 6, error: '' }],
+    ['pin', 'pin-passkey', { origen: O, cuenta: 'ann', minimo: 6, error: '' }],
+    ['pin espera', 'pin-passkey', { origen: O, cuenta: 'ann', minimo: 6, falta: 75 }],
+    ['cuenta passkey', 'cuenta-passkey', { origen: O, lista: ['Ann', 'Bob'].map(nombre => ({ nombre, de: '' })) }],
     ['pantalla', 'pantalla', { origen: O, lista: [{ nombre: 'Window 1', foto: FOTO }] }],
   ])
     for (const [w, h] of [TAMS[0], TAMS.at(-1)]) {
@@ -342,6 +352,14 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, foto, tam, caja, barr
       await dor(150);
       if (primera) enIngles('panel ' + n, await lee(panel));
       await caja(`${n} ${w}`);
+      ok(
+        `${n} ${w}: cabe de ancho`,
+        await panel.evaluate(() =>
+          [...document.querySelectorAll('*')].every(
+            e => e.scrollWidth <= e.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(e).overflowX),
+          ),
+        ),
+      );
       await mira(`${n} ${w}`, panel);
       foto(`panel-${n.replace(/[^\p{L}]+/gu, '-')}-${w}`);
       if (primera && n === 'escudo') {
@@ -356,6 +374,14 @@ require('./harness')(async ({ R, ok, dor, hasta, va, mira, foto, tam, caja, barr
         });
         ok('la cuenta de la lista', dice && !ESPANOL.test(dice), dice);
         await panel.fill('textarea', '');
+      }
+      if (primera && n === 'pin nuevo') {
+        await panel.fill('input', '123');
+        await panel.keyboard.press('Enter');
+        enIngles('un pin corto', await panel.innerText('.mal'));
+        await panel.fill('input', '123456');
+        await panel.keyboard.press('Enter');
+        enIngles('dos pin distintos', await panel.innerText('.mal'));
       }
       if (primera && t === 'buscar') {
         await panel.fill('input', 'Hola');

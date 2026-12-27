@@ -1596,64 +1596,64 @@ const P = {
   passkey: d =>
     caja(
       '',
-      el('h2', { textContent: d.crea ? `Crear una passkey en ${d.origen}` : `Entrar en ${d.origen} con una passkey` }),
+      el('h2', {
+        textContent: d.crea ? t('passkeys.crearEn', { web: d.origen }) : t('passkeys.entrarEn', { web: d.origen }),
+      }),
       d.aqui &&
         el(
           'div',
           { className: 'aqui' },
           el('p', {
-            textContent: d.crea
-              ? 'Guárdala en este equipo, con un PIN. Solo podrás usarla tú.'
-              : 'Tienes una guardada en este equipo.',
+            textContent: d.crea ? t('passkeys.guardarNota') : t('passkeys.hayUna'),
           }),
-          bot(d.crea ? 'Guardar en este equipo' : 'Usar la de este equipo', () => resp('aqui'), true),
+          bot(d.crea ? t('passkeys.guardarAqui') : t('passkeys.usarEsta'), () => resp('aqui'), true),
         ),
       ...(d.qr
         ? [
-            el('p', { textContent: 'Escanea este código con la cámara de tu móvil.' }),
+            el('p', { textContent: t('passkeys.escanea') }),
             dibujaMovil(d.qr),
             el('p', {
-              textContent:
-                'Tenlo cerca de este equipo y con el Bluetooth encendido. También vale una llave de seguridad USB.',
+              textContent: t('passkeys.cerca'),
             }),
           ]
         : [
             el('p', {
-              textContent: d.aqui
-                ? 'O conecta una llave de seguridad USB y tócala.'
-                : 'Conecta tu llave de seguridad USB y tócala.',
+              textContent: d.aqui ? t('passkeys.oLlave') : t('passkeys.llave'),
             }),
             !d.aqui &&
               el('p', {
-                textContent:
-                  'Con el móvil y un código QR, Ruster todavía no puede. Si no tienes llave, cancela y usa otra forma de entrar.',
+                textContent: t('passkeys.sinMovil'),
               }),
           ]),
       el(
         'div',
         { className: 'b' },
-        bot('Cancelar', () => resp(null)),
+        bot(t('comun.cancelar'), () => resp(null)),
       ),
     ),
   'pin-passkey': d => {
-    const campo = t =>
+    const campo = dice =>
         el('input', {
           type: 'password',
-          placeholder: t,
-          ariaLabel: t,
+          placeholder: dice,
+          ariaLabel: dice,
           autocomplete: 'off',
           maxLength: 128,
           disabled: d.falta > 0,
         }),
-      i = campo(d.nuevo ? 'PIN nuevo' : 'PIN'),
-      j = d.nuevo && campo('Otra vez'),
+      i = campo(d.nuevo ? t('claves.pinNuevo') : 'PIN'),
+      j = d.nuevo && campo(t('claves.otraVez')),
       mal = el('p', { className: 'mal', role: 'alert', textContent: d.falta > 0 ? '' : d.error }),
-      si = el('button', { textContent: d.crea ? 'Guardar' : 'Entrar', className: 'si', disabled: d.falta > 0 });
+      si = el('button', {
+        textContent: d.crea ? t('comun.guardar') : t('entrar.entrar'),
+        className: 'si',
+        disabled: d.falta > 0,
+      });
     if (d.falta > 0) {
       let n = d.falta;
       const dice = () => {
         if (!mal.isConnected && n !== d.falta) return clearInterval(r);
-        mal.textContent = n > 0 ? `Demasiados intentos. Espera ${reloj(n)}.` : '';
+        mal.textContent = n > 0 ? t('passkeys.espera', { tiempo: reloj(n) }) : '';
         if (n-- > 0) return;
         clearInterval(r);
         i.disabled = si.disabled = false;
@@ -1671,16 +1671,14 @@ const P = {
           onsubmit: e => {
             e.preventDefault();
             if (!i.value) return;
-            if (i.value.length < d.minimo && d.nuevo) mal.textContent = `Pon al menos ${d.minimo} letras o cifras.`;
-            else if (j && i.value !== j.value) mal.textContent = 'No coinciden.';
+            if (i.value.length < d.minimo && d.nuevo) mal.textContent = t('passkeys.pinCorto', { n: d.minimo });
+            else if (j && i.value !== j.value) mal.textContent = t('passkeys.noCoinciden');
             else resp(i.value);
           },
         },
-        el('h2', { textContent: d.nuevo ? 'Elige un PIN para tus passkeys' : 'Escribe el PIN de tus passkeys' }),
+        el('h2', { textContent: d.nuevo ? t('passkeys.eligePin') : t('passkeys.escribePin') }),
         el('p', {
-          textContent: d.nuevo
-            ? 'Es solo tuyo y vale para todas las de este equipo. Si lo olvidas no se puede recuperar: ten otra forma de entrar.'
-            : [d.origen, d.cuenta].filter(Boolean).join('\n'),
+          textContent: d.nuevo ? t('passkeys.pinNota') : [d.origen, d.cuenta].filter(Boolean).join('\n'),
         }),
         i,
         j,
@@ -1688,7 +1686,7 @@ const P = {
         el(
           'div',
           { className: 'b' },
-          el('button', { type: 'button', textContent: 'Cancelar', onclick: () => resp(null) }),
+          el('button', { type: 'button', textContent: t('comun.cancelar'), onclick: () => resp(null) }),
           si,
         ),
       ),
@@ -1697,7 +1695,7 @@ const P = {
   'cuenta-passkey': d =>
     caja(
       '',
-      el('h2', { textContent: `¿Con qué cuenta entras en ${d.origen}?` }),
+      el('h2', { textContent: t('passkeys.conCual', { web: d.origen }) }),
       el(
         'div',
         { className: 'lis' },
@@ -1713,7 +1711,7 @@ const P = {
       el(
         'div',
         { className: 'b' },
-        bot('Cancelar', () => resp(null)),
+        bot(t('comun.cancelar'), () => resp(null)),
       ),
     ),
   'clave-ajena': d =>

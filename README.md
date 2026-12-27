@@ -430,7 +430,7 @@ Ningún texto que vea el usuario va escrito en el código: va en `app/i18n/es.js
 
 - Los que cambian con la cantidad llevan `one` y `other`, y se elige con el dato `n`. Fechas, números y orden: `t.fecha`, `t.hora`, `t.momento`, `t.numero` y `t.compara`.
 - Nunca se compara ni se guarda un texto traducido: para eso, un código.
-- `npm run texts` dice qué textos siguen escritos en el código, y falla si a un idioma le falta una clave o un `{dato}`. Con el nombre de un archivo, dice cuáles. Lo que se queda en español a propósito lleva `sin traducir` en un comentario.
+- `npm run texts` falla si queda un texto escrito en el código, o si a un idioma le falta una clave o un `{dato}`. Lo mismo comprueba `npm test`. Lo que se queda en español a propósito lleva `sin traducir` en un comentario.
 - **Añadir otro idioma:** su archivo en `app/i18n/`, su línea en `IDIOMAS` (`app/i18n/index.js`), dejar su paquete de Chromium en `packaging/linux.sh`, `windows.sh` y `mac.py`, y sus frases en los `.desktop`, `windows.nsi` y `mac.py`.
 
 ### Versiones

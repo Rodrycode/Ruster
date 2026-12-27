@@ -51,7 +51,7 @@ async function lanza(este) {
     p = await (M.es(c)
       ? mandos.propia(c, avisos)
       : mandos.abre('vpn', ['--ExitNodes', `{${c}}`, '--StrictNodes', '1'], avisos));
-  if (!este.vale) throw Error('La VPN ha cambiado');
+  if (!este.vale) throw Error('La VPN ha cambiado'); // Sin traducir: no lo ve nadie.
   puerto = p.socks;
   p.proceso.on('exit', () => {
     if (!este.vale) return;

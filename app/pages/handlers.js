@@ -122,12 +122,12 @@ const ORDENES = {
     return true;
   },
   'passkey-pin': async x => {
-    if (!LL.vale(x?.nuevo)) return `Pon al menos ${LL.MINIMO} letras o cifras`;
-    if (LL.espera()) return `Demasiados intentos. Espera ${LL.espera()} segundos`;
+    if (!LL.vale(x?.nuevo)) return t('passkeys.pinCorto', { n: LL.MINIMO });
+    if (LL.espera()) return t('passkeys.esperaSegundos', { n: LL.espera() });
     try {
-      return (await LL.cambiaPin(x.viejo, x.nuevo)) ? '' : 'Ese no es el PIN de ahora';
+      return (await LL.cambiaPin(x.viejo, x.nuevo)) ? '' : t('passkeys.noEsElDeAhora');
     } catch {
-      return 'El llavero del equipo no contesta. Desbloquéalo y prueba otra vez';
+      return t('passkeys.sinLlavero');
     }
   },
   /// Todo lo que enseña una contraseña pasa antes por storage/owner.js.
@@ -638,7 +638,7 @@ const ORDENES = {
       if (!p.conFormulario) return v.carga(p, Y.descifra(u));
       // Lo escrito no se puede volver a mandar desde aquí: se vuelve al formulario.
       v.atras();
-      return v.avisa('Ya puedes enviarlo otra vez');
+      return v.avisa(t('error.yaPuedes'));
     }
     if (!v.tor || !T.cambiadas.has(u)) return;
     T.sinCifrar.add(new URL(u).host);
