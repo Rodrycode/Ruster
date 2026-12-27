@@ -4,6 +4,7 @@ seccion('sincronizar', 'Sincronizar', () => {
     AVISOS = {
       falta:
         'La carpeta no está. ¿Falta conectar el disco o abrir el programa de la nube? Lo de este equipo no se pierde: se juntará cuando vuelva',
+      colgada: 'La carpeta no responde. Se vuelve a intentar sola, y lo de este equipo no se pierde',
       permiso: 'En la carpeta no se puede escribir',
       lleno: 'No queda sitio en la carpeta',
       fallo: 'No se ha podido sincronizar. Se vuelve a intentar solo',
@@ -16,8 +17,9 @@ seccion('sincronizar', 'Sincronizar', () => {
     },
     hace = t => (t ? new Date(t).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }) : 'Todavía no'),
     dice = a =>
-      (['falta', 'permiso', 'lleno', 'fallo', 'grande'].includes(a.que) ? '' : `${a.quien || 'Otro equipo'} `) +
-      AVISOS[a.que];
+      (['falta', 'colgada', 'permiso', 'lleno', 'fallo', 'grande'].includes(a.que)
+        ? ''
+        : `${a.quien || 'Otro equipo'} `) + AVISOS[a.que];
   let espera;
   /// La frase, para apuntarla. `nueva`: hay que escribirla en los demás.
   const laFrase = (frase, nueva) =>
@@ -74,7 +76,7 @@ seccion('sincronizar', 'Sincronizar', () => {
   };
   const QUE = txt(
     'Se sincronizan las columnas, los marcadores y los ajustes de aspecto y de uso',
-    'No salen de este equipo las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN ni el proxy',
+    'No salen de este equipo las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni los marcadores de webs de Acceso privado',
     1,
   );
   const alVolver = d =>
@@ -153,6 +155,10 @@ seccion('sincronizar', 'Sincronizar', () => {
           ),
           bot('Recuperar', async () => {
             await di('sincro-vuelve', 'borrado');
+            pinta();
+          }),
+          quita('Está bien así', async () => {
+            await di('sincro-olvida');
             pinta();
           }),
         ),

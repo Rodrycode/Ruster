@@ -147,6 +147,30 @@ require('./harness')(async ({ R, ok, dor, hasta, tam, foto, mira, va, U, TAMS, T
   await boton('Sincronizar ahora', p2).click();
   ok('y al volver, sigue', await hasta(async () => !/La carpeta no está/.test(await p2.innerText('main')), 8000));
 
+  // Otro quita muchas a la vez: se ofrece devolverlas, y lo de después se queda.
+  await B((_, u) => {
+    R.C.anade(Array.from({ length: 40 }, (_, i) => ({ url: `${u}/n${i}`, titulo: 'n' + i, carpeta: 'Muchas' })));
+    return R.S.sincroniza(true);
+  }, U);
+  await R(() => R.S.sincroniza(true));
+  await B(() => {
+    for (let i = 0; i < 40; i++) R.C.quita(R.C.marcadores().find(m => m.titulo === 'n' + i).url, 'marcadores');
+    return R.S.sincroniza(true);
+  });
+  await R(() => R.S.sincroniza(true));
+  await boton('Sincronizar ahora', p2).click();
+  await boton('Recuperar', p2).waitFor();
+  await mira('recuperar', p2);
+  await dor(400);
+  foto('recuperar');
+  await boton('Recuperar', p2).click();
+  ok('se recuperan', await hasta(async () => (await titulos(R)).split(',').length === 42, 8000), await titulos(R));
+  await R((_, u) => {
+    for (let i = 0; i < 40; i++) R.C.quita(`${u}/n${i}`, 'marcadores');
+    return R.S.sincroniza(true);
+  }, U);
+  await B(() => R.S.sincroniza(true));
+
   // Quitar un equipo, y la frase nueva.
   await R(() => (R.preguntas = []));
   await p2.getByText('Quitar', { exact: true }).click();
@@ -184,4 +208,19 @@ require('./harness')(async ({ R, ok, dor, hasta, tam, foto, mira, va, U, TAMS, T
   ok('el otro sigue igual', (await titulos(R)) === 'Cambiado,De la torre');
   ok('lo suyo se va de la carpeta', archivos().length === 1, archivos());
   await b.close();
+
+  // Lo último que se toca antes de cerrar también llega.
+  const z = await otro('--perfil=' + id),
+    Z = (f, x) => z.evaluate(f, x);
+  await hasta(() => Z(() => [...R.V.ventanas][0]?.actual), 10000);
+  await Z(prepara, [comun, '']);
+  ok('se vuelve a unir', (await Z((_, x) => R.S.une(...x), [comun, nueva])) === '');
+  const acaba = new Promise(s => z.process().once('exit', () => s(true)));
+  await Z(({ app }, u) => {
+    R.C.titula(u + '/icono', 'Al cerrar');
+    setTimeout(() => app.quit(), 0);
+  }, U);
+  ok('se cierra sin quedarse esperando', await Promise.race([acaba, dor(8000)]));
+  await R(() => R.S.sincroniza(true));
+  ok('y se ha guardado', /Al cerrar/.test(await titulos(R)), await titulos(R));
 });

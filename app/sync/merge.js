@@ -158,6 +158,7 @@ function apunta(estado, hay, habia, ahora, equipo) {
     } else {
       // Nueva, o borrada en otro equipo pero tocada aquí después de la última vez: lo que se toca no se pierde.
       if (v && !Object.keys(c).some(n => distinto(c[n], v[n]))) continue;
+      if (!v && x?.m && hay.muerta?.(k, c, x.m)) continue;
       pon(k, c);
       nuevas.add(k);
     }
@@ -193,25 +194,33 @@ const vivas = (estado, tipo) =>
 // --- para guardarlo ---
 const EQUIPO = /^[0-9a-f]{16}$/,
   CLAVE = /^[ckrah]:[\w-]{22}$/,
-  CAMPOS = new Set([
-    ...[
-      '_',
-      'sitio',
-      'tipo',
-      'nombre',
-      'icono',
-      'color',
-      'orden',
-      't',
-      'fija',
-      'c',
-      'solo',
-      'm',
-      'titulo',
-      'propio',
-      'v',
-    ],
-  ]);
+  texto = v => typeof v === 'string',
+  siNo = v => typeof v === 'boolean',
+  numero = v => Number.isFinite(v),
+  /// Cada campo, con lo que puede llevar: quien tenga la frase puede escribir cualquier cosa, y un texto que no lo sea rompería lo demás.
+  CAMPOS = new Map(
+    Object.entries({
+      _: v => v !== '' && texto(v),
+      sitio: v => texto(v) && v.length <= 200 && SITIO.test(v),
+      tipo: texto,
+      nombre: texto,
+      icono: texto,
+      color: texto,
+      orden: texto,
+      t: numero,
+      fija: siNo,
+      c: texto,
+      solo: siNo,
+      m: texto,
+      titulo: texto,
+      propio: texto,
+      n: v => Number.isSafeInteger(v) && v > 0,
+      v: v => texto(v) || siNo(v) || numero(v),
+    }),
+  ),
+  /// Una página en una columna es la columna y la dirección.
+  par = v => Array.isArray(v) && v.length === 2 && v.every(x => texto(x) && x),
+  vale = (k, n, v) => (n === '_' && k[0] === 'r' ? par(v) : !!CAMPOS.get(n)?.(v));
 const esMomento = t =>
   Array.isArray(t) &&
   t.length === 3 &&
@@ -233,8 +242,7 @@ function mete(l) {
     const y = { m: x[1] || null, f: {} };
     for (const n of Object.keys(x[2])) {
       const c = x[2][n];
-      if (!CAMPOS.has(n) || !Array.isArray(c) || c.length !== 4 || !esMomento(c.slice(1))) continue;
-      if (n === 'sitio' && !(SITIO.test(c[0]) && c[0].length <= 200)) continue;
+      if (!Array.isArray(c) || c.length !== 4 || !esMomento(c.slice(1)) || !vale(x[0], n, c[0])) continue;
       y.f[n] = c;
     }
     // Por si viniera con campos anteriores a su borrado.
