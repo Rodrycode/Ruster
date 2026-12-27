@@ -110,6 +110,7 @@ const ORDENES = {
       barra,
       buscador,
       restaurar,
+      formaAbrir,
       inicio,
       carpeta,
       carpetaTor,
@@ -151,6 +152,7 @@ const ORDENES = {
       barra,
       buscador,
       restaurar,
+      formaAbrir,
       inicio,
       preguntar,
       sinEscudo,
@@ -187,6 +189,7 @@ const ORDENES = {
     if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
     if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
+    if (x.k === 'formaAbrir' && ['normal', 'incognito', 'tor'].includes(x.v)) d.formaAbrir = x.v;
     if (x.k === 'tema' && tema.valido(x.v)) {
       d.tema = x.v;
       tema.aplica();
