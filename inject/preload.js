@@ -80,13 +80,14 @@ if (location.protocol === 'ruster:') {
     );
   if (isSecureContext && process.platform !== 'win32')
     mundo(
-      (pide, fin, movil) => {
+      (pide, fin, movil, aqui) => {
         __PASSKEYS__;
       },
       [
-        (id, crea) => ipcRenderer.invoke('passkey', id, crea),
+        (id, crea, o) => ipcRenderer.invoke('passkey', id, crea, o),
         id => ipcRenderer.send('passkey-fin', id),
         () => ipcRenderer.invoke('passkey-movil'),
+        () => ipcRenderer.invoke('passkey-aqui'),
       ],
     );
   // Chromium sin Chrome no trae prompt(): se pone aquí, y espera la respuesta como el de siempre.

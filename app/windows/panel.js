@@ -118,6 +118,7 @@ module.exports = Base =>
           aviso: Math.min((w + this.columna().ancho - an) >> 1, w - an),
           permiso: 90,
           passkey: 90,
+          'pin-passkey': 90,
           escudo: w - an - 90,
           menu: w - an,
           extensiones: Math.min((x.datos.der ?? w) - an + 14, w - an),

@@ -13,6 +13,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Borrar al cerrar** el historial, las cookies o los archivos temporales, menos en las webs que digas (#96).
 - **Bloquear las cookies de terceros**, si se quiere. Vale para todas las webs, sin excepciones (#96).
 - Al borrar las cookies se perdía también lo que guardaban las extensiones (#96).
+- **Passkeys en este equipo**, en Linux y Mac: se guardan aquí, cifradas, y se usan con un PIN. Sin móvil, sin llave USB y sin cuenta en ningún sitio. Se ven y se borran en *Contraseñas* (#130).
 - **Entrar con el móvil y un código QR**: preparado, pero aún no sale. Se encenderá cuando el motor de Ruster lo ofrezca, y el equipo tendrá que tener Bluetooth 4.0 o más (#120).
 
 ## 0.8.3
