@@ -20,6 +20,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Con la VPN encendida**, al abrir Ruster salían por la conexión normal la comprobación de Widevine y los diccionarios del corrector, las dos a Google. Ahora esperan a la VPN y van por ella (#132).
 - **Correos y webs con órdenes escondidas para la IA**: Claude ya no lee lo que tú no ves, y para enviar, pagar, borrar o llevar datos de una web a otra te pregunta Ruster (#142).
 - La VPN gratuita a veces se quedaba en el 4 % y no conectaba nunca. Ahora prueba por otro camino a los 20 segundos (#141).
+- El programa que baja los vídeos (yt-dlp) solo se actualiza si la versión nueva la firman sus autores (#159).
 
 ## 0.8.3
 

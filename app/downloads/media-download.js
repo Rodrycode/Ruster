@@ -1,10 +1,12 @@
 'use strict';
 // Bajar el vídeo o la música de la página abierta, con yt-dlp y ffmpeg.
-const { app } = require('electron'),
+const { app, session } = require('electron'),
+  { createHash } = require('crypto'),
   fs = require('fs'),
   path = require('path'),
   { spawn, spawnSync } = require('child_process');
 const D = require('../storage/data'),
+  F = require('./ytdlp-signature'),
   P = require('../network/proxy'),
   R = require('../network/vpn');
 const WEBS = [
@@ -57,7 +59,7 @@ const carpeta = () =>
       ? path.join(app.getPath('userData'), 'herramientas')
       : path.join(app.getPath('home'), '.local/share/ruster/herramientas'),
   programa = () => path.join(carpeta(), 'yt-dlp' + EXE);
-/// yt-dlp se pone al día solo, así que trabaja una copia en los datos del usuario: dentro del programa rompería la firma del Mac.
+/// yt-dlp se pone al día aparte de Ruster, así que trabaja una copia en los datos del usuario: dentro del programa rompería la firma del Mac.
 /// Se escribe de nuevo en vez de copiarla, para que no herede la marca de «bajado de internet» con la que el Mac la bloquearía.
 function prepara() {
   const de = path.join(DENTRO, 'version.txt'),
@@ -150,16 +152,65 @@ const alDia = (forzar, privada) =>
   (poniendo ||= actualiza(forzar, privada).finally(() => {
     poniendo = null;
   }));
-const actualiza = (forzar, privada) =>
+const DIAS = 7 * 86400e3,
+  ORIGEN = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/';
+/// Cómo se llama en su web el que lleva cada sistema.
+const NOMBRE = !PROPIAS
+  ? 'yt-dlp'
+  : WIN
+    ? process.arch === 'arm64'
+      ? 'yt-dlp_arm64.exe'
+      : 'yt-dlp.exe'
+    : process.platform === 'darwin'
+      ? 'yt-dlp_macos'
+      : process.arch === 'arm64'
+        ? 'yt-dlp_linux_aarch64'
+        : 'yt-dlp_linux';
+/// La última versión, solo si la firman sus autores y no es más vieja que la que ya se aceptó. Si algo no cuadra, sigue la de antes.
+async function trae() {
+  const pide = async (n, t) => {
+      const r = await session.defaultSession.fetch(ORIGEN + n, { credentials: 'omit', signal: AbortSignal.timeout(t) });
+      if (!r.ok) throw Error('ha contestado ' + r.status);
+      return Buffer.from(await r.arrayBuffer());
+    },
+    sha = b => createHash('sha256').update(b).digest('hex'),
+    marca = programa() + '.fecha',
+    [lista, firma] = await Promise.all([pide('SHA2-256SUMS', 20000), pide('SHA2-256SUMS.sig', 20000)]),
+    cuando = F.firmado(lista, firma),
+    h = F.huella(lista, NOMBRE);
+  if (!h) throw Error('no está la huella de ' + NOMBRE);
+  if (cuando < (+fs.readFileSync(marca, { encoding: 'utf8', flag: 'a+' }) || 0))
+    throw Error('es más vieja que la que hay');
+  if (sha(await fs.promises.readFile(programa())) !== h) {
+    const b = await pide(NOMBRE, 300000),
+      t = programa() + '.nuevo';
+    if (sha(b) !== h) throw Error('no es la que firmaron sus autores');
+    await fs.promises.writeFile(t, b, { mode: 0o755 });
+    await fs.promises.rename(t, programa());
+  }
+  fs.writeFileSync(marca, String(cuando));
+}
+/// Una vez por semana. En las ventanas con Tor no: lo pediría la sesión normal, por la conexión de siempre.
+async function actualiza(forzar, privada) {
+  if (typeof privada === 'string') return;
+  try {
+    if (!forzar && Date.now() - fs.statSync(programa() + '.fecha').mtimeMs < DIAS) return;
+  } catch {}
+  if (W7) return deW7();
+  try {
+    if (PROPIAS) prepara();
+    await trae();
+  } catch (e) {
+    console.error('Actualizar yt-dlp:', e.message);
+  }
+}
+/// El Python de Windows 7 no vale para todas las versiones, y solo yt-dlp sabe cuál es la última que sí: ahí se pone al día él.
+const deW7 = () =>
   new Promise(s => {
-    const marca = programa() + '.fecha';
-    try {
-      if (!forzar && Date.now() - fs.statSync(marca).mtimeMs < 7 * 86400e3) return s();
-    } catch {}
-    const p = lanza(['--ignore-config', ...(typeof privada === 'string' ? ['--proxy', privada] : []), '-U']);
+    const p = lanza(['--ignore-config', '-U']);
     p.on('error', s);
     p.on('close', c => {
-      if (!c) fs.writeFileSync(marca, '');
+      if (!c) fs.writeFileSync(programa() + '.fecha', '');
       s();
     });
   });
