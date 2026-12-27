@@ -133,6 +133,7 @@ pide('articulo').then(a => {
       el('p', { className: 'corte', textContent: 'Es demasiado largo para el modo lectura: aquí no está entero.' }),
     );
   pinta();
+  pide('lista');
   // Al guardar la página queda solo el artículo.
   for (const g of document.querySelectorAll('script')) g.remove();
 });

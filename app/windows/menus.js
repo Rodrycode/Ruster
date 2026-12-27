@@ -170,6 +170,7 @@ module.exports = Base =>
             click: () => this.nueva(D.busca(s, this.tor), { tras: p }),
           },
         );
+        if (p) m.push({ label: 'Leer en voz alta', click: () => this.leeEnVoz(p, s) });
         sep();
       }
       if (p && !c.linkURL && c.mediaType === 'none' && !c.isEditable && !c.selectionText) {
@@ -188,6 +189,7 @@ module.exports = Base =>
                   label: J.enLectura(p) ? 'Salir del modo lectura' : 'Modo lectura',
                   click: () => J.cambia(this, p),
                 },
+                { label: 'Leer el artículo en voz alta', click: () => this.leeEnVoz(p) },
                 { type: 'separator' },
               ]
             : []),
@@ -366,6 +368,7 @@ module.exports = Base =>
         ...(J.enLectura(this.actual) || this.actual?.articulo
           ? [
               a('Modo lectura', MAC ? 'Alt+Cmd+R' : 'Alt+R', () => J.cambia(this), { si: J.enLectura(this.actual) }),
+              a('Leer en voz alta', undefined, () => this.leeEnVoz(this.actual)),
             ]
           : []),
         ...(F.estado(this.actual)

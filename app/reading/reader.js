@@ -152,6 +152,12 @@ const ORDENES = {
     return vista(v);
   },
   sale: (_, { v, p }) => sale(v, p),
+  /// Ya está montada: si se había pedido oírla, se empieza.
+  lista: (_, { v, p }) => {
+    if (!p.leeAlAbrir) return;
+    p.leeAlAbrir = false;
+    v.leeEnVoz(p);
+  },
 };
 ipcMain.handle('lectura', (e, o, x) => {
   const y = S.deWC.get(e.sender),

@@ -56,9 +56,9 @@ export default [
   // Lo que corre dentro de una ventana.
   {
     files: [
-      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,download-rows,drawings,field-menu}.js',
+      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,voice-bar,capture-area,download-rows,drawings,field-menu}.js',
       'app/claude/page-control.js',
-      'app/reading/extract.js',
+      'app/reading/{extract,marks}.js',
       'app/pages/reader.js',
     ],
     languageOptions: {

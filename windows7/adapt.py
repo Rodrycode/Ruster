@@ -9,7 +9,7 @@ def cambia(f, *l):
     open(f'{D}/{f}', 'w', encoding='utf-8').write(t)
 cambia('main.js', ("'use strict';\n", "'use strict';\nrequire('./compat');\n"))
 cambia('windows/window.js', ('const { BrowserWindow, WebContentsView, session }', "const { WebContentsView } = require('../compat'), { BrowserWindow, session }"))
-for f in ('windows/tabs.js', 'windows/panel.js', 'windows/extensions-bar.js'): cambia(f, ("const { WebContentsView } = require('electron');", "const { WebContentsView } = require('../compat');"))
+for f in ('windows/tabs.js', 'windows/panel.js', 'windows/extensions-bar.js', 'windows/own-view.js'): cambia(f, ("const { WebContentsView } = require('electron');", "const { WebContentsView } = require('../compat');"))
 # Si otra parte empieza a crear vistas, que no se quede con las del motor nuevo.
 for p, _, fs in os.walk(D):
     for f in fs:

@@ -30,6 +30,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Buscar con una imagen** en Google Lens, Bing, TinEye o Yandex, con el botón derecho (#154).
 - **Marcadores**: sin nombre, en la barra se ve solo su icono; y cada uno puede abrirse de incógnito o con Tor. Con el inicio tradicional, la estrella guarda directamente en *Marcadores* (#125).
 - **Modo lectura**: el artículo limpio, con la letra, el ancho y los colores que quieras. Con el botón que sale en la barra o con `Alt+R`. Al imprimir y al guardar como PDF sale así (#101).
+- **Leer en voz alta** un artículo o lo que selecciones, con el botón derecho o desde el menú. Con las voces de tu equipo: nada sale de él (#148).
 
 ## 0.8.3
 

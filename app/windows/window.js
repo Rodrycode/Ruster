@@ -21,6 +21,7 @@ const PARTES = [
   require('./bookmarks-bar'),
   require('./extensions-bar'),
   require('./shortcuts'),
+  require('./voice'),
 ];
 /// Entre 180 y 400, o el de siempre si no es un número.
 const anchoColumna = n => (Number.isFinite(+n) ? Math.min(400, Math.max(180, Math.round(+n))) : 220);
@@ -121,7 +122,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.pestanas = [];
       this.cierraBurbuja();
       this.cierraLateral();
-      for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close();
+      for (const y of [this.panel, this.banda, this.voz?.vista])
+        if (y && !y.webContents.isDestroyed()) y.webContents.close();
       if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) {
         this.ses.clearStorageData();
         if (this.tor) T.suelta(this.ses);
@@ -180,7 +182,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       a = this.altoBarra,
       x = this.columna().ancho,
       c = (this.claude || this.panelExtension) && !this.completa ? Math.min(420, (w - x) >> 1) : 0;
-    return { x, y: a, width: Math.max(1, w - x - c), height: Math.max(1, h - a) };
+    const v = this.voz && !this.completa ? Ventana.ALTO : 0; // La barra de leer en voz alta va debajo, sin tapar nada.
+    return { x, y: a, width: Math.max(1, w - x - c), height: Math.max(1, h - a - v) };
   }
   /// Lo que se hace desde la columna: `ancho` al arrastrar su borde, o contraerla. `fin`: se ha soltado, y se guarda.
   cambiaColumna({ ancho, contrae, fin }) {
@@ -204,6 +207,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.claude.setVisible(!this.completa);
       this.claude.setBounds({ x: z.x + z.width, y: z.y, width: w - z.x - z.width, height: h - z.y });
     }
+    this.colocaVoz(z);
     this.colocaLateral(z);
     this.colocaPanel();
     this.colocaBanda();

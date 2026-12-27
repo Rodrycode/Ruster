@@ -42,6 +42,7 @@ module.exports = Base =>
         if (nueva) {
           mia().ponFondo(p, u);
           p.articulo = false;
+          if (mia().voz?.p === p) mia().callaVoz();
           if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;
@@ -281,6 +282,7 @@ module.exports = Base =>
       wc.on('destroyed', () => {
         const v = mia();
         deWC.delete(wc);
+        if (v.voz?.p === p) v.callaVoz();
         v.quita(p);
       });
       // Al cerrar, Chromium aún manda avisos sueltos cuando la ventana ya no está.

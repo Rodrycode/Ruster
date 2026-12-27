@@ -21,6 +21,7 @@ export const GRUPOS = [
   'side-shortcuts',
   'internal-pages',
   'reading-mode',
+  'read-aloud',
   'theme',
   'home-columns',
   'home-saving',

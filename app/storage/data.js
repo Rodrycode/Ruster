@@ -62,6 +62,7 @@ const PORDEFECTO = {
   ladoPestanas: 'arriba', // O «izquierda», en una columna.
   anchoPestanas: 220,
   lectura: null, // Letra, ancho y colores del modo lectura: reading/reader.js.
+  voz: null, // La velocidad y la voz de leer en voz alta: windows/voice.js.
   pestanasContraidas: false,
   mayores: false,
   listaMayores: null,

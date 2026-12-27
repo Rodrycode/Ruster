@@ -39,6 +39,12 @@ if (location.protocol === 'ruster:') {
       enumerable: true,
     });
   });
+  // Las voces de Linux son para leer en voz alta desde Ruster. Una web no necesita la lista, y serviría para reconocer el equipo.
+  if (process.platform === 'linux')
+    mundo(() => {
+      const P = window.SpeechSynthesis?.prototype;
+      if (P) P.getVoices = new Proxy(P.getVoices, { apply: (f, t, a) => (Reflect.apply(f, t, a), []) });
+    });
   // Lo mismo que dice la cabecera: a qué webs, en app/network/honest-sites.js y learned-sites.js.
   if (ipcRenderer.sendSync('con-escudo', 'sincera'))
     mundo(
