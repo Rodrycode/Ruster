@@ -5,6 +5,7 @@ const { Menu, app, dialog, shell } = require('electron'),
   path = require('path');
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
+  F = require('./floating-video'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url');
@@ -87,6 +88,15 @@ module.exports = Base =>
         sep();
       } else if (c.linkURL) {
         m.push({ label: 'Copiar enlace', click: () => K.escribe(c.linkURL.replace(/^(mailto|tel):/, '')) });
+        sep();
+      }
+      const flota = F.debajo(p);
+      if (flota) {
+        m.push(
+          F.estado(p) === 'flota'
+            ? { label: 'Devolver el vídeo a la página', click: () => F.cambia(p) }
+            : { label: 'Vídeo flotante', click: flota },
+        );
         sep();
       }
       if (c.mediaType === 'image') {
@@ -298,6 +308,9 @@ module.exports = Base =>
         { texto: 'Zoom', zoom: this.porciento() },
         a('Pantalla completa', MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
         a('Buscar en la página…', 'CmdOrCtrl+F', () => this.abre('buscar')),
+        ...(F.estado(this.actual)
+          ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]
+          : []),
         sep,
         a('Imprimir…', 'CmdOrCtrl+P', () => this.wc?.print()),
         a('Guardar como PDF…', undefined, () => this.guardaPDF()),

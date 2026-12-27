@@ -2,6 +2,10 @@
 
 Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versiones anteriores están en [Releases](https://github.com/Rodrycode/Ruster/releases).
 
+## Sin publicar
+
+- **Vídeo flotante**: saca un vídeo a una ventana pequeña, siempre encima. Con su botón de la barra o con el botón derecho sobre el vídeo, aunque la web lo tape o lo prohíba (#100).
+
 ## 0.8.3
 
 ### Nuevo

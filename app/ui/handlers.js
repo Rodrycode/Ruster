@@ -5,6 +5,7 @@ const B = require('../downloads/media-download'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
+  W = require('../windows/floating-video'),
   G = require('../downloads/downloads'),
   N = require('../updates/updates'),
   X = require('../shield/broken-site'),
@@ -137,6 +138,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     'rota-no': () => X.deja(v),
     'cierra-lateral': () => v.cierraLateral(),
     bajar: () => (v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' })),
+    flotante: () => W.cambia(v.actual),
     avanzada: () => {
       avanzada(v);
     },

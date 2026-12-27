@@ -176,6 +176,7 @@ if (location.protocol === 'ruster:') {
       true,
     );
   }
+  __FLOTANTE__;
   // Contraseñas. Se rellenan al entrar en el campo, no solas: así un guion colado en la página no puede leerlas.
   if (window === top) {
     const visible = i => i && !i.disabled && !i.readOnly && i.getClientRects().length > 0;
