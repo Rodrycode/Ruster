@@ -871,6 +871,114 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
     display: none;
   }
 }
+/* Dos webs a la vez. Esto se ve entre las páginas, que van encima: el rótulo de cada una, su marco y el separador. */
+#par {
+  position: fixed;
+  display: flex;
+  background: var(--marco);
+}
+#par[hidden] {
+  display: none;
+}
+.mitad {
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--raya);
+}
+.mitad:first-child {
+  flex: none;
+}
+.mitad.si {
+  background: var(--ac);
+}
+.mitad > button.q {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: 28px;
+  padding: 0 34px 0 10px;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--s);
+  font: inherit;
+  font-size: 12px;
+}
+.mitad.si > button.q {
+  color: var(--barra);
+  font-weight: 600;
+}
+.mitad {
+  position: relative;
+}
+/* Si no cabe se corta por delante: lo que dice de quién es una web es el final. */
+.mitad .sitio {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+}
+.mitad svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.mitad .aviso {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: var(--ac);
+  color: var(--barra);
+  font-weight: 600;
+}
+.mitad .x {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  color: inherit;
+}
+.mitad.si .x {
+  color: var(--barra);
+}
+.mitad :is(.q, .x):focus-visible {
+  outline: 2px solid var(--t);
+  outline-offset: -3px;
+}
+#separa {
+  flex: none;
+  width: 8px;
+  cursor: ew-resize;
+  display: grid;
+  place-items: center;
+}
+#separa::before {
+  content: '';
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--t) 35%, transparent);
+}
+#separa:is(:hover, :active, :focus-visible) {
+  background: color-mix(in srgb, var(--ac) 55%, transparent);
+  outline: 0;
+}
+/* Las dos pestañas de la pareja que se ve. */
+.p.par:not(.si) {
+  background: color-mix(in srgb, var(--barra) 65%, transparent);
+}
+.p.par:not(.si)::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--ac) 60%, transparent);
+}
 #enlace {
   display: none;
 }

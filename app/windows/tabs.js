@@ -50,7 +50,7 @@ module.exports = Base =>
       );
       if (p.mudo) p.vista.webContents.setAudioMuted(true);
       this.ponFondo(p, p.url);
-      p.vista.setVisible(false);
+      p.vista.setVisible((p.viendo = false));
       this.vigila(p);
       this.w.contentView.addChildView(p.vista, 0);
       Z.pestana(this, p);
@@ -100,24 +100,24 @@ module.exports = Base =>
         throw e;
       });
     }
-    elige(p) {
+    /// Sin `foco`, se queda donde esté: se ha pulsado en su página.
+    elige(p, { foco = true } = {}) {
       if (!p || this.w.isDestroyed()) return;
       this.despierta(p);
-      const g = this.grupoDe(p);
-      if (g) g.plegado = false;
+      for (const x of [p, this.otraDe(p)]) {
+        const g = this.grupoDe(x);
+        if (g) g.plegado = false;
+      }
       if (this.completa) this.pantallaCompleta(false);
-      const antes = this.actual;
+      if (this.actual !== p) {
+        this.cierraPanel(); // Antes de cambiar: lo buscado se quita de la página donde estaba.
+        this.cierraBurbuja();
+      }
       this.actual = p;
       Z.elegida(this, p);
-      if (antes !== p) {
-        this.cierraPanel();
-        this.cierraBurbuja();
-        if (antes) antes.visto = Date.now();
-        if (antes?.vista) antes.vista.setVisible(false);
-      }
-      p.vista.setBounds(this.zona());
-      p.vista.setVisible(true);
-      if (esInterna(p.url) && p.url === INICIO) this.enfocaBarra();
+      this.enPantalla();
+      if (!foco);
+      else if (esInterna(p.url) && p.url === INICIO) this.enfocaBarra();
       else p.vista.webContents.focus();
       this.pinta();
       this.muestra();
@@ -142,12 +142,14 @@ module.exports = Base =>
     /// A otra ventana, con la página viva. Con `grupo` van varias seguidas, y al final se elige.
     lleva(p, otra, grupo = null) {
       if (this.privada !== otra.privada) return;
+      this.separa(p);
       const i = this.pestanas.indexOf(p);
       this.pestanas.splice(i, 1);
       p.grupo = grupo;
       if (p.vista) {
         this.w.contentView.removeChildView(p.vista);
         otra.w.contentView.addChildView(p.vista, 0);
+        p.vista.setVisible((p.viendo = false));
         deWC.set(p.vista.webContents, { v: otra, p });
         Z.mudada(otra, p);
       }
@@ -179,6 +181,8 @@ module.exports = Base =>
     quita(p) {
       const i = this.pestanas.indexOf(p);
       if (i < 0) return;
+      const otra = this.otraDe(p);
+      if (otra) otra.par = p.par = null;
       this.pestanas.splice(i, 1);
       this.ordena();
       p.pedidos.forEach(x => x.fin(null));
@@ -198,8 +202,8 @@ module.exports = Base =>
         if (this.completa) this.pantallaCompleta(false);
         const l = this.pestanas,
           ve = this.visibles();
-        this.elige(l.find(x => x.id === p.madre) || ve.find(x => l.indexOf(x) >= i) || ve.at(-1) || l.at(-1));
-      }
+        this.elige(otra || l.find(x => x.id === p.madre) || ve.find(x => l.indexOf(x) >= i) || ve.at(-1) || l.at(-1));
+      } else if (otra) this.coloca(); // La que queda ocupa todo el sitio.
       if (!this.cerrando) guardaSesion();
       this.pinta();
     }

@@ -175,7 +175,10 @@ async function atender({ orden, datos: d }) {
     return texto(
       visibles()
         .flatMap((v, n) =>
-          v.pestanas.map(p => `${estado(p)}${p === v.actual ? ' [a la vista]' : ''} (ventana ${n + 1})`),
+          v.pestanas.map(
+            p =>
+              `${estado(p)}${p === v.actual ? ' [a la vista]' : v.aLaVista().includes(p) ? ' [al lado de la que se usa]' : ''} (ventana ${n + 1})`,
+          ),
         )
         .join('\n') || 'No hay pestañas abiertas.',
     );

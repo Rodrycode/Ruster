@@ -21,6 +21,7 @@ function apunta(v) {
       titulo: p.titulo,
       ...(p.fijada ? { fijada: true } : {}),
       ...(p.grupo ? { grupo: p.grupo } : {}),
+      ...(p.par ? { par: { id: p.par.id, lado: p.par.l.indexOf(p), parte: p.par.parte } } : {}),
     })),
   };
 }
@@ -62,6 +63,7 @@ function abreSesion(l, v) {
         grupo: y.grupo,
       }),
     );
+    require('./split-view').empareja(x.pestanas, p);
     n.ordena();
     if (x.actual !== -1) n.elige(p[x.actual] || p[0]);
     r.push(n);

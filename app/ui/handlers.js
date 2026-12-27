@@ -52,6 +52,8 @@ ipcMain.on('interfaz', (e, o, x) => {
   ({
     lista: () => v.pintaYa(),
     'panel-listo': () => v.muestra(),
+    'par-parte': () => v.parte(x),
+    'par-quita': () => v.separa(v.actual),
     elige: () => v.elige(p),
     cierra: () => p && !p.fijada && v.cierra(p),
     nueva: () => v.nueva(),

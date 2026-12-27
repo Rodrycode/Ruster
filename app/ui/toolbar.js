@@ -118,6 +118,7 @@ ruster.oye('estado', d => {
     $('bajar').title = d.hecho === 1 ? 'Descarga terminada' : `${d.hecho} descargas terminadas`;
   $('favoritos').classList.toggle('si', !!d.barra);
   if (d.barra) pintaBarra(d.barra);
+  pareja(d.par);
 });
 /// «VPN» está siempre: gris si está apagada y verde al navegar desde otro país. Lleva a donde se elige.
 /// El país sale al pasar el ratón y a la derecha de las pestañas.
@@ -374,6 +375,72 @@ $('borde').onpointerup = $('borde').onpointercancel = () => {
   estira = null;
   di('columna', { ancho, fin: true });
 };
+/// Dos webs a la vez: de quién es cada mitad, cuál es la activa y por dónde se separan.
+let par = null,
+  separando = null;
+const mitades = [...document.querySelectorAll('.mitad')].map(m => {
+  const av = Dibujos.svg('error'),
+    n = el('bdi'),
+    pide = el('span', { className: 'aviso', textContent: 'Te pregunta algo' }),
+    q = el('button', { className: 'q' }, av, el('span', { className: 'sitio' }, n), pide),
+    x = el('button', { className: 'x', title: 'Dejar de ver las dos', ariaLabel: 'Dejar de ver las dos' }, equis());
+  let id;
+  q.onclick = () => di('elige', id);
+  x.onclick = () => di('par-quita');
+  n.dir = 'ltr';
+  m.append(q, x);
+  return d => {
+    ({ id } = d);
+    m.classList.toggle('si', d.activa);
+    av.style.display = d.insegura ? '' : 'none';
+    pide.hidden = !d.pregunta;
+    n.textContent = d.sitio;
+    q.setAttribute('aria-pressed', d.activa);
+    q.title = [
+      d.sitio + (d.insegura ? ' (sin cifrar)' : ''),
+      d.titulo,
+      d.activa ? 'La barra de arriba es la de esta web' : 'Pulsa para usar esta web',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  };
+});
+function pareja(d) {
+  par = d;
+  $('par').hidden = !d;
+  if (!d) return;
+  for (const [k, v] of Object.entries({ left: d.x, top: d.y, width: d.w, height: d.h })) $('par').style[k] = v + 'px';
+  $('par').firstElementChild.style.width = d.a + 'px';
+  d.l.forEach((x, i) => mitades[i](x));
+  $('separa').ariaValueNow = Math.round(d.parte * 100);
+}
+{
+  const s = $('separa'),
+    pon = (parte, fin) => di('par-parte', { parte, fin });
+  s.title = 'Arrastra para repartir el sitio. Con doble clic, a medias';
+  s.onpointerdown = v => {
+    if (v.button || !par) return;
+    separando = { de: v.clientX - par.a, parte: par.parte };
+    s.setPointerCapture(v.pointerId);
+  };
+  s.onpointermove = v => {
+    if (!separando || !par) return;
+    const util = par.w - 8,
+      a = Math.max(par.min, Math.min(util - par.min, v.clientX - separando.de));
+    if (a / util === separando.parte) return;
+    pon((separando.parte = a / util));
+  };
+  s.onpointerup = s.onpointercancel = () => {
+    if (!separando) return;
+    pon(separando.parte, true);
+    separando = null;
+  };
+  s.ondblclick = () => pon(0.5, true);
+  s.onkeydown = v => {
+    const n = { ArrowLeft: -0.03, ArrowRight: 0.03 }[v.key];
+    if (n && par) pon(par.a / (par.w - 8) + n, true);
+  };
+}
 /// El nombre de un grupo: al pulsarlo se pliega, y con el botón derecho sale su menú.
 function rotulo(id) {
   const s = el('span'),
@@ -429,7 +496,9 @@ function ficha(id) {
     }
     s.textContent = p.titulo;
     f.classList.toggle('duerme', p.dormida);
-    f.title = p.titulo + (p.fijada ? ' (fijada)' : '') + (p.dormida ? ' (dormida)' : '');
+    f.classList.toggle('par', p.par === 've');
+    f.title =
+      p.titulo + (p.par ? ' (al lado de otra)' : '') + (p.fijada ? ' (fijada)' : '') + (p.dormida ? ' (dormida)' : '');
     f.ariaLabel = f.title;
     a.style.display = p.suena || p.mudo ? '' : 'none';
     if (a.m !== !!p.mudo) {

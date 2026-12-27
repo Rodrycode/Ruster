@@ -15,6 +15,7 @@ const PARTES = [
   require('./tabs'),
   require('./tab-groups'),
   require('./sleep'),
+  require('./split-view'),
   require('./page-events'),
   require('./toolbar'),
   require('./panel'),
@@ -151,10 +152,6 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     const p = this.actual?.vista?.webContents;
     return p && !p.isDestroyed() ? p : null;
   }
-  /// Las pestañas que se están viendo.
-  aLaVista() {
-    return this.actual ? [this.actual] : [];
-  }
   get altoBarra() {
     if (this.completa) return 0;
     return this.web ? 40 : this.emergente ? 84 : (this.lateral ? 44 : 84) + (this.verBarra() ? 34 : 0);
@@ -199,7 +196,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   coloca() {
     if (this.w.isDestroyed()) return;
     const z = this.zona();
-    this.actual?.vista?.setBounds(z);
+    this.enPantalla();
+    if (this.actual?.par) this.pinta(); // El separador y los rótulos van con las páginas.
     if (this.xVista !== z.x) {
       this.xVista = z.x;
       this.pinta(); // La barra tiene que saber si la columna se ha contraído sola.
@@ -230,7 +228,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.w.contentView.addChildView(this.panel);
     }
     if (si) {
-      const z = this.zona();
+      const z = this.sitioDe(this.actual);
       this.banda.setBounds({ x: z.x, y: z.y + z.height - 44, width: z.width, height: 44 });
     }
     this.banda.setVisible(si);

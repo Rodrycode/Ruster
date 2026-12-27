@@ -88,7 +88,7 @@ module.exports = Base =>
           l = this.visibles(),
           otra = l.find(p => this.pestanas.indexOf(p) > n) || l.at(-1);
         otra ? this.elige(otra) : this.nueva();
-      }
+      } else if (g.plegado && this.otraDe(this.actual)?.grupo === id) this.separa(this.actual);
       guardaSesion();
       this.pinta();
     }
@@ -110,11 +110,13 @@ module.exports = Base =>
       if (!g || otra.privada !== this.privada) return;
       const suyas = this.pestanas.filter(p => p.grupo === id),
         actual = suyas.includes(this.actual) ? this.actual : suyas[0],
-        queda = this.pestanas.filter(p => p.grupo !== id);
+        queda = this.pestanas.filter(p => p.grupo !== id),
+        pares = suyas.map(p => p.par).filter(x => x?.l.every(p => suyas.includes(p)));
       // Antes se deja de ver: si no, al irse una se elegiría la siguiente, y se cargarían todas.
       if (suyas.includes(this.actual) && queda.length) this.elige(queda[0]);
       otra.grupos.push({ ...g, plegado: false });
       for (const p of suyas) this.lleva(p, otra, id);
+      for (const x of pares) for (const p of x.l) p.par = x;
       otra.elige(actual);
       otra.recoloca();
       if (!this.w.isDestroyed()) this.recoloca();

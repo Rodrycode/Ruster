@@ -14,6 +14,9 @@ const D = require('../storage/data'),
   { guardaSesion } = require('./saved-session');
 const { deWC, esInterna } = S;
 const F = require('./floating-video');
+const SAL = 'document.fullscreenElement&&document.exitFullscreen()',
+  // Puede avisar antes de que la página lo sepa. Negárselo no vale: Chromium no le contesta, y ya no podría pedirlo más.
+  SAL_YA = `${SAL}||addEventListener('fullscreenchange',()=>${SAL},{once:true});0`;
 
 /// La dirección de lo que se ve. La página de error lleva dentro la que ha fallado, y solo vale si es de una web: lo demás («javascript:»)
 /// se ejecutaría con los permisos de las páginas de Ruster al pulsar «Reintentar».
@@ -33,6 +36,7 @@ module.exports = Base =>
       deWC.set(wc, { v: this, p });
       const mia = () => deWC.get(wc)?.v || this,
         pinta = () => mia().pinta();
+      this.vigilaFoco(p);
       this.teclas(wc);
       P.webrtc(wc);
       const cambia = (u, nueva) => {
@@ -290,19 +294,23 @@ module.exports = Base =>
       };
       wc.on(
         'enter-html-full-screen',
-        si(v => v.pantallaCompleta(true)),
+        si(v => {
+          // Solo la activa: a la otra no la ha tocado nadie.
+          if (v.actual === p) v.pantallaCompleta(true);
+          else wc.executeJavaScript(SAL_YA).catch(() => {});
+        }),
       );
       wc.on(
         'leave-html-full-screen',
-        si(v => v.pantallaCompleta(false)),
+        si(v => v.actual === p && v.pantallaCompleta(false)),
       );
       wc.on(
         'found-in-page',
-        si((v, r) => v.alPanel({ encontrado: [r.activeMatchOrdinal, r.matches] })),
+        si((v, r) => v.actual === p && v.alPanel({ encontrado: [r.activeMatchOrdinal, r.matches] })),
       );
       wc.on(
         'zoom-changed',
-        si((v, s) => v.zoom(s === 'in' ? 1 : -1)),
+        si((v, s) => v.zoom(s === 'in' ? 1 : -1, wc)),
       );
       wc.on(
         'update-target-url',
@@ -313,7 +321,10 @@ module.exports = Base =>
       );
       wc.on(
         'context-menu',
-        si((v, c) => v.menuPagina(p, c)),
+        si((v, c) => {
+          v.toca(p);
+          v.menuPagina(p, c);
+        }),
       );
     }
     pantallaCompleta(si) {
@@ -327,14 +338,12 @@ module.exports = Base =>
         if (h) this.avisa(`${h} ocupa toda la pantalla. Para salir, pulsa Esc.`);
       } else {
         if (!this.yaCompleta) this.w.setFullScreen(false);
-        if (this.wc?.isCurrentlyAudible !== undefined)
-          this.wc?.executeJavaScript('document.fullscreenElement&&document.exitFullscreen()').catch(() => {});
+        if (this.wc?.isCurrentlyAudible !== undefined) this.wc?.executeJavaScript(SAL).catch(() => {});
       }
       this.coloca();
       this.pinta();
     }
-    zoom(n) {
-      const wc = this.wc;
+    zoom(n, wc = this.wc) {
       if (!wc) return;
       wc.setZoomLevel(n ? Math.max(-6, Math.min(8, wc.getZoomLevel() + n * 0.5)) : 0);
       this.avisa('Zoom: ' + Math.round(wc.getZoomFactor() * 100) + ' %');

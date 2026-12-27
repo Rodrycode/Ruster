@@ -72,6 +72,14 @@ module.exports = Base =>
             label: 'Abrir enlace en una pestaña nueva',
             click: () => this.nueva(c.linkURL, { delante: false, tras: p }),
           },
+          ...(p && !this.emergente
+            ? [
+                {
+                  label: 'Abrir enlace al lado',
+                  click: () => this.alLado(this.nueva(c.linkURL, { delante: false, tras: p })),
+                },
+              ]
+            : []),
           {
             label: 'Abrir enlace en una ventana nueva',
             click: () => new S.Ventana({ privada: this.privada }).nueva(c.linkURL),
@@ -284,6 +292,7 @@ module.exports = Base =>
       Menu.buildFromTemplate([
         { label: 'Recargar', click: () => (p.vista ? p.vista.webContents.reload() : this.despierta(p)) },
         { label: 'Duplicar', click: () => this.nueva(p.url, { tras: p }) },
+        ...this.menuDeLado(p),
         ...this.menuDeGrupos(p),
         {
           label: p.mudo ? 'Activar el sonido' : 'Silenciar',
