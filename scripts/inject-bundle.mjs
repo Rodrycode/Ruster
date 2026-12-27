@@ -35,6 +35,7 @@ export function ordenador() {
   s = cambia(s, '__DISIMULO__', lee('unnoticed.js'));
   s = cambia(s, '__PASSKEYS__', lee('passkeys.js'));
   s = cambia(s, '__FLOTANTE__', lee('floating.js'));
+  s = cambia(s, '__FRAUDE__', lee('scam.js'));
   return cambia(s, '__ENLACES__', enlaces());
 }
 

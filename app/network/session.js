@@ -8,6 +8,7 @@ const AV = require('../downloads/media-finder'),
   L = require('./learned-sites'),
   { idiomas } = require('./languages'),
   F = require('./vpn-refused'),
+  H = require('../shield/phishing'),
   P = require('./proxy'),
   R = require('./vpn'),
   T = require('./tor'),
@@ -99,6 +100,13 @@ function prepara(ses, esPrivada, tor) {
     if (cifrada) {
       if (d.resourceType === 'mainFrame') T.cambiadas.add(cifrada);
       return sigue({ redirectURL: cifrada });
+    }
+    if (d.resourceType === 'mainFrame' || d.resourceType === 'subFrame') {
+      const s = H.corta(d.url),
+        y = s && d.webContents && deWC.get(d.webContents);
+      // El aviso sale al fallar la carga: page-events.js. En un marco basta con no cargarlo.
+      if (s && d.resourceType === 'mainFrame' && y?.p) y.p.porFraude = { u: d.url, s };
+      if (s) return sigue({ cancel: true });
     }
     if (d.resourceType === 'mainFrame' || !/^(https?|wss?):/.test(d.url)) return sigue({});
     const y = d.webContents && deWC.get(d.webContents);

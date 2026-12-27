@@ -18,4 +18,4 @@ function dominio(h) {
     larga = CASAS.has(dos) || (p.at(-1).length === 2 && DOBLES.test(p.at(-2)));
   return p.slice(larga ? -3 : -2).join('.');
 }
-module.exports = { dominio };
+module.exports = { CASAS, dominio };

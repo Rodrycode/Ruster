@@ -4,6 +4,7 @@ const { dialog } = require('electron');
 const D = require('../storage/data'),
   L = require('../network/learned-sites'),
   N = require('../network/vpn-refused'),
+  H = require('../shield/phishing'),
   R = require('../network/vpn'),
   P = require('../network/proxy'),
   T = require('../network/tor'),
@@ -122,6 +123,9 @@ module.exports = Base =>
       });
       wc.on('did-fail-load', (_, c, texto, u, principal) => {
         if (!principal || c === -3 || !/^https?:/.test(u)) return;
+        const mala = p.porFraude;
+        p.porFraude = null;
+        if (mala && c === -20) return H.avisa(p, mala.u, mala.s); // En una redirección, «u» es la primera dirección.
         // «https» se supuso al escribirla sin él: si no contesta, se prueba sin cifrar, una vez.
         // Con la VPN no: por la red Tor, quien hace de salida podría cortar lo cifrado para leer lo demás.
         if (p.supuesta === u) {

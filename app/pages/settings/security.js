@@ -1,6 +1,6 @@
 // La VPN: encenderla, apagarla y elegir desde qué país se navega. Arriba, lo de cada uno: su conexión, sus VPN y los países con estrella.
 // Debajo, los demás, de diez en diez: se comprueban, se ordenan y los que no responden desaparecen.
-seccion('seguridad', 'Seguridad', () => {
+seccion('seguridad', 'Seguridad', d => {
   const vpn = el('section', {}),
     mio = el('section', { className: 'elige' }),
     lista = el('section', { className: 'elige' }),
@@ -235,5 +235,16 @@ seccion('seguridad', 'Seguridad', () => {
       textContent:
         'Gratis y sin cuenta, por la red Tor: va más lento. La estrella los pone arriba. Si la VPN deja de responder, te quedas sin red; nunca sales por tu conexión sin saberlo.',
     }),
+    el('h2', { textContent: 'Webs falsas' }),
+    el(
+      'section',
+      {},
+      int(
+        d,
+        'antifraude',
+        'Avisar de las webs que roban cuentas',
+        'Las que imitan a tu banco o a otra web, las que piden lo que no deben y las denunciadas. Se mira en tu equipo: nadie sabe dónde entras',
+      ),
+    ),
   ];
 });

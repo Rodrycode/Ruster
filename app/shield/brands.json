@@ -1,0 +1,283 @@
+[
+  {
+    "n": "BBVA",
+    "d": ["bbva.es", "bbva.com", "bbva.mx", "bbva.pe", "bbva.com.co", "bbva.com.ar", "bbva.it", "bbva.de"],
+    "k": ["bbva"]
+  },
+  {
+    "n": "Santander",
+    "d": [
+      "bancosantander.es",
+      "santander.com",
+      "santander.es",
+      "santander.co.uk",
+      "santander.pt",
+      "santander.com.br",
+      "santander.com.mx",
+      "santander.cl",
+      "santander.pl",
+      "santander.de",
+      "santanderbank.com",
+      "santanderconsumer.es",
+      "gruposantander.es",
+      "gruposantander.com"
+    ],
+    "k": ["santander", "bancosantander"]
+  },
+  {
+    "n": "CaixaBank",
+    "d": ["caixabank.es", "caixabank.com", "imagin.com", "caixabankpc.com", "lacaixa.es"],
+    "k": ["caixabank", "lacaixa", "caixabanknow"]
+  },
+  {
+    "n": "Banco Sabadell",
+    "d": ["bancsabadell.com", "bancosabadell.com", "grupbancsabadell.com"],
+    "k": ["sabadell", "bancsabadell", "bancosabadell"]
+  },
+  { "n": "Bankinter", "d": ["bankinter.com", "bankinter.es", "bankinter.pt", "bankinterconsumerfinance.com"] },
+  { "n": "ING", "d": ["ing.es", "ing.com", "ing.nl", "ing.de", "ing.be", "ing.it"], "k": ["ingdirect", "ing"] },
+  { "n": "Unicaja", "d": ["unicajabanco.es", "unicaja.es", "unicajabanco.com"], "k": ["unicaja", "unicajabanco"] },
+  { "n": "Kutxabank", "d": ["kutxabank.es", "kutxabank.eus", "kutxabank.com"] },
+  { "n": "Ibercaja", "d": ["ibercaja.es", "ibercaja.com"] },
+  { "n": "Abanca", "d": ["abanca.com", "abanca.pt"] },
+  { "n": "Cajamar", "d": ["cajamar.es", "grupocooperativocajamar.es"], "k": ["cajamar"] },
+  { "n": "Caja Rural", "d": ["cajarural.com", "ruralvia.com", "grupocajarural.es"], "k": ["cajarural", "ruralvia"] },
+  { "n": "Openbank", "d": ["openbank.es", "openbank.com", "openbank.us", "openbank.de", "openbank.mx"] },
+  { "n": "EVO Banco", "d": ["evobanco.com"] },
+  { "n": "N26", "d": ["n26.com"], "k": ["n26"] },
+  { "n": "Revolut", "d": ["revolut.com", "revolut.me"] },
+  { "n": "Wise", "d": ["wise.com"], "k": ["wise"] },
+  { "n": "Bizum", "d": ["bizum.es", "bizum.com"] },
+  { "n": "Redsys", "d": ["redsys.es"] },
+  { "n": "Trade Republic", "d": ["traderepublic.com"], "k": ["traderepublic", "trade-republic"] },
+  {
+    "n": "Agencia Tributaria",
+    "d": ["agenciatributaria.es", "agenciatributaria.gob.es", "aeat.es"],
+    "k": ["agenciatributaria", "aeat"]
+  },
+  { "n": "Seguridad Social", "d": ["seg-social.es", "seg-social.gob.es"], "k": ["segsocial", "seguridadsocial"] },
+  { "n": "DGT", "d": ["dgt.es", "dgt.gob.es"], "k": ["dgt"] },
+  { "n": "SEPE", "d": ["sepe.es", "sepe.gob.es"], "k": ["sepe"] },
+  { "n": "Cl@ve", "d": ["clave.gob.es"], "k": ["clavegob", "clavepin"] },
+  {
+    "n": "Correos",
+    "d": ["correos.es", "correos.com", "correosexpress.com", "correos.cl", "correos.go.cr"],
+    "k": ["correos", "correosexpress"]
+  },
+  { "n": "DHL", "d": ["dhl.com", "dhl.es", "dhl.de", "dhl.fr", "dhl.it"], "k": ["dhl"] },
+  { "n": "UPS", "d": ["ups.com"], "k": ["ups"] },
+  { "n": "FedEx", "d": ["fedex.com"], "k": ["fedex"] },
+  { "n": "SEUR", "d": ["seur.com", "seur.es"], "k": ["seur"] },
+  { "n": "MRW", "d": ["mrw.es", "mrw.pt"], "k": ["mrw"] },
+  { "n": "GLS", "d": ["gls-spain.es", "gls-group.com", "gls-group.eu", "gls-pakete.de"], "k": ["gls"] },
+  { "n": "USPS", "d": ["usps.com"], "k": ["usps"] },
+  { "n": "Aramex", "d": ["aramex.com", "aramex.co.za"] },
+  { "n": "PayPal", "d": ["paypal.com", "paypal.me", "paypal-community.com", "paypalobjects.com"] },
+  { "n": "Visa", "d": ["visa.com", "visa.es"], "k": ["visacard"] },
+  { "n": "Mastercard", "d": ["mastercard.com", "mastercard.es", "mastercard.us"] },
+  { "n": "American Express", "d": ["americanexpress.com", "amex.com"], "k": ["americanexpress", "amex"] },
+  {
+    "n": "Amazon",
+    "d": [
+      "amazon.es",
+      "amazon.com",
+      "amazon.co.uk",
+      "amazon.de",
+      "amazon.fr",
+      "amazon.it",
+      "amazon.com.mx",
+      "amazon.com.br",
+      "amazon.ca",
+      "amazon.co.jp",
+      "amazon.in",
+      "amazon.nl",
+      "amazon.pl",
+      "amazon.se",
+      "amazon.com.be",
+      "amazon.com.au",
+      "amazon.com.tr",
+      "amazon.ae",
+      "amazon.sa",
+      "amazon.sg",
+      "amazon.eg",
+      "amazon.jobs",
+      "amazon.dev",
+      "amazon.science",
+      "amazonaws.com",
+      "amazonpay.com",
+      "amazontrust.com",
+      "amazonses.com",
+      "amazonvideo.com",
+      "amazonmusic.com",
+      "amazonalexa.com"
+    ],
+    "k": ["amazon"]
+  },
+  {
+    "n": "eBay",
+    "d": ["ebay.com", "ebay.es", "ebay.co.uk", "ebay.de", "ebay.fr", "ebay.it", "ebay.ca", "ebay.com.au"],
+    "k": ["ebay"]
+  },
+  { "n": "AliExpress", "d": ["aliexpress.com", "aliexpress.us", "aliexpress.ru"] },
+  { "n": "Wallapop", "d": ["wallapop.com"] },
+  {
+    "n": "Vinted",
+    "d": [
+      "vinted.es",
+      "vinted.com",
+      "vinted.fr",
+      "vinted.it",
+      "vinted.de",
+      "vinted.pt",
+      "vinted.co.uk",
+      "vinted.pl",
+      "vinted.nl",
+      "vinted.be"
+    ]
+  },
+  { "n": "Milanuncios", "d": ["milanuncios.com"] },
+  { "n": "Idealista", "d": ["idealista.com", "idealista.it", "idealista.pt"] },
+  { "n": "Booking", "d": ["booking.com", "bookingholdings.com"], "k": ["booking"] },
+  {
+    "n": "Airbnb",
+    "d": ["airbnb.es", "airbnb.com", "airbnb.fr", "airbnb.it", "airbnb.co.uk", "airbnb.de", "airbnb.mx"]
+  },
+  {
+    "n": "El Corte Inglés",
+    "d": [
+      "elcorteingles.es",
+      "elcorteingles.com",
+      "viajeselcorteingles.es",
+      "financieraelcorteingles.es",
+      "grupoelcorteingles.es"
+    ]
+  },
+  { "n": "Mercadona", "d": ["mercadona.es", "mercadona.com"] },
+  { "n": "Netflix", "d": ["netflix.com", "netflix.net", "nflxvideo.net"] },
+  { "n": "Spotify", "d": ["spotify.com", "spotify.net", "spotifycdn.com", "spotify.link", "spotify.design"] },
+  { "n": "Disney+", "d": ["disneyplus.com", "disney.com", "disney.es"], "k": ["disneyplus"] },
+  {
+    "n": "Google",
+    "d": [
+      "google.com",
+      "google.es",
+      "gmail.com",
+      "youtube.com",
+      "google.dev",
+      "googleusercontent.com",
+      "googleapis.com",
+      "goo.gl",
+      "googleblog.com",
+      "withgoogle.com",
+      "google.org",
+      "googlesource.com"
+    ],
+    "k": ["google", "gmail", "youtube"]
+  },
+  {
+    "n": "Microsoft",
+    "d": [
+      "microsoft.com",
+      "live.com",
+      "outlook.com",
+      "office.com",
+      "office365.com",
+      "microsoftonline.com",
+      "sharepoint.com",
+      "onedrive.com",
+      "windows.com",
+      "microsoft365.com",
+      "azure.com",
+      "microsoftstore.com",
+      "microsoftedge.com",
+      "microsoftazuread-sso.com"
+    ],
+    "k": ["microsoft", "office365", "microsoft365", "outlook", "onedrive", "sharepoint"]
+  },
+  {
+    "n": "Apple",
+    "d": ["apple.com", "icloud.com", "apple.news", "apple-cloudkit.com"],
+    "k": ["apple", "icloud", "appleid"]
+  },
+  {
+    "n": "Facebook",
+    "d": ["facebook.com", "fb.com", "meta.com", "messenger.com", "facebook.net", "facebookmail.com"],
+    "k": ["facebook"]
+  },
+  { "n": "Instagram", "d": ["instagram.com"] },
+  { "n": "WhatsApp", "d": ["whatsapp.com", "whatsapp.net", "wa.me"] },
+  { "n": "Telegram", "d": ["telegram.org", "t.me", "telegram.me"], "k": ["telegram"] },
+  { "n": "TikTok", "d": ["tiktok.com", "tiktokcdn.com", "tiktokv.com"] },
+  { "n": "LinkedIn", "d": ["linkedin.com", "licdn.com", "linkedin.cn"] },
+  { "n": "Discord", "d": ["discord.com", "discord.gg", "discordapp.com", "discord.media"] },
+  {
+    "n": "Steam",
+    "d": ["steampowered.com", "steamcommunity.com", "steamgames.com", "steamstatic.com"],
+    "k": ["steampowered", "steamcommunity"]
+  },
+  { "n": "Roblox", "d": ["roblox.com", "rbxcdn.com"] },
+  { "n": "Epic Games", "d": ["epicgames.com", "epicgames.dev"] },
+  { "n": "PlayStation", "d": ["playstation.com", "playstation.net", "sonyentertainmentnetwork.com"] },
+  { "n": "Dropbox", "d": ["dropbox.com", "dropboxusercontent.com"] },
+  { "n": "Adobe", "d": ["adobe.com", "adobe.io", "adobelogin.com"], "k": ["adobe"] },
+  { "n": "DocuSign", "d": ["docusign.com", "docusign.net"] },
+  { "n": "WeTransfer", "d": ["wetransfer.com"] },
+  { "n": "GitHub", "d": ["github.com", "github.dev", "githubusercontent.com", "github.blog", "githubassets.com"] },
+  { "n": "Coinbase", "d": ["coinbase.com"] },
+  {
+    "n": "Binance",
+    "d": ["binance.com", "binance.us", "binance.org", "bnbchain.org", "binance.info", "binance.vision"]
+  },
+  { "n": "Kraken", "d": ["kraken.com"], "k": ["kraken"] },
+  { "n": "Bybit", "d": ["bybit.com", "bybit.eu"] },
+  { "n": "OKX", "d": ["okx.com"], "k": ["okx"] },
+  { "n": "KuCoin", "d": ["kucoin.com"] },
+  { "n": "Bitget", "d": ["bitget.com"] },
+  { "n": "Crypto.com", "d": ["crypto.com"], "k": ["cryptocom"] },
+  { "n": "MetaMask", "d": ["metamask.io"] },
+  { "n": "Ledger", "d": ["ledger.com"], "k": ["ledger", "ledgerlive"] },
+  { "n": "Trezor", "d": ["trezor.io"] },
+  { "n": "Trust Wallet", "d": ["trustwallet.com"] },
+  { "n": "Phantom", "d": ["phantom.app", "phantom.com"], "k": ["phantomwallet", "phantom"] },
+  {
+    "n": "Movistar",
+    "d": [
+      "movistar.es",
+      "movistar.com",
+      "telefonica.com",
+      "telefonica.es",
+      "movistarplus.es",
+      "movistar.cl",
+      "movistar.co",
+      "movistar.com.ar",
+      "movistar.com.pe"
+    ],
+    "k": ["movistar"]
+  },
+  { "n": "Orange", "d": ["orange.es", "orange.com", "orange.fr"], "k": ["orange"] },
+  {
+    "n": "Vodafone",
+    "d": [
+      "vodafone.es",
+      "vodafone.com",
+      "vodafone.it",
+      "vodafone.de",
+      "vodafone.co.uk",
+      "vodafone.pt",
+      "vodafone.gr",
+      "vodafone.com.tr",
+      "vodafone.ie"
+    ]
+  },
+  { "n": "Digi", "d": ["digimobil.es"], "k": ["digimobil"] },
+  { "n": "Endesa", "d": ["endesa.com", "endesaclientes.com"] },
+  { "n": "Iberdrola", "d": ["iberdrola.es", "iberdrola.com"] },
+  { "n": "Naturgy", "d": ["naturgy.es", "naturgy.com"] },
+  { "n": "Repsol", "d": ["repsol.es", "repsol.com"] },
+  { "n": "Renfe", "d": ["renfe.com", "renfe.es"], "k": ["renfe"] },
+  { "n": "Iberia", "d": ["iberia.com"], "k": ["iberia"] },
+  { "n": "Ryanair", "d": ["ryanair.com"] },
+  { "n": "Loterías y Apuestas del Estado", "d": ["loteriasyapuestas.es"] },
+  { "n": "Proton", "d": ["proton.me", "protonmail.com", "protonvpn.com"], "k": ["protonmail", "protonvpn"] },
+  { "n": "AT&T", "d": ["att.com", "att.net", "app-analytics-services-att.com"], "k": ["att"] }
+]
