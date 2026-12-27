@@ -12,6 +12,14 @@ const D = require('../storage/data'),
 const { deWC, esInterna } = S;
 const F = require('./floating-video');
 
+/// La dirección de lo que se ve. La página de error lleva dentro la que ha fallado, y solo vale si es de una web: lo demás («javascript:»)
+/// se ejecutaría con los permisos de las páginas de Ruster al pulsar «Reintentar».
+const asentada = u => {
+  if (!u.startsWith('ruster://error/')) return u;
+  const x = new URL(u).searchParams.get('u') || '';
+  return D.origen(x) ? x : u;
+};
+
 /// Los fallos que da una web que no atiende por https: rechaza, corta, no habla TLS, tarda o su certificado no vale.
 const SIN_CIFRAR = [-100, -101, -102, -104, -107, -113, -118, -120, -200, -201, -202];
 module.exports = Base =>
@@ -24,8 +32,7 @@ module.exports = Base =>
       this.teclas(wc);
       P.webrtc(wc);
       const cambia = (u, nueva) => {
-        if (!u.startsWith('ruster://error/')) p.url = u;
-        else p.url = new URL(u).searchParams.get('u') || u;
+        p.url = asentada(u);
         if (nueva) {
           mia().ponFondo(p, u);
           if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
@@ -95,8 +102,19 @@ module.exports = Base =>
         clearTimeout(p.relojIcono);
         pinta();
       });
+      // Lo que no llegó a abrirse (la web no manda nada, se ha parado o se ha elegido quedarse) no puede dejar su dirección puesta
+      // encima de otra página.
+      p.asienta = () => {
+        if (p.pide || wc.isDestroyed()) return;
+        const u = asentada(wc.getURL() || (p.deWeb ? 'about:blank' : p.url));
+        if (u !== p.url) {
+          p.url = u;
+          pinta();
+        }
+      };
       wc.on('did-stop-loading', () => {
         p.cargando = false;
+        p.asienta();
         // Otra web con el mismo icono: tampoco avisa.
         if (!p.icono && D.origen(wc.getURL())) p.icono = p.ultimoIcono || '';
         p.titulo ||= wc.getTitle();
@@ -152,6 +170,10 @@ module.exports = Base =>
           return;
         }
         if (esInterna(e.url) && !(e.frame?.url || '').startsWith('ruster://')) e.preventDefault();
+      });
+      // Tampoco si es el servidor el que lo manda: eso no pasa por el aviso de arriba.
+      wc.on('will-redirect', e => {
+        if (esInterna(e.url)) e.preventDefault();
       });
       // En una web usada como aplicación, los enlaces de fuera van al navegador.
       wc.on('will-navigate', e => {
@@ -280,6 +302,9 @@ module.exports = Base =>
       if (si) {
         this.yaCompleta = this.w.isFullScreen();
         this.w.setFullScreen(true);
+        // Una web a pantalla completa puede dibujar un navegador entero, con su barra y su candado.
+        const h = D.huesped(this.wc?.getURL() || '');
+        if (h) this.avisa(`${h} ocupa toda la pantalla. Para salir, pulsa Esc.`);
       } else {
         if (!this.yaCompleta) this.w.setFullScreen(false);
         if (this.wc?.isCurrentlyAudible !== undefined)

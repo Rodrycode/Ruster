@@ -243,7 +243,8 @@ if (location.protocol === 'ruster:') {
       if (u && !u.value) pon(u, k.u);
       if (c && !c.value) pon(c, k.p);
     };
-    addEventListener('focusin', rellena, true);
+    // Una web puede poner el foco ella sola: solo cuenta si se acaba de pulsar o de teclear.
+    addEventListener('focusin', e => navigator.userActivation?.isActive !== false && rellena(e), true);
     addEventListener('mousedown', rellena, true);
   }
 }

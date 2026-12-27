@@ -87,7 +87,8 @@ module.exports = Base =>
         adelante: h?.canGoForward(),
         cargando: p?.cargando,
         interna: !!p && !o,
-        segura: p?.url.startsWith('https:') && !this.avisada(p),
+        // El candado es de lo que se ve, no de la dirección que se acaba de pedir.
+        segura: p?.url.startsWith('https:') && this.llegada(p) && !this.avisada(p),
         web: this.web && (p?.titulo || this.web.nombre),
         bajar: !this.emergente && S.Ventana.bajable(p?.url || '', false, p),
         flotante: this.emergente ? '' : F.estado(p),
@@ -113,6 +114,11 @@ module.exports = Base =>
       if (this.tor) return torPais() ? { pais: torPais(), estado: T.texto() || 'mal' } : null;
       const x = R.ficha();
       return x && { pais: x.nombre, propia: x.propia, estado: x.estado };
+    }
+    /// ¿Lo que se ve es ya la dirección que se enseña? En la página de error, no.
+    llegada(p) {
+      const wc = p.vista?.webContents;
+      return !!wc && !wc.isDestroyed() && wc.getURL() === p.url;
     }
     avisada(p) {
       return S.Ventana.confiadas.has(D.huesped(p.url));

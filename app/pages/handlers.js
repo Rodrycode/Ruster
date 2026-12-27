@@ -471,7 +471,10 @@ const anade = l => {
   V.traeIconos(true);
   return n ? `Marcadores añadidos: ${n}` : 'No hay marcadores nuevos en ese archivo';
 };
+const DE_ERROR = ['reintenta', 'volver', 'sin-cifrar', 'confiar', 'vpn-otra'];
 ipcMain.handle('pagina', (e, o, x) => {
   const y = interno(e);
+  // La página de error es la única a la que se llega con una dirección ajena dentro: no puede pedir más que lo suyo.
+  if (y?.p && e.senderFrame?.url.startsWith('ruster://error/') && !DE_ERROR.includes(o)) return;
   if (y?.p && Object.hasOwn(ORDENES, o)) return ORDENES[o](x, y);
 });
