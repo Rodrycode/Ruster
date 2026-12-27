@@ -2,7 +2,7 @@
 
 Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versiones anteriores están en [Releases](https://github.com/Rodrycode/Ruster/releases).
 
-## Sin publicar
+## 0.8.3
 
 ### Nuevo
 
