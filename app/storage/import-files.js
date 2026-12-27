@@ -81,4 +81,9 @@ function leeCSV(t) {
     ? []
     : filas.map(x => ({ o: D.origen(x[a] || ''), u: x[b] || '', p: x[d] || '' })).filter(x => x.o && x.p);
 }
-module.exports = { leeFavoritos, escribeFavoritos, leeCSV };
+/// El CSV que entienden los demás navegadores. Va sin cifrar: quien lo pida tiene que saberlo.
+function escribeCSV(l) {
+  const c = s => (/[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  return ['url,username,password', ...l.map(x => [x.o, x.u, x.p].map(c).join(','))].join('\r\n') + '\r\n';
+}
+module.exports = { leeFavoritos, escribeFavoritos, leeCSV, escribeCSV };

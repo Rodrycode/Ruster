@@ -54,6 +54,8 @@ app.on('web-contents-created', (_, wc) => {
 // Lo que se lee antes de que Chromium esté listo tiene que estar ya guardado.
 if (process.env.SAVED) require('fs').writeFileSync(require('path').join(D, 'datos.json'), process.env.SAVED);
 require(process.env.APP + '/main.js');
+// Que ninguna prueba saque en la pantalla del usuario la pregunta de quién es.
+require(process.env.APP + '/storage/owner.js').mandos.sistema = { hay: async () => false };
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');
 if (process.env.OPENS) {

@@ -199,6 +199,99 @@ input:focus {
   background: color-mix(in srgb, var(--t) 12%, transparent);
   filter: none;
 }
+/* La de rellenar un campo de la web. */
+.rel {
+  width: 320px;
+  padding: 6px;
+}
+.k.rel > .lis {
+  min-height: 0;
+  margin: 0;
+  max-height: 300px;
+}
+.rel .una {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.rel .una:hover {
+  background: var(--campo);
+  filter: none;
+}
+.rel .una.m {
+  background: color-mix(in srgb, var(--ac) 15%, transparent);
+}
+.rel .una > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rel .una b {
+  font-weight: 500;
+}
+.rel .una :is(small, span) {
+  color: var(--s);
+  font-size: 12.5px;
+}
+.rel .una small {
+  white-space: normal;
+}
+.rel .una code {
+  margin: 4px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.rel .ges {
+  width: 100%;
+  margin-top: 4px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: none;
+  color: var(--ac);
+  font-weight: 400;
+  text-align: left;
+}
+.rel .ges:hover {
+  background: var(--campo);
+}
+.rel .aj {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 4px 12px;
+  color: var(--s);
+  font-size: 12.5px;
+}
+.rel .aj label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rel .aj input {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ac);
+}
+.rel .aj input[type='range'] {
+  width: 74px;
+}
+.rel .aj output {
+  min-width: 2ch;
+}
+.rel .aj button {
+  height: 28px;
+  margin-left: auto;
+  padding: 0 12px;
+}
 .av {
   width: auto;
   display: flex;

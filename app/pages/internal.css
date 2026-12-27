@@ -225,6 +225,35 @@ h2 a {
   font: inherit;
   cursor: pointer;
 }
+.edita {
+  padding: 14px 16px;
+}
+.f + .edita,
+.edita + .f {
+  border-top: 1px solid var(--r);
+}
+.anadir > section {
+  margin-bottom: 16px;
+}
+.edita small {
+  display: block;
+  color: var(--mal);
+  font-size: 12.5px;
+}
+.edita .campos {
+  align-items: center;
+}
+.edita .campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--s);
+}
+.edita .campos :is(input, select) {
+  width: 210px;
+  max-width: 100%;
+}
 .anade[hidden],
 .anade [hidden] {
   display: none;
@@ -241,6 +270,7 @@ section:has(+ h2 + .elige) .i {
   zoom: 0.72;
 }
 h2 a,
+.edita .q,
 .f .q {
   color: var(--ac);
   cursor: pointer;

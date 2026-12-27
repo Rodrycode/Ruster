@@ -61,39 +61,143 @@ const filtradas = d => {
     caja,
   ];
 };
+/// Una contraseña a la vista se esconde sola.
+const A_LA_VISTA = 30000;
+/// El formulario de añadir o, con `k`, de editar. `p`: la que tiene, si ya se ha comprobado quién es.
+const formulario = (k, p, acaba) => {
+  const campo = (t, ph, value = '') =>
+      el('input', { type: 'text', placeholder: ph, ariaLabel: t, value, spellcheck: false, autocomplete: 'off' }),
+    w = campo('Web', 'ejemplo.com', k?.o),
+    u = campo('Usuario', 'usuario o correo', k?.u),
+    c = Object.assign(campo('Contraseña', 'contraseña', p), { type: 'password' }),
+    mal = el('small', { role: 'status', className: 'largo' });
+  let reloj;
+  const ensena = si => {
+      clearTimeout(reloj);
+      c.type = si ? 'text' : 'password';
+      ojo.textContent = si ? 'Ocultar' : 'Ver';
+      if (si) reloj = setTimeout(() => ensena(false), A_LA_VISTA);
+    },
+    ojo = quita('Ver', () => ensena(c.type === 'password'));
+  ojo.type = 'button';
+  setTimeout(() => (k ? c : w).focus(), 30);
+  return el(
+    'form',
+    {
+      className: 'edita',
+      oninput: () => (mal.textContent = ''),
+      onsubmit: async e => {
+        e.preventDefault();
+        const r = await di('clave-pon', { de: k && { o: k.o, u: k.u }, o: w.value, u: u.value, p: c.value });
+        if (r === null) return;
+        if (r) return void (mal.textContent = r);
+        await acaba();
+        avisa('Contraseña guardada');
+      },
+    },
+    el('div', { className: 'campos' }, w, u, c, ojo),
+    mal,
+    el(
+      'div',
+      { className: 'acc' },
+      el('button', { className: 'b', textContent: 'Guardar' }),
+      Object.assign(
+        bot('Generar una segura', async () => {
+          c.value = await di('clave-genera');
+          ensena(true);
+        }),
+        { type: 'button' },
+      ),
+      Object.assign(bot('Cancelar', acaba), { type: 'button' }),
+    ),
+  );
+};
+/// Una guardada. La página no tiene la contraseña hasta que se pide, y Ruster comprueba antes quién la pide.
+const guardada = k => {
+  const quien = k.u || '(sin usuario)',
+    t = txt(k.o.replace(/^https?:\/\//, ''), quien),
+    s = t.querySelector('small'),
+    f = fila(t);
+  let reloj;
+  const tapa = () => {
+      clearTimeout(reloj);
+      s.textContent = quien;
+      s.className = '';
+      ojo.textContent = 'Ver';
+    },
+    ojo = quita('Ver', async () => {
+      if (ojo.textContent !== 'Ver') return tapa();
+      const p = await di('clave-ver', k);
+      if (p === null) return;
+      s.textContent = `${quien} · ${p}`;
+      s.className = 'largo';
+      ojo.textContent = 'Ocultar';
+      reloj = setTimeout(tapa, A_LA_VISTA);
+    });
+  f.append(
+    ojo,
+    quita('Copiar', async () => {
+      if (await di('clave-copia', k)) avisa('Copiada. Se borrará del portapapeles en 40 segundos');
+    }),
+    quita('Editar', async () => {
+      const p = await di('clave-ver', k);
+      if (p === null) return;
+      tapa();
+      const e = formulario(k, p, ver);
+      f.replaceWith(e);
+    }),
+    quita('Borrar', async () => {
+      await di('clave-quita', k);
+      ver();
+    }),
+  );
+  return f;
+};
+const comprobacion = el('p', { className: 'nota' });
+const busca = el('input', {
+    type: 'search',
+    placeholder: 'Buscar por web o usuario',
+    ariaLabel: 'Buscar por web o usuario',
+    hidden: true,
+  }),
+  nueva = el('div', { className: 'anadir' });
 pagina(async () => {
-  const d = await di('claves');
+  const d = await di('claves'),
+    sin = document.activeElement === busca;
+  busca.hidden = !d.lista.length;
+  nueva.replaceChildren();
+  const lista = el('section', {}),
+    pinta = () => {
+      const q = busca.value.trim().toLowerCase(),
+        l = d.lista.filter(k => (k.o + ' ' + k.u).toLowerCase().includes(q));
+      lista.replaceChildren(
+        ...(l.length
+          ? l.map(guardada)
+          : [el('div', { className: 'v', textContent: 'Ninguna con esa web o ese usuario' })]),
+      );
+    };
+  busca.oninput = pinta;
+  pinta();
+  if (sin) setTimeout(() => busca.focus());
   return [
     !d.posible
       ? nada('Este equipo no tiene un llavero donde cifrarlas, así que Ruster no guarda contraseñas.')
       : [
           el(
             'div',
-            { style: 'margin-bottom:16px' },
+            { className: 'chs', style: 'margin-bottom:16px' },
+            bot('Añadir…', () => nueva.replaceChildren(el('section', {}, formulario(null, '', ver)))),
             bot('Importar de otro navegador (CSV)…', async () => {
               avisa(await di('claves-trae'));
               ver();
             }),
+            d.lista.length > 0 && bot('Exportar…', async () => avisa(await di('claves-saca'))),
           ),
+          nueva,
           d.lista.length > 0 && filtradas(d),
           d.lista.length > 0 && el('h2', { textContent: 'Guardadas' }),
           d.lista.length
-            ? el(
-                'section',
-                {},
-                d.lista.map(k =>
-                  fila(
-                    txt(k.o.replace(/^https?:\/\//, ''), k.u || '(sin usuario)'),
-                    quita('Copiar', async () => {
-                      if (await di('clave-copia', k)) avisa('Copiada');
-                    }),
-                    quita('Borrar', async () => {
-                      await di('clave-quita', k);
-                      ver();
-                    }),
-                  ),
-                ),
-              )
+            ? [lista, comprobacion]
             : nada(
                 'Cuando entres en una web, Ruster te ofrecerá guardar la contraseña. Quedan cifradas en el llavero de tu equipo.',
               ),
@@ -114,5 +218,10 @@ pagina(async () => {
         ),
       ),
     ],
-  ].flat(2);
+  ].flat(3);
+}, busca);
+di('claves-comprueba').then(si => {
+  comprobacion.textContent = si
+    ? 'Para verlas, copiarlas, editarlas o exportarlas, el equipo te pregunta quién eres. Vale durante un minuto.'
+    : 'Este equipo no le deja a Ruster preguntar quién eres: quien lo use con tu sesión abierta puede verlas.';
 });

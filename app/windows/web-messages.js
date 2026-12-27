@@ -102,12 +102,6 @@ ipcMain.on('fraude-pide', (e, x) => {
       : ['clave', 'tarjeta', 'semilla'].includes(x?.que) && H.pide(f.url, x.que, String(x.dice));
   if (s) H.avisa(y.p, f.url, s);
 });
-ipcMain.handle('clave-pide', (e, u) => {
-  const f = e.senderFrame;
-  return f && f === e.sender.mainFrame && deWC.get(e.sender)?.p && D.claves.posible()
-    ? D.claves.pide(D.origen(f.url), String(u))
-    : null;
-});
 ipcMain.on('clave-usada', async (e, x) => {
   const y = deWC.get(e.sender),
     o = D.origen(e.senderFrame?.url || ''),

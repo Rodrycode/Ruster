@@ -38,7 +38,7 @@ module.exports = Base =>
         p.url = asentada(u);
         if (nueva) {
           mia().ponFondo(p, u);
-          if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
+          if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar', 'rellenar']);
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;
           p.yendo = null;

@@ -6,6 +6,7 @@ const { Menu, app, dialog, shell } = require('electron'),
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   F = require('./floating-video'),
+  R = require('./fill'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -160,6 +161,8 @@ module.exports = Base =>
         });
         m.push(e.deshacer, e.rehacer, SEP, e.cortar, e.copiar, e.pegar, e.sinFormato, e.todo);
         sep();
+        const relleno = R.menu(this, p, c);
+        if (relleno.length) m.push(...relleno, SEP);
       } else if (c.selectionText.trim()) {
         const s = c.selectionText.trim();
         m.push(

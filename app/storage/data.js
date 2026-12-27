@@ -33,6 +33,7 @@ const PORDEFECTO = {
   conEscudo: [],
   permisos: {},
   sinClaves: [],
+  generador: { largo: 20, simbolos: true }, // Cómo son las contraseñas que se proponen: storage/password-generator.js.
   vpnWebs: {}, // Webs que rechazan la VPN y el país con el que entraron. Lo lleva network/vpn-refused.js.
   sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
   paises: null, // Desde qué países se puede navegar y cuándo se comprobó: network/countries.js.
@@ -350,6 +351,16 @@ const claves = {
   nueva(o, u, p) {
     return !this.de(o).some(x => x.u === u && this.abre(x) === p);
   },
+  /// La de esa cuenta y ninguna otra, también si no tiene usuario.
+  una(o, u) {
+    return this.de(o).find(x => x.u === u);
+  },
+  /// La edita entera y de una vez: si cambia la web o el usuario, no queda otra copia con lo de antes.
+  cambia(de, { o, u, p }) {
+    const nueva = { o, u, p: safeStorage.encryptString(p).toString('base64') };
+    this.l = [...this.todas().filter(x => (x.o !== de.o || x.u !== de.u) && (x.o !== o || x.u !== u)), nueva];
+    escribir(this.f(), JSON.stringify(this.l));
+  },
   guarda(o, u, p) {
     this.quita(o, u);
     this.todas().push({ o, u, p: safeStorage.encryptString(p).toString('base64') });
@@ -380,6 +391,7 @@ module.exports = {
   direccion,
   esDireccion,
   claves,
+  escribir,
   BUSCADORES,
   PORDEFECTO,
   carpeta,

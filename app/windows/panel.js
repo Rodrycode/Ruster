@@ -39,7 +39,7 @@ module.exports = Base =>
       if (this.abierto?.tipo === 'torrent' && tipo !== 'torrent') this.mirando?.cancela();
       this.abierto = { tipo, datos };
       this.muestra();
-      if (!['sugerencias', 'aviso', 'defecto', 'version'].includes(tipo)) this.panel.webContents.focus();
+      if (!['sugerencias', 'aviso', 'defecto', 'version', 'rellenar'].includes(tipo)) this.panel.webContents.focus();
     }
     cierraPanel(tipos) {
       if (this.abierto && (!tipos || tipos.includes(this.abierto.tipo))) {
@@ -131,8 +131,21 @@ module.exports = Base =>
           torrent: w - an - 40,
           buscar: w - an - 60,
           'guardar-clave': w - an - 60,
+          rellenar: Math.min((x.datos.ancla?.x ?? 0) - 14, w - an),
         }[x.tipo] ?? (w - an) >> 1;
-      this.panel.setBounds({ x: Math.max(0, izq), y: x.tipo === 'aviso' ? h - al - 16 : a, width: an, height: al });
+      // La de rellenar, pegada a su campo: debajo o, si no cabe, encima.
+      const campo = x.tipo === 'rellenar' && x.datos.ancla,
+        bajo = campo && campo.y + campo.al,
+        y = !campo
+          ? x.tipo === 'aviso'
+            ? h - al - 16
+            : a
+          : bajo + al <= h
+            ? bajo
+            : campo.y - al + 12 >= a
+              ? campo.y - al + 12
+              : Math.max(a, h - al);
+      this.panel.setBounds({ x: Math.max(0, izq), y, width: an, height: al });
       this.panel.setVisible(true);
     }
   };

@@ -5,6 +5,7 @@ const B = require('../downloads/media-download'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
+  R = require('../windows/fill'),
   W = require('../windows/floating-video'),
   K = require('../storage/clipboard'),
   Q = require('../storage/clear-data'),
@@ -72,6 +73,12 @@ ipcMain.on('interfaz', (e, o, x) => {
     },
     ir: () => v.ir(String(x)),
     escribe: () => sugiere(v, x),
+    'relleno-elige': () => R.elige(v, +x),
+    'relleno-genera': () => v.abierto?.tipo === 'rellenar' && v.abierto.genera?.(x),
+    'relleno-gestiona': () => {
+      v.cierraPanel(['rellenar']);
+      v.abreInterna('ruster://claves/');
+    },
     'cierra-sugerencias': () =>
       setTimeout(() => {
         if (!(Date.now() < v.sigueHasta)) v.cierraPanel(['sugerencias']);

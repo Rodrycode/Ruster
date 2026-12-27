@@ -227,25 +227,118 @@ if (location.protocol === 'ruster:') {
       true,
     );
     const pon = (i, v) => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v);
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), 'value').set.call(i, v);
       for (const n of ['input', 'change']) i.dispatchEvent(new Event(n, { bubbles: true }));
     };
+    /// Dónde está el campo en la pantalla, para poner la lista a su lado.
+    const ancla = i => {
+      const r = i.getBoundingClientRect(),
+        v = visualViewport,
+        k = v?.scale || 1;
+      return { x: (r.left - (v?.offsetLeft || 0)) * k, y: (r.top - (v?.offsetTop || 0)) * k, al: r.height * k };
+    };
+    /// Lo que se ha pedido a Ruster y qué hacer cuando conteste: puede tardar, porque a veces lo elige el usuario.
+    const espera = {
+      l: new Map(),
+      en: null, // El campo que tiene la lista al lado, si ha salido.
+      nueva(i, f) {
+        const vez = crypto.getRandomValues(new Uint32Array(4)).join('-');
+        this.l.set(vez, f);
+        this.en = i;
+        return vez;
+      },
+    };
+    let pulsado = null;
+    ipcRenderer.on('rellena', (_, x) => {
+      if (x.pide === 'nueva') return pulsado && propone(pulsado, true);
+      espera.l.get(x.vez)?.(x);
+    });
+    /// Los campos de una contraseña nueva, con el de repetirla. Si no está claro que lo sea, ninguno.
+    const REPITE = /confirm|repe|repit|again|retype|verif|(pass(word)?|clave|contrase[nñ]a)[-_ ]?2/i;
+    const nuevasDe = i => {
+      const l = claveDe(i.form),
+        repite = x =>
+          REPITE.test(`${x.name} ${x.id} ${x.placeholder} ${x.ariaLabel || ''} ${x.labels?.[0]?.innerText || ''}`),
+        dice = l.filter(x => /new-password/.test(x.autocomplete));
+      if (dice.length) return dice.includes(i) || repite(i) ? l.filter(x => dice.includes(x) || repite(x)) : [];
+      const n = l.findIndex(repite);
+      return n > 0 && !/current-password/.test(l[n - 1].autocomplete) && [n, n - 1].includes(l.indexOf(i))
+        ? [l[n - 1], l[n]]
+        : [];
+    };
+    let generada = false;
+    const propone = (i, pedida) => {
+      let l = nuevasDe(i);
+      if (!l.length && pedida && i.type === 'password') l = [i];
+      if (!l.length || (!pedida && l.some(x => x.value))) return;
+      const topes = l.map(x => x.maxLength).filter(n => n > 0),
+        vez = espera.nueva(i, x => {
+          generada = true;
+          for (const y of l) if (y.isConnected) pon(y, x.p);
+        });
+      ipcRenderer.send('clave-nueva', ancla(i), vez, topes.length ? Math.min(...topes) : 0);
+    };
+    // Algunas webs registran sin enviar un formulario: que no se pierda la que nadie ha visto.
+    addEventListener('pagehide', () => generada && guarda());
     const hechos = new WeakSet();
+    let ultimo = null;
     const rellena = async e => {
       const i = e.target;
-      if (!e.isTrusted || !i.matches?.('input') || hechos.has(i) || i.value) return;
+      if (!e.isTrusted || !i.matches?.('input') || hechos.has(i)) return;
+      // Al volver a la ventana el foco vuelve solo: la lista que ya ha salido no sale otra vez.
+      if (e.type === 'focusin' && ultimo === i) return;
+      ultimo = i;
+      if (i.value) return;
+      if (nuevasDe(i).length) return propone(i);
       const c = i.type === 'password' ? i : claveDe(i.form)[0],
         u = i.type === 'password' ? usuarioDe(i) : i;
-      if (i.type !== 'password' && !(c && usuarioDe(c) === i) && !/username|email/.test(i.autocomplete)) return;
-      if (c && /new-password/.test(c.autocomplete)) return;
-      hechos.add(i);
-      const k = await ipcRenderer.invoke('clave-pide', u?.value || '');
-      if (!k) return;
-      if (u && !u.value) pon(u, k.u);
-      if (c && !c.value) pon(c, k.p);
+      if (
+        (i.type !== 'password' && !(c && usuarioDe(c) === i) && !/username|email/.test(i.autocomplete)) ||
+        (c && nuevasDe(c).length)
+      )
+        return;
+      const pone = k => {
+        hechos.add(i);
+        if (u && !u.value) pon(u, k.u);
+        if (c && !c.value) pon(c, k.p);
+      };
+      const k = await ipcRenderer.invoke('clave-pide', u?.value || '', ancla(i), espera.nueva(i, pone));
+      if (k?.p) pone(k);
     };
     // Una web puede poner el foco ella sola: solo cuenta si se acaba de pulsar o de teclear.
     addEventListener('focusin', e => navigator.userActivation?.isActive !== false && rellena(e), true);
-    addEventListener('mousedown', rellena, true);
+    // En un campo que ya tiene el foco, pulsar vuelve a sacarla. En otro, lo hace el foco, que llega después.
+    addEventListener(
+      'mousedown',
+      e => {
+        if (e.button) return;
+        ultimo = null;
+        if (e.target === document.activeElement) rellena(e);
+      },
+      true,
+    );
+    addEventListener('contextmenu', e => (pulsado = e.composedPath()[0]), true);
+    // La lista se va al escribir o al pasar a otro campo. No al pulsar en ella, que deja a la página sin foco. Si la página se mueve, va detrás.
+    const fuera = () => {
+      if (espera.en) ipcRenderer.send('rellenar-fuera');
+      espera.en = null;
+    };
+    addEventListener('input', e => e.isTrusted && fuera(), true);
+    addEventListener('focusout', e => e.isTrusted && document.hasFocus() && fuera(), true);
+    let cuadro = 0;
+    addEventListener(
+      'scroll',
+      () => {
+        if (!espera.en || cuadro) return;
+        cuadro = requestAnimationFrame(() => {
+          cuadro = 0;
+          if (!espera.en) return;
+          const r = espera.en.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > innerHeight || !r.width) fuera();
+          else ipcRenderer.send('rellenar-mueve', ancla(espera.en));
+        });
+      },
+      { capture: true, passive: true },
+    );
   }
 }
