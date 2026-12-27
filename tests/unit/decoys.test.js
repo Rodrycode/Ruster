@@ -59,6 +59,24 @@ test('el gestor de anuncios de un reproductor no se queda vacío: contesta que n
     ['después', 0],
   ]);
 });
+test('la web que mira si existe su red de anuncios la encuentra, sin anuncios', async () => {
+  const vm = require('node:vm'),
+    w = {};
+  w.window = w;
+  for (const u of [
+    'https://m.servedby-buysellads.com/monetization.js',
+    'https://cdn.carbonads.com/carbon.js?serve=ABC&placement=webtest',
+    'https://media.ethicalads.io/media/client/ethicalads.min.js',
+  ])
+    vm.runInNewContext(Buffer.from(enSuLugar(u, 'script').split('base64,')[1], 'base64').toString(), w);
+  w._bsa.init('default', 'ZONA', 'placement:webtest');
+  w._carbonads.refresh();
+  w.ethicalads.reload();
+  assert.equal((await w.ethicalads.wait).length, 0);
+  // Solo esos guiones: lo demás de esas redes se corta como siempre.
+  assert.equal(enSuLugar('https://srv.carbonads.net/ads/ABC.json', 'xhr'), '');
+  assert.equal(enSuLugar('https://otra.test/carbon.js', 'script'), '');
+});
 test('lo que hace sitio a los anuncios en el reproductor pasa; los anuncios, no', () => {
   for (const [u, tipo, si] of [
     ['https://web.test/plugins/videojs-contrib-ads.min.js?v=2', 'script', true],

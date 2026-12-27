@@ -64,6 +64,7 @@
     <p id="a"></p>
     <p id="b"></p>
     <button id="r">Reintentar</button><button class="g" id="v">Volver</button
+    ><button class="g" id="o" hidden>Probar otra salida</button
     ><button class="g" id="s" hidden>Entrar de todas formas</button>
     <p style="margin-top: 28px"><small id="c"></small></p>
   </main>
@@ -80,38 +81,57 @@
         }
       })(),
       n = +c;
+    // Lo que puede ser culpa de por dónde se sale, y no de la web.
+    const vpn =
+      [-7, -15, -21, -100, -101, -102, -104, -107, -109, -118, -120, -130, -324, -352].includes(n) && q.get('vpn');
     const [t, a] = q.get('sin')
       ? [
           h + ' no va cifrada',
           'Con Tor, cualquiera por donde pasa la conexión podría leer o cambiar lo que veas y escribas. Puedes entrar, pero no pongas contraseñas ni datos tuyos.',
         ]
-      : c === 'caida'
-        ? ['Esta página se ha cerrado sola', 'Algo ha fallado al mostrarla o se ha quedado sin memoria.']
-        : n === -106
-          ? ['No hay conexión a internet', 'Comprueba el wifi o el cable.']
-          : n === -105 || n === -137
-            ? ['No se encuentra ' + h, 'Revisa que la dirección esté bien escrita.']
-            : n === -118 || n === -7
-              ? [h + ' tarda demasiado en contestar', 'Puede que esté caída. Prueba dentro de un rato.']
-              : n <= -200 && n > -300
-                ? [
-                    'La conexión con ' + h + ' no es segura',
-                    'Su certificado no es válido: alguien podría estar haciéndose pasar por ella. No escribas contraseñas ni datos bancarios.',
-                  ]
-                : n === -120 || n === -130
+      : vpn
+        ? [
+            'No se puede abrir ' + h,
+            'La VPN está encendida, y esta web no contesta a través de ella. ' +
+              (vpn === 'tor' ? 'Prueba otra salida' : 'Prueba otra vez') +
+              ' o apaga la VPN en Ajustes > Seguridad.',
+          ]
+        : c === 'caida'
+          ? ['Esta página se ha cerrado sola', 'Algo ha fallado al mostrarla o se ha quedado sin memoria.']
+          : n === -106
+            ? ['No hay conexión a internet', 'Comprueba el wifi o el cable.']
+            : n === -105 || n === -137
+              ? ['No se encuentra ' + h, 'Revisa que la dirección esté bien escrita.']
+              : n === -118 || n === -7
+                ? [h + ' tarda demasiado en contestar', 'Puede que esté caída. Prueba dentro de un rato.']
+                : n <= -200 && n > -300
                   ? [
-                      'No se puede abrir ' + h,
-                      'No ha respondido a través de la VPN, de Tor o del proxy. Prueba otra vez o elige otro país en Ajustes > Seguridad.',
+                      'La conexión con ' + h + ' no es segura',
+                      'Su certificado no es válido: alguien podría estar haciéndose pasar por ella. No escribas contraseñas ni datos bancarios.',
                     ]
-                  : n === -102
-                    ? [h + ' ha rechazado la conexión', 'La web o el aparato no está atendiendo ahora mismo.']
-                    : ['No se puede abrir ' + h, 'La web no ha respondido como debía.'];
+                  : n === -120 || n === -130
+                    ? [
+                        'No se puede abrir ' + h,
+                        'No ha respondido a través de la VPN, de Tor o del proxy. Prueba otra vez o elige otro país en Ajustes > Seguridad.',
+                      ]
+                    : n === -102
+                      ? [h + ' ha rechazado la conexión', 'La web o el aparato no está atendiendo ahora mismo.']
+                      : ['No se puede abrir ' + h, 'La web no ha respondido como debía.'];
     document.querySelector('h1').textContent = document.title = t;
     $('a').textContent = a;
     $('c').textContent = (q.get('t') || '') + (c === 'caida' ? '' : ' (' + c + ')');
     $('r').onclick = () => ruster.di('reintenta');
     $('v').onclick = () => ruster.di('volver');
-    if (q.get('sin')) {
+    if (vpn === 'tor') {
+      $('o').hidden = false;
+      $('o').onclick = () => ruster.di('vpn-otra');
+    }
+    if (vpn && q.get('http')) {
+      $('s').textContent = 'Probar sin cifrar';
+      $('b').textContent =
+        'Si la web es antigua y no va cifrada, puedes probar así. Quien esté en medio podrá leerlo: no pongas contraseñas ni datos tuyos.';
+    }
+    if (q.get('sin') || (vpn && q.get('http'))) {
       $('s').hidden = false;
       $('s').onclick = () => ruster.di('sin-cifrar', u);
     } else if (n <= -200 && n > -300) {
