@@ -3,8 +3,10 @@
 // las listas. No es HTML sino un árbol, «[etiqueta, atributos, hijos]», y la página de lectura lo monta pieza a pieza: no hay nada que
 // interpretar, y lo que no se conoce no llega.
 const { deCasa } = require('../shield/phishing'),
-  D = require('../storage/data');
+  D = require('../storage/data'),
+  { t } = require('../i18n');
 
+/// Sin traducir: son etiquetas de HTML.
 const ETIQUETAS = new Set(
   (
     'p h1 h2 h3 h4 h5 h6 a img figure figcaption ul ol li dl dt dd blockquote pre code kbd samp var em i b strong u s del ins ' +
@@ -100,7 +102,7 @@ function limpiaHijos(l, c, fondo) {
       a = Object.fromEntries(Object.entries(suyos).filter(([, v]) => typeof v === 'string'));
     if (VIDEO.has(e)) {
       const href = direccion(a.src, c.base);
-      if (href) r.push(['p', null, [['a', { href }, [`Vídeo en ${D.huesped(href)}`]]]]);
+      if (href) r.push(['p', null, [['a', { href }, [t('lectura.videoEn', { web: D.huesped(href) })]]]]);
       continue;
     }
     if (FUERA.has(e)) continue;

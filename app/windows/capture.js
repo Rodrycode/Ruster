@@ -7,10 +7,11 @@ const K = require('../storage/clipboard'),
   S = require('./shared'),
   { entera } = require('../capture/full-page'),
   { medidas } = require('../capture/png'),
-  { quitaVista, vistaPropia } = require('./own-view');
+  { quitaVista, vistaPropia } = require('./own-view'),
+  { t } = require('../i18n');
 const FALTA = {
-  larga: 'La página sigue: es demasiado larga y no está entera.',
-  dentro: 'Esta web se desplaza por dentro, y solo sale lo que se ve.',
+  larga: t('captura.larga'),
+  dentro: t('captura.dentro'),
 };
 /// Con todos los puntos de la pantalla.
 const png = i => i.toPNG({ scaleFactor: Math.max(1, ...(i.getScaleFactors?.() || [])) });
@@ -100,14 +101,14 @@ module.exports = Base =>
       if (l?.length !== 1) return;
       const si = await K.imagen(nativeImage.createFromBuffer(l[0]));
       this.cierraPanel(['captura']);
-      this.avisa(si ? 'Captura copiada' : 'No se ha podido copiar');
+      this.avisa(si ? t('captura.copiada') : t('captura.noCopiada'));
     }
     async guardaCaptura() {
       const c = this.captura;
       if (!c?.imagenes) return;
       const r = await dialog.showSaveDialog(this.w, {
         defaultPath: path.join(S.Ventana.carpetaDescargas(this.privada), c.nombre + '.png'),
-        filters: [{ name: 'Imagen', extensions: ['png'] }],
+        filters: [{ name: t('captura.imagen'), extensions: ['png'] }],
       });
       if (!r.filePath) return;
       try {
@@ -121,13 +122,13 @@ module.exports = Base =>
           if (!i) c.primera = f;
         }
         this.cierraPanel(['captura']);
-        this.avisa(varias ? `Captura guardada en ${c.imagenes.length} imágenes` : 'Captura guardada', {
-          texto: 'Abrir',
+        this.avisa(varias ? t('captura.guardadaEnVarias', { n: c.imagenes.length }) : t('captura.guardada'), {
+          texto: t('comun.abrir'),
           hacer: () => shell.openPath(c.primera),
         });
       } catch {
         this.cierraPanel(['captura']);
-        this.avisa('No se ha podido guardar');
+        this.avisa(t('captura.noGuardada'));
       }
     }
     colocaRecorte(z) {

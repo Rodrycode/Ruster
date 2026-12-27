@@ -5,7 +5,8 @@ const fs = require('fs'),
   path = require('path'),
   { session, webContents } = require('electron');
 const D = require('../storage/data'),
-  { deWC } = require('./window');
+  { deWC } = require('./window'),
+  { t } = require('../i18n');
 const TIPOS = ['usb', 'hid', 'serial'],
   AYUDA = 'https://github.com/Rodrycode/Ruster#un-aparato-no-conecta-en-linux';
 
@@ -30,7 +31,7 @@ const nombre = (tipo, d) =>
         : d.displayName || path.basename(String(d.portName || ''))) || '',
   )
     .trim()
-    .slice(0, 80) || 'Aparato sin nombre';
+    .slice(0, 80) || t('aparatos.sinNombre');
 const detalle = (tipo, d) =>
   [
     tipo === 'serial' ? path.basename(String(d.portName || '')) : tipo === 'usb' && d.manufacturerName,
@@ -162,7 +163,10 @@ async function elige({ ses, privada, tipo, lista, wc, marco, sigue }) {
     const f = process.platform === 'linux' && sinAcceso(tipo, d);
     if (f) {
       const { v } = deWC.get(wc) || {};
-      v?.avisa(`Linux no te deja usar ${path.basename(f)}`, { texto: 'Cómo arreglarlo', hacer: () => v.nueva(AYUDA) });
+      v?.avisa(t('aparatos.linuxNoDeja', { aparato: path.basename(f) }), {
+        texto: t('aparatos.comoArreglarlo'),
+        hacer: () => v.nueva(AYUDA),
+      });
     }
   } catch (e) {
     console.error('Aparatos:', e.message);
