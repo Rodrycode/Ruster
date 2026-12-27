@@ -97,21 +97,41 @@
         } catch {}
     return cambia;
   };
+  // Una ventana que solo traía un anuncio se queda vacía, tapando la página. Se cierra con Escape: así la quita la propia web y deja todo en su sitio.
+  const HUECO = '[id*="gpt-ad"],[id^="google_ads"],ins.adsbygoogle';
+  const cierraVacias = () => {
+    for (const e of document.querySelectorAll('[role="dialog"],[aria-modal="true"]')) {
+      const seVe = x => x.checkVisibility?.({ visibilityProperty: true, opacityProperty: true });
+      if (!seVe(e) || !e.querySelector(HUECO) || e.innerText.trim()) continue;
+      const algo = [...e.querySelectorAll('img,video,canvas,iframe,input,textarea,select')].some(
+        x => seVe(x) && x.getBoundingClientRect().width > 40,
+      );
+      if (algo) continue;
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+      );
+      return;
+    }
+  };
   // Un aviso que se quita puede dejar la página sin poder bajar. Si está bloqueada, hay más abajo y nada encima que lo explique, se suelta.
   const suelta = () => {
     const h = document.documentElement,
       b = document.body;
     if (window !== top || !b || document.readyState !== 'complete') return;
+    // De fondo no se sabe qué la tapa: si no se ha mirado nunca mide cero, y parecería que no hay ningún aviso.
+    if (document.hidden || !innerWidth || !innerHeight) return;
+    cierraVacias();
     const fija = e => /hidden|clip/.test(getComputedStyle(e).overflowY),
       // Algunos gestores de cookies, además, clavan la página entera en su sitio.
       clavada = getComputedStyle(b).position === 'fixed' && b.offsetHeight > innerHeight + 400;
     if (!fija(h) && !fija(b) && !clavada) return;
     if (Math.max(h.scrollHeight, b.scrollHeight) < innerHeight + 400) return;
     if (document.querySelector('dialog[open]')) return;
-    // La cabecera de la web, o una barra de abajo, no es lo que la bloquea.
+    // La cabecera de la web, una barra de abajo o una franja estrecha no es lo que la bloquea.
     const barra = e => {
-      const r = e.getBoundingClientRect();
-      return r.width >= innerWidth * 0.9 && r.height < innerHeight * 0.5 && (r.top <= 0 || r.bottom >= innerHeight);
+      const r = e.getBoundingClientRect(),
+        alBorde = r.top <= 0 || r.bottom >= innerHeight;
+      return r.width >= innerWidth * 0.9 && r.height < innerHeight * (alBorde ? 0.5 : 0.2);
     };
     for (const x of [0.2, 0.5, 0.8])
       for (const y of [0.25, 0.5, 0.75])
@@ -267,7 +287,12 @@
           mirar();
           luego();
           setTimeout(luego, 1200);
-          if (!entera) for (const t of [2500, 5000, 10000, 20000]) setTimeout(suelta, t);
+          if (entera) return;
+          for (const t of [2500, 5000, 10000, 20000]) setTimeout(suelta, t);
+          // Muchos avisos esperan a que se mire la pestaña para salir y bloquearla, cuando esos intentos ya han pasado.
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) for (const t of [300, 1500, 4000]) setTimeout(suelta, t);
+          });
         });
       })
       .catch(() => {});

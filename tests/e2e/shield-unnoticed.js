@@ -101,6 +101,11 @@ const SANO = {
   'entrada con contraseña': flota('Desactiva tu bloqueador de anuncios si falla<input type=password>'),
   'cabecera fija': `<header id=x style="position:fixed;top:0;left:0;right:0">Noticias Deportes Bloque de anuncios clasificados</header>${ALTO}`,
 };
+// Como las de verdad: al pulsar Escape, la web la quita y deja bajar.
+const ventana = texto =>
+  `<div id=v role=dialog style="${CAJA}">${texto}<div id=div-gpt-ad-1></div></div><script>
+    document.addEventListener('keydown', e => e.key === 'Escape' && (v.remove(), (document.body.style.overflow = 'auto')))
+  </script>`;
 // Se quedan sin poder bajar, como cuando se quita un aviso de cookies: solo se sueltan si no hay nada encima que lo explique.
 const TRABADA = {
   'con una cabecera fija alta': [
@@ -108,10 +113,16 @@ const TRABADA = {
     `<header style="position:fixed;top:0;left:0;right:0;height:210px;background:#fff">Noticias</header>`,
   ],
   'con una barra abajo': [true, `<div style="position:fixed;bottom:0;left:0;right:0;height:230px">Suscríbete</div>`],
+  'con una franja debajo de la cabecera': [
+    true,
+    `<div style="position:fixed;top:25%;left:0;right:0;margin-top:-30px;height:64px;background:#fff">Rebajas</div>`,
+  ],
   'con la página clavada': [
     true,
     `<style>html{height:100vh}body{position:fixed!important;top:0;left:0;right:0;overflow:hidden!important}</style>`,
   ],
+  'con una ventana de publicidad vacía': [true, ventana('')],
+  'con una ventana de publicidad que dice algo': [false, ventana('Elige una opción para seguir')],
   'con un aviso a la vista': [false, `<div style="${CAJA}">Elige una opción para seguir</div>`],
   'con un velo': [false, `<div style="${VELO}"></div>`],
 };
@@ -123,7 +134,7 @@ const ANUNCIOS = `<h1>Noticias</h1>${TEXTO}
   <p id=sano>Final</p>
   <script>fetch('https://cdn.taboola.com/datos.json').then(() => (window.dato = 'pasa'), () => (window.dato = 'cortado'))</script>
   <script src=/js/ads.js></script>`;
-require('./harness')(async ({ R, ok, hasta, dor, va, foto }) => {
+require('./harness')(async ({ a, R, ok, hasta, dor, va, foto }) => {
   // Como en browser-identity: que no se coja la copia que abre a escondidas el detector de webs rotas.
   await R(() => {
     process.mainModule.require(process.env.APP + '/shield/broken-site.js').mandos.quieta = 1e9;
@@ -131,10 +142,12 @@ require('./harness')(async ({ R, ok, hasta, dor, va, foto }) => {
   const trabada = Object.fromEntries(
     Object.entries(TRABADA).map(([k, [, h]]) => [k, `<style>body{overflow:hidden}</style>${h}${ALTO}`]),
   );
+  trabada['al mirarla'] =
+    `<h1>Noticias</h1>${ALTO}<script>document.addEventListener('visibilitychange', () => (document.body.style.overflow = 'hidden'))</script>`;
   const TODO = { nota: NOTA, cartel: CARTEL, sano: SANO, trabada },
     s = http.createServer((q, r) => {
       const [, k, n] = q.url.split('/'),
-        h = TODO[k]?.[decodeURIComponent(n || '')],
+        h = TODO[k]?.[decodeURIComponent((n || '').split('?')[0])],
         js = { 'prebid-ads.js': 'window.canRunAds = true;', 'ads.js': "window.malo = 'https://red.test/a'" }[n];
       if (k === 'js') {
         r.writeHead(200, { 'content-type': 'text/javascript' });
@@ -191,6 +204,30 @@ require('./harness')(async ({ R, ok, hasta, dor, va, foto }) => {
       await dor(6000);
       ok('sigue bloqueada: ' + n, !(await baja()));
     }
+  }
+  // En una pestaña que no se ha mirado nunca la pantalla mide cero: no es que no haya aviso.
+  {
+    const u = `${U}trabada/${encodeURIComponent('con un aviso a la vista')}?fondo`;
+    await R((_, u) => {
+      [...R.V.ventanas][0].nueva(u, { delante: false });
+    }, u);
+    const w = await hasta(() => a.windows().findLast(p => !p.isClosed() && p.url() === u));
+    await dor(6500);
+    ok(
+      'de fondo no se suelta',
+      await w.evaluate(() => innerWidth === 0 && getComputedStyle(document.body).overflowY === 'hidden'),
+    );
+  }
+  // El aviso sale al mirar la pestaña, con los intentos del principio ya pasados. Playwright la da siempre por visible: se avisa a mano.
+  {
+    const w = await abre('trabada', 'al mirarla');
+    await dor(21500);
+    await w.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await dor(5000);
+    ok(
+      'deja bajar: bloqueada al mirarla',
+      await w.evaluate(() => getComputedStyle(document.body).overflowY === 'auto'),
+    );
   }
   const w = await va(U + 'anuncios');
   await dor(1500);
