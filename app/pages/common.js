@@ -10,6 +10,7 @@ const di = ruster.di,
     claves: 'Contraseñas',
     extensiones: 'Extensiones',
     ajustes: 'Ajustes',
+    tareas: 'Administrador de tareas',
   };
 const el = (t, p = {}, ...h) => {
   const e = Object.assign(document.createElement(t), p);
@@ -17,13 +18,12 @@ const el = (t, p = {}, ...h) => {
   return e;
 };
 document.title = T[qui];
-document
-  .querySelector('aside')
-  .append(
-    ...Object.entries(T).map(([k, t]) =>
-      el('a', { href: `ruster://${k}/`, textContent: t, className: k === qui ? 'si' : '' }),
-    ),
-  );
+document.querySelector('aside').append(
+  // El de tareas se abre desde el menú; aquí solo sale cuando se está en él.
+  ...Object.entries(T)
+    .filter(([k]) => k !== 'tareas' || k === qui)
+    .map(([k, t]) => el('a', { href: `ruster://${k}/`, textContent: t, className: k === qui ? 'si' : '' })),
+);
 let rel;
 const avisa = t => {
   if (!t) return;

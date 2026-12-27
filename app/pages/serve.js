@@ -31,6 +31,7 @@ const PAGINAS = {
   descargas: { guiones: ['../ui/download-rows.js', 'downloads.js'], hojas: ['../ui/download-rows.css', ...HOJAS] },
   claves: { guiones: ['passwords.js'] },
   extensiones: { guiones: ['extensions.js'] },
+  tareas: { guiones: ['tasks.js'] },
   ajustes: { guiones: AJUSTES.map(n => `settings/${n}.js`) },
 };
 const lee = f => fs.readFileSync(path.join(__dirname, f), 'utf8'),
