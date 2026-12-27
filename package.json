@@ -27,7 +27,8 @@
     "docker": "node scripts/docker.mjs",
     "release:key": "node scripts/release-key.mjs",
     "release:sign": "node scripts/release-sign.mjs",
-    "update:versions": "node scripts/versions.mjs"
+    "update:versions": "node scripts/versions.mjs",
+    "update:models": "node scripts/models.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

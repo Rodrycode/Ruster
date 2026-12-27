@@ -86,6 +86,9 @@ ruster.oye('estado', d => {
   $('flotante').classList.toggle('hay', !!d.flotante);
   $('flotante').classList.toggle('si', d.flotante === 'flota');
   $('flotante').title = d.flotante === 'flota' ? 'Devolver el vídeo a la página' : 'Vídeo flotante';
+  $('traduce').className = d.traducir;
+  $('traduce').title =
+    { va: 'Traduciendo…', si: 'Página traducida: ver el original' }[d.traducir] || 'Traducir esta página';
   $('atras').disabled = !d.atras;
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);

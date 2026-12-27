@@ -10,6 +10,8 @@ const A = require('../windows/appearance'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   H = require('../shield/phishing'),
+  I = require('../language/translate'),
+  IP = require('../language/pieces'),
   K = require('../storage/clipboard'),
   L = require('../windows/tasks'),
   LL = require('../storage/passkeys'),
@@ -234,6 +236,7 @@ const ORDENES = {
       }
     )
       d[x.k] = !!x.v;
+    if (x.k === 'ofreceTraducir') d.traducir = { ...d.traducir, ofrece: !!x.v };
     if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
     if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
@@ -268,6 +271,24 @@ const ORDENES = {
     d.sinEscudo = d.sinEscudo.filter(x => x !== o);
     d.conEscudo = d.conEscudo.filter(x => x !== o);
     D.guardar();
+  },
+  idiomas: () => {
+    const { ofrece, idiomas, webs } = D.datos().traducir,
+      lista = (l, nombre) => Object.entries(l).map(([k, que]) => ({ k, que, nombre: nombre(k) }));
+    return {
+      posible: I.posible,
+      ofrece,
+      idiomas: lista(idiomas, I.nombre),
+      webs: lista(webs, k => k),
+      piezas: IP.guardadas().map(x => ({ ...x, nombre: I.pieza(x.k) })),
+    };
+  },
+  'idioma-elige': x => {
+    if (['idiomas', 'webs'].includes(x?.t)) I.elegida(x.t, String(x.k), x.que);
+  },
+  'idioma-borra': k => {
+    I.para(); // En Windows no se borra lo que el motor tenga abierto.
+    IP.quita(String(k));
   },
   proxy: x => P.cambia(x || {}),
   paises: () => ({

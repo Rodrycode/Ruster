@@ -160,6 +160,7 @@ export default [
         __YOUTUBE__: 'readonly',
         __MEDIOS__: 'readonly',
         __VISUAL__: 'readonly',
+        __TRADUCIR__: 'readonly',
         __CARTELES__: 'readonly',
         __DISIMULO__: 'readonly',
         __ENLACES__: 'readonly',
@@ -187,5 +188,5 @@ export default [
     files: ['inject/passkeys.js'],
     languageOptions: { globals: { pide: 'readonly', fin: 'readonly', movil: 'readonly', aqui: 'readonly' } },
   },
-  { files: ['inject/floating.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
+  { files: ['inject/floating.js', 'inject/translate.js'], languageOptions: { globals: { ipcRenderer: 'readonly' } } },
 ];

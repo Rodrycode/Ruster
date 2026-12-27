@@ -67,6 +67,108 @@ const pollo = feliz => {
 };
 // Descarga avanzada: lo marcado se recuerda por su número mientras llegan más, porque la lista solo crece por el final.
 let marca = null;
+/// Lo que falta por bajar para traducir o para los subtítulos.
+const barraBaja = d =>
+    el(
+      'div',
+      { className: 'baja' },
+      el('progress', { max: 1, value: d.total ? d.van / d.total : 0, ariaLabel: 'Descarga' }),
+      el('small', { textContent: `${tam(d.van)} de ${tam(d.total)}` }),
+    ),
+  pintaBaja = d => {
+    const e = c.querySelector('.baja');
+    if (e) e.replaceWith(barraBaja(d));
+  };
+const elegir = (nombre, opciones, valor, f) =>
+  el(
+    'label',
+    { className: 'eli' },
+    el('span', { textContent: nombre }),
+    el(
+      'select',
+      { ariaLabel: nombre, onchange: e => f(e.target.value) },
+      ...opciones.map(([value, textContent]) => el('option', { value, textContent, selected: value === valor })),
+    ),
+  );
+const EN_EL_EQUIPO = 'Se traduce en tu equipo: el texto no se manda a ningún sitio.';
+/// Traducir la página: en qué está, bajar lo que falte, empezar y volver.
+function verTraducir(d) {
+  const hace = (o, x) => di('traducir-hace', { o, x }),
+    QUE = [
+      ['', 'Preguntar'],
+      ['siempre', 'Traducir siempre'],
+      ['nunca', 'No ofrecerlo'],
+    ],
+    baja = d.estado === 'baja',
+    hecha = d.estado === 'va' || d.estado === 'si';
+  return caja(
+    '',
+    el('h2', {
+      textContent: baja
+        ? 'Bajando el traductor'
+        : hecha
+          ? `Traducida del ${d.nombre}`
+          : d.vale
+            ? `¿Traducir al ${d.a}?`
+            : d.nombre
+              ? `Esta página ya está en ${d.nombre}`
+              : '¿En qué idioma está esta página?',
+    }),
+    el('p', {
+      textContent: baja
+        ? 'Solo esta vez. Después se traduce sin conexión.'
+        : EN_EL_EQUIPO + (d.pesa && !hecha ? ` La primera vez se bajan ${tam(d.pesa)}.` : ''),
+    }),
+    baja && barraBaja(d),
+    d.mal && el('p', { className: 'mal', role: 'alert', textContent: d.mal }),
+    !baja &&
+      elegir(
+        'La página está en',
+        [...(d.vale ? [] : [['', d.nombre || 'Elige uno']]), ...d.idiomas.map(x => [x.l, x.nombre])],
+        d.vale ? d.de : '',
+        x => x && hace('de', x),
+      ),
+    !baja && !d.privada && d.vale && elegir(`Con el ${d.nombre}`, QUE, d.deIdioma, x => hace('idioma', x)),
+    !baja && !d.privada && d.web && elegir(`En ${d.web}`, QUE, d.deWeb, x => hace('web', x)),
+    el(
+      'div',
+      { className: 'b' },
+      baja
+        ? bot('Cancelar', () => hace('para'))
+        : hecha
+          ? bot('Ver el original', () => hace('para'), true)
+          : d.vale && bot('Traducir', () => hace('empieza'), true),
+    ),
+  );
+}
+/// La traducción de lo seleccionado.
+function verTraduccion(d) {
+  return caja(
+    'trad',
+    el('h2', { textContent: d.de ? `Del ${d.de} al ${d.a}` : 'Traducir' }),
+    d.sale !== undefined
+      ? el('p', { className: 'sale', textContent: d.sale })
+      : el('p', {
+          textContent: !d.de
+            ? 'No se sabe en qué idioma está. Prueba a seleccionar una frase más larga.'
+            : d.mal
+              ? d.mal
+              : d.total
+                ? 'Bajando el traductor. Solo esta vez.'
+                : d.pesa
+                  ? `${EN_EL_EQUIPO} La primera vez se bajan ${tam(d.pesa)}.`
+                  : 'Traduciendo…',
+        }),
+    d.total && !d.mal && barraBaja(d),
+    el(
+      'div',
+      { className: 'b' },
+      bot(d.total && !d.mal ? 'Cancelar' : 'Cerrar', fuera),
+      d.sale && bot('Copiar', () => di('traduccion-copia'), true),
+      d.pesa && !d.total && !d.mal && bot('Traducir', () => di('traduccion-sigue'), true),
+    ),
+  );
+}
 const reloj = s =>
   (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) +
   ':' +
@@ -1155,6 +1257,8 @@ const P = {
         bot(d.unavez ? 'Abrir' : 'Permitir', () => resp(true), true),
       ),
     ),
+  traducir: d => verTraducir(d),
+  traduccion: d => verTraduccion(d),
   /// Lo que Claude no puede hacer por su cuenta. Nada queda marcado: se contesta con el ratón o yendo hasta el botón.
   claude: d =>
     caja(
@@ -1446,6 +1550,16 @@ ruster.oye('panel', x => {
       c.style.setProperty('--alto', x.alto - 22 + 'px');
     }
     vista.pinta(x.datos);
+    return mide();
+  }
+  if (x?.traducir || x?.traduccion) {
+    const [tipo] = Object.keys(x);
+    if (ahora?.tipo !== tipo) return;
+    const antes = ahora.datos;
+    ahora = { ...ahora, datos: x[tipo] };
+    // Mientras baja solo se mueve la raya: hacerlo entero de nuevo quitaría el foco del botón.
+    if (antes.total && x[tipo].total && antes.estado === x[tipo].estado) return pintaBaja(x[tipo]);
+    c.replaceChildren(P[tipo](x[tipo]));
     return mide();
   }
   if (x?.zoom) {

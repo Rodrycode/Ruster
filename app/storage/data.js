@@ -52,6 +52,7 @@ const PORDEFECTO = {
   sinLimpiar: false, // Hay algo que borrar y aún no se ha hecho.
   filtradas: false, // Preguntar si una contraseña ha salido en una filtración: leaks.js.
   antifraude: true, // shield/phishing.js
+  traducir: { ofrece: true, idiomas: {}, webs: {} }, // Cada idioma o web, «siempre» o «nunca»: language/translate.js.
   bloqueaTerceros: false, // Vale desde que se vuelve a abrir: network/third-party.js.
   patrocinados: false,
   gestor: '',

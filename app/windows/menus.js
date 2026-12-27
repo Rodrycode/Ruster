@@ -6,6 +6,7 @@ const { Menu, app, dialog, shell } = require('electron'),
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   F = require('./floating-video'),
+  I = require('../language/translate'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -168,6 +169,9 @@ module.exports = Base =>
             label: `Buscar «${corto(s)}»`,
             click: () => this.nueva(D.busca(s, this.tor), { tras: p }),
           },
+          ...(p && I.posible && !this.emergente
+            ? [{ label: `Traducir «${corto(s)}»`, click: () => I.seleccion(this, p, s) }]
+            : []),
         );
         sep();
       }
@@ -350,6 +354,7 @@ module.exports = Base =>
         { texto: 'Zoom', zoom: this.porciento() },
         a('Pantalla completa', MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
         a('Buscar en la página…', 'CmdOrCtrl+F', () => this.abre('buscar')),
+        ...(I.puede(this) ? [a('Traducir la página…', undefined, () => I.ensena(this))] : []),
         ...(F.estado(this.actual)
           ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]
           : []),

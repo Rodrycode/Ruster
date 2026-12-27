@@ -20,5 +20,6 @@ Incluye:
   de Samuel Maddock (MIT), con retoques: https://github.com/samuelmaddock/electron-browser-shell
 - Piezas de recambio y retoques del escudo (app/shield/resources.json): uBlock Origin 1.78.0 (GPLv3), https://github.com/gorhill/uBlock,
   y adblock-resources, de Brave (MPL 2.0), https://github.com/brave/adblock-resources
+- Se baja la primera vez que se traduce, no va dentro: Bergamot 0.6.0 y sus modelos, de Mozilla (MPL 2.0): https://github.com/mozilla/translations
 - Android: androidx.webkit y androidx.annotation (Apache 2.0): https://developer.android.com/jetpack/androidx
 - Android y iPhone: biblioteca estándar de Rust (MIT o Apache 2.0): https://www.rust-lang.org

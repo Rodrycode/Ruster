@@ -11,6 +11,7 @@ const D = require('../storage/data'),
   S = require('./shared'),
   { icono } = require('./favicons'),
   { dominio } = require('../storage/domain'),
+  I = require('../language/translate'),
   { guardaSesion } = require('./saved-session');
 const { deWC, esInterna } = S;
 const F = require('./floating-video');
@@ -44,6 +45,7 @@ module.exports = Base =>
           p.yendo = null;
           p.rota = '';
           p.videos = p.videoDebajo = null;
+          I.nueva(p);
           p.vuelta = (p.vuelta || 0) + 1;
           p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
           p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]);
@@ -73,7 +75,11 @@ module.exports = Base =>
       wc.on('did-redirect-navigation', va);
       wc.on('did-navigate', (_, u) => cambia(u, true));
       wc.on('did-navigate-in-page', (_, u, principal) => {
-        if (principal) cambia(u, false);
+        if (!principal) return;
+        cambia(u, false);
+        // Muchas webs cambian así de página, y el texto llega un poco después.
+        clearTimeout(p.relojIdioma);
+        p.relojIdioma = setTimeout(() => I.mira(p), 1500);
       });
       wc.on('page-title-updated', (_, t) => {
         p.titulo = t;
@@ -99,6 +105,7 @@ module.exports = Base =>
         S.inicios();
         pinta();
       });
+      wc.on('dom-ready', () => I.mira(p));
       wc.on('did-start-loading', () => {
         p.cargando = true;
         p.sinIcono = false;
@@ -129,6 +136,7 @@ module.exports = Base =>
           p.sinIcono = true;
           pinta();
         }, 400);
+        I.mira(p);
         S.Ventana.alParar?.(mia(), p);
         N.mira(mia(), p);
         L.mira(mia(), p).catch(e => console.error('Cómo presentarse:', e.message));

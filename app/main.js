@@ -34,6 +34,7 @@ const AV = require('./downloads/media-finder'),
   B = require('./downloads/media-download'),
   C = require('./claude/browser-control'),
   G = require('./downloads/downloads'),
+  I = require('./language/pieces'),
   L = require('./network/learned-sites'),
   N = require('./updates/updates'),
   O = require('./downloads/torrent'),
@@ -126,6 +127,7 @@ else {
     T.para();
     R.para();
     O.para();
+    I.olvida();
   });
   app.whenReady().then(async () => {
     V.conecta({
@@ -136,6 +138,7 @@ else {
         if (![...ventanas].some(v => v.privada)) {
           E.olvida();
           L.olvidaPrivadas();
+          I.olvida();
         }
         if (!n && saliendo) app.quit();
       },
