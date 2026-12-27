@@ -6,17 +6,17 @@ const A = require('../storage/addresses'),
   D = require('../storage/data'),
   G = require('../storage/password-generator'),
   H = require('../shield/phishing'),
-  { deWC } = require('./shared');
+  { deWC, origenDe } = require('./shared');
 /// Quien pide y desde dónde. Solo la página principal de una pestaña: en un marco no se rellena nada.
 function deQuien(e) {
   const y = deWC.get(e.sender),
     f = e.senderFrame,
-    o = D.origen(f?.url || '');
+    o = origenDe(f);
   return y?.p && f === e.sender.mainFrame && o && !H.marcada(f.url) ? { ...y, f, o, wc: e.sender } : null;
 }
 const manda = (q, x) => {
   try {
-    if (!q.wc.isDestroyed() && D.origen(q.f.url) === q.o) q.f.send('rellena', x);
+    if (!q.wc.isDestroyed() && origenDe(q.f) === q.o) q.f.send('rellena', x);
   } catch {}
 };
 /// De los píxeles de la página a los de la ventana, sin salirse de la zona de la página.
@@ -39,13 +39,15 @@ function ensena(q, caja, datos, hacer) {
   Object.assign(v.abierto, { hacer, desde: Date.now(), i: -1 });
   return true;
 }
-/// Las contraseñas: con una cuenta se rellena, como siempre; con varias, se elige.
-ipcMain.handle('clave-pide', (e, u, caja, vez) => {
+/// Las contraseñas: con una cuenta se rellena al entrar en el campo; con varias, se elige. `directo`: se ha pulsado en el propio campo o se
+/// ha llegado con el tabulador. Si no, o en una ventana privada, se elige siempre: entrar ahí con la cuenta de uno tiene que ser queriendo.
+ipcMain.handle('clave-pide', (e, u, caja, vez, directo) => {
   const q = deQuien(e);
   if (!q || !D.claves.posible()) return null;
   u = String(u);
   const l = D.claves.de(q.o).filter(x => !u || x.u === u);
-  if (l.length < 2) return D.claves.pide(q.o, u);
+  if (!l.length) return null;
+  if (l.length < 2 && directo === true && !q.v.privada) return D.claves.pide(q.o, u);
   const cuentas = l.map(x => x.u).reverse(); // La última guardada, primero.
   return ensena(q, caja, { que: 'cuentas', lista: cuentas.map(t => ({ t: t || '(sin usuario)' })) }, i => {
     const x = D.claves.una(q.o, cuentas[i]),
@@ -99,7 +101,11 @@ ipcMain.on('rellenar-mueve', (e, caja) => {
   const y = deWC.get(e.sender),
     a = y?.v.abierto;
   if (!y?.p || y.v.actual !== y.p || a?.tipo !== 'rellenar') return;
-  a.datos.ancla = ancla(y.v, e.sender, caja);
+  const n = ancla(y.v, e.sender, caja),
+    { x, y: alto, al } = a.datos.ancla;
+  if (n.x === x && n.y === alto && n.al === al) return;
+  a.datos.ancla = n;
+  a.desde = Date.now(); // Acaba de ponerse ahí: como si saliera ahora.
   y.v.colocaPanel();
 });
 ipcMain.on('rellenar-fuera', e => {
@@ -162,8 +168,8 @@ function tecla(v, i) {
 }
 /// Con el botón derecho en un campo.
 function menu(v, p, c) {
-  if (!p || !D.origen(p.url) || c.frame !== p.vista.webContents.mainFrame || H.marcada(p.url)) return [];
-  const q = { wc: p.vista.webContents, f: c.frame, o: D.origen(c.frame.url) },
+  if (!p || !origenDe(c.frame) || c.frame !== p.vista.webContents.mainFrame || H.marcada(p.url)) return [];
+  const q = { wc: p.vista.webContents, f: c.frame, o: origenDe(c.frame) },
     m = [];
   if (c.formControlType === 'input-password') {
     if (!v.privada && D.claves.posible())

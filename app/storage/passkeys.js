@@ -24,47 +24,57 @@ const cierra = (clave, dato, de) => {
       .encryptString(Buffer.concat([iv, c.update(dato), c.final(), c.getAuthTag()]).toString('base64'))
       .toString('base64');
   },
-  abre = (clave, dato, de) => {
-    const b = Buffer.from(safeStorage.decryptString(Buffer.from(dato, 'base64')), 'base64'),
-      c = crypto.createDecipheriv('aes-256-gcm', clave, b.subarray(0, 12), { authTagLength: 16 });
+  deLlavero = dato => Buffer.from(safeStorage.decryptString(Buffer.from(dato, 'base64')), 'base64'),
+  abre = (clave, b, de) => {
+    const c = crypto.createDecipheriv('aes-256-gcm', clave, b.subarray(0, 12), { authTagLength: 16 });
     c.setAAD(Buffer.from(de)).setAuthTag(b.subarray(-16));
     return Buffer.concat([c.update(b.subarray(12, -16)), c.final()]);
   },
   dePin = (pin, sal) => scrypt(String(pin).normalize('NFKC'), de64(sal), 32, COSTE);
 const deQuien = x => `${x.rp}\n${x.id}`;
 const vale = pin => typeof pin === 'string' && pin.length >= MINIMO && pin.length <= 128;
-const conPin = () => !!todo().maestra;
+/// Un PIN sin ninguna passkey no guarda nada: no cuenta, y se puede poner otro.
+const conPin = () => !!todo().maestra && todo().llaves.length > 0;
+/// Con qué se cifra ahora lo guardado. Cambia al empezar de cero: una clave maestra de antes ya no vale para guardar.
+let epoca = {};
+const abiertas = new WeakMap(), // De cada clave maestra entregada, su época.
+  porPoner = new WeakMap(); // Y de las recién estrenadas, lo que se guarda con su primera passkey.
 /// Lo que falta, en segundos, para poder volver a probar el PIN.
-const espera = () => Math.max(0, Math.ceil((todo().hasta - Date.now()) / 1000));
-async function ponMaestra(maestra, pin) {
-  const sal = b64(crypto.randomBytes(16)),
-    cifrada = cierra(await dePin(pin, sal), maestra, 'maestra');
-  Object.assign(todo(), { sal, maestra: cifrada, fallos: 0, hasta: 0 });
+const espera = () => (conPin() ? Math.max(0, Math.ceil((todo().hasta - Date.now()) / 1000)) : 0);
+async function conSuPin(maestra, pin) {
+  const sal = b64(crypto.randomBytes(16));
+  return { sal, maestra: cierra(await dePin(pin, sal), maestra, 'maestra'), fallos: 0, hasta: 0 };
 }
+/// Elige el PIN. No se guarda hasta que hay una passkey: si se deja a medias, no queda nada, y dos a la vez no se pisan.
 async function estrena(pin) {
   if (conPin() || !vale(pin)) throw Error('No se puede poner ese PIN');
   const maestra = crypto.randomBytes(32);
-  await ponMaestra(maestra, pin);
-  guarda();
+  porPoner.set(maestra, await conSuPin(maestra, pin));
   return maestra;
 }
 let turno = Promise.resolve();
 /// La clave maestra, o `null` si el PIN no es. El fallo se apunta antes de mirar: cerrar Ruster a tiempo no lo evita. De uno en uno.
+/// Si el llavero no contesta falla, y no cuenta: no se ha llegado a probar el PIN.
 function entra(pin) {
   const r = turno.then(async () => {
     const t = todo();
     if (!conPin() || espera()) return null;
+    const de = epoca,
+      guardada = deLlavero(t.maestra),
+      { sal } = t;
     t.fallos++;
     if (t.fallos >= GRATIS) t.hasta = Date.now() + Math.min(30 * 2 ** (t.fallos - GRATIS), 3600) * 1000;
     guarda();
     let m;
     try {
-      m = abre(await dePin(pin, t.sal), t.maestra, 'maestra');
+      m = abre(await dePin(pin, sal), guardada, 'maestra');
     } catch {
       return null;
     }
+    if (de !== epoca) return null;
     Object.assign(t, { fallos: 0, hasta: 0 });
     guarda();
+    abiertas.set(m, de);
     return m;
   });
   turno = r.catch(() => {});
@@ -74,7 +84,9 @@ async function cambiaPin(viejo, nuevo) {
   if (!vale(nuevo)) return false;
   const m = await entra(viejo);
   if (!m) return false;
-  await ponMaestra(m, nuevo);
+  const x = await conSuPin(m, nuevo);
+  if (abiertas.get(m) !== epoca) return false;
+  Object.assign(todo(), x);
   guarda();
   return true;
 }
@@ -90,6 +102,8 @@ const autenticador = (rp, marcas, ...resto) => Buffer.concat([sha(rp), Buffer.fr
 const cliente = (type, challenge, origin) =>
   Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
 function crea(maestra, { rp, rpNombre, uid, usuario, nombre, challenge, origen }) {
+  const estrenada = porPoner.get(maestra);
+  if (estrenada ? conPin() : abiertas.get(maestra) !== epoca) throw Error('Esa clave ya no vale');
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }),
     j = publicKey.export({ format: 'jwk' }),
     id = crypto.randomBytes(32),
@@ -103,6 +117,11 @@ function crea(maestra, { rp, rpNombre, uid, usuario, nombre, challenge, origen }
       bytes(de64(j.y)),
     ]),
     ad = autenticador(rp, 0x45, Buffer.alloc(16), Buffer.from([0, id.length]), id, cose);
+  if (estrenada) {
+    porPoner.delete(maestra);
+    abiertas.set(maestra, (epoca = {}));
+    Object.assign(todo(), estrenada);
+  }
   // La misma cuenta de la misma web se cambia por la nueva, como manda la norma.
   todo().llaves = [...todo().llaves.filter(y => y.rp !== rp || y.uid !== uid), x];
   guarda();
@@ -127,7 +146,11 @@ function crea(maestra, { rp, rpNombre, uid, usuario, nombre, challenge, origen }
 function firma(maestra, id, { rp, challenge, origen }) {
   const x = todo().llaves.find(y => y.id === id && y.rp === rp);
   if (!x) return null;
-  const k = crypto.createPrivateKey({ key: abre(maestra, x.secreto, deQuien(x)), format: 'der', type: 'pkcs8' }),
+  const k = crypto.createPrivateKey({
+      key: abre(maestra, deLlavero(x.secreto), deQuien(x)),
+      format: 'der',
+      type: 'pkcs8',
+    }),
     ad = autenticador(rp, 0x05),
     c = cliente('webauthn.get', challenge, origen);
   x.usada = Date.now();
@@ -150,7 +173,10 @@ module.exports = {
   quita(id) {
     const t = todo();
     t.llaves = t.llaves.filter(x => x.id !== id);
-    if (!t.llaves.length) Object.assign(t, { sal: '', maestra: '', fallos: 0, hasta: 0 });
+    if (!t.llaves.length) {
+      Object.assign(t, { sal: '', maestra: '', fallos: 0, hasta: 0 });
+      epoca = {};
+    }
     guarda();
   },
   conPin,

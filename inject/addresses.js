@@ -1,27 +1,5 @@
 // Rellenar los datos de contacto y ofrecer guardarlos. Las fichas las tiene app/storage/addresses.js: aquí solo llega la que se elige.
 const direcciones = (() => {
-  /// Solo los campos que se ven: hay webs que esconden otros para llevarse más datos.
-  const seVe = i => {
-    if (!visible(i) && !(i.matches('select') && !i.disabled && i.getClientRects().length)) return false;
-    if (i.checkVisibility && !i.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
-    const r = i.getBoundingClientRect(),
-      x = r.left + scrollX,
-      y = r.top + scrollY;
-    if (r.width < 12 || r.height < 8 || x + r.width <= 0 || y + r.height <= 0) return false;
-    if (x >= Math.max(document.documentElement.scrollWidth, innerWidth)) return false;
-    for (let e = i; e && e !== document.body; e = e.parentElement) {
-      const s = getComputedStyle(e),
-        c = e.getBoundingClientRect();
-      if (+s.opacity < 0.1 || /inset\((50|100)%|circle\(0|polygon\(0(px|%)? 0(px|%)?, 0(px|%)? 0/.test(s.clipPath))
-        return false;
-      if (s.position === 'absolute' && /^rect\((0|1)px,? (0|1)px,? (0|1)px,? (0|1)px\)$/.test(s.clip)) return false;
-      if (e === i || s.display === 'contents' || s.overflow === 'visible') continue;
-      // Metido en una caja que lo recorta entero. Si se puede llegar a él moviéndola, se ve.
-      const cabe = r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom;
-      if (c.width < 12 || c.height < 8 || (!cabe && /hidden|clip/.test(s.overflow))) return false;
-    }
-    return true;
-  };
   /// El texto de su etiqueta, sin el de las opciones si el desplegable va dentro.
   const dice = l => {
     if (!l) return '';

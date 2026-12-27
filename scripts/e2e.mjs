@@ -67,6 +67,7 @@ export const GRUPOS = [
   'site-data',
   'passwords',
   'addresses',
+  'filling-tricks',
   'third-party-cookies',
   'address-menu',
   'private-suggestions',

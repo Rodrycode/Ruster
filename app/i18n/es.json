@@ -429,6 +429,7 @@
   "panelLateral.cerrar": "Cerrar el panel",
   "passkeys.pinCorto": "Pon al menos {n} letras o cifras.",
   "passkeys.pinMal": "Ese no es el PIN.",
+  "passkeys.sinLlavero": "El llavero del equipo no contesta. Desbloquéalo y prueba otra vez.",
   "passkeys.sinNombre": "Sin nombre",
   "permisos.altavoz": "elegir el altavoz",
   "permisos.ambos": "usar la cámara y el micrófono",
