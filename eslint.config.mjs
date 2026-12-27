@@ -55,7 +55,7 @@ export default [
   // Lo que corre dentro de una ventana.
   {
     files: [
-      'app/ui/{broken-site-bar,toolbar,panel,download-rows,drawings,field-menu}.js',
+      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,download-rows,drawings,field-menu}.js',
       'app/claude/page-control.js',
     ],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, ruster: 'readonly', Filas: 'off' } },
@@ -68,8 +68,8 @@ export default [
   { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
   { files: ['app/ui/{drawings,field-menu}.js'], rules: { 'no-unused-vars': 'off' } }, // «Dibujos» y «Casilla», desde la barra y el panel.
   {
-    files: ['tests/e2e/extension/{background,content,popup}.js'],
-    languageOptions: { sourceType: 'script', globals: { ...globals.browser, chrome: 'readonly' } },
+    files: ['tests/e2e/{extension,extension-api}/{background,content,offscreen,popup}.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser, browser: 'readonly', chrome: 'readonly' } },
   },
   { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly', Dibujos: 'readonly' } } },
   { files: ['app/ui/toolbar.js'], languageOptions: { globals: { Dibujos: 'readonly', Casilla: 'readonly' } } },

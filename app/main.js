@@ -35,6 +35,7 @@ const AV = require('./downloads/media-finder'),
   N = require('./updates/updates'),
   O = require('./downloads/torrent'),
   T = require('./network/tor'),
+  R = require('./network/vpn'),
   X = require('./shield/broken-site'),
   previa = require('./storage/previous-session'),
   { abreCarpeta } = require('./downloads/folders'),
@@ -101,6 +102,7 @@ else {
     saliendo = true;
     D.ya();
     T.para();
+    R.para();
     O.para();
   });
   app.whenReady().then(() => {
@@ -120,8 +122,10 @@ else {
     A.aplica();
     E.alAvisar(todas);
     T.alAvisar(todas);
+    R.alAvisar(todas);
     E.iniciar();
     prepara(session.defaultSession, false);
+    R.listo().catch(e => console.error('VPN:', e.message));
     if (!web)
       try {
         Z.inicia();

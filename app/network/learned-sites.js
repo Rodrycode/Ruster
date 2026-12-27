@@ -2,7 +2,8 @@
 // Webs que rechazan a quien dice ser Chrome y no están en honest-sites.js: Ruster las descubre solo.
 // Si una lo echa, se le dice que es Electron y se prueba otra vez, una sola. Si entra, se recuerda; si algún día deja de valer, se olvida.
 const D = require('../storage/data'),
-  H = require('./honest-sites');
+  H = require('./honest-sites'),
+  V = require('./vpn');
 const NUNCA = -1, // Ya se probó y tampoco: no se insiste hasta volver a abrir Ruster.
   PROBANDO = 1,
   AVISADA = 2, // Se ha pedido al usuario que empiece otra vez.
@@ -86,7 +87,8 @@ async function mira(v, p) {
   const wc = p.vista?.webContents,
     url = p.url,
     h = host(url);
-  if (!h || !wc || wc.isDestroyed() || v.tor || H.sincera(url)) return;
+  // Desde otro país rechazan por la dirección, no por el nombre: de ahí no se aprende nada.
+  if (!h || !wc || wc.isDestroyed() || v.tor || V.activa() || H.sincera(url)) return;
   const privada = !!v.privada,
     { prueba, conocidas } = memoria[privada ? 'privada' : 'normal'],
     r = respuestas.get(wc.id),

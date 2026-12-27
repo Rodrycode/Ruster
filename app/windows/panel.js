@@ -14,14 +14,18 @@ module.exports = Base =>
         this.w.contentView.removeChildView(c);
         c.webContents.close();
       } else {
+        this.cierraLateral();
         this.claude = new WebContentsView({ webPreferences: { ...PREF, session: this.ses } });
         const wc = this.claude.webContents;
         deWC.set(wc, { v: this });
         this.teclas(wc);
         this.w.contentView.addChildView(this.claude, 0);
-        P.espera(this.ses).then(() => {
+        const va = () => {
           if (!wc.isDestroyed()) wc.loadURL('https://claude.ai/new').catch(() => {});
-        });
+        };
+        P.espera(this.ses)
+          .then(() => (this.tor ? this.conTor() : this.conVpn()))
+          .then(va, va);
         wc.setWindowOpenHandler(d => {
           if (/^https?:/.test(d.url)) this.nueva(d.url);
           return { action: 'deny' };

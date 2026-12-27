@@ -8,7 +8,9 @@ const fs = require('fs'),
 const D = require('../storage/data'),
   S = require('../windows/shared'),
   X = require('./crx'),
-  Q = require('./permissions');
+  Q = require('./permissions'),
+  A = require('./api'),
+  B = require('./ad-blockers');
 
 const TIENDA = 'https://chromewebstore.google.com',
   SERVICIO = 'https://clients2.google.com/service/update2/crx',
@@ -44,11 +46,28 @@ function inicia() {
   limpiaRestos();
   // De una en una y sin esperarlas: una que falle no frena a Ruster ni a las demás.
   listas = (async () => {
-    for (const x of lista()) if (x.activa) await carga(x);
+    for (const x of lista()) {
+      separa(x);
+      if (x.activa) await carga(x);
+    }
     S.todas();
   })();
   setTimeout(alDia, 60e3);
   setInterval(alDia, 36e5).unref();
+}
+/// Hasta la 0.8.2 lo que una extensión guardaba en `storage.sync` iba a parar a `storage.local`. Para que no pierda sus ajustes, la
+/// primera vez se le copia al suyo.
+function separa(x) {
+  if (x.sincro || !x.id) return;
+  x.sincro = true;
+  const [de, a] = ['Local', 'Sync'].map(n => path.join(app.getPath('userData'), n + ' Extension Settings', x.id));
+  try {
+    if (fs.existsSync(de) && !fs.existsSync(a))
+      fs.cpSync(de, a, { recursive: true, filter: f => path.basename(f) !== 'LOCK' });
+  } catch (e) {
+    console.error('Ajustes de', x.nombre, e.message);
+  }
+  D.guardar();
 }
 async function carga(x) {
   try {
@@ -162,6 +181,13 @@ function recorta(x) {
     const t = typeof id === 'number' ? x.ctx.store.getTabById(id) : x.ctx.store.getActiveTabOfCurrentWindow();
     if (!t || !puede(e, t.getURL())) no();
   });
+  A.pon(x, { puede, normal, abrible });
+  h.get('commands.getAll').callback = ({ extension: e }) =>
+    Object.entries(e.manifest.commands || {}).map(([name, c]) => ({
+      name,
+      description: c.description || '',
+      shortcut: propone(c),
+    }));
   // Por qué arranca, para su «onInstalled»: recién instalada o actualizada. Se dice una vez. La de una carpeta, al abrirse por
   // primera vez, aún no tiene puesto su identificador.
   const de = e => busca(e.id) || lista().find(y => y.carpeta && !y.id);
@@ -178,7 +204,7 @@ function recorta(x) {
       return m;
     },
   });
-  for (const n of ['create', 'remove', 'removeAll']) {
+  for (const n of ['create', 'update', 'remove', 'removeAll']) {
     const y = h.get('contextMenus.' + n),
       suyo = y.callback;
     y.callback = (ev, ...a) => {
@@ -336,25 +362,70 @@ function botones(v) {
     };
   });
 }
+const panelAlPulsar = (id, tab) => (api ? A.panelAlPulsar(cargada(id), tab) : '');
+/// Los atajos que propone en su manifiesto. Los de Ruster van antes, y entre dos extensiones, la primera.
+const TECLAS = {
+  Comma: ',',
+  Period: '.',
+  Space: ' ',
+  Up: 'ArrowUp',
+  Down: 'ArrowDown',
+  Left: 'ArrowLeft',
+  Right: 'ArrowRight',
+};
+const propone = c => {
+  const k = c?.suggested_key;
+  return (
+    (typeof k === 'string'
+      ? k
+      : k?.[{ darwin: 'mac', win32: 'windows', linux: 'linux' }[process.platform]] || k?.default) || ''
+  );
+};
+function atajo(v, i) {
+  if (!api || v.privada || v.emergente || !v.wc || !(i.control || i.alt || i.meta)) return null;
+  for (const x of lista())
+    for (const [n, c] of Object.entries((x.activa && cargada(x.id)?.manifest.commands) || {})) {
+      const l = propone(c)
+          .split('+')
+          .map(y => y.trim()),
+        t = l.pop(),
+        hay = (...y) => y.some(z => l.includes(z)),
+        mac = process.platform === 'darwin';
+      if (
+        !t ||
+        i.shift !== hay('Shift') ||
+        i.alt !== hay('Alt', 'Option') ||
+        i.control !== (mac ? hay('MacCtrl') : hay('Ctrl')) ||
+        i.meta !== (mac && hay('Command', 'Ctrl')) ||
+        !(i.code === 'Key' + t || i.code === 'Digit' + t || i.key === (TECLAS[t] || t))
+      )
+        continue;
+      return () => {
+        if (/^_execute_(browser_|page_)?action$/.test(n)) return v.pulsaExtension(x.id);
+        A.toca(x.id, v.wc);
+        api.ctx.router.sendEvent(x.id, 'commands.onCommand', n, api.ctx.store.tabDetailsCache.get(v.wc.id));
+      };
+    }
+  return null;
+}
 const ventanita = (id, tab) => (api ? api.api.browserAction.getPopupUrl(id, tab) : '');
 /// Pulsar una que no tiene ventanita: se le avisa.
 const avisaPulsada = (id, tab) =>
   api.ctx.router.sendEvent(id, 'browserAction.onClicked', api.ctx.store.tabDetailsCache.get(tab));
 
 // --- instalar ---
-/// El nombre traducido que lleva dentro.
-function traduce(m, archivos) {
+/// Los nombres que lleva dentro: primero en español, luego el suyo y en inglés.
+function nombres(m, lee) {
   const k = /^__MSG_(.+)__$/.exec(m.name || '')?.[1]?.toLowerCase();
-  if (!k) return String(m.name || '');
-  for (const l of ['es', 'es_419', m.default_locale, 'en']) {
-    const f = l && archivos.find(x => x[0] === `_locales/${l}/messages.json`);
+  if (!k) return [String(m.name || '')];
+  return ['es', 'es_419', m.default_locale, 'en'].flatMap(l => {
     try {
-      const o = JSON.parse(f[1].toString('utf8').replace(/^\uFEFF/, ''));
-      const n = Object.entries(o).find(x => x[0].toLowerCase() === k)?.[1].message;
-      if (n) return n;
-    } catch {}
-  }
-  return 'Extensión';
+      const o = JSON.parse(String(lee(`_locales/${l}/messages.json`)).replace(/^\uFEFF/, ''));
+      return Object.entries(o).find(x => x[0].toLowerCase() === k)?.[1].message || [];
+    } catch {
+      return [];
+    }
+  });
 }
 async function baja(id) {
   const u = `${SERVICIO}?response=redirect&acceptformat=crx3&prodversion=${process.versions.chrome}&x=${encodeURIComponent(`id=${id}&uc`)}`,
@@ -392,10 +463,12 @@ async function instala(id, { v, p }, preparado) {
     const x = preparado || (await baja(id)),
       l = X.archivos(x.zip),
       m = X.manifiesto(l),
-      mal = Q.rechazo(m),
-      nombre = traduce(m, l),
+      todos = nombres(m, f => l.find(y => y[0] === f)[1].toString('utf8')),
+      nombre = todos[0] ?? 'Extensión',
+      sobra = B.quitaAnuncios(id, m, todos),
+      mal = sobra ? B.AVISO : Q.rechazo(m),
       i = l.find(y => y[0] === String(mejor(m.icons)).replace(/^\.?\//, ''));
-    if (mal) throw Object.assign(Error(mal), { claro: true });
+    if (mal) throw Object.assign(Error(mal), { claro: true, sobra });
     const si = await v.pide(p, 'extension', {
       titulo: `¿Añadir «${nombre}»?`,
       icono: i ? nativeImage.createFromBuffer(i[1]).toDataURL() : '',
@@ -403,7 +476,16 @@ async function instala(id, { v, p }, preparado) {
       ...Q.explica(m),
     });
     if (!si) return false;
-    const e = { id, version: deja(x, m), nombre, activa: true, fijada: false, permisos: Q.pide(m), motivo: NUEVA };
+    const e = {
+      id,
+      version: deja(x, m),
+      nombre,
+      activa: true,
+      fijada: false,
+      permisos: Q.pide(m),
+      motivo: NUEVA,
+      sincro: true,
+    };
     lista().push(e);
     await carga(e);
     D.guardar();
@@ -420,7 +502,8 @@ async function deCarpeta(dir, { v, p }) {
   const m = manifiesto(dir) || (manifiestos.delete(dir), null);
   manifiestos.delete(dir);
   if (!m) return 'En esa carpeta no hay ninguna extensión';
-  const mal = Q.rechazo(m);
+  const todos = nombres(m, f => fs.readFileSync(path.join(dir, f), 'utf8')),
+    mal = B.quitaAnuncios('', m, todos) ? B.AVISO : Q.rechazo(m);
   if (mal) return mal;
   if (lista().some(x => x.carpeta === dir)) return 'Esa ya está';
   const si = await v.pide(p, 'extension', {
@@ -439,6 +522,7 @@ async function deCarpeta(dir, { v, p }) {
     permisos: Q.pide(m),
     carpeta: dir,
     motivo: NUEVA,
+    sincro: true,
   };
   lista().push(e); // Antes de abrirla: su proceso de fondo pregunta enseguida.
   await carga(e);
@@ -598,6 +682,8 @@ const ficha = x => {
     fallo: x.fallo || '',
     carpeta: x.carpeta || '',
     espera: x.espera || null,
+    // Las que ya estaban puestas no se apagan ni se quitan solas.
+    sobra: B.quitaAnuncios(x.id, m, [x.nombre, String(m.name)]) ? B.AVISO : '',
     opciones: !!(o && e),
     ...Q.explica(m),
   };
@@ -635,7 +721,10 @@ const TIENDA_PIDE = {
       return { result: 'success' };
     } catch (e) {
       console.error('Instalar:', e.message);
-      y.v.avisa(e.claro ? e.message : 'No se ha podido instalar la extensión');
+      y.v.avisa(
+        e.claro ? e.message : 'No se ha podido instalar la extensión',
+        e.sobra && { texto: 'Ver el escudo', hacer: () => y.v.abreInterna('ruster://ajustes/#escudo') },
+      );
       return { result: 'install_error', message: e.message };
     }
   },
@@ -683,6 +772,9 @@ module.exports = {
   menu,
   botones,
   ventanita,
+  atajo,
+  panelAlPulsar,
+  toca: A.toca,
   avisaPulsada,
   icono,
   lista,

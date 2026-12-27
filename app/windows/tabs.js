@@ -3,6 +3,7 @@
 const { WebContentsView } = require('electron');
 const P = require('../network/proxy'),
   T = require('../network/tor'),
+  R = require('../network/vpn'),
   Z = require('../extensions/extensions'),
   S = require('./shared'),
   tema = require('./theme'),
@@ -58,12 +59,19 @@ module.exports = Base =>
         if (!w.isDestroyed() && p.url === u) w.loadURL(u).catch(() => {});
       };
       P.espera(this.ses)
-        .then(() => (this.tor && !u.startsWith('ruster:') ? this.conTor() : 0))
+        .then(() => (/^(ruster|file|data|about|blob):/.test(u) ? 0 : this.tor ? this.conTor() : this.conVpn()))
         .then(va, va);
     }
     /// Espera a que Tor conecte. Si no puede, la página da error: por la conexión normal no sale.
     conTor() {
       return T.listo().catch(e => {
+        this.avisa(e.message);
+        throw e;
+      });
+    }
+    /// Lo mismo, si todo Ruster sale por otro país.
+    conVpn() {
+      return R.listo().catch(e => {
         this.avisa(e.message);
         throw e;
       });

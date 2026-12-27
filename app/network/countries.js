@@ -5,33 +5,64 @@ const fs = require('fs'),
   net = require('net'),
   path = require('path'),
   tls = require('tls'),
-  { spawn } = require('child_process'),
   D = require('../storage/data'),
   T = require('./tor');
-/// Los que suelen tener salidas de sobra. Los que no respondan no salen en la lista.
+/// Donde hay salidas (miradas en diciembre de 2026), de los que más tienen a los que menos: al final, muchos no responderán.
 const PAISES = {
   nl: 'Países Bajos',
   de: 'Alemania',
-  ch: 'Suiza',
-  fr: 'Francia',
-  lu: 'Luxemburgo',
+  us: 'Estados Unidos',
   at: 'Austria',
   se: 'Suecia',
+  fr: 'Francia',
+  ch: 'Suiza',
   no: 'Noruega',
-  fi: 'Finlandia',
   dk: 'Dinamarca',
+  ro: 'Rumanía',
+  it: 'Italia',
+  fi: 'Finlandia',
+  pl: 'Polonia',
   is: 'Islandia',
   gb: 'Reino Unido',
   es: 'España',
-  it: 'Italia',
-  pl: 'Polonia',
-  cz: 'Chequia',
-  ro: 'Rumanía',
-  us: 'Estados Unidos',
   ca: 'Canadá',
+  cz: 'Chequia',
+  lu: 'Luxemburgo',
   jp: 'Japón',
+  hu: 'Hungría',
+  bg: 'Bulgaria',
+  lt: 'Lituania',
+  ua: 'Ucrania',
+  hk: 'Hong Kong',
+  sg: 'Singapur',
+  za: 'Sudáfrica',
+  rs: 'Serbia',
+  ba: 'Bosnia y Herzegovina',
+  md: 'Moldavia',
+  be: 'Bélgica',
+  hr: 'Croacia',
+  ee: 'Estonia',
+  si: 'Eslovenia',
+  mx: 'México',
+  cl: 'Chile',
+  my: 'Malasia',
+  tw: 'Taiwán',
+  nz: 'Nueva Zelanda',
+  id: 'Indonesia',
+  tr: 'Turquía',
+  kr: 'Corea del Sur',
+  au: 'Australia',
+  il: 'Israel',
+  ae: 'Emiratos Árabes Unidos',
+  cy: 'Chipre',
+  pe: 'Perú',
+  cr: 'Costa Rica',
+  vn: 'Vietnam',
+  az: 'Azerbaiyán',
 };
-const MAXIMO = 10,
+/// Los que se prueban de primeras, y cuántos más cada vez que se piden.
+const PRIMEROS = 20,
+  TANDA = 10,
   VECES = 3,
   PRUEBA = { host: 'check.torproject.org', ruta: '/api/ip' };
 
@@ -94,41 +125,13 @@ const ordena = l =>
 
 /// Un Tor aparte, solo para comprobar: el de las ventanas abiertas no se toca.
 async function arranca() {
-  const exe = await T.programa(),
-    px = T.porProxy();
-  if (!px) throw Error('Tor no puede salir por el proxy que tienes puesto');
-  const datos = path.join(T.base(), 'comprobar'),
-    vacio = path.join(datos, 'torrc');
-  fs.mkdirSync(datos, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(vacio, '');
-  const env = { ...process.env };
-  if (process.platform === 'linux') env.LD_LIBRARY_PATH = path.dirname(exe);
-  const p = spawn(
-    exe,
-    [
-      ...['-f', vacio, '--defaults-torrc', vacio, '--DataDirectory', datos, '--ClientOnly', '1', '--SafeLogging', '1'],
-      ...['--SocksPort', '127.0.0.1:auto', '--ControlPort', '127.0.0.1:auto', '--CookieAuthentication', '1'],
-      ...['--Log', 'notice stdout', '--__OwningControllerProcess', String(process.pid)],
-      ...T.mapas(exe),
-      ...px,
-    ],
-    { env, stdio: ['ignore', 'pipe', 'ignore'] },
-  );
+  const {
+    proceso: p,
+    socks,
+    mando,
+    datos,
+  } = await T.aparte('comprobar', ['--ControlPort', '127.0.0.1:auto', '--CookieAuthentication', '1']);
   try {
-    const { socks, mando } = await new Promise((si, no) => {
-      let t = '';
-      const reloj = setTimeout(no, 120000, Error('Tor no ha conseguido conectar'));
-      p.on('error', no);
-      p.on('exit', () => no(Error('Tor se ha cerrado')));
-      p.stdout.on('data', x => {
-        t += x;
-        const s = /Opened Socks listener connection \(ready\) on 127\.0\.0\.1:(\d+)/.exec(t),
-          c = /Opened Control listener connection \(ready\) on 127\.0\.0\.1:(\d+)/.exec(t);
-        if (!s || !c || !/Bootstrapped 100%/.test(t)) return;
-        clearTimeout(reloj);
-        si({ socks: +s[1], mando: +c[1] });
-      });
-    });
     const s = net.connect(mando, '127.0.0.1');
     let espera = null;
     s.on('error', () => espera?.(false));
@@ -157,14 +160,22 @@ async function arranca() {
 
 let marcha = null,
   hechos = 0,
+  total = PRIMEROS,
   nuevos = [];
+const CLAVES = Object.keys(PAISES),
+  probados = () => Math.max(PRIMEROS, D.datos().paises?.probados || 0);
 const mandos = { arranca, pide };
-async function mide() {
+/// `mas`: los siguientes, que se suman a la lista. Si no, otra vez todos los que ya se habían probado.
+async function mide(mas) {
+  const antes = probados(),
+    hasta = mas ? Math.min(CLAVES.length, antes + TANDA) : antes,
+    tocan = CLAVES.slice(mas ? antes : 0, hasta);
+  total = tocan.length;
   hechos = 0;
   nuevos = [];
   const t = await mandos.arranca();
   try {
-    for (const pais of Object.keys(PAISES)) {
+    for (const pais of tocan) {
       const vez = i => mandos.pide(t.socks, `${pais}-${i}-${Date.now()}`);
       if (await t.elige(pais)) {
         // Las dos primeras a la vez: si no va ninguna, no hace falta esperar a la tercera.
@@ -178,13 +189,19 @@ async function mide() {
   } finally {
     t.para();
   }
-  if (!nuevos.length) throw Error('No ha respondido ninguno. Mira si tienes conexión');
-  D.datos().paises = { cuando: Date.now(), lista: nuevos.slice(0, MAXIMO) };
+  if (!nuevos.length && !mas) throw Error('No ha respondido ninguno. Mira si tienes conexión');
+  const g = D.datos().paises;
+  D.datos().paises = {
+    cuando: mas && g ? g.cuando : Date.now(),
+    lista: mas ? ordena([...(g?.lista || []), ...nuevos]) : nuevos,
+    probados: hasta,
+  };
   D.guardar();
+  if (!nuevos.length) throw Error('Ninguno de estos ha respondido');
 }
 /// Una comprobación a la vez. Devuelve qué ha ido mal, o nada.
-const comprueba = () =>
-  (marcha ||= mide()
+const comprueba = mas =>
+  (marcha ||= mide(mas)
     .then(
       () => '',
       e => e.message || 'No se ha podido comprobar',
@@ -195,13 +212,15 @@ const estado = () => {
   return {
     comprobando: !!marcha,
     hechos,
-    total: Object.keys(PAISES).length,
+    total,
+    quedan: CLAVES.length - probados(),
     cuando: g.cuando || 0,
     actual: T.pais(),
-    lista: (marcha ? nuevos : g.lista || [])
+    ultimo: D.datos().vpnUltimo || '',
+    // Mientras se comprueba sigue la de antes, para poder elegir. La primera vez salen según responden.
+    lista: (marcha && !g.lista?.length ? nuevos : g.lista || [])
       .filter(x => Object.hasOwn(PAISES, x.pais))
-      .slice(0, MAXIMO)
       .map(x => ({ ...x, nombre: PAISES[x.pais] })),
   };
 };
-module.exports = { PAISES, MAXIMO, pide, nota, ordena, comprueba, estado, mandos };
+module.exports = { PAISES, pide, nota, ordena, comprueba, estado, mandos };

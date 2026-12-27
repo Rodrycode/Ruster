@@ -29,8 +29,8 @@ function sugiere(v, x, sigue) {
   manda({ filas: lista, completa: r.completa });
 }
 ipcMain.on('interfaz', (e, o, x) => {
-  const v = [...ventanas].find(
-    v => e.sender === v.w.webContents || e.sender === v.panel.webContents || e.sender === v.banda?.webContents,
+  const v = [...ventanas].find(v =>
+    [v.w, v.panel, v.banda, v.panelExtension?.cabeza].some(y => y?.webContents === e.sender),
   );
   if (!v || e.senderFrame !== e.sender.mainFrame) return;
   const p = v.pestanas.find(p => p.id === (x?.id ?? x)),
@@ -55,6 +55,7 @@ ipcMain.on('interfaz', (e, o, x) => {
         v.pinta();
       }
     },
+    vpn: () => !v.emergente && v.abreInterna('ruster://ajustes/#seguridad'),
     atras: () => v.atras(),
     adelante: () => v.wc?.navigationHistory.goForward(),
     recarga: () => (v.actual?.cargando ? v.wc?.stop() : v.recarga()),
@@ -134,6 +135,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     'baja-torrent': () => G.bajaTorrent(v, x),
     'rota-recarga': () => X.arregla(v),
     'rota-no': () => X.deja(v),
+    'cierra-lateral': () => v.cierraLateral(),
     bajar: () => (v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' })),
     avanzada: () => {
       avanzada(v);

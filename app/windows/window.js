@@ -111,6 +111,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       ventanas.delete(this);
       this.pestanas = [];
       this.cierraBurbuja();
+      this.cierraLateral();
       for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close();
       if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) {
         this.ses.clearStorageData();
@@ -169,7 +170,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     const [w, h] = this.w.getContentSize(),
       a = this.altoBarra,
       x = this.columna().ancho,
-      c = this.claude && !this.completa ? Math.min(420, (w - x) >> 1) : 0;
+      c = (this.claude || this.panelExtension) && !this.completa ? Math.min(420, (w - x) >> 1) : 0;
     return { x, y: a, width: Math.max(1, w - x - c), height: Math.max(1, h - a) };
   }
   /// Lo que se hace desde la columna: `ancho` al arrastrar su borde, o contraerla. `fin`: se ha soltado, y se guarda.
@@ -194,6 +195,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.claude.setVisible(!this.completa);
       this.claude.setBounds({ x: z.x + z.width, y: z.y, width: w - z.x - z.width, height: h - z.y });
     }
+    this.colocaLateral(z);
     this.colocaPanel();
     this.colocaBanda();
   }

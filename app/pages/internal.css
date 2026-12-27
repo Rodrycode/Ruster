@@ -154,6 +154,92 @@ h2 a {
 .f a.w:hover {
   text-decoration: underline;
 }
+/* Una lista de una línea por opción, donde se elige la fila entera. Lo demás sale al pasar por encima. */
+.elige .f {
+  min-height: 36px;
+  padding-block: 5px;
+}
+.elige .f + .f {
+  border-top: 0;
+}
+.elige .f > small {
+  flex: none;
+}
+.opcion {
+  cursor: pointer;
+}
+.opcion:hover {
+  background: var(--r);
+}
+.opcion:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+}
+.opcion .marca {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1.5px solid var(--s);
+  border-radius: 50%;
+}
+.opcion:hover .marca {
+  border-color: #0b8457;
+}
+.opcion[aria-checked='true'] .marca {
+  border: 4.5px solid #0b8457;
+}
+.opcion[aria-checked='true'] p {
+  font-weight: 600;
+}
+.opcion .fav {
+  flex: none;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--s);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+}
+.opcion .fav:is(.si, :hover, :focus-visible) {
+  color: #e0a100;
+  opacity: 1;
+}
+.elige button:disabled {
+  opacity: 0.4;
+}
+.opcion .q {
+  opacity: 0;
+}
+.opcion:hover .q,
+.opcion .q:focus-visible {
+  opacity: 1;
+}
+.mas button {
+  color: var(--ac);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.anade[hidden],
+.anade [hidden] {
+  display: none;
+}
+.campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.campos input {
+  width: 160px;
+}
+section:has(+ h2 + .elige) .i {
+  zoom: 0.72;
+}
 h2 a,
 .f .q {
   color: var(--ac);
@@ -184,6 +270,7 @@ h2 a,
   text-align: center;
 }
 input[type='text'],
+input[type='password'],
 input[type='search'],
 select {
   height: 36px;

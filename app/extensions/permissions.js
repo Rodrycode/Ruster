@@ -10,8 +10,6 @@ const DICE = {
   notifications: 'Enseñar notificaciones',
   geolocation: 'Saber dónde estás',
   management: 'Ver tus otras extensiones',
-  privacy: 'Cambiar ajustes de privacidad',
-  proxy: 'Cambiar por dónde sale tu conexión',
   topSites: 'Ver las webs que más visitas',
 };
 const BLOQUEO = 'bloquear anuncios y peticiones (de eso se encarga el escudo)',
@@ -23,8 +21,11 @@ const BLOQUEO = 'bloquear anuncios y peticiones (de eso se encarga el escudo)',
     bookmarks: 'los marcadores',
     history: 'el historial',
     sessions: 'recuperar pestañas cerradas',
-    identity: 'entrar con tu cuenta de Google',
-    sidePanel: 'el panel lateral',
+    identity: 'entrar con la cuenta de Google del navegador (con la de una web, sí)',
+    // Electron no se lo permite. Una VPN puede abrirse y no estar protegiendo nada: hay que decirlo.
+    proxy: 'cambiar por dónde sale tu conexión: si es una VPN, no te protege',
+    privacy: 'cambiar los ajustes de privacidad',
+    browsingData: 'borrar tus datos de navegación',
     tabGroups: 'los grupos de pestañas',
     userScripts: 'los guiones que añadas tú',
     tts: 'leer en voz alta',
@@ -36,6 +37,7 @@ const BLOQUEO = 'bloquear anuncios y peticiones (de eso se encarga el escudo)',
     desktopCapture: 'grabar la pantalla',
   };
 const TODAS = /^(<all_urls>|\*:\/\/\*\/\*|https?:\/\/\*\/\*)$/;
+const todas = x => TODAS.test(x);
 /// Las webs donde puede actuar: las que pide y las de sus guiones.
 const sitios = m => [
   ...new Set([
@@ -63,9 +65,14 @@ function explica(m) {
     puede.push(
       `Leer y cambiar lo que ves y escribes en ${casas.slice(0, 4).join(', ')}${casas.length > 4 ? ` y ${casas.length - 4} más` : ''}`,
     );
-  else if (p.includes('activeTab')) puede.push('Leer y cambiar la página abierta cuando pulses su icono');
   for (const x of p) if (Object.hasOwn(DICE, x) && !puede.includes(DICE[x])) puede.push(DICE[x]);
-  return { puede, falta: [...new Set(p.filter(x => Object.hasOwn(FALTA, x)).map(x => FALTA[x]))] };
+  const falta = [...new Set(p.filter(x => Object.hasOwn(FALTA, x)).map(x => FALTA[x]))];
+  // En Chrome, pulsar su icono le da la página abierta. Electron no lo hace: sin una web en su manifiesto, solo puede capturarla.
+  if (!w.length && p.includes('activeTab')) {
+    puede.push('Capturar la página abierta cuando pulses su icono');
+    falta.push('cambiar la página abierta');
+  }
+  return { puede, falta };
 }
 /// Si no se puede instalar, por qué.
 function rechazo(m) {
@@ -92,4 +99,4 @@ function casa(patron, url) {
   const e = m[3].split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(`^${e.join('.*')}$`, 's').test(u.pathname + u.search);
 }
-module.exports = { casa, deMas, explica, pide, rechazo, sitios };
+module.exports = { casa, deMas, explica, pide, rechazo, sitios, todas };

@@ -73,14 +73,6 @@ function prepara(ses, esPrivada, tor) {
   // A las webs, como cualquier Chromium: WhatsApp echa a quien lleva un nombre que no conoce, y Zara o El Corte Inglés, a Electron.
   // Las pocas que rechazan a quien lo calla, como el acceso de Google, están en honest-sites.js, y las que se descubren, en learned-sites.js: a esas se les dice, en la cabecera (más abajo) y en preload.js.
   ses.setUserAgent(CHROME, idiomas());
-  // Con Tor, ni consultas de nombres por adelantado, ni ubicación, ni otras aplicaciones: todo eso sale por la conexión normal.
-  if (tor)
-    ses.webRequest.onHeadersReceived((d, sigue) => {
-      const h = d.responseHeaders || {};
-      for (const k in h) if (/^x-dns-prefetch-control$/i.test(k)) delete h[k];
-      h['X-DNS-Prefetch-Control'] = ['off'];
-      sigue({ responseHeaders: h });
-    });
   if (!MAC) {
     const l = ses.availableSpellCheckerLanguages;
     ses.setSpellCheckerLanguages(['es-ES', 'es', 'en-US'].filter(x => l.includes(x)).slice(0, 2));

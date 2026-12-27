@@ -241,8 +241,51 @@ body:not(.emergente) #semaforo {
   align-self: center;
   color: var(--s);
 }
-.privada #privada {
+.privada #privada,
+.vpn #privada {
   display: block;
+  flex: none;
+  white-space: nowrap;
+}
+/* Discreto: letras pequeñas en gris y, encendida, en verde. */
+#vpn {
+  width: auto;
+  height: 18px;
+  margin: 0 5px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+#vpn:is(.si, .mal, .va, :hover) {
+  opacity: 1;
+}
+#vpn.si {
+  color: #0b8457;
+  background: #0b84571f;
+}
+#vpn.va {
+  animation: respira 1s ease-in-out infinite alternate;
+}
+#vpn.mal {
+  color: #d93025;
+  background: #d930251f;
+}
+@media (prefers-color-scheme: dark) {
+  #vpn.si {
+    color: #5bd3a0;
+  }
+  #vpn.mal {
+    color: #f28b82;
+  }
+}
+.privada #vpn.si {
+  color: #5bd3a0;
+}
+.privada #vpn.mal {
+  color: #f28b82;
 }
 #nav {
   display: flex;
@@ -694,8 +737,20 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
 .emergente #casa,
 .emergente #claude,
 .emergente #bajar,
-.emergente #estrella {
+.emergente #estrella,
+.emergente #vpn {
   display: none;
+}
+@media (max-width: 760px) {
+  body.vpn:not(.privada) #privada {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  #vpn {
+    margin: 0;
+    padding: 0 2px;
+  }
 }
 @media (max-width: 560px) {
   #casa,
