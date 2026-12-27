@@ -62,3 +62,32 @@ test('bajar: guarda copia, pregunta por cambios y quita los retoques de quien no
   assert.ok(pedidas.slice(3).every(x => x[1] === '"e1"'));
   assert.equal((await L.bajar(trae, c, { version: '2' })).cambia, true, 'otro motor obliga a prepararlas otra vez');
 });
+
+test('los tuits y lo de Facebook insertados se ven; lo que sigue a la gente, no', () => {
+  const { motor } = require('../../app/shield/engine.js'),
+    m = motor(),
+    lista = L.conInsertados(
+      [
+        '||platform.twitter.com^$third-party',
+        '||connect.facebook.net^$third-party',
+        '||platform.linkedin.com^$third-party',
+        '@@||platform.twitter.com^$tag=twitter-embeds',
+        '@@||connect.facebook.net^*/sdk.js$tag=fb-embeds',
+        '@@||platform.linkedin.com^$tag=linked-in-embeds',
+        '@@||connect.facebook.net/uno.js$script,tag=fb-embeds',
+        '@@||connect.facebook.net/dos.js$tag=fb-embeds,script',
+        'web.test##a[href*="tag="]',
+      ].join('\n') + '\n',
+    );
+  assert.ok(m.abrir(m.construir([['g', lista]])));
+  for (const [u, corta] of [
+    ['https://platform.twitter.com/widgets.js', false],
+    ['https://connect.facebook.net/es_ES/sdk.js', false],
+    ['https://connect.facebook.net/uno.js', false],
+    ['https://connect.facebook.net/dos.js', false],
+    ['https://connect.facebook.net/en_US/fbevents.js', true],
+    ['https://platform.linkedin.com/in.js', true],
+  ])
+    assert.equal(m.bloquea(u, 'https://web.test/', 'script'), corta, u);
+  assert.match(lista, /web\.test##a\[href\*="tag="\]/);
+});
