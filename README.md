@@ -386,15 +386,15 @@ npm run build:installers -- iphone
 
 Quedan en `dist/`, que Git no guarda. Están `linux`, `windows`, `windows7`, `mac-arm64`, `mac-x64`, `android` e `iphone`. Se crean dentro del contenedor desde cualquier sistema, salvo el de iPhone en un Mac, que usa su Xcode. La primera vez tarda bastante, porque baja los motores y compila un FFmpeg para Windows 7. Lo propio de los móviles, como la clave de firma, está en [`mobile/README.md`](mobile/README.md).
 
-La versión se cambia en `app/package.json`, y tiene que ser de tres números (`X.Y.Z`), sin añadidos como `-beta`: el instalador de Windows no los admite.
+Lo resuelto en cada versión se apunta en [`CHANGELOG.md`](CHANGELOG.md), con su incidencia. La versión se cambia en `app/package.json`, y tiene que ser de tres números (`X.Y.Z`), sin añadidos como `-beta`: el instalador de Windows no los admite.
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
 ### Publicar una versión
 
-1. Sube una etiqueta con esa misma versión (`v0.8.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+1. Sube una etiqueta con esa misma versión (`v0.8.1`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
 2. Añade los de móvil a mano.
-3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.0` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.1` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
 4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
 
 **La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
@@ -419,7 +419,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.8.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.8.1 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 
