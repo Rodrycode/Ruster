@@ -70,15 +70,35 @@ const accesos = () => {
     console.error('Icono de los accesos directos:', e.message);
   }
 };
+/// El Dock tiene su propia copia, y se le avisa cuando cambia. Con el de siempre no hace falta: es el del paquete.
+const delDock = () => {
+  const f = path.join(app.getPath('userData'), 'icono-dock.png');
+  try {
+    if (cual() === SERIE) {
+      if (!fs.existsSync(f)) return;
+      fs.rmSync(f);
+    } else {
+      const b = fs.readFileSync(archivo());
+      if (fs.existsSync(f) && fs.readFileSync(f).equals(b)) return;
+      fs.writeFileSync(f + '.tmp', b);
+      fs.renameSync(f + '.tmp', f);
+    }
+    require('electron').systemPreferences.postNotification('com.yuanxrodry.ruster.icono', {}, true);
+  } catch (e) {
+    console.error('Icono del Dock:', e.message);
+  }
+};
 /// Se cambia al momento. Con Ruster cerrado lo guardan los accesos directos en Windows y la carpeta de iconos del usuario
-/// en Linux, que manda sobre la del sistema. En Mac vuelve el del paquete: el Dock no hace caso del que se le ponga a Ruster.app (#4).
+/// en Linux, que manda sobre la del sistema. En Mac lo pinta el Dock con packaging/dock-tile.c, que lee la copia de delDock.
 function pon(i) {
   D.datos().icono = i;
   D.guardar();
   const c = cual(),
     im = nativeImage.createFromPath(archivo(c));
-  if (MAC) app.dock?.setIcon(im);
-  else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
+  if (MAC) {
+    app.dock?.setIcon(im);
+    delDock();
+  } else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
   if (WINDOWS) accesos();
   if (!LINUX) return;
   const f = delLanzador();
@@ -126,6 +146,7 @@ module.exports = {
   valido: i => i === 'mio' || (!!NOMBRES[+i] && /^\d+$/.test(i)),
   aplica: () => {
     if (MAC && cual() !== SERIE) app.dock?.setIcon(nativeImage.createFromPath(archivo()));
+    if (MAC && !web) delDock();
     // Al instalar otra versión, los accesos directos vuelven a ser los de serie. Se mira después de abrir, para no retrasarlo.
     // Y al cerrar, por si se ha anclado mientras estaba abierto: Windows le pone el del programa.
     if (WINDOWS && !web) {

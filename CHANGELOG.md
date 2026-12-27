@@ -29,7 +29,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 
 ### Aplicación
 
-- El icono elegido se conserva al cerrar Ruster en Linux y Windows. En Mac, el Dock sigue enseñando el de siempre (#4).
+- El icono elegido se conserva al cerrar Ruster, también en el Dock de Mac (#4).
 
 ### Se sabe que falla
 
