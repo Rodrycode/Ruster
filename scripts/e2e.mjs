@@ -49,6 +49,7 @@ export const GRUPOS = [
   'address-menu',
   'private-suggestions',
   'startup-modes',
+  'startup-default',
   'streaming-ads',
   'updates',
 ];
