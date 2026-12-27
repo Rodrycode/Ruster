@@ -147,8 +147,27 @@ const ORDENES = {
     return texto(estado(p));
   },
 };
+/// La primera vez se pregunta: viene activado y otro programa del equipo podría llamar a esta puerta. Si llegan varias órdenes, una sola pregunta.
+let preguntando;
+const primera = () =>
+  (preguntando ||= (async () => {
+    const v = visibles().at(-1);
+    if (!v?.actual)
+      throw Error('Ruster no tiene ninguna ventana normal abierta, y antes tiene que dar permiso el usuario.');
+    await G.confirma(
+      { v, p: v.actual },
+      'usar el navegador',
+      'Podrá ver y manejar tus pestañas, con las cuentas en las que hayas entrado. Nunca las privadas. Solo se pregunta esta vez, y se apaga en Ajustes.',
+    );
+    D.datos().claudeVisto = true;
+    D.guardar();
+  })().finally(() => (preguntando = null)));
 async function atender({ orden, datos: d }) {
   permitido();
+  if (!D.datos().claudeVisto) {
+    await primera();
+    permitido();
+  }
   d ||= {};
   if (orden === 'pestanas')
     return texto(
