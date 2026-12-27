@@ -1111,6 +1111,7 @@
   "passkeys.nota": "They’re only on this computer, encrypted with your PIN and your keyring. Ruster never sends them anywhere.",
   "passkeys.pinCorto": "Use at least {n} letters or digits.",
   "passkeys.pinMal": "That’s not the PIN.",
+  "passkeys.sinLlavero": "Your computer’s keyring isn’t responding. Unlock it and try again.",
   "passkeys.sinNombre": "No name",
   "pdf.abrirCarpeta": "Open folder",
   "pdf.ahiNo": "Can’t save there",

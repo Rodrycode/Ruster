@@ -3,7 +3,7 @@
 const { WebContentsView } = require('electron');
 const P = require('../network/proxy'),
   S = require('./shared');
-const { PREF, deWC } = S;
+const { PREF, deWC, CALLA } = S;
 
 module.exports = Base =>
   class Panel extends Base {
@@ -76,9 +76,12 @@ module.exports = Base =>
           datos,
           sigue,
           fin: r => {
+            const v = deWC.get(p.vista?.webContents)?.v;
+            // La página puede quitarla mientras se escribe el PIN: que no le llegue lo que falta.
+            if (tipo === 'pin-passkey' && v?.enPanel === x) v.calla = Date.now() + CALLA;
             p.pedidos = p.pedidos.filter(y => y !== x);
             s(r);
-            deWC.get(p.vista?.webContents)?.v.muestra();
+            v?.muestra();
           },
         };
         p.pedidos.push(x);

@@ -7,6 +7,7 @@ const D = require('../storage/data'),
   X = require('../shield/broken-site'),
   { sincera } = require('../network/learned-sites'),
   { deWC } = require('./window'),
+  { origenDe } = require('./shared'),
   { sinDecidir } = require('./permissions'),
   { t } = require('../i18n');
 const arriba = e => {
@@ -105,7 +106,7 @@ ipcMain.on('fraude-pide', (e, x) => {
 });
 ipcMain.on('clave-usada', async (e, x) => {
   const y = deWC.get(e.sender),
-    o = D.origen(e.senderFrame?.url || ''),
+    o = origenDe(e.senderFrame),
     u = String(x.u),
     p = String(x.p);
   if (

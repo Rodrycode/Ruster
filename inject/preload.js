@@ -205,6 +205,37 @@ if (location.protocol === 'ruster:') {
   // Contraseñas. Se rellenan al entrar en el campo, no solas: así un guion colado en la página no puede leerlas.
   if (window === top) {
     const visible = i => i && !i.disabled && !i.readOnly && i.getClientRects().length > 0;
+    /// Solo los campos que se ven: hay webs que esconden otros para llevarse más datos.
+    const seVe = i => {
+      if (!visible(i) && !(i.matches('select') && !i.disabled && i.getClientRects().length)) return false;
+      if (i.checkVisibility && !i.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+      const r = i.getBoundingClientRect(),
+        x = r.left + scrollX,
+        y = r.top + scrollY;
+      if (r.width < 12 || r.height < 8 || x + r.width <= 0 || y + r.height <= 0) return false;
+      if (x >= Math.max(document.documentElement.scrollWidth, innerWidth)) return false;
+      let opaco = 1;
+      for (let e = i; e; e = e.parentElement) {
+        const s = getComputedStyle(e),
+          c = e.getBoundingClientRect();
+        opaco *= +s.opacity * +(/opacity\(([\d.]+)\)/.exec(s.filter)?.[1] ?? 1);
+        if (opaco < 0.1 || /inset\((50|100)%|circle\(0|polygon\(0(px|%)? 0(px|%)?, 0(px|%)? 0/.test(s.clipPath))
+          return false;
+        if (s.position === 'absolute' && /^rect\((0|1)px,? (0|1)px,? (0|1)px,? (0|1)px\)$/.test(s.clip)) return false;
+        if (
+          e === i ||
+          e === document.body ||
+          e === document.documentElement ||
+          s.display === 'contents' ||
+          s.overflow === 'visible'
+        )
+          continue;
+        // Metido en una caja que lo recorta entero. Si se puede llegar a él moviéndola, se ve.
+        const cabe = r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom;
+        if (c.width < 12 || c.height < 8 || (!cabe && /hidden|clip/.test(s.overflow))) return false;
+      }
+      return true;
+    };
     const claveDe = f => [...(f || document).querySelectorAll('input[type=password]')].filter(visible);
     const usuarioDe = c => {
       const l = [...(c?.form || document).querySelectorAll('input')].filter(
@@ -307,9 +338,29 @@ if (location.protocol === 'ruster:') {
     // Algunas webs registran sin enviar un formulario: que no se pierda la que nadie ha visto.
     addEventListener('pagehide', () => generada && guarda());
     const hechos = new WeakSet();
-    let ultimo = null;
+    let ultimo = null,
+      pulsada = null, // El campo en el que se acaba de pulsar.
+      tab = null;
+    /// ¿Ha llegado aquí el usuario, y no un guion de la página que mueve el foco? Con el tabulador, el foco cambia cuando la tecla ya ha pasado
+    /// por toda la página; si aún la está mirando, es la página quien lo mueve.
+    const directo = i => {
+      const si = pulsada === i || (!!tab && !tab.defaultPrevented && tab.eventPhase === 0);
+      tab = null;
+      return si;
+    };
+    const suelta = f => setTimeout(f, 0);
+    addEventListener(
+      'keydown',
+      e => {
+        if (!e.isTrusted || e.key !== 'Tab') return;
+        tab = e;
+        suelta(() => tab === e && (tab = null));
+      },
+      true,
+    );
     const rellena = async e => {
-      const i = e.target;
+      const i = e.target,
+        suyo = directo(i);
       if (!e.isTrusted || !i.matches?.('input,textarea') || hechos.has(i)) return;
       // Al volver a la ventana el foco vuelve solo: la lista que ya ha salido no sale otra vez.
       if (e.type === 'focusin' && ultimo === i) return;
@@ -324,12 +375,13 @@ if (location.protocol === 'ruster:') {
         (c && nuevasDe(c).length)
       )
         return direcciones(i);
+      if (!seVe(i)) return;
       const pone = k => {
         hechos.add(i);
-        if (u && !u.value) pon(u, k.u);
-        if (c && !c.value) pon(c, k.p);
+        if (u && !u.value && seVe(u)) pon(u, k.u);
+        if (c && !c.value && seVe(c)) pon(c, k.p);
       };
-      const k = await ipcRenderer.invoke('clave-pide', u?.value || '', ancla(i), espera.nueva(i, pone));
+      const k = await ipcRenderer.invoke('clave-pide', u?.value || '', ancla(i), espera.nueva(i, pone), suyo);
       if (k?.p) pone(k);
       else if (!k && i.type !== 'password') direcciones(i);
     };
@@ -341,6 +393,8 @@ if (location.protocol === 'ruster:') {
       e => {
         if (e.button) return;
         ultimo = null;
+        if (e.isTrusted) pulsada = e.target;
+        suelta(() => (pulsada = null));
         if (e.target === document.activeElement) rellena(e);
       },
       true,

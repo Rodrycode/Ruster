@@ -7,6 +7,7 @@ const S = {
   MAC: process.platform === 'darwin',
   LINUX: process.platform === 'linux',
   INICIO: 'ruster://inicio/',
+  CALLA: 700, // Lo que hay que estar sin teclear, en milisegundos, para que las teclas vuelvan a la página tras escribir un PIN.
   /// Todas las abiertas, en el orden en que se abrieron.
   ventanas: new Set(),
   /// De los contenidos de una vista, a su ventana y su pestaña.
@@ -26,6 +27,17 @@ const S = {
   esInterna: u => u.startsWith('ruster://'),
   /// Las que solo llevan lo de Ruster. La de lectura enseña lo de una web, y cuenta como una web para todo lo que se pueda pedir.
   deFiar: u => u.startsWith('ruster://') && !u.startsWith('ruster://lectura/'),
+  /// El origen de un marco, si de verdad es el de su dirección: uno aislado (sandbox) tiene la dirección de la web, pero no es ella. Con un
+  /// certificado que el usuario ha dado por bueno no se sabe quién contesta, así que tampoco cuenta.
+  origenDe(f) {
+    try {
+      const u = new URL(f.url);
+      if (!/^https?:$/.test(u.protocol) || f.origin !== u.origin) return '';
+      return S.Ventana?.confiadas.has(u.hostname.replace(/^www\./, '')) ? '' : u.origin;
+    } catch {
+      return '';
+    }
+  },
   todas: () => {
     for (const v of S.ventanas) v.pinta();
   },

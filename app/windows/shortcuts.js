@@ -11,6 +11,10 @@ module.exports = Base =>
     teclas(wc) {
       wc.on('before-input-event', (e, i) => {
         const v = deWC.get(wc)?.v || this;
+        if (wc === v.wc && Date.now() < v.calla) {
+          v.calla = Date.now() + S.CALLA;
+          return e.preventDefault();
+        }
         if (wc === v.wc && F.tecla(v, i)) return e.preventDefault();
         if (i.type !== 'keyDown') return;
         const c = MAC ? i.meta : i.control,
