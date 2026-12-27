@@ -24,6 +24,8 @@ const S = {
   },
   PREF_UI: { preload: path.join(__dirname, '../ui/preload-ui.js'), sandbox: true, contextIsolation: true },
   esInterna: u => u.startsWith('ruster://'),
+  /// Las que solo llevan lo de Ruster. La de lectura enseña lo de una web, y cuenta como una web para todo lo que se pueda pedir.
+  deFiar: u => u.startsWith('ruster://') && !u.startsWith('ruster://lectura/'),
   todas: () => {
     for (const v of S.ventanas) v.pinta();
   },

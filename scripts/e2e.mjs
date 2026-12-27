@@ -20,6 +20,7 @@ export const GRUPOS = [
   'side-panels',
   'side-shortcuts',
   'internal-pages',
+  'reading-mode',
   'theme',
   'home-columns',
   'home-saving',

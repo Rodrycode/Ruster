@@ -6,6 +6,7 @@ const B = require('../downloads/media-download'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
   W = require('../windows/floating-video'),
+  J = require('../reading/reader'),
   K = require('../storage/clipboard'),
   Q = require('../storage/clear-data'),
   G = require('../downloads/downloads'),
@@ -165,6 +166,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     'cierra-lateral': () => v.cierraLateral(),
     bajar: () => (v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' })),
     flotante: () => W.cambia(v.actual),
+    lectura: () => J.cambia(v),
     avanzada: () => {
       avanzada(v);
     },

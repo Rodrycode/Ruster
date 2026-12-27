@@ -18,6 +18,7 @@ export default [
       'app/preload.js',
       'app/downloads/webtorrent.js',
       'app/extensions/generated/',
+      'app/reading/readability/',
       '**/node_modules/',
       '**/target/',
       'dist/',
@@ -57,6 +58,8 @@ export default [
     files: [
       'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,download-rows,drawings,field-menu}.js',
       'app/claude/page-control.js',
+      'app/reading/extract.js',
+      'app/pages/reader.js',
     ],
     languageOptions: {
       sourceType: 'script',
@@ -79,7 +82,7 @@ export default [
   // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.
   {
     files: ['app/pages/**/*.js'],
-    ignores: ['app/pages/{serve,handlers,home-handlers}.js', 'app/pages/home/'],
+    ignores: ['app/pages/{serve,handlers,home-handlers,reader}.js', 'app/pages/home/'],
     languageOptions: {
       sourceType: 'script',
       globals: {

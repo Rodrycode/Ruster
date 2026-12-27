@@ -61,6 +61,7 @@ const PORDEFECTO = {
   tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
   ladoPestanas: 'arriba', // O «izquierda», en una columna.
   anchoPestanas: 220,
+  lectura: null, // Letra, ancho y colores del modo lectura: reading/reader.js.
   pestanasContraidas: false,
   mayores: false,
   listaMayores: null,

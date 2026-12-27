@@ -12,12 +12,15 @@ const D = require('../storage/data'),
   { icono } = require('./favicons'),
   { dominio } = require('../storage/domain'),
   { guardaSesion } = require('./saved-session');
-const { deWC, esInterna } = S;
-const F = require('./floating-video');
+const { deFiar, deWC, esInterna } = S;
+const F = require('./floating-video'),
+  J = require('../reading/reader'),
+  { LECTURA, original } = require('../reading/address');
 
-/// La dirección de lo que se ve. La página de error lleva dentro la que ha fallado, y solo vale si es de una web: lo demás («javascript:»)
+/// La dirección de lo que se ve. La de lectura es la de su web. La página de error lleva dentro la que ha fallado, y solo vale si es de una web: lo demás («javascript:»)
 /// se ejecutaría con los permisos de las páginas de Ruster al pulsar «Reintentar».
 const asentada = u => {
+  if (u.startsWith(LECTURA)) return original(u) || u;
   if (!u.startsWith('ruster://error/')) return u;
   const x = new URL(u).searchParams.get('u') || '';
   return D.origen(x) ? x : u;
@@ -38,6 +41,7 @@ module.exports = Base =>
         p.url = asentada(u);
         if (nueva) {
           mia().ponFondo(p, u);
+          p.articulo = false;
           if (mia().actual === p) mia().cierraPanel(['avanzada', 'guardar']);
           p.quitados = p.yendo?.quitados || 0;
           p.cortados = p.yendo?.cortados || 0;
@@ -61,6 +65,7 @@ module.exports = Base =>
           D.visita(u, wc.getTitle());
           S.inicios();
         }
+        J.mira(mia(), p);
         guardaSesion();
         pinta();
       };
@@ -115,6 +120,7 @@ module.exports = Base =>
           pinta();
         }
       };
+      wc.on('dom-ready', () => J.mira(mia(), p));
       wc.on('did-stop-loading', () => {
         p.cargando = false;
         p.asienta();
@@ -129,6 +135,7 @@ module.exports = Base =>
           p.sinIcono = true;
           pinta();
         }, 400);
+        J.mira(mia(), p);
         S.Ventana.alParar?.(mia(), p);
         N.mira(mia(), p);
         L.mira(mia(), p).catch(e => console.error('Cómo presentarse:', e.message));
@@ -182,7 +189,7 @@ module.exports = Base =>
           if (Date.now() - p.gesto < 10000) S.Ventana.magnet?.(mia(), e.url);
           return;
         }
-        if (esInterna(e.url) && !(e.frame?.url || '').startsWith('ruster://')) e.preventDefault();
+        if (esInterna(e.url) && !deFiar(e.frame?.url || '')) e.preventDefault();
       });
       // Tampoco si es el servidor el que lo manda: eso no pasa por el aviso de arriba.
       wc.on('will-redirect', e => {
@@ -208,7 +215,7 @@ module.exports = Base =>
         if (/^(mouseDown|mouseUp|keyDown|rawKeyDown|gestureTap|touchEnd)$/.test(i.type)) p.gesto = Date.now();
       });
       wc.setWindowOpenHandler(d => {
-        if (esInterna(d.url) && !esInterna(wc.getURL())) return { action: 'deny' };
+        if (esInterna(d.url) && !deFiar(wc.getURL())) return { action: 'deny' };
         const v = mia();
         if (/^magnet:/i.test(d.url)) {
           if (Date.now() - p.gesto < 10000) S.Ventana.magnet?.(v, d.url);

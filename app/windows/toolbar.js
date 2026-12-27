@@ -7,6 +7,8 @@ const D = require('../storage/data'),
   T = require('../network/tor'),
   R = require('../network/vpn'),
   S = require('./shared'),
+  J = require('../reading/reader'),
+  { deLectura } = require('../reading/address'),
   Z = require('../extensions/extensions'),
   { iconoDe } = require('./favicons');
 const { INICIO, ventanas } = S;
@@ -94,6 +96,7 @@ module.exports = Base =>
         web: this.web && (p?.titulo || this.web.nombre),
         bajar: !this.emergente && S.Ventana.bajable(p?.url || '', false, p),
         flotante: this.emergente ? '' : F.estado(p),
+        lectura: J.enLectura(p) ? 'dentro' : p?.articulo ? 'si' : '',
         escudo: E.encendido(p?.url || ''),
         quitados: p?.quitados || 0,
         listas: E.avisoListas(),
@@ -117,10 +120,10 @@ module.exports = Base =>
       const x = R.ficha();
       return x && { pais: x.nombre, propia: x.propia, estado: x.estado };
     }
-    /// ¿Lo que se ve es ya la dirección que se enseña? En la página de error, no.
+    /// ¿Lo que se ve es ya la dirección que se enseña? En la página de error, no. En modo lectura es lo que se sacó de ella.
     llegada(p) {
       const wc = p.vista?.webContents;
-      return !!wc && !wc.isDestroyed() && wc.getURL() === p.url;
+      return !!wc && !wc.isDestroyed() && [p.url, deLectura(p.url)].includes(wc.getURL());
     }
     avisada(p) {
       return S.Ventana.confiadas.has(D.huesped(p.url));
@@ -175,7 +178,8 @@ module.exports = Base =>
           t = Date.now();
         p.recargada = { url: p.url, t, n: r?.url === p.url && t - r.t < 60e3 ? r.n + 1 : 1 };
       }
-      if (wc.getURL().startsWith('ruster://error/')) this.carga(this.actual, this.actual.url);
+      if (wc.getURL().startsWith('ruster://error/') || J.enLectura(this.actual))
+        this.carga(this.actual, this.actual.url);
       else todo ? wc.reloadIgnoringCache() : wc.reload();
     }
     /// Con el inicio tradicional las columnas no se ven: la estrella habla solo de los marcadores.

@@ -6,6 +6,7 @@ const { Menu, app, dialog, shell } = require('electron'),
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   F = require('./floating-video'),
+  J = require('../reading/reader'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -181,6 +182,15 @@ module.exports = Base =>
           },
           { label: 'Recargar', click: () => this.recarga() },
           { type: 'separator' },
+          ...(J.enLectura(p) || p.articulo
+            ? [
+                {
+                  label: J.enLectura(p) ? 'Salir del modo lectura' : 'Modo lectura',
+                  click: () => J.cambia(this, p),
+                },
+                { type: 'separator' },
+              ]
+            : []),
           { label: 'Guardar como…', click: () => this.guardaPagina() },
           { label: 'Imprimir…', click: () => wc.print() },
           {
@@ -282,7 +292,10 @@ module.exports = Base =>
     menuPestana(p) {
       const otras = [...ventanas].filter(v => v !== this && v.privada === this.privada && !v.emergente);
       Menu.buildFromTemplate([
-        { label: 'Recargar', click: () => p.vista?.webContents.reload() },
+        {
+          label: 'Recargar',
+          click: () => (J.enLectura(p) ? this.carga(p, p.url) : p.vista?.webContents.reload()),
+        },
         { label: 'Duplicar', click: () => this.nueva(p.url, { tras: p }) },
         ...this.menuDeGrupos(p),
         {
@@ -350,6 +363,11 @@ module.exports = Base =>
         { texto: 'Zoom', zoom: this.porciento() },
         a('Pantalla completa', MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
         a('Buscar en la página…', 'CmdOrCtrl+F', () => this.abre('buscar')),
+        ...(J.enLectura(this.actual) || this.actual?.articulo
+          ? [
+              a('Modo lectura', MAC ? 'Alt+Cmd+R' : 'Alt+R', () => J.cambia(this), { si: J.enLectura(this.actual) }),
+            ]
+          : []),
         ...(F.estado(this.actual)
           ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]
           : []),

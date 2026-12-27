@@ -7,13 +7,23 @@ const mundo = (func, args = []) => {
     console.warn(e);
   }
 };
-if (location.protocol === 'ruster:') {
-  contextBridge.exposeInMainWorld('ruster', {
-    di: (o, x) => ipcRenderer.invoke('pagina', o, x),
-    oye: f => {
-      ipcRenderer.on('pagina', (_, d) => f(d));
-    },
+// Lo que pide el modo lectura (app/reading/reader.js), en otro mundo aparte. Desde fuera, el motor espera a que cargue hasta la última imagen.
+if (window === top)
+  ipcRenderer.on('dentro', (_, id, code) => {
+    const fin = r => ipcRenderer.send('dentro', id, r);
+    webFrame.executeJavaScriptInIsolatedWorld(4243, [{ code }]).then(fin, () => fin(null));
   });
+if (location.protocol === 'ruster:') {
+  // El modo lectura enseña lo de una web: solo tiene lo suyo, y nada de los ajustes.
+  if (location.hostname === 'lectura')
+    contextBridge.exposeInMainWorld('ruster', { lectura: (o, x) => ipcRenderer.invoke('lectura', o, x) });
+  else
+    contextBridge.exposeInMainWorld('ruster', {
+      di: (o, x) => ipcRenderer.invoke('pagina', o, x),
+      oye: f => {
+        ipcRenderer.on('pagina', (_, d) => f(d));
+      },
+    });
 } else if (/^https?:$/.test(location.protocol)) {
   const huesped = location.hostname;
   // Los retoques de las listas, antes que el código de la página. Así no los frena la política de seguridad de la web.

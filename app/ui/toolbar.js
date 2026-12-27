@@ -24,6 +24,8 @@ const altavoz = m => {
 };
 document.body.classList.add(...location.hash.slice(1).split(',').filter(Boolean));
 for (const b of document.querySelectorAll('[data-o]')) b.onclick = () => di(b.dataset.o);
+// Va dentro de la casilla: si se quedara con el foco, parecería que se está escribiendo.
+$('lectura').onmousedown = v => v.preventDefault();
 $('nueva').onclick = () => di('nueva');
 $('menu').onclick = () => di('menu');
 const u = $('u'),
@@ -86,6 +88,9 @@ ruster.oye('estado', d => {
   $('flotante').classList.toggle('hay', !!d.flotante);
   $('flotante').classList.toggle('si', d.flotante === 'flota');
   $('flotante').title = d.flotante === 'flota' ? 'Devolver el vídeo a la página' : 'Vídeo flotante';
+  $('lectura').hidden = !d.lectura;
+  $('lectura').classList.toggle('si', d.lectura === 'dentro');
+  $('lectura').title = d.lectura === 'dentro' ? 'Volver a la página' : 'Modo lectura';
   $('atras').disabled = !d.atras;
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);
