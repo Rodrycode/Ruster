@@ -150,6 +150,39 @@ app.whenReady().then(async () => {
     await foto(v, 'descargas-' + tema, { corte: v.panel.getBounds(), ancho: 1140, calidad: 0.9, solo: true });
     cierra();
   }
+  // La VPN, encendida sin llegar a conectarse: el botón de la barra en verde y la lista de países.
+  const X = process.mainModule.require(process.env.APP + '/network/vpn.js');
+  X.ficha = () => ({ pais: 'nl', nombre: 'Países Bajos', propia: false, estado: 'listo' });
+  const paises = l => l.map(([pais, ms]) => ({ pais, ms, fallos: 0 }));
+  Object.assign(D.datos(), {
+    vpnFavoritos: ['nl', 'de'],
+    paises: {
+      cuando: new Date(2026, 11, 27, 12).getTime(),
+      probados: 20,
+      lista: paises([
+        ...[
+          ['nl', 610],
+          ['de', 640],
+          ['ch', 720],
+          ['fr', 780],
+        ],
+        ...[
+          ['se', 850],
+          ['at', 910],
+          ['us', 1240],
+          ['ca', 1310],
+        ],
+      ]),
+    },
+  });
+  for (const tema of ['claro', 'oscuro']) {
+    nativeTheme.themeSource = tema === 'claro' ? 'light' : 'dark';
+    await ve(v, 'ruster://ajustes/#seguridad');
+    v.pinta();
+    await dor(700);
+    await foto(v, 'vpn-' + tema, { corte: { x: 0, y: 0, width: 1280, height: 620 }, ancho: 1600 });
+  }
+  X.ficha = () => null;
   nativeTheme.themeSource = 'light';
   V.conTor();
   await dor(1500);

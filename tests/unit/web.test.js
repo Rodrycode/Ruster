@@ -41,3 +41,7 @@ test('sin ninguna publicada lo dice, y no hay enlaces rotos', async () => {
   assert.match(lista, /Todavía no hay ninguna versión publicada/);
   assert.doesNotMatch(boton + lista, /Descargar Ruster|undefined|null/);
 });
+test('la landing no lleva ninguna versión escrita a mano', () => {
+  const t = require('node:fs').readFileSync(`${__dirname}/../../web/index.html`, 'utf8');
+  assert.doesNotMatch(t, /releases\/(tag|download)\/|Ruster-\d|Versión \d/);
+});
