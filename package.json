@@ -21,6 +21,8 @@
     "test:e2e": "node scripts/e2e.mjs",
     "format": "prettier --write --log-level warn .",
     "lint": "prettier --check --log-level warn . && eslint .",
+    "build:web": "node scripts/web.mjs",
+    "web:screens": "node scripts/web-screens.mjs",
     "build:installers": "node scripts/installers.mjs",
     "docker": "node scripts/docker.mjs",
     "release:key": "node scripts/release-key.mjs",

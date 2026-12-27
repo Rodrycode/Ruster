@@ -24,7 +24,9 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 **Privacidad**
 
 - **Escudo** contra anuncios, rastreadores y avisos de cookies. Se puede apagar en cada web y sus listas se actualizan solas una vez al día.
-- **Ventanas de incógnito** y **ventanas con Tor**. Si Tor se cae, esas ventanas se quedan sin red: no salen por la conexión normal.
+- **Ventanas de incógnito** y **ventanas con Tor**. Si Tor se cae, esas ventanas se quedan sin red: no salen por la conexión normal. En *Ajustes* > *General* se elige cuál sale al abrir Ruster: normal, de incógnito o con Tor.
+- **Navegar desde otro país**, gratis y sin cuenta, por la red Tor: en *Ajustes* > *Seguridad* hay una lista que se comprueba, se ordena y quita sola los países que no responden.
+- En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
 
@@ -214,6 +216,8 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 | Windows | `%APPDATA%\Ruster` |
 | Mac | `~/Library/Application Support/Ruster` |
 
+Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
+
 Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda.
 
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
@@ -282,6 +286,8 @@ Según lo que vayas a hacer, puede que necesites algo más:
 | `npm run build:shield` | Compila el escudo |
 | `npm run build:lists` | Pone al día las listas de serie del escudo |
 | `npm run build:installers` | Crea los instaladores |
+| `npm run build:web` | Monta la landing en `dist/web`. Con `-- --serve` la abre en `localhost:4173`, y con `--draft` enseña también una versión en borrador |
+| `npm run web:screens` | Vuelve a hacer las capturas de la landing |
 | `npm run docker -- ORDEN` | Ejecuta algo dentro del contenedor |
 | `npm run release:key` | Crea la clave con la que se firman las versiones. Una sola vez |
 | `npm run release:sign` | Firma los instaladores del borrador |
@@ -310,6 +316,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `packaging/` | Los instaladores |
 | `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapt.py` lo aplica a una copia de `app/` |
 | `mobile/` | Las aplicaciones de Android y iPhone, con [su propio README](mobile/README.md) |
+| `web/` | La landing. Las descargas las rellena `scripts/web.mjs` con la última versión publicada, y GitHub la sube sola al publicar otra |
 | `tests/` | Las pruebas: `e2e/` maneja Ruster con Playwright, `unit/` comprueba piezas sueltas, `smoke/` mira que se abra y `fixtures/` lleva los vídeos de ejemplo |
 
 **Archivos generados, que no se editan a mano:**
@@ -384,15 +391,15 @@ npm run build:installers -- iphone
 
 Quedan en `dist/`, que Git no guarda. Están `linux`, `windows`, `windows7`, `mac-arm64`, `mac-x64`, `android` e `iphone`. Se crean dentro del contenedor desde cualquier sistema, salvo el de iPhone en un Mac, que usa su Xcode. La primera vez tarda bastante, porque baja los motores y compila un FFmpeg para Windows 7. Lo propio de los móviles, como la clave de firma, está en [`mobile/README.md`](mobile/README.md).
 
-La versión se cambia en `app/package.json`, y tiene que ser de tres números (`X.Y.Z`), sin añadidos como `-beta`: el instalador de Windows no los admite.
+Lo resuelto en cada versión se apunta en [`CHANGELOG.md`](CHANGELOG.md), con su incidencia. La versión se cambia en `app/package.json`, y tiene que ser de tres números (`X.Y.Z`), sin añadidos como `-beta`: el instalador de Windows no los admite.
 
 Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo número con funciones nuevas y el tercero con arreglos. La 0.5.0 es la que sigue a la 1.3.5; la numeración se bajó porque aún no es una versión estable.
 
 ### Publicar una versión
 
-1. Sube una etiqueta con esa misma versión (`v0.8.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+1. Sube una etiqueta con esa misma versión (`v0.8.1`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
 2. Añade los de móvil a mano.
-3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.0` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.1` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
 4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
 
 **La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
@@ -417,7 +424,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.8.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.8.1 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 

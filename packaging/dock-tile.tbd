@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ x86_64-macos, arm64-macos ]
+install-name: '/usr/lib/libobjc.A.dylib'
+exports:
+  - targets: [ x86_64-macos, arm64-macos ]
+    symbols: [ _objc_getClass, _objc_getProtocol, _objc_allocateClassPair, _objc_registerClassPair, _objc_msgSend, _sel_registerName, _class_addMethod, _class_addProtocol ]
+...

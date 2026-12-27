@@ -69,7 +69,7 @@ ruster.oye('estado', d => {
   if (d.tor !== null)
     $('privada').textContent =
       d.tor === 'listo'
-        ? 'Tor conectado'
+        ? 'Tor conectado' + (d.torPais ? ': ' + d.torPais : '')
         : d.tor === 'mal' || !d.tor
           ? 'Tor sin conexión'
           : d.tor === 'bajando'

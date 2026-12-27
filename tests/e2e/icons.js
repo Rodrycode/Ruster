@@ -122,6 +122,67 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, foto, tam, va }) => {
     await R(() => process.mainModule.require(process.env.APP + '/windows/appearance.js').pon('2'));
     ok('y el de serie lo quita', !fs.existsSync(f));
   }
+  // Con Ruster cerrado manda lo que queda en disco. Se abre otro de verdad con una copia de los datos, como tras cerrar este.
+  if (process.platform === 'linux') {
+    const f = process.env.XDG_DATA_HOME + '/icons/hicolor/scalable/apps/com.yuanxrodry.ruster.svg',
+      lee = () => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''),
+      copia = process.env.DATA_DIR + '-otra-vez',
+      reabre = async () => {
+        await R(() => R.D.ya());
+        fs.rmSync(copia, { recursive: true, force: true });
+        fs.mkdirSync(copia, { recursive: true });
+        for (const n of ['datos.json', 'icono-mio.png'])
+          if (fs.existsSync(`${process.env.DATA_DIR}/${n}`))
+            fs.copyFileSync(`${process.env.DATA_DIR}/${n}`, `${copia}/${n}`);
+        const b = await require('playwright-core')._electron.launch({
+          executablePath: process.env.ELECTRON,
+          args: [
+            '--ozone-platform=x11',
+            process.env.LEGACY_ENGINE ? '--in-process-gpu' : '--disable-gpu',
+            __dirname + '/launch.js',
+          ],
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined, DATA_DIR: copia },
+        });
+        await b.firstWindow();
+        await dor(800);
+        b.process().kill();
+        await new Promise(z =>
+          (b.process().exitCode ?? b.process().signalCode) !== null ? z() : b.process().once('exit', z),
+        );
+        fs.rmSync(copia, { recursive: true, force: true });
+      },
+      A = (que, x) =>
+        R((_, [q, x]) => process.mainModule.require(process.env.APP + '/windows/appearance.js')[q](x), [que, x]);
+    await A('pon', '5');
+    const cinco = lee();
+    await reabre();
+    ok('al cerrar y abrir sigue el elegido', cinco.includes('<svg') && lee() === cinco);
+    fs.rmSync(f);
+    await reabre();
+    ok('si falta, vuelve al abrir', lee() === cinco);
+    await A('usa', process.env.APP + '/icons/7.png');
+    const mio = lee();
+    fs.rmSync(f);
+    await reabre();
+    ok('una imagen propia también', mio.includes('data:image/png;base64,') && lee() === mio);
+    await A('pon', '2');
+    await reabre();
+    ok('volver al de serie no deja nada', !lee());
+  }
+  // El icono para los accesos directos de Windows, hecho con el motor de verdad.
+  const tamanos = await R(({ nativeImage }) => {
+    const r = process.mainModule.require,
+      b = r(process.env.APP + '/windows/shortcut-icon.js').ico(
+        nativeImage.createFromPath(process.env.APP + '/icons/5.png'),
+      );
+    return Array.from({ length: b.readUInt16LE(4) }, (_, i) => {
+      const o = 6 + 16 * i,
+        en = b.readUInt32LE(o + 12),
+        t = nativeImage.createFromBuffer(b.subarray(en, en + b.readUInt32LE(o + 8))).getSize();
+      return t.width === (b[o] || 256) && t.height === t.width ? t.width : 'mal';
+    });
+  });
+  ok('el .ico lleva todos los tamaños', tamanos.join() === '256,128,64,48,32,24,16', tamanos);
   s.closeAllConnections();
   s.close();
 });

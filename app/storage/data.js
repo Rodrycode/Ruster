@@ -33,6 +33,8 @@ const PORDEFECTO = {
   conEscudo: [],
   permisos: {},
   sinClaves: [],
+  sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
+  paises: null, // Desde qué países se puede navegar y cuándo se comprobó: network/countries.js.
   ventana: null,
   claudeManda: true,
   listasSolas: true,
@@ -43,6 +45,7 @@ const PORDEFECTO = {
   gestor: '',
   icono: '2',
   tema: 'sistema', // O «claro», u «oscuro».
+  formaAbrir: 'normal', // La ventana que sale al abrir Ruster. O «incognito», o «tor».
   tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
   ladoPestanas: 'arriba', // O «izquierda», en una columna.
   anchoPestanas: 220,
@@ -205,6 +208,9 @@ function olvidaReservadas() {
     n += d[k].length - l.length;
     d[k] = l;
   }
+  const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
+  n += d.sinceras.length - l.length;
+  d.sinceras = l;
   return n;
 }
 

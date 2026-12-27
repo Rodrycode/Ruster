@@ -10,8 +10,11 @@ const A = require('../windows/appearance'),
   E = require('../shield/shield'),
   G = require('../downloads/downloads'),
   K = require('../storage/clipboard'),
+  L = require('../network/learned-sites'),
   N = require('../updates/updates'),
+  O = require('../network/countries'),
   P = require('../network/proxy'),
+  T = require('../network/tor'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
@@ -109,6 +112,7 @@ const ORDENES = {
       barra,
       buscador,
       restaurar,
+      formaAbrir,
       inicio,
       carpeta,
       carpetaTor,
@@ -150,6 +154,7 @@ const ORDENES = {
       barra,
       buscador,
       restaurar,
+      formaAbrir,
       inicio,
       preguntar,
       sinEscudo,
@@ -186,6 +191,7 @@ const ORDENES = {
     if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
     if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
+    if (x.k === 'formaAbrir' && ['normal', 'incognito', 'tor'].includes(x.v)) d.formaAbrir = x.v;
     if (x.k === 'tema' && tema.valido(x.v)) {
       d.tema = x.v;
       tema.aplica();
@@ -216,6 +222,13 @@ const ORDENES = {
     D.guardar();
   },
   proxy: x => P.cambia(x || {}),
+  paises: () => O.estado(),
+  'paises-comprueba': () => O.comprueba(),
+  'pais-abre': async c => {
+    if (!O.estado().lista.some(x => x.pais === c)) return;
+    await T.ponPais(c);
+    V.conTor();
+  },
   // La lista solo se entrega si el usuario ha dicho que es mayor de edad, y sus webs se abren aparte: sin historial y con Tor.
   mayores: () => {
     const d = D.datos();
@@ -352,6 +365,7 @@ const ORDENES = {
       D.datos().historial = [];
       previa.pestanas = [];
       for (const y of ventanas) if (!y.privada) y.cerradas = [];
+      L.olvida();
       C.olvidaVisitas();
       V.olvidaIconos();
     }
@@ -371,6 +385,12 @@ const ORDENES = {
   },
   reintenta: (_, { v }) => v.recarga(),
   volver: (_, { v }) => v.atras(),
+  /// Con Tor, una web que no tiene https y el usuario quiere ver igual.
+  'sin-cifrar': (u, { v, p }) => {
+    if (!v.tor || !T.cambiadas.has(u)) return;
+    T.sinCifrar.add(new URL(u).host);
+    v.carga(p, u.replace('https:', 'http:'));
+  },
   confiar: (u, { v, p }) => {
     const h = D.huesped(u);
     if (p.malCertificado === h) {

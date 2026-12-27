@@ -13,6 +13,7 @@ app.setName('Ruster');
 const { CHROME, nombra } = require('./network/user-agent');
 if (process.platform === 'win32') app.setAppUserModelId('com.yuanxrodry.ruster');
 app.commandLine.appendSwitch('lang', 'es');
+require('./network/languages').sinRepetir();
 // Los nombres que las webs piden por adelantado se consultan por la conexión normal aunque haya proxy o Tor: medido, y con esto no se piden.
 app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
 // Con NVIDIA en Linux, cada fotograma de vídeo fallaba al compartirse por memoria de la gráfica y había que repetirlo.
@@ -30,6 +31,7 @@ const AV = require('./downloads/media-finder'),
   B = require('./downloads/media-download'),
   C = require('./claude/browser-control'),
   G = require('./downloads/downloads'),
+  L = require('./network/learned-sites'),
   N = require('./updates/updates'),
   O = require('./downloads/torrent'),
   T = require('./network/tor'),
@@ -37,7 +39,7 @@ const AV = require('./downloads/media-finder'),
   previa = require('./storage/previous-session'),
   { abreCarpeta } = require('./downloads/folders'),
   { atajosDelSistema, menuDeMac } = require('./windows/app-menu'),
-  { abre, abreModo, direcciones, enfocada, modo } = require('./windows/open'),
+  { abre, abreModo, deSiempre, direcciones, enfocada, modo } = require('./windows/open'),
   { daPieza, pieza, prepara } = require('./network/session'),
   Z = require('./extensions/extensions'),
   { preguntaDefecto } = require('./windows/default-browser');
@@ -75,7 +77,7 @@ else {
   app.on('second-instance', (_, a, dir) => {
     const l = direcciones(a.map(x => (/^[\w-]+:|^--/.test(x) ? x : path.resolve(dir, x))));
     if (!web && modo(a)) return abreModo(modo(a), l);
-    if (!l.length && !web) new Ventana().nueva();
+    if (!l.length && !web) deSiempre() && !a.includes('--nueva') ? abreModo(deSiempre(), l) : new Ventana().nueva();
     else abre(l);
   });
   const pendientes = [];
@@ -107,7 +109,10 @@ else {
       abrirDescargas: v => G.bajadas.filter(b => b.de === (v?.privada || null)),
       alCerrarUltima: n => {
         G.alCerrar();
-        if (![...ventanas].some(v => v.privada)) E.olvida();
+        if (![...ventanas].some(v => v.privada)) {
+          E.olvida();
+          L.olvidaPrivadas();
+        }
         if (!n && saliendo) app.quit();
       },
     });
@@ -149,6 +154,7 @@ else {
     if (app.isPackaged) N.inicia();
     atajosDelSistema();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
+    if (deSiempre()) return abre(l);
     if ((N.vuelve() || D.datos().restaurar) && previa.pestanas.length && !l.length) {
       const v = new Ventana(),
         s = previa.pestanas;

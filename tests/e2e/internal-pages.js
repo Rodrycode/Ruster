@@ -178,6 +178,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       'Escudo',
       'Privacidad',
       'Acceso privado',
+      'Seguridad',
       'Conexión',
       'Traer mis cosas',
       'Acerca de',

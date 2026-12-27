@@ -19,6 +19,11 @@ i.update(CFBundleDisplayName='Ruster',CFBundleName='Ruster',CFBundleExecutable='
  CFBundleURLTypes=[{'CFBundleURLName':'Web','CFBundleTypeRole':'Viewer','CFBundleURLSchemes':['http','https']},{'CFBundleURLName':'Magnet','CFBundleTypeRole':'Viewer','LSHandlerRank':'Alternate','CFBundleURLSchemes':['magnet']}],
  CFBundleDocumentTypes=[{'CFBundleTypeName':'Página web','CFBundleTypeRole':'Viewer','LSHandlerRank':'Default','LSItemContentTypes':['public.html','public.xhtml']},{'CFBundleTypeName':'PDF','CFBundleTypeRole':'Viewer','LSHandlerRank':'Alternate','LSItemContentTypes':['com.adobe.pdf']},{'CFBundleTypeName':'Torrent','CFBundleTypeRole':'Viewer','LSHandlerRank':'Alternate','LSItemContentTypes':['org.bittorrent.torrent'],'CFBundleTypeExtensions':['torrent']}],
  NSCameraUsageDescription='Una web quiere usar la cámara.',NSMicrophoneUsageDescription='Una web quiere usar el micrófono.',NSAudioCaptureUsageDescription='Una web quiere compartir el sonido.',NSBluetoothAlwaysUsageDescription='Una web quiere usar Bluetooth.',NSBluetoothPeripheralUsageDescription='Una web quiere usar Bluetooth.',NSLocationUsageDescription='Una web quiere saber dónde estás.',NSLocationWhenInUseUsageDescription='Una web quiere saber dónde estás.')
+# El complemento que pinta el icono elegido en el Dock con Ruster cerrado: dock-tile.c. Lo carga el propio Dock.
+DOCK='Ruster.docktileplugin'; i['NSDockTilePlugIn']=DOCK; PD=C+'/PlugIns/'+DOCK+'/Contents'; os.makedirs(PD+'/MacOS'); ar='arm64' if 'arm64' in ORI else 'x86_64'; LL='/usr/lib/llvm-19/bin/'
+subprocess.run([LL+'clang',f'--target={ar}-apple-macos12','-c','-Os','-Wall','-Werror','-fvisibility=hidden','-o',T+'/dock.o',A+'/packaging/dock-tile.c'],check=True)
+subprocess.run([LL+'ld64.lld','-bundle','-arch',ar,'-platform_version','macos','12.0','12.0','-fixup_chains','-adhoc_codesign','-o',PD+'/MacOS/RusterDock',T+'/dock.o',A+'/packaging/dock-tile.tbd'],check=True); os.remove(T+'/dock.o')
+open(PD+'/Info.plist','wb').write(plistlib.dumps(dict(CFBundleIdentifier=ID+'.dock',CFBundleExecutable='RusterDock',CFBundleName='RusterDock',CFBundlePackageType='BNDL',NSPrincipalClass='RusterDock',CFBundleVersion=V,CFBundleShortVersionString=V,CFBundleInfoDictionaryVersion='6.0',LSMinimumSystemVersion='12.0')))
 open(C+'/Info.plist','wb').write(plistlib.dumps(i))
 for n in os.listdir(C+'/Frameworks'):
     f=C+'/Frameworks/'+n+'/Contents/Info.plist'
@@ -62,7 +67,7 @@ def paquete(d,ejec,info):
         for n in sorted(os.listdir(p)):
             a=p+'/'+n; r=os.path.relpath(a,d)
             if r=='_CodeSignature' or a==principal: continue
-            if os.path.isdir(a) and not os.path.islink(a) and n.endswith('.app'): x=plistlib.loads(lee(a+'/Contents/Info.plist')); f2[r]=anidada(paquete(a+'/Contents','MacOS/'+x['CFBundleExecutable'],a+'/Contents/Info.plist')); continue
+            if os.path.isdir(a) and not os.path.islink(a) and n.endswith(('.app','.docktileplugin')): x=plistlib.loads(lee(a+'/Contents/Info.plist')); f2[r]=anidada(paquete(a+'/Contents','MacOS/'+x['CFBundleExecutable'],a+'/Contents/Info.plist')); continue
             if os.path.isdir(a) and not os.path.islink(a) and n.endswith('.framework'): f2[r]=anidada(paquete(a+'/Versions/A',n[:-10],a+'/Versions/A/Resources/Info.plist')); continue
             if os.path.isdir(a) and not os.path.islink(a): anda(a); continue
             q=regla(R2,r)

@@ -36,6 +36,7 @@ export const GRUPOS = [
   'pdf',
   'window-closing',
   'browser-identity',
+  'learned-sites',
   'download-progress',
   'downloads',
   'torrents',
@@ -48,6 +49,9 @@ export const GRUPOS = [
   'address-menu',
   'private-suggestions',
   'startup-modes',
+  'startup-default',
+  'countries',
+  'tor-window',
   'streaming-ads',
   'updates',
 ];

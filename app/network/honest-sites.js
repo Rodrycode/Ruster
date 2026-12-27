@@ -1,8 +1,10 @@
 'use strict';
 // Webs a las que Ruster dice que es Electron. A las demás se presenta como Chrome a secas (user-agent.js).
-// Estas rechazan justo a quien dice ser Chrome sin serlo: la comprobación de Cloudflare lo toma por un robot, y el acceso de Google, por un navegador que no es seguro.
-// Es la única lista: la usan la cabecera (session.js) y navigator.userAgent (inject/preload.js), que tienen que decir lo mismo.
-const SINCERAS = new Set(['challenges.cloudflare.com', 'accounts.google.com']);
+// El acceso de Google rechaza justo a quien dice ser Chrome sin serlo: lo toma por un navegador que no es seguro.
+// La comprobación de Cloudflare estuvo aquí por lo mismo, pero desde diciembre de 2026 es al revés: diciéndole Electron da el error 600010 (#59).
+// Las de serie. Las demás las descubre learned-sites.js, que es a quien preguntan la cabecera (session.js) y navigator.userAgent (inject/preload.js):
+// tienen que decir lo mismo.
+const SINCERAS = new Set(['accounts.google.com']);
 /// Cuenta el nombre exacto del servidor: ni sus subdominios ni otro que lo lleve dentro.
 const sincera = u => {
   try {

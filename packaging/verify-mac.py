@@ -19,7 +19,7 @@ def paq(d,e,i):
         if 'symlink' in v: assert os.readlink(a)==v['symlink']
         elif 'hash2' in v: assert H(lee(a))==v['hash2'],a
         else:
-            if r.endswith('.app'): c=a+'/Contents'; x=plistlib.loads(lee(c+'/Info.plist')); h=paq(c,'MacOS/'+x['CFBundleExecutable'],c+'/Info.plist')
+            if r.endswith(('.app','.docktileplugin')): c=a+'/Contents'; x=plistlib.loads(lee(c+'/Info.plist')); h=paq(c,'MacOS/'+x['CFBundleExecutable'],c+'/Info.plist')
             elif r.endswith('.framework'): c=a+'/Versions/A'; h=paq(c,os.path.basename(r)[:-10],c+'/Resources/Info.plist')
             else: h=huella(a)
             assert h==v['cdhash'],a

@@ -268,8 +268,23 @@ const conTor = u => {
   v.conTor().catch(() => {});
   return v;
 };
+/// Fuera todas las ventanas con Tor y lo que guardaban, y una nueva por otro camino. La nueva se abre antes, para no salir de Ruster.
+async function nuevaIdentidad() {
+  const viejas = [...ventanas].filter(v => v.tor),
+    v = conTor();
+  for (const x of viejas) x.w.destroy();
+  T.sinCifrar.clear();
+  T.cambiadas.clear();
+  await T.reinicia();
+  return v;
+}
+/// La misma página, saliendo por otro sitio.
+async function nuevoCircuito(v) {
+  await T.reinicia();
+  if (v.actual) v.carga(v.actual, v.actual.url);
+}
 const abreComo = (u, modo) => (modo === 'tor' ? conTor(u) : privada(u));
-Object.assign(S, { Ventana, privada, conTor, abreComo });
+Object.assign(S, { Ventana, privada, conTor, abreComo, nuevaIdentidad, nuevoCircuito });
 tema.alCambiar(() => {
   for (const v of ventanas) v.ponTema();
 });
@@ -290,6 +305,8 @@ module.exports = {
   privada,
   conTor,
   abreComo,
+  nuevaIdentidad,
+  nuevoCircuito,
   INICIO,
   conecta: ({ preparaSesion, abrirDescargas, alCerrarUltima }) =>
     Object.assign(S, { preparaSesion, abrirDescargas, alCerrarUltima }),

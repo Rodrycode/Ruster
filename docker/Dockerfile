@@ -14,13 +14,13 @@ WORKDIR /ruster
 # Los cinco instaladores de ordenador.
 FROM tests AS desktop
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      nsis gcc-mingw-w64-x86-64 libz-mingw-w64-dev genisoimage make autotools-dev gcc libc6-dev \
+      nsis gcc-mingw-w64-x86-64 libz-mingw-w64-dev genisoimage make autotools-dev gcc libc6-dev clang-19 lld-19 \
     && rm -rf /var/lib/apt/lists/*
 
 # Android, iPhone y el escudo. Aparte, porque Rust y Clang ocupan mucho y tardan en bajar.
 FROM desktop AS full
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      gnupg aapt apksigner openjdk-21-jdk-headless clang-19 lld-19 llvm-19 \
+      gnupg aapt apksigner openjdk-21-jdk-headless llvm-19 \
     && rm -rf /var/lib/apt/lists/*
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
 RUN curl -sSf https://sh.rustup.rs | HOME=/root sh -s -- -y --no-modify-path --profile minimal --default-toolchain 1.85.1

@@ -123,7 +123,7 @@ async function bajar(trae, carpeta, { cookies = true, version = '' } = {}) {
         const [c, u, i] = q,
           t = await uno(u, t => t.length > (FALTAN.test(u) ? 1e5 : 9) && !/^\s*</.test(t));
         if (!t && FALTAN.test(u)) throw Error('no se ha podido bajar ' + u);
-        if (t) textos[i] = [c, deFiar(u, t)];
+        if (t) textos[i] = [c, conInsertados(deFiar(u, t))];
       }
     }),
   );
@@ -151,10 +151,17 @@ const deFiar = (u, t) => {
         .join('\n');
 };
 
+/// Como Brave: los tuits y las publicaciones de Facebook insertados en una web se ven. Sus reglas van con una etiqueta y,
+/// si no se les quita, el motor no les hace caso. La de LinkedIn se queda como está: Brave tampoco la enciende.
+const conInsertados = t =>
+  t.includes('-embeds')
+    ? t.replace(/([$,])tag=(?:fb|twitter)-embeds,/g, '$1').replace(/[$,]tag=(?:fb|twitter)-embeds(?=\r?$)/gm, '')
+    : t;
+
 /// ¿Toca ahora? Al cabo de un día, cuando nadie usa el navegador; a los tres, aunque se esté usando.
 function toca({ mirado = 0, intento = 0 }, libre, ahora = Date.now()) {
   const edad = ahora - mirado;
   if (ahora - intento < HORA) return false;
   return edad > 3 * DIA || (edad > DIA && libre);
 }
-module.exports = { bajar, elegir, toca, leeEstado, guardaEstado, DE_SERIE, CATALOGO };
+module.exports = { bajar, elegir, conInsertados, toca, leeEstado, guardaEstado, DE_SERIE, CATALOGO };
