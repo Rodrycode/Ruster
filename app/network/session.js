@@ -9,6 +9,7 @@ const AV = require('../downloads/media-finder'),
   { idiomas } = require('./languages'),
   F = require('./vpn-refused'),
   C = require('./https'),
+  Y = require('../windows/devices'),
   H = require('../shield/phishing'),
   P = require('./proxy'),
   R = require('./vpn'),
@@ -161,12 +162,18 @@ function prepara(ses, esPrivada, tor) {
       F.apunta(d);
     });
   ses.on('select-webauthn-account', (_, d, sigue) => cuentas(d, sigue));
-  ses.setPermissionRequestHandler((wc, k, sigue, d) =>
-    tor ? sigue(libre(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),
-  );
+  ses.setPermissionRequestHandler((wc, k, sigue, d) => {
+    if (tor) return sigue(libre(k));
+    const y = Y.deja(wc, k, d.requestingUrl || '');
+    if (y !== null) return sigue(y);
+    permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false));
+  });
+  Y.prepara(ses, { privada: esPrivada, tor });
   ses.setPermissionCheckHandler((wc, k, o, d) => {
     if (libre(k)) return true;
     if (tor) return false;
+    const y = Y.deja(wc, k, o || d.requestingUrl || '');
+    if (y !== null) return y;
     const g = D.datos().permisos,
       x = D.origen(o || d.requestingUrl || '');
     return !!x && clavePermiso(x, k, d).every(y => g[y]);

@@ -69,6 +69,7 @@ export const GRUPOS = [
   'vpn-startup',
   'tor-window',
   'https-first',
+  'devices',
   'streaming-ads',
   'updates',
 ];

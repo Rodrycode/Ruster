@@ -97,7 +97,10 @@ async function borra(x, conserva = []) {
     await ses.clearCache();
     await ses.clearHostResolverCache();
   }
-  if (x.permisos) D.datos().permisos = {};
+  if (x.permisos) {
+    D.datos().permisos = {};
+    require('../windows/devices').olvidaTodo();
+  }
   D.guardar();
 }
 

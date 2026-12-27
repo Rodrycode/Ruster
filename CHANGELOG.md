@@ -30,6 +30,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Buscar con una imagen** en Google Lens, Bing, TinEye o Yandex, con el botón derecho (#154).
 - **Marcadores**: sin nombre, en la barra se ve solo su icono; y cada uno puede abrirse de incógnito o con Tor. Con el inicio tradicional, la estrella guarda directamente en *Marcadores* (#125).
 - **Solo HTTPS**: cualquier dirección `http` se prueba antes cifrada, también en los enlaces y de incógnito. Si la web no puede, se abre igual y la barra dice «No cifrada»; en *Ajustes* > *Seguridad* se puede pedir que pregunte antes (#94).
+- **Aparatos USB, HID y puertos serie**: al pedirlos una web sale la lista para elegir uno, y solo puede usar ese. Se quitan en *Ajustes* > *Privacidad* (#107).
 
 ## 0.8.3
 

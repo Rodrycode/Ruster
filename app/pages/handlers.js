@@ -29,6 +29,7 @@ const A = require('../windows/appearance'),
   { abreSesion } = require('../windows/saved-session'),
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
+  { quita: quitaAparato } = require('../windows/devices'),
   { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
   { ponDefecto } = require('../windows/default-browser');
 const { Ventana, ventanas, deWC, todas } = V;
@@ -136,6 +137,7 @@ const ORDENES = {
       sinEscudo,
       conEscudo,
       permisos,
+      aparatos,
       claudeManda,
       listasSolas,
       versionesSolas,
@@ -186,6 +188,7 @@ const ORDENES = {
       sinEscudo,
       conEscudo,
       permisos,
+      aparatos,
       carpeta: carpeta || app.getPath('downloads'),
       buscadores: Object.keys(D.BUSCADORES),
       predeterminado: app.isDefaultProtocolClient('https'),
@@ -246,6 +249,7 @@ const ORDENES = {
     delete D.datos().permisos[k];
     D.guardar();
   },
+  'aparato-quita': quitaAparato,
   'escudo-quita': o => {
     const d = D.datos();
     d.sinEscudo = d.sinEscudo.filter(x => x !== o);

@@ -16,7 +16,7 @@ const PERMISOS = {
   'window-management': 'colocar ventanas en tus pantallas',
   'idle-detection': 'saber si estás delante',
   'speaker-selection': 'elegir el altavoz',
-  hid: 'usar un aparato USB',
+  hid: 'usar un mando u otro aparato HID',
   serial: 'usar un puerto serie',
   usb: 'usar un aparato USB',
   fileSystem: 'cambiar archivos tuyos',

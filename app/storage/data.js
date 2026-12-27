@@ -32,6 +32,7 @@ const PORDEFECTO = {
   sinEscudo: [],
   conEscudo: [],
   permisos: {},
+  aparatos: [], // Los USB, HID y puertos serie que se han dado a cada web.
   sinClaves: [],
   vpnWebs: {}, // Webs que rechazan la VPN y el país con el que entraron. Lo lleva network/vpn-refused.js.
   sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
@@ -244,6 +245,9 @@ function olvidaReservadas() {
   const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
   n += d.sinceras.length - l.length;
   d.sinceras = l;
+  const ap = d.aparatos.filter(x => !reservada(x.o));
+  n += d.aparatos.length - ap.length;
+  d.aparatos = ap;
   for (const h of Object.keys(d.sinHttps))
     if (reservada(`http://${h}/`)) {
       delete d.sinHttps[h];

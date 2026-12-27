@@ -16,7 +16,8 @@ const tam = n =>
       ? (n / 1e6).toFixed(1) + ' MB'
       : Math.max(1, Math.round(n / 1e3)) + ' kB'
   ).replace('.', ',');
-let ahora = null,
+let elegido = null, // El aparato marcado.
+  ahora = null,
   busca;
 // Con la vista oculta no hay fotogramas: se mide al momento.
 const mide = x => {
@@ -1139,6 +1140,51 @@ const P = {
         bot(d.unavez ? 'Abrir' : 'Permitir', () => resp(true), true),
       ),
     ),
+  /// Qué aparato se le da a una web. La lista cambia sola al enchufar y desenchufar, y lo marcado se queda.
+  aparato: d => {
+    if (ahora?.tipo !== 'aparato' || !d.lista.some(x => x.id === elegido)) elegido = null;
+    const si = bot('Conectar', () => resp(elegido), true),
+      que = { usb: 'un aparato USB', hid: 'un mando u otro aparato', serial: 'un puerto serie' }[d.tipo];
+    si.disabled = elegido === null;
+    return caja(
+      'apa',
+      el('h2', { textContent: `${d.origen} quiere usar ${que}` }),
+      d.lista.length
+        ? el(
+            'div',
+            { className: 'lis' },
+            ...d.lista.map(x =>
+              el(
+                'label',
+                { className: 'fi' },
+                el('input', {
+                  type: 'radio',
+                  name: 'aparato',
+                  checked: x.id === elegido,
+                  onchange: () => {
+                    elegido = x.id;
+                    si.disabled = false;
+                  },
+                }),
+                el(
+                  'span',
+                  {},
+                  el('b', { textContent: x.nombre }),
+                  x.detalle && el('small', { textContent: x.detalle }),
+                ),
+              ),
+            ),
+          )
+        : el('p', { textContent: 'No hay ninguno conectado. Enchufa uno y saldrá aquí.' }),
+      el('p', { textContent: 'Solo podrá usar el que elijas.' }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('Cancelar', () => resp(null)),
+        si,
+      ),
+    );
+  },
   /// Lo que Claude no puede hacer por su cuenta. Nada queda marcado: se contesta con el ratón o yendo hasta el botón.
   claude: d =>
     caja(

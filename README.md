@@ -30,6 +30,7 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 - En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
 - **Cookies**: se borran las de una sola web, todas, o al cerrar Ruster menos en las que elijas. Se pueden bloquear las de terceros.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
+- **Aparatos USB, HID y puertos serie**: si una web pide uno, eliges cuál, y solo puede usar ese. Se ven y se quitan en *Ajustes* > *Privacidad*. Ni llaves de seguridad ni teclados normales, y con Tor, ninguno. Bluetooth no se admite.
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
 
 **Descargas**
@@ -263,6 +264,12 @@ Ruster quita sus anuncios y deja las promociones de sus propias series. **Las co
 - **YouTube pide «confirmar que no eres un bot».** Depende sobre todo de la conexión y pasa más con perfiles nuevos. También puede afectar a las descargas.
 - **Netflix no se reproduce en Windows o Mac.** Falta la firma VMP de castLabs. Está [por hacer](#por-hacer).
 - **Una web pide una passkey.** En Linux y Mac vale una llave de seguridad USB. Con el móvil y un código QR todavía no se puede (#120): cancela y entra de otra forma.
+- <a id="un-aparato-no-conecta-en-linux"></a>**Una web no conecta con un aparato en Linux.** Puede que tu usuario no tenga permiso para usarlo. Con un puerto serie, `sudo usermod -aG dialout $USER` y vuelve a entrar en tu sesión. Con uno USB o HID, crea `/etc/udev/rules.d/70-mi-aparato.rules` con las líneas de abajo, cambiando `2341` por los cuatro primeros caracteres que salen junto a su nombre al elegirlo; luego, `sudo udevadm control --reload` y vuelve a enchufarlo:
+
+  ```
+  SUBSYSTEM=="usb", ATTR{idVendor}=="2341", TAG+="uaccess"
+  KERNEL=="hidraw*", ATTRS{idVendor}=="2341", TAG+="uaccess"
+  ```
 - **Linux no guarda las contraseñas.** Instala un llavero, por ejemplo `gnome-keyring`.
 
 ---

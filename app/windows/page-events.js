@@ -340,6 +340,12 @@ module.exports = Base =>
         const v = mia();
         if (!v.w.isDestroyed()) f(v, x);
       };
+      // Sin contestar, el motor daría el primero que encontrara.
+      wc.on('select-bluetooth-device', (e, _, sigue) => {
+        e.preventDefault();
+        sigue('');
+        mia().avisa('Ruster no deja a las webs usar Bluetooth');
+      });
       wc.on(
         'enter-html-full-screen',
         si(v => v.pantallaCompleta(true)),

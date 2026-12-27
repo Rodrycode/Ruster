@@ -200,5 +200,24 @@ seccion('privacidad', 'Privacidad', d => {
         }),
       ),
     ],
+    d.aparatos.length > 0 && [
+      el('h2', { textContent: 'Aparatos que usan las webs' }),
+      el(
+        'section',
+        {},
+        d.aparatos.map(x =>
+          fila(
+            txt(
+              x.o.replace(/^https?:\/\//, ''),
+              `Puede usar «${x.nombre}» (${{ usb: 'USB', hid: 'HID', serial: 'puerto serie' }[x.tipo]})`,
+            ),
+            quita('Quitar', async () => {
+              await di('aparato-quita', x);
+              ver();
+            }),
+          ),
+        ),
+      ),
+    ],
   ];
 });
