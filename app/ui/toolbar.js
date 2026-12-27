@@ -62,6 +62,9 @@ ruster.oye('estado', d => {
   emblema();
   $('titulo').textContent = d.web || '';
   $('medio').classList.toggle('si', !!d.bajar);
+  $('flotante').classList.toggle('hay', !!d.flotante);
+  $('flotante').classList.toggle('si', d.flotante === 'flota');
+  $('flotante').title = d.flotante === 'flota' ? 'Devolver el vídeo a la página' : 'Vídeo flotante';
   $('atras').disabled = !d.atras;
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);

@@ -747,6 +747,9 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
   }
 }
 @media (max-width: 480px) {
+  #flotante.hay {
+    display: none;
+  }
   #vpn {
     margin: 0;
     padding: 0 2px;
@@ -791,6 +794,12 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
 }
 #medio.si {
   display: block;
+}
+#flotante:not(.hay) {
+  display: none;
+}
+#flotante.si {
+  color: var(--ac);
 }
 /* Las pestañas a la izquierda, en una columna. La página se coloca a su lado: el ancho lo dice window.js. */
 #contrae,

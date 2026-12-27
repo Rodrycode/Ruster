@@ -9,6 +9,7 @@ const D = require('../storage/data'),
   { icono } = require('./favicons'),
   { guardaSesion } = require('./saved-session');
 const { deWC, esInterna } = S;
+const F = require('./floating-video');
 
 /// Los fallos que da una web que no atiende por https: rechaza, corta, no habla TLS, tarda o su certificado no vale.
 const SIN_CIFRAR = [-100, -101, -102, -104, -107, -113, -118, -120, -200, -201, -202];
@@ -31,6 +32,7 @@ module.exports = Base =>
           p.cortados = p.yendo?.cortados || 0;
           p.yendo = null;
           p.rota = '';
+          p.videos = p.videoDebajo = null;
           p.vuelta = (p.vuelta || 0) + 1;
           p.insiste = p.recargada?.url === u && Date.now() - p.recargada.t < 90e3 ? p.recargada.n : 0;
           p.medios = (p.medios || []).filter(m => m.de === u.split('#')[0]);
@@ -108,6 +110,8 @@ module.exports = Base =>
         S.Ventana.alParar?.(mia(), p);
         L.mira(mia(), p).catch(e => console.error('Cómo presentarse:', e.message));
       });
+      wc.on('media-started-playing', () => F.mira(p));
+      wc.on('media-paused', () => F.mira(p));
       wc.on('audio-state-changed', e => {
         p.suena = e.audible;
         pinta();

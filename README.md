@@ -47,6 +47,7 @@ Baja solo aquello para lo que tengas permiso.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
 - Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
 - Guarda páginas como PDF.
+- **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
 - Varios iconos para la aplicación, o una imagen tuya.
 - Se actualiza desde dentro: avisa cuando hay una versión nueva y la instala si quieres.

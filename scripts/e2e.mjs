@@ -35,6 +35,7 @@ export const GRUPOS = [
   'media-finder-players',
   'media-finder-page',
   'media-finder-private',
+  'floating-video',
   'pdf',
   'window-closing',
   'browser-identity',
