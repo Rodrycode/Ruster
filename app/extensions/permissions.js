@@ -50,7 +50,8 @@ const pide = m => [...new Set([...(m.permissions || []), ...sitios(m)])].sort();
 /// Lo que pide `b` y no tenía `a`.
 const deMas = (a, b) => {
   const s = new Set(a);
-  return s.has('<all_urls>') || a.some(x => TODAS.test(x))
+  // Tener todas las webs sin cifrar no es tener también las cifradas.
+  return s.has('<all_urls>') || s.has('*://*/*') || (s.has('http://*/*') && s.has('https://*/*'))
     ? b.filter(x => !s.has(x) && !/:\/\//.test(x))
     : b.filter(x => !s.has(x));
 };

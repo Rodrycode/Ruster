@@ -36,7 +36,8 @@ module.exports = {
     const x = Z.busca(id);
     if (!x?.espera) return '';
     try {
-      return (await Z.sube(x, true)) ? 'Actualizada' : 'No se ha podido actualizar';
+      if (await Z.sube(x, true)) return 'Actualizada';
+      return x.espera ? 'Hay otra versión más nueva: mira lo que pide' : 'No se ha podido actualizar';
     } catch {
       return 'No se ha podido actualizar';
     }

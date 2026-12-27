@@ -408,7 +408,11 @@ function atajo(v, i) {
     }
   return null;
 }
-const ventanita = (id, tab) => (api ? api.api.browserAction.getPopupUrl(id, tab) : '');
+/// Solo una página suya: una web ahí parecería parte de Ruster.
+const ventanita = (id, tab) => {
+  const u = api ? api.api.browserAction.getPopupUrl(id, tab) || '' : '';
+  return u.startsWith(`chrome-extension://${id}/`) ? u : '';
+};
 /// Pulsar una que no tiene ventanita: se le avisa.
 const avisaPulsada = (id, tab) =>
   api.ctx.router.sendEvent(id, 'browserAction.onClicked', api.ctx.store.tabDetailsCache.get(tab));
@@ -645,10 +649,11 @@ async function alDia(ya) {
 async function sube(x, vale, preparado) {
   const p = preparado || (await baja(x.id)),
     m = X.manifiesto(X.archivos(p.zip)),
-    mas = Q.deMas(x.permisos, Q.pide(m));
+    // Lo aceptado es lo que se enseñó: si mientras tanto la tienda ha sacado otra que pide más, se pregunta de nuevo.
+    mas = Q.deMas([...x.permisos, ...((vale && x.espera?.permisos) || [])], Q.pide(m));
   if (Q.rechazo(m) || !busca(x.id)) return false;
-  if (mas.length && !vale) {
-    x.espera = { version: String(m.version), puede: Q.explica(m).puede };
+  if (mas.length) {
+    x.espera = { version: String(m.version), permisos: Q.pide(m), puede: Q.explica(m).puede };
     D.guardar();
     return false;
   }
@@ -681,7 +686,7 @@ const ficha = x => {
     fijada: x.fijada,
     fallo: x.fallo || '',
     carpeta: x.carpeta || '',
-    espera: x.espera || null,
+    espera: x.espera ? { version: x.espera.version, puede: x.espera.puede } : null,
     // Las que ya estaban puestas no se apagan ni se quitan solas.
     sobra: B.quitaAnuncios(x.id, m, [x.nombre, String(m.name)]) ? B.AVISO : '',
     opciones: !!(o && e),
