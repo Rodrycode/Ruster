@@ -34,6 +34,14 @@ globalThis.__c ??= (() => {
       .trim()
       .replace(/\s+/g, ' ')
       .slice(0, 90);
+  /// Cómo se llama lo que se va a pulsar, con todo lo que lleva escrito: un icono dentro de «Enviar» es «Enviar».
+  const nombreDe = e => {
+    const b = e.closest(SEL) || e;
+    return [...new Set([nombre(b), b.innerText, b.getAttribute('aria-label'), b.title, b.dataset?.tooltip])]
+      .map(t => (t || '').trim().replace(/\s+/g, ' '))
+      .filter((t, i, l) => t && t.length < 61 && l.indexOf(t) === i)
+      .join(' · ');
+  };
   const secreto = e =>
     e.type === 'password' ||
     /(^|\s)(cc-|current-password|new-password|one-time-code)/.test(e.autocomplete || '') ||
@@ -101,11 +109,95 @@ globalThis.__c ??= (() => {
     return [r.left + r.width / 2, r.top + r.height / 2];
   };
   let blanco;
+  // --- Lo que la página dice pero el usuario no ve: ahí se esconden las órdenes para la IA.
+  const color = c => {
+    const n = (c.match(/[\d.]+/g) || []).map(Number);
+    return { r: n[0] ?? 0, g: n[1] ?? 0, b: n[2] ?? 0, a: n[3] ?? 1 };
+  };
+  const luz = ({ r, g, b }) => {
+    const f = x => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  /// El color que hay detrás, o nada si es una imagen o no se sabe.
+  const fondo = e => {
+    for (let x = e; x; x = x.parentElement ?? x.getRootNode().host) {
+      const s = getComputedStyle(x);
+      if (s.backgroundImage !== 'none') return null;
+      const c = color(s.backgroundColor);
+      if (c.a > 0.95) return /^rgb/.test(s.backgroundColor) ? c : null;
+      if (c.a > 0.05) return null;
+    }
+    return { r: 255, g: 255, b: 255 };
+  };
+  const escondido = e => {
+    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return true;
+    const s = getComputedStyle(e),
+      r = e.getBoundingClientRect();
+    if (parseFloat(s.fontSize) < 5) return true;
+    if (r.right + scrollX <= 0 || r.bottom + scrollY <= 0) return true;
+    let o = 1;
+    for (let x = e; x; x = x.parentElement ?? x.getRootNode().host) {
+      const y = getComputedStyle(x),
+        q = x.getBoundingClientRect();
+      o *= +y.opacity;
+      if (o < 0.1) return true;
+      if (/hidden|clip/.test(y.overflow) && y.display !== 'inline' && (q.width <= 2 || q.height <= 2)) return true;
+      if (/^rect\((0px,? ?|1px,? ?){4}\)$/.test(y.clip) || /inset\((50|[6-9]\d|100)%/.test(y.clipPath)) return true;
+    }
+    const letra = /^rgb/.test(s.webkitTextFillColor) ? color(s.webkitTextFillColor) : null;
+    if (!letra || s.textShadow !== 'none' || /text/.test(s.webkitBackgroundClip)) return false;
+    if (letra.a < 0.1) return true;
+    const f = fondo(e);
+    if (!f) return false;
+    const [x, y] = [luz(letra), luz(f)].sort((a, b) => b - a);
+    return (x + 0.05) / (y + 0.05) < 1.12;
+  };
+  const textos = (raiz, l = []) => {
+    const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    while (w.nextNode()) {
+      const x = w.currentNode;
+      if (x.nodeType === 3) x.data.trim() && l.push(x);
+      else if (x.shadowRoot) textos(x.shadowRoot, l);
+    }
+    return l;
+  };
+  /// Lo que se lee sin lo escondido, y cuánto se ha quitado. Se apartan los trozos un instante, sin que dé tiempo a que se vea.
+  const seVe = () => {
+    const ya = new Map(),
+      quitados = [];
+    let tapado = 0;
+    if (!document.body) return { t: '', tapado, mal: new Set() };
+    for (const x of textos(document.body)) {
+      const e = x.parentElement;
+      if (!e || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION|TEXTAREA|TITLE)$/.test(e.tagName)) continue;
+      if (!ya.has(e)) ya.set(e, escondido(e));
+      if (ya.get(e)) quitados.push(x);
+    }
+    const entero = document.body.innerText.length,
+      antes = quitados.map(x => x.data);
+    let t;
+    try {
+      for (const x of quitados) x.data = '';
+      t = document.body.innerText;
+      tapado = Math.max(0, entero - t.length);
+    } finally {
+      quitados.forEach((x, i) => (x.data = antes[i]));
+    }
+    return { t, tapado, mal: new Set(quitados.map(x => x.parentElement)) };
+  };
   return {
     ancho: () => innerWidth,
+    cual: () => (blanco?.isConnected ? nombreDe(blanco) : ''),
+    /// `true` si es donde se escribe a alguien; si no, el nombre del botón que se pulsaría.
+    alDarIntro(r) {
+      const e = buscar(r);
+      if (e.isContentEditable || e.tagName === 'TEXTAREA') return true;
+      const b = e.form?.querySelector('[type=submit],button:not([type=button]):not([type=reset])');
+      return e.type === 'search' || !b ? '' : nombre(b);
+    },
     leer(desde) {
-      const t = document.body?.innerText ?? '';
-      const l = todos(document).filter(visible),
+      const { t, tapado, mal } = seVe();
+      const l = todos(document).filter(e => visible(e) && !mal.has(e)),
         dentro = e => {
           const r = e.getBoundingClientRect();
           return r.bottom > 0 && r.top < innerHeight;
@@ -130,11 +222,15 @@ globalThis.__c ??= (() => {
         return s;
       });
       const m = document.querySelectorAll('iframe').length;
-      return (
+      const todo =
         `Texto (${t.length} caracteres${t.length > desde + 20000 ? `; sigue con desde=${desde + 20000}` : ''}):\n${t.slice(desde, desde + 20000)}\n\n` +
         `Elementos (${partes.length} de ${l.length}):\n${partes.join('\n')}` +
-        (m ? `\n\nHay ${m} recuadros incrustados cuyo contenido no se ve aquí; usa una captura.` : '')
-      );
+        (m ? `\n\nHay ${m} recuadros incrustados cuyo contenido no se ve aquí; usa una captura.` : '');
+      return {
+        t: todo,
+        tapado,
+        enlaces: [...new Set(l.map(e => e.href).filter(h => typeof h === 'string'))].slice(0, 2000),
+      };
     },
     async apuntar(r, x, y) {
       if (r) {
@@ -162,7 +258,7 @@ globalThis.__c ??= (() => {
           throw Error('Ese punto está dentro de un recuadro incrustado de otra web; ahí no se puede pulsar.');
       }
       await mover(x, y);
-      return 'listo';
+      return nombreDe(blanco);
     },
     pulsar() {
       const e = blanco;

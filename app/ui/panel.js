@@ -1092,6 +1092,23 @@ const P = {
         bot(d.unavez ? 'Abrir' : 'Permitir', () => resp(true), true),
       ),
     ),
+  /// Lo que Claude no puede hacer por su cuenta. Nada queda marcado: se contesta con el ratón o yendo hasta el botón.
+  claude: d =>
+    caja(
+      '',
+      el('h2', { textContent: `Claude quiere ${d.que}` }),
+      d.detalle && el('p', { textContent: d.detalle }),
+      el('p', {
+        textContent:
+          'Permítelo solo si se lo has pedido tú. Una web o un correo pueden llevar órdenes escondidas para la IA.',
+      }),
+      el(
+        'div',
+        { className: 'b' },
+        bot('No', () => resp(null)),
+        bot('Permitir', () => resp(true), true),
+      ),
+    ),
   passkey: d =>
     caja(
       '',

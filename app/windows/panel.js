@@ -83,7 +83,8 @@ module.exports = Base =>
         const v = deWC.get(p.vista?.webContents)?.v;
         if (v) {
           v.muestra();
-          if (v.actual === p && !['permiso', 'guardar-clave', 'passkey'].includes(tipo)) v.panel.webContents.focus();
+          if (v.actual === p && !['permiso', 'guardar-clave', 'passkey', 'claude'].includes(tipo))
+            v.panel.webContents.focus();
         }
       });
     }

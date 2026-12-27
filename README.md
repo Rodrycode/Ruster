@@ -58,7 +58,7 @@ Baja solo aquello para lo que tengas permiso.
 
 - **Aviso de web rota**: si el escudo estropea una web, Ruster lo comprueba y ofrece recargarla sin él.
 - **Spotify y Netflix sin anuncios**. Lee antes [el aviso](#spotify-y-netflix).
-- **Panel de Claude** junto a la página. En Linux, además, Claude puede manejar el navegador si se lo pides, nunca en ventanas privadas.
+- **Panel de Claude** junto a la página. En Linux, además, Claude puede manejar el navegador si se lo pides, nunca en ventanas privadas. No lee el texto escondido de una página, y antes de enviar, pagar o borrar te pregunta Ruster.
 
 <details>
 <summary>Más capturas</summary>
