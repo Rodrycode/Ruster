@@ -120,6 +120,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       clearTimeout(this.relojSitio);
       ventanas.delete(this);
       this.pestanas = [];
+      require('./tv').suelta(this);
       this.cierraBurbuja();
       this.cierraLateral();
       for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close();

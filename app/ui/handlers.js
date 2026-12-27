@@ -6,6 +6,7 @@ const B = require('../downloads/media-download'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
   W = require('../windows/floating-video'),
+  TV = require('../windows/tv'),
   K = require('../storage/clipboard'),
   Q = require('../storage/clear-data'),
   G = require('../downloads/downloads'),
@@ -62,6 +63,7 @@ ipcMain.on('interfaz', (e, o, x) => {
         v.pinta();
       }
     },
+    tele: () => TV.hace(v, x || {}),
     vpn: () => !v.emergente && v.abreInterna('ruster://ajustes/#seguridad'),
     atras: () => v.atras(),
     adelante: () => v.wc?.navigationHistory.goForward(),

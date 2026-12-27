@@ -909,6 +909,7 @@ select {
   width: 380px;
 }
 .apa .lis {
+  min-height: 0;
   max-height: 260px;
   margin: 6px 0;
 }
@@ -924,6 +925,28 @@ select {
 }
 .apa .fi:hover {
   background: var(--campo);
+}
+.apa button.fi {
+  width: 100%;
+  height: auto;
+  text-align: left;
+  border-radius: 9px;
+}
+.apa .una {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.apa input[type='range'] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--ac);
+}
+.apa .hor {
+  margin-right: auto;
+  align-self: center;
+  color: var(--s);
+  font-variant-numeric: tabular-nums;
 }
 .apa .fi input {
   width: 17px;

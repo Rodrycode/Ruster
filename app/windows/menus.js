@@ -7,6 +7,7 @@ const D = require('../storage/data'),
   K = require('../storage/clipboard'),
   F = require('./floating-video'),
   PDF = () => require('./pdf'),
+  TV = () => require('./tv'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
   { limpia } = require('../network/clean-url'),
@@ -107,6 +108,10 @@ module.exports = Base =>
             ? { label: 'Devolver el vídeo a la página', click: () => F.cambia(p) }
             : { label: 'Vídeo flotante', click: flota },
         );
+        sep();
+      }
+      if (p && /^(video|audio)$/.test(c.mediaType) && /^https?:/.test(c.srcURL)) {
+        m.push({ label: 'Enviar a la tele…', click: () => TV().abre(this, c.srcURL.split('#')[0]) });
         sep();
       }
       if (c.mediaType === 'image') {
@@ -353,6 +358,13 @@ module.exports = Base =>
         a('Buscar en la página…', 'CmdOrCtrl+F', () => this.abre('buscar')),
         ...(F.estado(this.actual)
           ? [a('Vídeo flotante', undefined, () => F.cambia(this.actual), { si: F.estado(this.actual) === 'flota' })]
+          : []),
+        ...(TV().enTele(this) || TV().posible(this.actual)
+          ? [
+              a(TV().enTele(this) ? 'Lo que hay en la tele…' : 'Enviar el vídeo a la tele…', undefined, () =>
+                TV().abre(this),
+              ),
+            ]
           : []),
         sep,
         a('Imprimir…', 'CmdOrCtrl+P', () => this.wc?.print()),

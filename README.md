@@ -30,6 +30,7 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 - En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
 - **Cookies**: se borran las de una sola web, todas, o al cerrar Ruster menos en las que elijas. Se pueden bloquear las de terceros.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
+- **Enviar un vídeo a la tele** (Chromecast y teles con Google Cast), sin nada de Google en Ruster: menú > *Enviar el vídeo a la tele*, o botón derecho sobre él. Vale con los vídeos que tienen su propia dirección (MP4, WebM, HLS…), no con YouTube ni los protegidos. Aún sin probar con una tele de verdad.
 - **Aparatos USB, HID y puertos serie**: si una web pide uno, eliges cuál, y solo puede usar ese. Se ven y se quitan en *Ajustes* > *Privacidad*. Ni llaves de seguridad ni teclados normales, y con Tor, ninguno. Bluetooth no se admite.
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
 
@@ -252,6 +253,8 @@ Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 - buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.
 
 Con la VPN encendida todo esto va también por ella, menos bajar Tor o wireproxy, que hacen falta para que la haya.
+
+Al enviar un vídeo a la tele, Ruster pregunta en tu red qué aparatos hay, solo en ese momento, y le da al elegido la dirección del vídeo y su título. **La tele se lo baja ella, por la conexión de casa y no por la VPN**: esa web ve tu dirección. Con VPN o proxy se avisa antes, y con Tor no se puede.
 
 En un torrent, los demás participantes ven tu dirección IP.
 

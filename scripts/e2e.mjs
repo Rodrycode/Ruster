@@ -71,6 +71,7 @@ export const GRUPOS = [
   'https-first',
   'devices',
   'pdf-notes',
+  'tv',
   'streaming-ads',
   'updates',
 ];
