@@ -21,9 +21,10 @@ if (location.protocol === 'ruster:') {
     const g = ipcRenderer.sendSync('con-escudo', 'guion');
     if (g && typeof g === 'string') webFrame.executeJavaScript(g).catch(() => {});
   }
+  // Lo que se cambia aquí va con bind() o Proxy: con su código a la vista, los detectores toman a Ruster por un robot.
   mundo(() => {
     Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', {
-      get: () => true,
+      get: (() => true).bind(),
       configurable: true,
       enumerable: true,
     });
@@ -35,7 +36,11 @@ if (location.protocol === 'ruster:') {
         const u = navigator.userAgent
           .replace(/Chrome\/\S+/, `Chrome/${c}`)
           .replace(/ Safari\//, ` Electron/${v} Safari/`);
-        Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => u, configurable: true, enumerable: true });
+        Object.defineProperty(Navigator.prototype, 'userAgent', {
+          get: (() => u).bind(),
+          configurable: true,
+          enumerable: true,
+        });
       },
       [process.versions.electron, process.versions.chrome],
     );
@@ -44,19 +49,39 @@ if (location.protocol === 'ruster:') {
     mundo(
       c => {
         const o = window.close;
-        window.close = () => {
+        window.close = (() => {
           c();
           try {
             o.call(window);
           } catch {}
-        };
+        }).bind();
       },
       [() => ipcRenderer.send('cierrate')],
+    );
+  // Electron solo sabe contestar sí o no: lo que aún no se ha preguntado salía como denegado, y algunas webs ya ni lo pedían.
+  if (isSecureContext)
+    mundo(
+      sinDecidir => {
+        const cambia = (o, k, de, nombre) => {
+          const d = o && Object.getOwnPropertyDescriptor(o, k);
+          if (!d?.get) return;
+          d.get = new Proxy(d.get, {
+            apply(f, t, a) {
+              const r = Reflect.apply(f, t, a);
+              return r === 'denied' && sinDecidir(nombre || String(t.name)) ? de : r;
+            },
+          });
+          Object.defineProperty(o, k, d);
+        };
+        cambia(window.PermissionStatus?.prototype, 'state', 'prompt');
+        cambia(window.Notification, 'permission', 'default', 'notifications');
+      },
+      [k => ipcRenderer.sendSync('con-escudo', { permiso: k }) === true],
     );
   // Chromium sin Chrome no trae prompt(): se pone aquí, y espera la respuesta como el de siempre.
   mundo(
     p => {
-      window.prompt = (t = '', v = '') => p(String(t), String(v));
+      window.prompt = ((t = '', v = '') => p(String(t), String(v))).bind();
     },
     [(t, v) => ipcRenderer.sendSync('prompt', t, v)],
   );
