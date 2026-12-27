@@ -8,6 +8,7 @@ const AV = require('../downloads/media-finder'),
   L = require('./learned-sites'),
   { idiomas } = require('./languages'),
   P = require('./proxy'),
+  T = require('./tor'),
   S = require('../shield/decoys'),
   { CHROME, nombra, conPistas } = require('./user-agent'),
   { LIBRES, clavePermiso, permiso } = require('../windows/permissions'),
@@ -85,6 +86,11 @@ function prepara(ses, esPrivada, tor) {
     ses.setSpellCheckerLanguages(['es-ES', 'es', 'en-US'].filter(x => l.includes(x)).slice(0, 2));
   }
   ses.webRequest.onBeforeRequest((d, sigue) => {
+    const cifrada = tor && T.cifrada(d.url);
+    if (cifrada) {
+      if (d.resourceType === 'mainFrame') T.cambiadas.add(cifrada);
+      return sigue({ redirectURL: cifrada });
+    }
     if (d.resourceType === 'mainFrame' || !/^(https?|wss?):/.test(d.url)) return sigue({});
     const y = d.webContents && deWC.get(d.webContents);
     let pagina = '';

@@ -52,8 +52,9 @@ module.exports = Base =>
       this.w.setTitle(
         this.web
           ? p?.titulo || this.web.nombre
-          : (p?.titulo || 'Nueva pestaña') +
-              (this.tor ? ' — Ruster (Tor)' : this.privada ? ' — Ruster (privada)' : ' — Ruster'),
+          : this.tor
+            ? 'Ruster (Tor)' // Sin decir qué web es: el título lo leen otros programas y sale en la barra del sistema.
+            : (p?.titulo || 'Nueva pestaña') + (this.privada ? ' — Ruster (privada)' : ' — Ruster'),
       );
       const avance = S.Ventana.avance(this);
       if (avance !== this.avanceVisto) {
