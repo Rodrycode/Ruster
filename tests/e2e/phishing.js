@@ -32,9 +32,11 @@ require('./harness')(
       r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       r.end(PAG[q.url] || '<title>Hola</title><h1>Hola</h1>');
     });
+    // Ninguna atiende cifrada: Ruster lo prueba antes (#94), y nada de esto puede salir a las webs de verdad.
+    s.on('connect', (_, c) => c.destroy());
     await new Promise(z => s.listen(0, '127.0.0.1', z));
     await R(async ({ session }, puerto) => {
-      await session.defaultSession.setProxy({ proxyRules: `http=127.0.0.1:${puerto}`, proxyBypassList: '<-loopback>' });
+      await session.defaultSession.setProxy({ proxyRules: `127.0.0.1:${puerto}`, proxyBypassList: '<-loopback>' });
       await session.defaultSession.closeAllConnections();
       const r = process.mainModule.require,
         fs = r('fs'),

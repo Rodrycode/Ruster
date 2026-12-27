@@ -29,9 +29,11 @@ require('./harness')(async ({ R, ok, dor, hasta, foto, mira, a }) => {
     r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     r.end(PAG[new URL(q.url, 'http://x').pathname] || '<h1>Hola</h1>');
   });
+  // Ninguna atiende cifrada, y nada de esto puede salir a las webs de verdad.
+  s.on('connect', (_, c) => c.destroy());
   await new Promise(z => s.listen(0, '127.0.0.1', z));
   await R(async ({ session }, puerto) => {
-    await session.defaultSession.setProxy({ proxyRules: `http=127.0.0.1:${puerto}`, proxyBypassList: '<-loopback>' });
+    await session.defaultSession.setProxy({ proxyRules: `127.0.0.1:${puerto}`, proxyBypassList: '<-loopback>' });
     await session.defaultSession.closeAllConnections();
     globalThis.C = process.mainModule.require(process.env.APP + '/claude/browser-control.js');
     globalThis.G = process.mainModule.require(process.env.APP + '/claude/guard.js');
