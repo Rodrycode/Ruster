@@ -75,6 +75,7 @@ module.exports = Base =>
             F12: () => v.herramientas(),
             F6: () => v.enfocaBarra(),
             F3: () => v.abre('buscar'),
+            Escape: s && !MAC && (() => v.abreInterna('ruster://tareas/')),
           }[k];
         // Los de las extensiones, solo si Ruster no usa esa combinación.
         f ||= Z.atajo(v, i);

@@ -344,6 +344,7 @@ module.exports = Base =>
             ]
           : []),
         a('Panel de Claude', undefined, () => this.panelClaude(), { si: !!this.claude }),
+        a('Administrador de tareas', MAC ? undefined : 'Shift+Esc', () => this.abreInterna('ruster://tareas/')),
         a('Herramientas para desarrolladores', MAC ? 'Alt+Cmd+I' : 'F12', () => this.herramientas()),
         sep,
         a('Ajustes', 'CmdOrCtrl+,', () => this.abreInterna('ruster://ajustes/')),

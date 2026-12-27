@@ -156,6 +156,7 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 | Guardar la página en una columna | `Ctrl+D` | `⌘D` |
 | Historial | `Ctrl+H` | `⌘Y` |
 | Descargas | `Ctrl+J` | `⌥⌘L` |
+| Administrador de tareas | `Mayús+Esc` | |
 | Ajustes | `Ctrl+,` | `⌘,` |
 | Herramientas para desarrolladores | `F12` | `⌥⌘I` |
 

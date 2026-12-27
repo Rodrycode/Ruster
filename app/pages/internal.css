@@ -571,3 +571,32 @@ progress {
 section + section:not(:first-child) {
   margin-top: 16px;
 }
+.resumen {
+  margin: 0 0 14px;
+  color: var(--s);
+}
+.tareas .f > :is(b, span) {
+  flex: none;
+  width: 76px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tareas .f > span {
+  width: 58px;
+  color: var(--s);
+}
+.tareas .f > span.mucho {
+  color: var(--mal);
+}
+.pes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pes + .pes {
+  margin-top: 8px;
+}
+.pes > div {
+  flex: 1;
+  min-width: 0;
+}
