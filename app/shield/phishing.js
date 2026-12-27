@@ -120,7 +120,9 @@ function avisa(p, u, s) {
   wc.stop();
   wc.loadURL('ruster://error/?' + q).catch(() => {});
 }
+const deCasa = h => DE_CASA.test(h);
 module.exports = {
+  deCasa,
   iniciar,
   actualizar,
   carga,

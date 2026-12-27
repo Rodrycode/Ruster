@@ -1,4 +1,66 @@
 // ruster://claves/
+/// Las que han salido en una filtración. Va aparte para no esperar a la red al abrir la página.
+const filtradas = d => {
+  const caja = el('div', {}),
+    mira = async () => {
+      caja.replaceChildren(el('p', { className: 'nota', textContent: 'Comprobando…' }));
+      const { lista, fallos } = await di('claves-filtradas');
+      caja.replaceChildren(
+        ...(lista.length
+          ? [
+              el('h2', { textContent: 'Cámbialas: han salido en filtraciones' }),
+              el(
+                'section',
+                {},
+                lista.map(k =>
+                  fila(
+                    txt(
+                      k.o.replace(/^https?:\/\//, ''),
+                      `${k.u || '(sin usuario)'} · vista ${k.veces.toLocaleString('es')} veces`,
+                    ),
+                    quita('Cambiarla', () => di('clave-cambia', k)),
+                  ),
+                ),
+              ),
+            ]
+          : [
+              el('p', {
+                className: 'nota',
+                textContent: fallos ? '' : 'Ninguna ha salido en una filtración conocida.',
+              }),
+            ]),
+        fallos
+          ? el('p', { className: 'nota', textContent: 'Alguna no se ha podido comprobar. Prueba más tarde.' })
+          : '',
+      );
+    },
+    b = el('input', {
+      type: 'checkbox',
+      className: 'i',
+      checked: !!d.filtradas,
+      ariaLabel: 'Avisar si una contraseña ha salido en una filtración',
+      onchange: async () => {
+        await di('ajuste', { k: 'filtradas', v: b.checked });
+        ver();
+      },
+    });
+  if (d.filtradas && d.lista.length) mira();
+  return [
+    el(
+      'section',
+      { style: 'margin-bottom:16px' },
+      fila(
+        txt(
+          'Avisar si una contraseña ha salido en una filtración',
+          'Pregunta a Have I Been Pwned sin mandarle la contraseña ni la web: solo un trozo de su huella',
+          1,
+        ),
+        b,
+      ),
+    ),
+    caja,
+  ];
+};
 pagina(async () => {
   const d = await di('claves');
   return [
@@ -13,6 +75,7 @@ pagina(async () => {
               ver();
             }),
           ),
+          d.lista.length > 0 && filtradas(d),
           d.lista.length
             ? el(
                 'section',

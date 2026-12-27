@@ -83,6 +83,7 @@ const ORDENES = {
   'carpeta-descargas': (x, { v }) => abreCarpeta(Ventana.carpetaDescargas(v.privada)),
   'pega-lista': (x, { v }) => v.abre('lista', { posible: B.posible() }),
   claves: () => ({
+    filtradas: D.datos().filtradas,
     posible: D.claves.posible(),
     lista: D.claves.todas().map(({ o, u }) => ({ o, u })),
     nunca: D.datos().sinClaves,
@@ -100,6 +101,11 @@ const ORDENES = {
     await K.escribe(p);
     setTimeout(() => K.borra(p), 40000);
     return true;
+  },
+  'claves-filtradas': () => require('../storage/leaks').mira(),
+  'clave-cambia': (x, { v }) => {
+    const o = D.origen(String(x?.o));
+    if (o && D.claves.de(o).length) v.nueva(o + '/.well-known/change-password');
   },
   'clave-quita': x => D.claves.quita(x.o, x.u),
   'nunca-quita': x => {
@@ -203,6 +209,7 @@ const ORDENES = {
         sinAnunciosMedios: 1,
         bloqueaTerceros: 1,
         antifraude: 1,
+        filtradas: 1,
       }
     )
       d[x.k] = !!x.v;
@@ -468,9 +475,12 @@ const ORDENES = {
     v.carga(p, u.replace('https:', 'http:'));
   },
   'fraude-entra': (_, { v, p }) => {
-    if (!p.fraude) return;
-    H.deja(p.fraude.u);
-    v.carga(p, p.fraude.u);
+    // Solo desde su aviso, y una vez.
+    const f = p.fraude;
+    p.fraude = null;
+    if (!f || p.url !== f.u) return;
+    H.deja(f.u);
+    v.carga(p, f.u);
   },
   'fraude-buena': (_, { v, p }) => p.fraude?.real && v.carga(p, `https://${p.fraude.real}/`),
   confiar: (u, { v, p }) => {
@@ -488,7 +498,7 @@ const anade = l => {
   V.traeIconos(true);
   return n ? `Marcadores añadidos: ${n}` : 'No hay marcadores nuevos en ese archivo';
 };
-const DE_ERROR = ['reintenta', 'volver', 'sin-cifrar', 'confiar', 'vpn-otra'];
+const DE_ERROR = ['reintenta', 'volver', 'sin-cifrar', 'confiar', 'vpn-otra', 'fraude-entra', 'fraude-buena'];
 ipcMain.handle('pagina', (e, o, x) => {
   const y = interno(e);
   // La página de error es la única a la que se llega con una dirección ajena dentro: no puede pedir más que lo suyo.

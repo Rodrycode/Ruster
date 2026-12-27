@@ -8,8 +8,16 @@ const D = require('../storage/data'),
   F = require('./floating-video'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
-  { limpia } = require('../network/clean-url');
+  { limpia } = require('../network/clean-url'),
+  { deCasa } = require('../shield/phishing');
 const { MAC, ventanas } = S;
+const DE_IMAGEN = {
+  'Google Lens': 'https://lens.google.com/uploadbyurl?url=',
+  Bing: 'https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIHMP&sbisrc=UrlPaste&q=imgurl:',
+  TinEye: 'https://tineye.com/search?url=',
+  Yandex: 'https://yandex.com/images/search?rpt=imageview&url=',
+};
+const buscable = u => /^https?:/.test(u) && u.length < 2000 && !deCasa(D.huesped(u));
 /// Las teclas, como las escribe cada sistema.
 const atajo = t =>
   MAC
@@ -116,6 +124,19 @@ module.exports = Base =>
           },
           { label: 'Copiar imagen', click: () => wc.copyImageAt(c.x, c.y) },
           { label: 'Copiar dirección de la imagen', click: () => K.escribe(c.srcURL) },
+          {
+            label: 'Buscar esta imagen en',
+            // Solo se manda su dirección. Una incrustada en la página o de la red de casa no la podrían ver.
+            enabled: buscable(c.srcURL),
+            submenu: [
+              ...Object.entries(DE_IMAGEN).map(([label, u]) => ({
+                label,
+                click: () => this.nueva(u + encodeURIComponent(c.srcURL), { tras: p }),
+              })),
+              { type: 'separator' },
+              { label: 'Se le manda la dirección de la imagen', enabled: false },
+            ],
+          },
         );
         sep();
       }
