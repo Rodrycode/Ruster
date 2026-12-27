@@ -11,6 +11,7 @@ const RECHAZO = [401, 403, 406, 418, 429, 451, 460, 503],
   PRUEBAS = 3; // Las otras salidas que se ofrecen. Si ninguna vale, es que no quiere a ninguna.
 const probadas = new Map(); // Por web: las salidas que ya se han probado.
 const mandos = {
+  pausa: 700,
   espera: 2500,
   reto: 12000,
   // YouTube deja ver el vídeo, pero los comentarios se quedan dando vueltas para siempre (#128).
@@ -80,6 +81,11 @@ function apunta(d) {
   const que = falta(d, y.p);
   if (!que) return;
   y.p.avisadaVpn = y.p.url;
-  y.v.avisa(...aviso(y.v, y.p, D.huesped(y.p.url), que));
+  // Puede llegar antes de que la página acabe de cambiar, y ese cambio quitaría el aviso.
+  const { v, p } = y,
+    url = p.url;
+  setTimeout(() => {
+    if (p.url === url && v.actual === p && !v.w.isDestroyed()) v.avisa(...aviso(v, p, D.huesped(url), que));
+  }, mandos.pausa);
 }
 module.exports = { mira, apunta, otra, mandos };
