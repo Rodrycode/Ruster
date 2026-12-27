@@ -64,6 +64,7 @@ export const PASADOS = `capture/full-page.js
     pages/settings/search-downloads.js
     pages/settings/security.js
     pages/settings/shield.js
+    pages/settings/sync.js
     pages/tasks.js
     profiles/badge.js
     profiles/channel.js
@@ -78,6 +79,9 @@ export const PASADOS = `capture/full-page.js
     storage/import-files.js
     storage/owner.js
     storage/search-engines.js
+    sync/folder.js
+    sync/handlers.js
+    sync/sync.js
     ui/broken-site-bar.html
     ui/capture-area.html
     ui/download-rows.js

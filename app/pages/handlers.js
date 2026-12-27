@@ -38,6 +38,7 @@ const A = require('../windows/appearance'),
   { dominio } = require('../storage/domain'),
   { abreSesion } = require('../windows/saved-session'),
   { TIEMPOS } = require('../windows/sleep'),
+  { t } = I,
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeCSV, escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
@@ -110,9 +111,9 @@ const ORDENES = {
     const x = LL.lista().find(y => y.id === id);
     if (!x) return false;
     const { response } = await dialog.showMessageBox(v.w, {
-      message: `¿Borrar la passkey de ${x.rp}?`,
-      detail: `${x.usuario ? x.usuario + '\n\n' : ''}No se puede recuperar. Antes de borrarla, comprueba que puedes entrar de otra forma.`,
-      buttons: ['Borrar', 'Cancelar'],
+      message: t('passkeys.borrarEsa', { web: x.rp }),
+      detail: (x.usuario ? x.usuario + '\n\n' : '') + t('passkeys.borrarNota'),
+      buttons: [t('comun.borrar'), t('comun.cancelar')],
       defaultId: 1,
       cancelId: 1,
     });
@@ -129,26 +130,26 @@ const ORDENES = {
   'claves-comprueba': () => U.posible(),
   'clave-ver': async x => {
     const k = D.claves.una(String(x?.o), String(x?.u));
-    return k && (await U.eres('ver tus contraseñas')) ? D.claves.abre(k) : null;
+    return k && (await U.eres(t('claves.paraVer'))) ? D.claves.abre(k) : null;
   },
   'clave-genera': () => S.genera(D.datos().generador),
   /// Añade una o, con `de`, cambia la que había. Da qué está mal, `null` si se ha dejado, o nada.
   'clave-pon': async (x, { v }) => {
-    if (!D.claves.posible()) return 'No hay llavero en este equipo';
+    if (!D.claves.posible()) return t('datos.noHayLlavero');
     const o = D.esDireccion(String(x?.o)) ? D.origen(D.direccion(String(x.o))) : '',
       u = String(x?.u || '').trim(),
       p = String(x?.p || ''),
       de = x?.de && D.claves.una(String(x.de.o), String(x.de.u));
-    if (!o) return 'Escribe la dirección de la web';
-    if (!p) return 'Escribe la contraseña';
-    if (x.de && !de) return 'Esa contraseña ya no está';
-    if (de && !(await U.eres('cambiar una contraseña'))) return 'No se ha cambiado: hay que comprobar quién eres';
+    if (!o) return t('claves.faltaWeb');
+    if (!p) return t('claves.faltaClave');
+    if (x.de && !de) return t('claves.yaNoEsta');
+    if (de && !(await U.eres(t('claves.paraCambiar')))) return t('claves.sinCambiar');
     const hay = D.claves.una(o, u);
     if (hay && hay !== de) {
       const { response } = await dialog.showMessageBox(v.w, {
-        message: 'Ya hay una contraseña para esa web y ese usuario',
-        detail: `${D.huesped(o)}\n${u || '(sin usuario)'}\n\nSi sigues, se cambia por esta.`,
-        buttons: ['Cambiarla', 'Cancelar'],
+        message: t('claves.yaHay'),
+        detail: `${D.huesped(o)}\n${u || t('claves.sinUsuario')}\n\n${t('claves.siSigues')}`,
+        buttons: [t('claves.cambiarla'), t('comun.cancelar')],
         cancelId: 1,
       });
       if (response) return null;
@@ -157,18 +158,18 @@ const ORDENES = {
     return '';
   },
   'claves-saca': async (_, { v }) => {
-    if (!(await U.eres('exportar tus contraseñas'))) return;
+    if (!(await U.eres(t('claves.paraExportar')))) return;
     const { response } = await dialog.showMessageBox(v.w, {
       type: 'warning',
-      message: '¿Exportar todas las contraseñas?',
-      detail: 'El archivo no va cifrado: cualquiera que lo abra las verá. Bórralo en cuanto lo hayas usado.',
-      buttons: ['Exportar', 'Cancelar'],
+      message: t('claves.exportarTodas'),
+      detail: t('claves.sinCifrar'),
+      buttons: [t('claves.exportarYa'), t('comun.cancelar')],
       defaultId: 1,
       cancelId: 1,
     });
     if (response) return;
     const r = await dialog.showSaveDialog(v.w, {
-      defaultPath: path.join(app.getPath('documents'), 'contraseñas-ruster.csv'),
+      defaultPath: path.join(app.getPath('documents'), t('claves.archivo') + '.csv'),
     });
     if (!r.filePath) return;
     const l = D.claves.todas().map(k => ({ o: k.o, u: k.u, p: D.claves.abre(k) })),
@@ -177,21 +178,21 @@ const ORDENES = {
       fs.rmSync(r.filePath, { force: true }); // Si ya existía, conservaría sus permisos.
       fs.writeFileSync(r.filePath, escribeCSV(bien), { mode: 0o600 });
     } catch {
-      return 'No se ha podido guardar ahí';
+      return t('claves.noGuardado');
     }
     return (
-      `Contraseñas exportadas: ${bien.length}. El archivo no va cifrado: bórralo en cuanto puedas.` +
-      (bien.length < l.length ? ` ${l.length - bien.length} no se han podido leer.` : '')
+      t('claves.exportadas', { n: bien.length }) +
+      (bien.length < l.length ? ' ' + t('claves.noLeidas', { n: l.length - bien.length }) : '')
     );
   },
   'clave-copia': async (x, { v }) => {
-    if (!(await U.eres('copiar una contraseña'))) return false;
+    if (!(await U.eres(t('claves.paraCopiar')))) return false;
     // Donde no se puede preguntar quién es, al menos que no baste con un clic.
     if (!(await U.posible())) {
       const { response } = await dialog.showMessageBox(v.w, {
-        message: '¿Copiar la contraseña?',
-        detail: `${x.o}\n${x.u}\n\nSe borrará del portapapeles en 40 segundos.`,
-        buttons: ['Copiar', 'Cancelar'],
+        message: t('claves.copiarEsa'),
+        detail: `${x.o}\n${x.u}\n\n${t('claves.copiarNota')}`,
+        buttons: [t('comun.copiar'), t('comun.cancelar')],
         cancelId: 1,
       });
       if (response) return false;
@@ -229,12 +230,12 @@ const ORDENES = {
     D.guardar();
   },
   'claves-trae': async (_, { v }) => {
-    if (!D.claves.posible()) return 'No hay llavero en este equipo';
-    const f = await elige(v, 'Archivo de contraseñas', ['csv']);
+    if (!D.claves.posible()) return t('datos.noHayLlavero');
+    const f = await elige(v, t('claves.archivoClaves'), ['csv']);
     if (!f) return;
     const l = leeCSV(fs.readFileSync(f, 'utf8').replace(/^\ufeff/, ''));
     for (const x of l) D.claves.guarda(x.o, x.u, x.p);
-    return `Contraseñas añadidas: ${l.length}. Borra ahora ese archivo: cualquiera puede leerlo.`;
+    return t('claves.anadidas', { n: l.length });
   },
   ajustes: () => {
     const {
@@ -429,9 +430,9 @@ const ORDENES = {
   },
   /// Un archivo de WireGuard, para enseñar cómo se llama antes de guardarlo. Devuelve su nombre y lo que lleva.
   'vpn-archivo': async (_, { v }) => {
-    const f = await elige(v, 'Archivo de WireGuard', ['conf']);
+    const f = await elige(v, t('vpn.archivoWireguard'), ['conf']);
     if (!f) return null;
-    if (fs.statSync(f).size > 64e3) return { mal: 'Ese archivo no es de WireGuard' };
+    if (fs.statSync(f).size > 64e3) return { mal: t('vpn.noEsWireguard') };
     const texto = fs.readFileSync(f, 'utf8');
     try {
       M.lee(texto);
@@ -452,9 +453,9 @@ const ORDENES = {
   'vpn-quita': async (c, { v }) => {
     if (!M.es(c)) return;
     const { response } = await dialog.showMessageBox(v.w, {
-      message: `¿Quitar «${M.nombre(c)}»?`,
-      detail: 'Se borra también su clave. Para volver a usarla habrá que añadirla otra vez.',
-      buttons: ['Quitar', 'Cancelar'],
+      message: t('comun.quitarEso', { nombre: M.nombre(c) }),
+      detail: t('vpn.quitarNota'),
+      buttons: [t('comun.quitar'), t('comun.cancelar')],
       cancelId: 1,
     });
     if (response) return;
@@ -484,7 +485,7 @@ const ORDENES = {
       let u = String(y.url).trim();
       if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u = 'https://' + u;
       if (!D.origen(u) || !/[^.]\.[^.]/.test(new URL(u).hostname))
-        return `«${String(y.url).slice(0, 80)}» no es una dirección web`;
+        return t('privado.noEsWeb', { texto: String(y.url).slice(0, 80) });
       u = new URL(u).href;
       if (!m.has(u))
         m.set(u, {
@@ -515,10 +516,10 @@ const ORDENES = {
   'listas-ya': async () => {
     try {
       const r = await E.actualizar();
-      return r.cambia ? `Listas al día: ${r.cuantas}` : 'Ya estaban al día';
+      return r.cambia ? t('escudo.listasPuestas', { n: r.cuantas }) : t('escudo.listasIgual');
     } catch (e) {
       console.error('Listas del escudo:', e.message);
-      return 'No se han podido actualizar. Siguen valiendo las que había.';
+      return t('escudo.listasNo');
     }
   },
   /// Escrita a mano o elegida; vacía, la misma que las demás. Si no existe se crea, y solo la abre su dueño.
@@ -529,26 +530,26 @@ const ORDENES = {
     if (!c) {
       D.datos()[k] = '';
       D.guardar();
-      return { bien: 'Se usará la carpeta de siempre' };
+      return { bien: t('busqueda.laDeSiempre') };
     }
     c = c.replace(/^~(?=[\\/]|$)/, app.getPath('home'));
     if (!path.isAbsolute(c))
-      return { mal: 'Escribe la ruta entera, por ejemplo ' + path.join(app.getPath('home'), '.privado') };
+      return { mal: t('busqueda.rutaEntera', { ruta: path.join(app.getPath('home'), t('busqueda.carpetaEjemplo')) }) };
     try {
       c = path.normalize(c);
       D.crea(c, 0o700);
       if (!fs.statSync(c).isDirectory()) throw 0;
       fs.accessSync(c, fs.constants.W_OK);
     } catch {
-      return { mal: 'Ahí no se puede guardar' };
+      return { mal: t('busqueda.noAhi') };
     }
     D.datos()[k] = c;
     D.guardar();
-    return { bien: 'Carpeta guardada' };
+    return { bien: t('busqueda.guardada') };
   },
   'carpeta-suya-elige': async (k, { v }) => {
     const r = await dialog.showOpenDialog(v.w, {
-      title: k === 'tor' ? 'Carpeta para lo que se baje con Tor' : 'Carpeta para lo que se baje de incógnito',
+      title: k === 'tor' ? t('busqueda.elegirTor') : t('busqueda.elegirIncognito'),
       defaultPath: D.datos()[SUYA[k]] || Ventana.carpetaDescargas(),
       properties: ['openDirectory', 'createDirectory', 'showHiddenFiles'],
     });
@@ -567,40 +568,40 @@ const ORDENES = {
   predeterminado: (x, { v }) => ponDefecto(v),
   pollo: (x, { v }) => v.abre('defecto', { estado: 'feliz' }),
   'favoritos-trae': async (_, { v }) => {
-    const f = await elige(v, 'Archivo de marcadores', ['html', 'htm', 'json']);
+    const f = await elige(v, t('importar.archivoMarcadores'), ['html', 'htm', 'json']);
     return f && anade(leeFavoritos(fs.readFileSync(f, 'utf8')));
   },
   'favoritos-ruster': () => anade(leeFavoritos(fs.readFileSync(rutaRuster(), 'utf8'))),
   'favoritos-saca': async (_, { v }) => {
-    const r = await dialog.showSaveDialog(v.w, { defaultPath: 'marcadores-ruster.html' });
+    const r = await dialog.showSaveDialog(v.w, { defaultPath: t('importar.archivoSalida') + '.html' });
     if (!r.filePath) return;
     fs.writeFileSync(r.filePath, escribeFavoritos(C.marcadores(), C.carpetas()));
-    return 'Marcadores guardados';
+    return t('importar.guardados');
   },
   certificado: async (_, { v, p }) => {
-    const f = await elige(v, 'Certificado digital', ['p12', 'pfx']);
+    const f = await elige(v, t('importar.certificado'), ['p12', 'pfx']);
     if (!f) return;
     const clave = await v.pide(p, 'prompt', {
-      origen: 'Certificado digital',
-      texto: 'Contraseña del certificado',
+      origen: t('importar.certificado'),
+      texto: t('importar.claveCertificado'),
       clave: true,
     });
     if (clave === null) return;
     return new Promise(s =>
       app.importCertificate({ certificate: f, password: clave }, r =>
-        s(r ? 'No se ha podido instalar. Revisa la contraseña.' : 'Certificado instalado'),
+        s(r ? t('importar.certificadoNo') : t('importar.certificadoSi')),
       ),
     );
   },
   borrar: async (x, { v }) => {
     await Q.borra(x);
-    v.avisa('Datos borrados');
+    v.avisa(t('datos.borrados'));
   },
   /// Las webs que han dejado cookies, y cuáles se conservan al cerrar.
   'webs-datos': () => Q.webs(),
   'web-borra': async (x, { v }) => {
     await Q.borraWeb(String(x));
-    v.avisa('Datos borrados');
+    v.avisa(t('datos.borrados'));
   },
   'al-salir': x => {
     const d = D.datos();
@@ -661,7 +662,7 @@ const anade = l => {
   const n = C.anade(l.filter(x => D.origen(x.url)));
   for (const x of l) if (x.icono) V.ponIcono(x.url, x.icono);
   V.traeIconos(true);
-  return n ? `Marcadores añadidos: ${n}` : 'No hay marcadores nuevos en ese archivo';
+  return n ? t('importar.anadidos', { n }) : t('importar.nada');
 };
 const DE_ERROR = ['reintenta', 'volver', 'sin-cifrar', 'confiar', 'vpn-otra', 'fraude-entra', 'fraude-buena'];
 ipcMain.handle('pagina', (e, o, x) => {

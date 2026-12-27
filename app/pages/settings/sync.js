@@ -1,25 +1,8 @@
 // Sincronizar con otros equipos: activarlo, unirse con la frase y ver cómo va.
-seccion('sincronizar', 'Sincronizar', () => {
+seccion('sincronizar', t('sincro.titulo'), () => {
   const caja = el('div'),
-    AVISOS = {
-      falta:
-        'La carpeta no está. ¿Falta conectar el disco o abrir el programa de la nube? Lo de este equipo no se pierde: se juntará cuando vuelva',
-      colgada: 'La carpeta no responde. Se vuelve a intentar sola, y lo de este equipo no se pierde',
-      permiso: 'En la carpeta no se puede escribir',
-      lleno: 'No queda sitio en la carpeta',
-      fallo: 'No se ha podido sincronizar. Se vuelve a intentar solo',
-      grande: 'Hay demasiadas cosas para un solo archivo',
-      nuevo: 'usa un Ruster más nuevo. Actualiza este para recibir lo suyo',
-      malo: 'ha dejado un archivo a medias o dañado. No se usa, y no cambia nada de lo que tienes',
-      viejo: 'tiene en la carpeta una copia antigua. No deshace nada',
-      frase: 'usa otra frase. Si la has cambiado en él, escríbela aquí; si la has cambiado aquí, en él',
-      grupo: 'no es de este grupo. Se deja aparte',
-    },
-    hace = t => (t ? new Date(t).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }) : 'Todavía no'),
-    dice = a =>
-      (['falta', 'colgada', 'permiso', 'lleno', 'fallo', 'grande'].includes(a.que)
-        ? ''
-        : `${a.quien || 'Otro equipo'} `) + AVISOS[a.que];
+    hace = f => (f ? t.momento(f, { dateStyle: 'medium', timeStyle: 'short' }) : t('sincro.nunca')),
+    dice = a => t('sincro.aviso.' + a.que, { quien: a.quien || t('sincro.otro') });
   let espera;
   /// La frase, para apuntarla. `nueva`: hay que escribirla en los demás.
   const laFrase = (frase, nueva) =>
@@ -28,18 +11,15 @@ seccion('sincronizar', 'Sincronizar', () => {
       { className: 'frase' },
       fila(
         el('p', { className: 'palabras', textContent: frase }),
-        bot('Copiar', () => (di('sincro-copia'), avisa('Copiada. Se borra del portapapeles en un minuto'))),
+        bot(t('comun.copiar'), () => (di('sincro-copia'), avisa(t('sincro.copiada')))),
       ),
       fila(
         txt(
-          'Apúntala en un sitio seguro',
-          (nueva
-            ? 'Escríbela en tus demás equipos para que sigan sincronizando. '
-            : 'Hace falta para unir otro equipo. ') +
-            'Quien la tenga puede leer lo que hay en la carpeta. Si la pierdes y no te queda ningún equipo con ella, no se puede recuperar',
+          t('sincro.apuntala'),
+          t(nueva ? 'sincro.enLosDemas' : 'sincro.haceFalta') + ' ' + t('sincro.quienLaTenga'),
           1,
         ),
-        bot('Hecho', () => pinta()),
+        bot(t('comun.hecho'), () => pinta()),
       ),
     );
   /// Lo que tarda se dice, y mientras no se puede pulsar otra vez.
@@ -56,7 +36,7 @@ seccion('sincronizar', 'Sincronizar', () => {
         type: 'text',
         autocomplete: 'off',
         spellcheck: false,
-        placeholder: 'Las ocho palabras',
+        placeholder: t('sincro.palabras'),
         ariaLabel: titulo,
       }),
       b = el('button', { className: 'b', textContent: boton });
@@ -74,20 +54,12 @@ seccion('sincronizar', 'Sincronizar', () => {
       b,
     );
   };
-  const QUE = txt(
-    'Se sincronizan las columnas, los marcadores y los ajustes de aspecto y de uso',
-    'No salen de este equipo las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni los marcadores de webs de Acceso privado',
-    1,
-  );
+  const QUE = txt(t('sincro.que'), t('sincro.queNo'), 1);
   const alVolver = d =>
     d.antes > 0 &&
     fila(
-      txt(
-        'Volver a como estaba',
-        `Las columnas, los marcadores y los ajustes del ${hace(d.antes)}, antes de sincronizar`,
-        1,
-      ),
-      bot('Volver', async () => {
+      txt(t('sincro.comoEstaba'), t('sincro.comoEstabaNota', { cuando: hace(d.antes) }), 1),
+      bot(t('comun.volver'), async () => {
         await di('sincro-vuelve', 'antes');
         pinta();
       }),
@@ -96,37 +68,26 @@ seccion('sincronizar', 'Sincronizar', () => {
     el(
       'section',
       {},
-      fila(
-        txt(
-          'Las mismas columnas, marcadores y ajustes en todos tus equipos',
-          'Sin cuentas ni servidores de Ruster: por una carpeta que se vea desde todos, de la nube, de la red o de un disco. Lo que se deja en ella va cifrado',
-          1,
-        ),
-      ),
+      fila(txt(t('sincro.para'), t('sincro.paraNota'), 1)),
       fila(QUE),
       d.posible
         ? fila(
-            txt('Empezar en este equipo', 'Eliges la carpeta y Ruster te da una frase'),
-            bot('Elegir carpeta', async e => {
+            txt(t('sincro.empezar'), t('sincro.empezarNota')),
+            bot(t('sincro.elegirCarpeta'), async e => {
               const r = await mientras(e.target, () => di('sincro-activa'));
               if (!r) return;
               if (r.mal) return avisa(r.mal);
               pinta(r.frase);
             }),
           )
-        : fila(txt('Aquí no se puede', 'Este equipo no tiene un llavero donde guardar la frase', 1)),
+        : fila(txt(t('sincro.aquiNo'), t('sincro.aquiNoNota'), 1)),
       d.posible &&
-        pideFrase(
-          'Unir este equipo a otro',
-          'Con la frase que te dio el otro y su misma carpeta',
-          'Unir',
-          async frase => {
-            const r = await di('sincro-une', frase);
-            if (!r) return;
-            avisa(r.mal || 'Este equipo ya está sincronizado');
-            if (!r.mal) pinta();
-          },
-        ),
+        pideFrase(t('sincro.unirEste'), t('sincro.unirNota'), t('sincro.unir'), async frase => {
+          const r = await di('sincro-une', frase);
+          if (!r) return;
+          avisa(r.mal || t('sincro.yaEsta'));
+          if (!r.mal) pinta();
+        }),
       alVolver(d),
     ),
   ];
@@ -137,9 +98,9 @@ seccion('sincronizar', 'Sincronizar', () => {
       el(
         'section',
         {},
-        pideFrase('La frase nueva', 'La que diera el equipo en el que se cambió', 'Usarla', async f => {
+        pideFrase(t('sincro.fraseNueva'), t('sincro.fraseNuevaNota'), t('sincro.usarla'), async f => {
           const mal = await di('sincro-pon-frase', f);
-          avisa(mal || 'Vuelve a estar sincronizado');
+          avisa(mal || t('sincro.otraVez'));
           if (!mal) pinta();
         }),
       ),
@@ -148,16 +109,12 @@ seccion('sincronizar', 'Sincronizar', () => {
         'section',
         {},
         fila(
-          txt(
-            'Otro equipo ha quitado muchas páginas a la vez',
-            `El ${hace(d.borrado)}. Si no querías, se pueden recuperar`,
-            1,
-          ),
-          bot('Recuperar', async () => {
+          txt(t('sincro.quitadas'), t('sincro.quitadasNota', { cuando: hace(d.borrado) }), 1),
+          bot(t('sincro.recuperar'), async () => {
             await di('sincro-vuelve', 'borrado');
             pinta();
           }),
-          quita('Está bien así', async () => {
+          quita(t('sincro.estaBien'), async () => {
             await di('sincro-olvida');
             pinta();
           }),
@@ -167,31 +124,25 @@ seccion('sincronizar', 'Sincronizar', () => {
       'section',
       {},
       fila(
-        txt('Última vez', hace(d.ultima)),
-        bot('Sincronizar ahora', async e => {
+        txt(t('sincro.ultimaVez'), hace(d.ultima)),
+        bot(t('sincro.ya'), async e => {
           await mientras(e.target, () => di('sincro-ya'));
           pinta();
         }),
       ),
       fila(
-        txt('Carpeta', d.carpeta),
-        bot('Abrir', () => di('sincro-carpeta')),
+        txt(t('comun.carpeta'), d.carpeta),
+        bot(t('comun.abrir'), () => di('sincro-carpeta')),
       ),
       fila(QUE),
       fila(
-        txt(
-          'También el historial',
-          d.borraHistorial
-            ? 'No se puede mientras se borre al cerrar Ruster'
-            : 'Las páginas de los últimos 90 días. Lo que borres se borra en todos. Lo privado y Acceso privado, nunca',
-          1,
-        ),
+        txt(t('sincro.historial'), d.borraHistorial ? t('sincro.historialNo') : t('sincro.historialNota'), 1),
         el('input', {
           type: 'checkbox',
           className: 'i',
           checked: d.historial && !d.borraHistorial,
           disabled: d.borraHistorial,
-          ariaLabel: 'También el historial',
+          ariaLabel: t('sincro.historial'),
           onchange: e => di('sincro-historial', e.target.checked),
         }),
       ),
@@ -200,42 +151,44 @@ seccion('sincronizar', 'Sincronizar', () => {
       'section',
       {},
       fila(
-        txt('Este equipo', 'Con este nombre lo ven los demás'),
+        txt(t('sincro.esteEquipo'), t('sincro.esteEquipoNota')),
         el('input', {
           type: 'text',
           maxLength: 60,
           value: d.nombre,
-          ariaLabel: 'Nombre de este equipo',
+          ariaLabel: t('sincro.nombreEquipo'),
           onchange: e => di('sincro-nombre', e.target.value),
         }),
       ),
       ...d.equipos.map(x =>
         fila(
-          txt(x.nombre || 'Equipo desconocido', x.t ? `Última vez: ${hace(x.t)}` : 'No se puede leer lo suyo'),
-          quita('Quitar', async () => {
+          txt(
+            x.nombre || t('sincro.desconocido'),
+            x.t ? t('sincro.ultimaVezDe', { cuando: hace(x.t) }) : t('sincro.noSeLee'),
+          ),
+          quita(t('comun.quitar'), async () => {
             const r = await di('sincro-quita', x.id);
             if (r) pinta(r.frase, true);
           }),
         ),
       ),
-      !d.equipos.length &&
-        fila(txt('Ningún otro equipo todavía', 'En el otro: Ajustes > Sincronizar > Unir este equipo a otro', 1)),
+      !d.equipos.length && fila(txt(t('sincro.ninguno'), t('sincro.ningunoNota'), 1)),
     ),
     el(
       'section',
       {},
       fila(
-        txt('La frase', 'Para unir otro equipo'),
-        bot('Ver', async () => pinta(await di('sincro-frase'))),
-        bot('Cambiar', async e => {
+        txt(t('sincro.laFrase'), t('sincro.laFraseNota')),
+        bot(t('comun.ver'), async () => pinta(await di('sincro-frase'))),
+        bot(t('comun.cambiar'), async e => {
           const r = await mientras(e.target, () => di('sincro-cambia-frase'));
           if (r) pinta(r.frase, true);
         }),
       ),
       alVolver(d),
       fila(
-        txt('Dejar de sincronizar este equipo', 'Lo que tienes se queda'),
-        quita('Dejar', async () => {
+        txt(t('sincro.dejar'), t('sincro.loQueTienes')),
+        quita(t('sincro.dejarBoton'), async () => {
           await di('sincro-apaga');
           pinta();
         }),

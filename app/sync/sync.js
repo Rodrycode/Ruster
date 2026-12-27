@@ -11,8 +11,10 @@ const C = require('./content'),
   F = require('./folder'),
   D = require('../storage/data'),
   M = require('./merge'),
-  X = require('./crypto');
+  X = require('./crypto'),
+  { t } = require('../i18n');
 
+// Sin traducir: es la misma carpeta para todos los equipos, hablen lo que hablen.
 const DENTRO = 'Ruster sincronizado',
   ARCHIVO = /^([0-9a-f]{16})\.rus$/,
   /// Los que se intentan abrir en una ronda sin conocerlos: cada uno cuesta un cálculo largo. Los demás, en la siguiente.
@@ -489,7 +491,7 @@ const nombreDeEquipo = () =>
   os
     .hostname()
     .replace(/\.(local|lan|home)$/i, '')
-    .slice(0, 60) || 'Este equipo';
+    .slice(0, 60) || t('sincro.esteEquipo');
 /// Todavía no se guarda la configuración: si se corta antes de juntar, es como si no se hubiera empezado.
 function empieza(dir, sec, gr) {
   D.escribir(copias.antes(), C.copia());
@@ -514,22 +516,20 @@ async function losDe(dir) {
   const d = path.join(dir, DENTRO);
   return (await F.esta(d)) ? [...(await equiposEn(d)).archivos] : [];
 }
-const CUELGA = 'Esa carpeta no responde. Comprueba la conexión o el disco y vuelve a intentarlo',
-  /// Lo que devuelven es para el usuario, y una carpeta colgada también se dice.
-  conAviso = f => () =>
-    f().catch(e => {
-      console.error('Sincronizar:', e.message);
-      return e.code === 'ETIMEDOUT' ? CUELGA : 'En esa carpeta no se puede escribir';
-    });
+/// Lo que devuelven es para el usuario, y una carpeta colgada también se dice.
+const conAviso = f => () =>
+  f().catch(e => {
+    console.error('Sincronizar:', e.message);
+    return e.code === 'ETIMEDOUT' ? t('sincro.cuelga') : t('sincro.sinPermiso');
+  });
 /// El primero. Devuelve qué está mal, o nada.
 const activa = dir =>
   fila(
     conAviso(async () => {
-      if (!posible()) return 'No hay llavero en este equipo, y la frase no se puede guardar sin él';
-      if (activo()) return 'Ya está activado';
+      if (!posible()) return t('sincro.sinLlavero');
+      if (activo()) return t('sincro.yaActivado');
       dir = deFuera(dir);
-      if ((await losDe(dir)).length)
-        return 'En esa carpeta ya se sincroniza otro equipo. Únete a él con su frase, o elige otra';
+      if ((await losDe(dir)).length) return t('sincro.hayOtro');
       await F.crea(path.join(dir, DENTRO));
       empieza(dir, X.nuevoSecreto(), crypto.randomBytes(32));
       junta([]);
@@ -555,15 +555,14 @@ async function abiertos(dir, sec) {
 const une = (dir, frase) =>
   fila(
     conAviso(async () => {
-      if (!posible()) return 'No hay llavero en este equipo, y la frase no se puede guardar sin él';
-      if (activo()) return 'Ya está activado';
+      if (!posible()) return t('sincro.sinLlavero');
+      if (activo()) return t('sincro.yaActivado');
       const sec = X.lee(frase);
-      if (!sec) return 'Esa frase no está bien escrita: son ocho palabras';
+      if (!sec) return t('sincro.ochoPalabras');
       dir = deFuera(dir);
-      if (!(await losDe(dir)).length)
-        return 'En esa carpeta no hay ningún equipo. Si está en la nube, espera a que se baje';
+      if (!(await losDe(dir)).length) return t('sincro.nadie');
       const l = await abiertos(dir, sec);
-      if (!l.length) return 'Esa frase no abre lo que hay en esa carpeta';
+      if (!l.length) return t('sincro.noAbre');
       // Lo de aquí se añade a lo que ya hay. Donde los dos digan algo distinto, manda lo que ya estaba.
       l.sort((a, b) => b.t - a.t);
       const suyos = l.filter(x => x.grupo.equals(l[0].grupo));
@@ -634,9 +633,9 @@ const ponFrase = frase =>
     conAviso(async () => {
       if (!activo()) return '';
       const sec = X.lee(frase);
-      if (!sec) return 'Esa frase no está bien escrita: son ocho palabras';
+      if (!sec) return t('sincro.ochoPalabras');
       const l = (await abiertos(conf.carpeta, sec)).filter(x => x.id !== conf.id);
-      if (!l.some(x => x.grupo.equals(grupo()))) return 'Esa frase no abre lo de ningún otro equipo';
+      if (!l.some(x => x.grupo.equals(grupo()))) return t('sincro.noAbreOtro');
       pone(sec);
       await hazRonda(true);
       return '';

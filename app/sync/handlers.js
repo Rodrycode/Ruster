@@ -4,7 +4,8 @@ const { dialog, shell } = require('electron'),
   path = require('path');
 const K = require('../storage/clipboard'),
   S = require('./sync'),
-  V = require('../windows/window');
+  V = require('../windows/window'),
+  { t } = require('../i18n');
 const elige = async (v, title) =>
   (await dialog.showOpenDialog(v.w, { title, properties: ['openDirectory', 'createDirectory'] })).filePaths[0];
 const pregunta = async (v, message, detail, ...buttons) => {
@@ -13,7 +14,7 @@ const pregunta = async (v, message, detail, ...buttons) => {
       type: 'warning',
       message,
       detail,
-      buttons: [...buttons, 'Cancelar'],
+      buttons: [...buttons, t('comun.cancelar')],
       defaultId: cancelId,
       cancelId,
     });
@@ -23,26 +24,20 @@ const ordenes = {
   sincro: () => S.ficha(),
   /// Los tres devuelven { mal } o, si hay una frase que apuntar, { frase }. Nada si se cancela.
   'sincro-activa': async (_, { v }) => {
-    const d = await elige(v, 'Carpeta que se ve desde todos tus equipos');
+    const d = await elige(v, t('sincro.elegir'));
     if (!d) return null;
     const mal = await S.activa(d);
     return mal ? { mal } : { frase: S.frase() };
   },
   'sincro-une': async (frase, { v }) => {
-    const d = await elige(v, 'La misma carpeta que en el otro equipo');
+    const d = await elige(v, t('sincro.elegirMisma'));
     if (!d) return null;
     const mal = await S.une(d, frase);
     return mal ? { mal } : { bien: true };
   },
   'sincro-cambia-frase': async (_, { v }) => {
     const si =
-      S.activo() &&
-      (await pregunta(
-        v,
-        '¿Cambiar la frase?',
-        'Los demás equipos dejan de sincronizar hasta que escribas en ellos la nueva. Lo que ya tengan se queda en ellos.',
-        'Cambiar',
-      ));
+      S.activo() && (await pregunta(v, t('sincro.cambiarFrase'), t('sincro.cambiarFraseNota'), t('comun.cambiar')));
     return si ? { frase: await S.cambiaFrase() } : null;
   },
   'sincro-pon-frase': async f => (S.activo() ? S.ponFrase(f) : ''),
@@ -62,25 +57,17 @@ const ordenes = {
     if (!e) return null;
     const r = await pregunta(
       v,
-      `¿Quitar «${e.nombre || 'Equipo desconocido'}»?`,
-      'Lo que ya tenía copiado se queda en él. Si sigue encendido y conoce la frase, puede volver a entrar: si lo has perdido o ya no es tuyo, cambia también la frase y escribe la nueva en los demás.',
-      'Quitar y cambiar la frase',
-      'Solo quitar',
+      t('comun.quitarEso', { nombre: e.nombre || t('sincro.desconocido') }),
+      t('sincro.quitarNota'),
+      t('sincro.quitarYCambiar'),
+      t('sincro.soloQuitar'),
     );
     if (!r) return null;
     await S.quitaEquipo(id);
     return r === 1 ? { frase: await S.cambiaFrase() } : { bien: true };
   },
   'sincro-apaga': async (_, { v }) => {
-    if (
-      await pregunta(
-        v,
-        '¿Dejar de sincronizar este equipo?',
-        'Tus columnas, marcadores y ajustes se quedan como están, y los demás equipos siguen igual. Se borra de la carpeta el archivo de este equipo.',
-        'Dejar de sincronizar',
-      )
-    )
-      await S.apaga();
+    if (await pregunta(v, t('sincro.dejarPregunta'), t('sincro.dejarNota'), t('sincro.dejarSi'))) await S.apaga();
   },
   'sincro-olvida': () => S.olvidaBorrado(),
   'sincro-vuelve': async (cual, { v }) => {
@@ -88,11 +75,9 @@ const ordenes = {
     if (!antes && cual !== 'borrado') return;
     const si = await pregunta(
       v,
-      antes ? '¿Volver a como estaba antes de sincronizar?' : '¿Recuperar lo que se quitó?',
-      antes
-        ? 'Las columnas, los marcadores y los ajustes vuelven a ser los de aquel día: lo que hayas añadido después se pierde en este equipo. Se deja de sincronizar aquí, y los demás no cambian.'
-        : 'Las páginas que quitó otro equipo vuelven a su columna o a su carpeta, en todos. Lo que hayas añadido o cambiado después se queda.',
-      antes ? 'Volver' : 'Recuperar',
+      antes ? t('sincro.volverPregunta') : t('sincro.recuperarPregunta'),
+      antes ? t('sincro.volverNota') : t('sincro.recuperarNota'),
+      antes ? t('comun.volver') : t('sincro.recuperar'),
     );
     if (si) await S.vuelve(cual);
   },

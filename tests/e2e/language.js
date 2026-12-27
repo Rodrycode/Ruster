@@ -210,16 +210,70 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     'importar',
     'idiomas',
     'perfiles',
+    'sincronizar',
     'acerca',
   ]) {
     const p = await va(`ruster://ajustes/#${s}`);
     await dor(300);
     foto('ajustes-' + s);
     await mira('ajustes ' + s, p);
-    const mal = (await p.innerText('main')).split('\n').filter(l => ESPANOL.test(l));
+    // «Español» es como se llama a sí mismo en la lista de idiomas.
+    const mal = (await p.innerText('main')).split('\n').filter(l => ESPANOL.test(l) && l.trim() !== 'Español');
     ok(`ajustes ${s}: todo en inglés`, !mal.length, mal.slice(0, 5));
   }
   await R((_, id) => R.PP.borra(id), perfil);
+  // Sincronizar ya encendido, con todos sus avisos, y lo que pregunta.
+  await R(({ dialog }) => {
+    const S = process.mainModule.require(process.env.APP + '/sync/sync.js'),
+      t = Date.UTC(2026, 0, 5, 12);
+    const eran = { ...S },
+      { showMessageBox } = dialog;
+    R.comoEstaba = () => {
+      Object.assign(S, eran);
+      dialog.showMessageBox = showMessageBox;
+    };
+    S.activo = () => true;
+    S.ficha = () => ({
+      ...{ activo: true, posible: true, carpeta: '/home/ann/Cloud', nombre: 'tower', historial: true, ultima: t },
+      ...{ antes: t, borrado: t },
+      avisos: [
+        'falta',
+        'colgada',
+        'permiso',
+        'lleno',
+        'fallo',
+        'grande',
+        'nuevo',
+        'malo',
+        'viejo',
+        'frase',
+        'grupo',
+      ].map((que, i) => ({ que, quien: i % 2 ? 'laptop' : '' })),
+      equipos: [{ id: 'a', nombre: 'laptop', t }, { id: 'b' }],
+    });
+    S.frase = () => 'bababa '.repeat(8).trim();
+    R.preguntas = [];
+    dialog.showMessageBox = async (_, o) => {
+      R.preguntas.push([o.message, o.detail, ...o.buttons].join('\n'));
+      return { response: o.cancelId };
+    };
+  });
+  c = await va('ruster://ajustes/#sincronizar');
+  await c.getByRole('button', { name: 'Sync now' }).waitFor();
+  await deClaves('sincronizar encendido');
+  for (const n of ['Remove', 'Change', 'Restore', 'Go back', 'Stop']) {
+    await c.locator('main').getByRole('button', { name: n, exact: true }).first().click();
+    await dor(200);
+  }
+  await c.getByRole('button', { name: 'View', exact: true }).click();
+  await c.locator('.palabras').waitFor();
+  await deClaves('sincronizar con la frase');
+  c = await va('ruster://claves/');
+  await c.getByRole('button', { name: 'Export…' }).click();
+  await hasta(() => R(() => R.preguntas.length === 6));
+  const preguntas = await R(() => R.preguntas);
+  await R(() => R.comoEstaba());
+  ok('lo que se pregunta, en inglés', preguntas.length === 6 && !preguntas.some(x => ESPANOL.test(x)), preguntas);
   // Las páginas de aviso, una por cada motivo.
   const FALSA = ['lista', 'dentro', 'letras', 'errata', 'nombre', 'pagina', 'clave', 'semilla', 'orden'].map(
       x => `c=fraude&por=${x}&n=BBVA&r=bbva.es`,

@@ -4,7 +4,7 @@ const propios = d => {
   const campo = (placeholder, ariaLabel, style) =>
       el('input', { type: 'text', placeholder, ariaLabel, style, spellcheck: false }),
     nombre = campo(t('comun.nombre'), t('busqueda.nombreBuscador'), 'width:150px'),
-    atajo = campo(t('busqueda.atajo'), t('busqueda.atajo'), 'width:80px'),
+    atajo = campo(t('busqueda.atajo'), t('busqueda.atajo'), 'width:96px'),
     url = campo(t('busqueda.ejemplo'), t('busqueda.direccion'), 'flex:1;min-width:220px'),
     guarda = el('button', { className: 'b', textContent: t('comun.anadir') }),
     deja = el('button', {
