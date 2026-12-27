@@ -91,7 +91,7 @@
         <div class="bajar-ya">
           <a class="boton" href="#descargas" data-hay="1">Descargar Ruster</a>
           <a href="https://github.com/Rodrycode/Ruster">Ver el código</a>
-          <small>Versión 0.8.0, en desarrollo. Para Linux, Windows y Mac.</small>
+          <small>En desarrollo. Para Linux, Windows y Mac.</small>
         </div>
         <!--/BOTON-->
       </div>
@@ -447,6 +447,29 @@
         </div>
       </section>
 
+      <section class="parte tor">
+        <div class="ancho">
+          <div class="cabeza">
+            <h2>Desde otro país, con un botón</h2>
+            <p>
+              Pulsa <b>VPN</b> en la barra y elige país: gratis, sin cuenta y por la red Tor. O pon la tuya, de
+              WireGuard o SOCKS5. Si se cae, Ruster se queda sin red: no sale por tu conexión normal.
+            </p>
+          </div>
+          <picture data-p="0.1">
+            <source srcset="img/vpn-oscuro.webp" media="(prefers-color-scheme: dark)" data-oscuro />
+            <img
+              loading="lazy"
+              src="img/vpn-claro.webp"
+              width="1600"
+              height="775"
+              alt="Ruster con la VPN encendida: el botón VPN de la barra, en verde, y la lista para elegir país."
+            />
+          </picture>
+          <p class="pie">Vale para lo que haces en Ruster, no para los demás programas del equipo.</p>
+        </div>
+      </section>
+
       <section id="comparacion" class="comparacion">
         <h2>Ruster frente a los demás</h2>
         <p class="entra">Qué trae cada navegador recién instalado en el ordenador, sin añadirle nada.</p>
@@ -696,7 +719,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" style="--i: #7b4fd6">
               <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10M12 11a1 1 0 1 0 0 2" />
             </svg>
-            <div><b>Tor Project</b><span>La primera vez que abres una ventana con Tor.</span></div>
+            <div>
+              <b>Tor Project</b><span>La primera vez que abres una ventana con Tor o eliges país en la VPN.</span>
+            </div>
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true" style="--i: #16794c">
@@ -729,113 +754,9 @@
         <h2>Descargas</h2>
         <!--DESCARGAS-->
         <p class="version">
-          Versión 0.8.0. Ruster está en desarrollo: puede fallar. Cuando haya una versión nueva, te avisará.
-          <a href="https://github.com/Rodrycode/Ruster/releases/tag/v0.8.0">Qué cambia</a>
+          Las descargas de la última versión las pone <code>npm run build:web</code>. También están en
+          <a href="https://github.com/Rodrycode/Ruster/releases">GitHub</a>.
         </p>
-        <ul class="lista">
-          <li data-s="windows">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#0078d4"
-                d="M2 2h9.500v9.500H2zM12.500 2H22v9.500h-9.500zM2 12.500h9.500V22H2zM12.500 12.500H22V22h-9.500z"
-              />
-            </svg>
-            <div><b>Windows 10 y 11</b> <span>64 bits. En Windows 11 está sin probar.</span></div>
-            <a
-              class="boton"
-              href="https://github.com/Rodrycode/Ruster/releases/download/v0.8.0/Ruster-0.8.0-Windows-10-11.exe"
-              >Descargar<span class="oculto"> para Windows 10 y 11</span><small>.exe, 217 MB</small></a
-            >
-          </li>
-          <li data-s="mac-apple">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <defs>
-                <linearGradient id="mac-apple" x2="0" y2="1">
-                  <stop offset="0.000" stop-color="#61bb46" />
-                  <stop offset="0.167" stop-color="#61bb46" />
-                  <stop offset="0.167" stop-color="#fdb827" />
-                  <stop offset="0.333" stop-color="#fdb827" />
-                  <stop offset="0.333" stop-color="#f5821f" />
-                  <stop offset="0.500" stop-color="#f5821f" />
-                  <stop offset="0.500" stop-color="#e03a3e" />
-                  <stop offset="0.667" stop-color="#e03a3e" />
-                  <stop offset="0.667" stop-color="#963d97" />
-                  <stop offset="0.833" stop-color="#963d97" />
-                  <stop offset="0.833" stop-color="#009ddc" />
-                  <stop offset="1.000" stop-color="#009ddc" />
-                </linearGradient>
-              </defs>
-              <path
-                fill="url(#mac-apple)"
-                d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
-              />
-            </svg>
-            <div><b>Mac con chip Apple</b> <span>M1 o posterior, con macOS 13 en adelante.</span></div>
-            <a
-              class="boton"
-              href="https://github.com/Rodrycode/Ruster/releases/download/v0.8.0/Ruster-0.8.0-Mac-Chip-Apple.dmg"
-              >Descargar<span class="oculto"> para Mac con chip Apple</span><small>.dmg, 263 MB</small></a
-            >
-          </li>
-          <li data-s="mac-intel">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <defs>
-                <linearGradient id="mac-intel" x2="0" y2="1">
-                  <stop offset="0.000" stop-color="#61bb46" />
-                  <stop offset="0.167" stop-color="#61bb46" />
-                  <stop offset="0.167" stop-color="#fdb827" />
-                  <stop offset="0.333" stop-color="#fdb827" />
-                  <stop offset="0.333" stop-color="#f5821f" />
-                  <stop offset="0.500" stop-color="#f5821f" />
-                  <stop offset="0.500" stop-color="#e03a3e" />
-                  <stop offset="0.667" stop-color="#e03a3e" />
-                  <stop offset="0.667" stop-color="#963d97" />
-                  <stop offset="0.833" stop-color="#963d97" />
-                  <stop offset="0.833" stop-color="#009ddc" />
-                  <stop offset="1.000" stop-color="#009ddc" />
-                </linearGradient>
-              </defs>
-              <path
-                fill="url(#mac-intel)"
-                d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
-              />
-            </svg>
-            <div><b>Mac con Intel</b> <span>Con macOS 13 en adelante.</span></div>
-            <a
-              class="boton"
-              href="https://github.com/Rodrycode/Ruster/releases/download/v0.8.0/Ruster-0.8.0-Mac-Intel.dmg"
-              >Descargar<span class="oculto"> para Mac con Intel</span><small>.dmg, 284 MB</small></a
-            >
-          </li>
-          <li data-s="linux">
-            <img src="img/linux.webp" width="192" height="192" alt="" />
-            <div><b>Linux</b> <span>Debian 13 o parecido, 64 bits. Es donde más se prueba.</span></div>
-            <a class="boton" href="https://github.com/Rodrycode/Ruster/releases/download/v0.8.0/Ruster-0.8.0-Linux.deb"
-              >Descargar<span class="oculto"> para Linux</span><small>.deb, 170 MB</small></a
-            >
-          </li>
-          <li data-s="windows7">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#f25022" d="M2.500 4.200l8.300-1.300v8.400H2.500z" />
-              <path fill="#7fba00" d="M11.900 2.700L22 1.100v10.200H11.900z" />
-              <path fill="#00a4ef" d="M2.500 12.500h8.300v8.400l-8.300-1.300z" />
-              <path fill="#ffb900" d="M11.900 12.500H22v10.200l-10.100-1.600z" />
-            </svg>
-            <div>
-              <b>Windows 7 y 8</b>
-              <span
-                >64 bits. Sin probar en un equipo real.<span class="aviso"
-                  >Su motor ya no recibe parches de seguridad: no lo uses para el banco ni para compras.</span
-                ></span
-              >
-            </div>
-            <a
-              class="boton"
-              href="https://github.com/Rodrycode/Ruster/releases/download/v0.8.0/Ruster-0.8.0-Windows-7.exe"
-              >Descargar<span class="oculto"> para Windows 7 y 8</span><small>.exe, 94 MB</small></a
-            >
-          </li>
-        </ul>
         <!--/DESCARGAS-->
       </section>
     </main>
