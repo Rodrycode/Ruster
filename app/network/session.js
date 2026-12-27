@@ -7,6 +7,7 @@ const AV = require('../downloads/media-finder'),
   G = require('../downloads/downloads'),
   L = require('./learned-sites'),
   { idiomas } = require('./languages'),
+  F = require('./vpn-refused'),
   P = require('./proxy'),
   T = require('./tor'),
   S = require('../shield/decoys'),
@@ -112,7 +113,11 @@ function prepara(ses, esPrivada, tor) {
     conPistas(d.url, d.requestHeaders);
     sigue({ requestHeaders: d.requestHeaders });
   });
-  if (!tor) ses.webRequest.onCompleted(L.apunta);
+  if (!tor)
+    ses.webRequest.onCompleted(d => {
+      L.apunta(d);
+      F.apunta(d);
+    });
   ses.on('select-webauthn-account', (_, d, sigue) => cuentas(d, sigue));
   ses.setPermissionRequestHandler((wc, k, sigue, d) =>
     tor ? sigue(libre(k)) : permiso(wc, k, d, esPrivada).then(sigue, () => sigue(false)),

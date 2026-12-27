@@ -13,6 +13,8 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Borrar al cerrar** el historial, las cookies o los archivos temporales, menos en las webs que digas (#96).
 - **Bloquear las cookies de terceros**, si se quiere. Vale para todas las webs, sin excepciones (#96).
 - Al borrar las cookies se perdía también lo que guardaban las extensiones (#96).
+- **Si una web no admite la VPN**, Ruster lo dice y ofrece probar otra salida del mismo país. También avisa si la página puede verse a medias o si YouTube no va a enseñar los comentarios (#134, #128).
+- Con la VPN gratuita, una dirección escrita sin `https://` ya no se abre sola sin cifrar: antes te lo pregunta (#135).
 
 ## 0.8.3
 
