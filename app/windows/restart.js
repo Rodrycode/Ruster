@@ -5,6 +5,7 @@ const D = require('../storage/data'),
   G = require('../downloads/downloads'),
   I = require('../i18n'),
   P = require('../updates/install'),
+  PP = require('../profiles/profiles'),
   S = require('./shared'),
   { guardaSesion } = require('./saved-session'),
   { sinRepetir } = require('../network/languages'),
@@ -35,7 +36,9 @@ async function reinicia(v) {
     // El que se abre hereda las variables de este, con el idioma de antes.
     sinRepetir(process.env, process.platform, I.guardado());
     // Sin lo que llevara al abrirse: una dirección o --tor se quedarían con el sitio de las pestañas.
-    const args = app.isPackaged ? [] : process.argv.slice(1);
+    const args = app.isPackaged ? [] : process.argv.slice(1).filter(x => !x.startsWith('--perfil='));
+    // El mismo perfil, y no el principal.
+    if (PP.hay()) args.push('--perfil=' + (PP.actual() || PP.PRINCIPAL));
     // En Linux, el que se abre con relaunch() hereda CHROME_DESKTOP y se cae.
     if (process.platform === 'linux') P.reabre(process.execPath, String(process.pid), args);
     else app.relaunch({ args });

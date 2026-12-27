@@ -6,7 +6,9 @@ const fs = require('fs'),
 const { motor, version } = require('./engine'),
   L = require('./lists'),
   { enSuLugar, delReproductor } = require('./decoys'),
-  D = require('../storage/data');
+  D = require('../storage/data'),
+  P = require('../profiles/profiles'),
+  { conCalma } = require('../profiles/locks');
 const TIPOS = {
   subFrame: 'subdocument',
   stylesheet: 'stylesheet',
@@ -23,7 +25,25 @@ const TIPOS = {
 const NADA = '{"fijos":[],"criba":[],"genericas":false,"apagado":true}';
 let m,
   enMarcha = null;
-const bajadas = () => path.join(D.carpeta(), 'escudo.motor');
+/// Las listas se bajan una vez para todos los perfiles, salvo que en este se haya cambiado lo de las cookies: entonces son otras.
+const carpeta = () => {
+    if (!P.actual()) return P.raiz();
+    const suyas = D.datos().sinCookies !== false;
+    return (L.leeEstado(P.raiz()).cookies !== false) === suyas ? P.raiz() : D.carpeta();
+  },
+  bajadas = () => path.join(carpeta(), 'escudo.motor');
+let abierto = { f: '', t: 0 };
+/// Abre las bajadas si no son las que ya están puestas: otro perfil puede haberlas actualizado.
+function ponBajadas() {
+  const f = bajadas(),
+    t = edad(f);
+  if (!t || (abierto.f === f && abierto.t === t)) return;
+  // Instancia nueva: la memoria de WebAssembly no encoge.
+  const n = motor();
+  if (!n.abrir(fs.readFileSync(f))) throw Error('las listas nuevas no se abren');
+  m = n;
+  abierto = { f, t };
+}
 const edad = f => {
   try {
     return fs.statSync(f).mtimeMs;
@@ -40,8 +60,10 @@ function iniciar() {
   // Las de serie son más nuevas que las bajadas si se acaba de actualizar Ruster.
   for (const f of edad(suyas) > edad(serie) ? [suyas, serie] : [serie, suyas]) {
     try {
+      const t = edad(f);
       if (m.abrir(fs.readFileSync(f))) {
         bien = true;
+        abierto = { f, t };
         break;
       }
     } catch {}
@@ -63,14 +85,19 @@ function libre() {
 }
 function vigila() {
   const l = libre();
-  if (D.datos().listasSolas === false || !require('electron').net.isOnline() || !L.toca(L.leeEstado(D.carpeta()), l))
+  try {
+    if (P.hay() && edad(bajadas()) > edad(path.join(__dirname, 'filters.dat'))) ponBajadas();
+  } catch (e) {
+    console.error('Listas del escudo:', e.message);
+  }
+  if (D.datos().listasSolas === false || !require('electron').net.isOnline() || !L.toca(L.leeEstado(carpeta()), l))
     return;
   actualizar().catch(e => console.error('Listas del escudo:', e.message));
 }
 /// Pone las listas al día. Se preparan en otro hilo y el escudo no se apaga mientras tanto.
 const actualizar = () => {
   if (!enMarcha) {
-    enMarcha = hazlo()
+    enMarcha = conCalma(path.join(carpeta(), 'escudo.candado'), hazlo)
       .then(
         r => {
           di('al-dia');
@@ -103,8 +130,14 @@ function di(t) {
   }, 1000);
 }
 async function hazlo() {
-  const c = D.carpeta(),
+  const c = carpeta(),
     destino = bajadas();
+  // Otro perfil las acaba de poner al día mientras este esperaba.
+  if (P.hay() && Date.now() - (L.leeEstado(c).mirado || 0) < 60e3) {
+    const antes = m;
+    ponBajadas();
+    return { cambia: m !== antes, cuantas: L.leeEstado(c).cuantas };
+  }
   L.guardaEstado(c, { ...L.leeEstado(c), intento: Date.now() });
   // Con la red de Chromium, en una sesión aparte y sin cookies: la de Node fallaba a veces con varias listas a la vez.
   const s = require('electron').session.fromPartition('listas');
@@ -121,20 +154,19 @@ async function hazlo() {
       h.on('message', r => (r === 'bien' ? si() : no(Error(r))));
       h.on('error', no);
     });
-    // Instancia nueva: la memoria de WebAssembly no encoge.
-    const n = motor();
-    if (!n.abrir(fs.readFileSync(destino))) throw Error('las listas nuevas no se abren');
-    m = n;
+    ponBajadas();
     estado.cambiado = Date.now();
   } else {
     const t = new Date();
+    if (abierto.f !== destino) ponBajadas();
     fs.utimesSync(destino, t, t);
+    abierto.t = edad(destino);
   }
-  L.guardaEstado(c, estado);
+  L.guardaEstado(c, { ...estado, cookies: D.datos().sinCookies !== false });
   return { cambia, cuantas: estado.cuantas };
 }
 const estadoListas = () => {
-  const { mirado, cuantas, deBrave } = L.leeEstado(D.carpeta());
+  const { mirado, cuantas, deBrave } = L.leeEstado(carpeta());
   return { mirado, cuantas, deBrave, ahora: !!enMarcha };
 };
 

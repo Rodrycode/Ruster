@@ -8,7 +8,9 @@ const { app, session } = require('electron'),
 const D = require('../storage/data'),
   F = require('./ytdlp-signature'),
   P = require('../network/proxy'),
-  R = require('../network/vpn');
+  PP = require('../profiles/profiles'),
+  R = require('../network/vpn'),
+  { conCalma } = require('../profiles/locks');
 const WEBS = [
   'youtube.com',
   'youtu.be',
@@ -56,7 +58,7 @@ const WIN = process.platform === 'win32',
   PROPIAS = fs.existsSync(path.join(DENTRO, 'yt-dlp' + EXE));
 const carpeta = () =>
     PROPIAS
-      ? path.join(app.getPath('userData'), 'herramientas')
+      ? path.join(PP.raiz(), 'herramientas') // La misma para todos los perfiles.
       : path.join(app.getPath('home'), '.local/share/ruster/herramientas'),
   programa = () => path.join(carpeta(), 'yt-dlp' + EXE);
 /// yt-dlp se pone al día aparte de Ruster, así que trabaja una copia en los datos del usuario: dentro del programa rompería la firma del Mac.
@@ -73,7 +75,7 @@ function prepara() {
   if (esta && y === v) return;
   try {
     fs.mkdirSync(carpeta(), { recursive: true });
-    const t = programa() + '.nuevo';
+    const t = `${programa()}.${process.pid}.nuevo`;
     fs.writeFileSync(t, fs.readFileSync(path.join(DENTRO, 'yt-dlp' + EXE)), { mode: 0o755 });
     fs.renameSync(t, programa());
     fs.writeFileSync(marca, v);
@@ -190,16 +192,24 @@ async function trae() {
   }
   fs.writeFileSync(marca, String(cuando));
 }
+const reciente = () => {
+  try {
+    return Date.now() - fs.statSync(programa() + '.fecha').mtimeMs < DIAS;
+  } catch {
+    return false;
+  }
+};
 /// Una vez por semana. En las ventanas con Tor no: lo pediría la sesión normal, por la conexión de siempre.
 async function actualiza(forzar, privada) {
   if (typeof privada === 'string') return;
-  try {
-    if (!forzar && Date.now() - fs.statSync(programa() + '.fecha').mtimeMs < DIAS) return;
-  } catch {}
+  if (!forzar && reciente()) return;
   if (W7) return deW7();
   try {
     if (PROPIAS) prepara();
-    await trae();
+    // Si otro perfil lo acaba de hacer, ya está.
+    await conCalma(programa() + '.candado', async () => {
+      if (forzar || !reciente()) await trae();
+    });
   } catch (e) {
     console.error('Actualizar yt-dlp:', e.message);
   }

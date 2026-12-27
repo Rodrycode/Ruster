@@ -10,7 +10,9 @@ const { app, safeStorage } = require('electron'),
   { EventEmitter } = require('events'),
   { spawn } = require('child_process');
 const D = require('../storage/data'),
-  T = require('./tor');
+  PP = require('../profiles/profiles'),
+  T = require('./tor'),
+  { conCalma } = require('../profiles/locks');
 /// wireproxy (licencia ISC) habla WireGuard sin permisos de administrador y sin tocar la red del equipo. Se baja la primera vez.
 const VERSION = '1.1.3',
   HUELLAS = {
@@ -112,11 +114,13 @@ function quita(c) {
 
 // --- conectar ---
 let trayendo = null;
-const programa = () => (trayendo ||= trae().finally(() => (trayendo = null)));
+const programa = () =>
+  (trayendo ||= conCalma(path.join(PP.raiz(), 'vpn', 'candado'), trae).finally(() => (trayendo = null)));
 async function trae() {
   const h = parseInt(process.versions.electron, 10) >= 35 && HUELLAS[process.platform + '-' + process.arch];
   if (!h) throw Error('WireGuard no funciona en este equipo');
-  const dir = path.join(base(), 'wireproxy-' + VERSION),
+  // El programa, uno para todos los perfiles. Las claves, cada uno las suyas.
+  const dir = path.join(PP.raiz(), 'vpn', 'wireproxy-' + VERSION),
     exe = path.join(dir, process.platform === 'win32' ? 'wireproxy.exe' : 'wireproxy');
   if (fs.existsSync(path.join(dir, 'listo'))) return exe;
   const r = await (
@@ -148,6 +152,7 @@ async function wireguard(texto, nace) {
     puerto = await libre(),
     f = path.join(base(), crypto.randomUUID() + '.conf'),
     borra = () => fs.rmSync(f, { force: true });
+  fs.mkdirSync(base(), { recursive: true, mode: 0o700 });
   for (const x of fs.readdirSync(base())) if (x.endsWith('.conf')) fs.rmSync(path.join(base(), x), { force: true }); // Si Ruster se cerró de golpe, quedó ahí.
   fs.writeFileSync(f, `${texto}\n[Socks5]\nBindAddress = 127.0.0.1:${puerto}\n`, { mode: 0o600 });
   const p = spawn(exe, ['-c', f, '-s'], { stdio: 'ignore', windowsHide: true });

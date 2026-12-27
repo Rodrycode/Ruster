@@ -38,7 +38,7 @@ const A = require('../windows/appearance'),
   { PERMISOS } = require('../windows/permissions'),
   { escribeCSV, escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
   { quita: quitaAparato } = require('../windows/devices'),
-  { ponDefecto } = require('../windows/default-browser');
+  { esDefecto, ponDefecto } = require('../windows/default-browser');
 const { Ventana, ventanas, deWC, todas } = V,
   { deFiar } = require('../windows/shared');
 const LINUX = process.platform === 'linux';
@@ -59,6 +59,8 @@ const ORDENES = {
   ...require('./home-handlers'),
   ...require('./extension-handlers'),
   ...require('../updates/handlers').ordenes,
+  ...require('../profiles/handlers').ordenes,
+  ...require('../sync/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
     if (!v.privada && previa.cuantas()) abreSesion(previa.coge(), v);
@@ -299,7 +301,7 @@ const ORDENES = {
       aparatos,
       carpeta: carpeta || app.getPath('downloads'),
       buscadores: Object.keys(D.BUSCADORES),
-      predeterminado: app.isDefaultProtocolClient('https'),
+      predeterminado: esDefecto(),
       linux: LINUX,
       ruster: fs.existsSync(rutaRuster()),
       version: app.getVersion(),
@@ -631,3 +633,4 @@ ipcMain.handle('pagina', (e, o, x) => {
   if (y?.p && e.senderFrame?.url.startsWith('ruster://error/') && !DE_ERROR.includes(o)) return;
   if (y?.p && Object.hasOwn(ORDENES, o)) return ORDENES[o](x, y);
 });
+module.exports = { ajuste: (k, v) => ORDENES.ajuste({ k, v }) };

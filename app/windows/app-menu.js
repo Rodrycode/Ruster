@@ -1,7 +1,8 @@
 'use strict';
 // El menú de arriba en Mac y lo que sale con el botón derecho en el icono de Ruster.
 const { app, Menu } = require('electron');
-const V = require('./window'),
+const P = require('../profiles/profiles'),
+  V = require('./window'),
   { abre, enfocada } = require('./open');
 const { Ventana, privada } = V;
 const MAC = process.platform === 'darwin';
@@ -23,7 +24,7 @@ function atajosDelSistema() {
         ['--tor', 'Nueva ventana con Tor'],
       ].map(([a, title]) => ({
         program: process.execPath,
-        arguments: a,
+        arguments: [P.actual() && '--perfil=' + P.actual(), a].filter(Boolean).join(' '),
         iconPath: process.execPath,
         iconIndex: 0,
         title,

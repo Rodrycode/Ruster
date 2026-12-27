@@ -43,6 +43,8 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 - **Aparatos USB, HID y puertos serie**: al pedirlos una web sale la lista para elegir uno, y solo puede usar ese. Se quitan en *Ajustes* > *Privacidad* (#107).
 - **Escribir, subrayar, dibujar y firmar en los PDF**: con el lápiz y la «T» del visor, o desde el menú. Se guarda una copia y el original no se toca. La firma es un dibujo, no una firma digital (#152).
 - **Enviar un vídeo a la tele** (Chromecast y teles con Google Cast), desde el menú o con el botón derecho. La red se mira solo al pedirlo; con VPN avisa antes, y con Tor no se puede. Probado con una tele de mentira, falta una de verdad (#155).
+- **Perfiles**: trabajo, personal o lo que haga falta, cada uno con sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes. En *Ajustes* > *Perfiles*. Si no creas ninguno, todo sigue igual (#105).
+- **Sincronizar** columnas, marcadores y ajustes entre tus equipos por una carpeta común, cifrado y sin servidor. En *Ajustes* > *Sincronizar*. El historial, solo si lo pides; las contraseñas y las passkeys, nunca (#106).
 
 ## 0.8.3
 

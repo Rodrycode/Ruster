@@ -28,6 +28,9 @@ app.commandLine.appendSwitch('enable-features', 'PdfInk2:text-annotations/true')
 // Con NVIDIA en Linux, cada fotograma de vídeo fallaba al compartirse por memoria de la gráfica y había que repetirlo.
 if (LINUX && fs.existsSync('/proc/driver/nvidia'))
   app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames');
+// Lo que sea de todos los perfiles y haga falta antes, como el idioma, se lee por encima de esto o en `PP.raiz()`, la del principal.
+const PP = require('./profiles/profiles');
+PP.elige(); // Desde aquí, la carpeta de datos es la del perfil.
 const web = require('./windows/web-app');
 
 const D = require('./storage/data'),
@@ -65,17 +68,7 @@ require('./windows/pdf');
 require('./windows/sign-in');
 
 /// Lo que no es de la aplicación se abre en el navegador.
-Ventana.fuera = u => {
-  const e = { ...process.env };
-  delete e.ELECTRON_RUN_AS_NODE;
-  require('child_process')
-    .spawn(process.execPath, [...(app.isPackaged ? [] : [app.getAppPath()]), u], {
-      detached: true,
-      stdio: 'ignore',
-      env: e,
-    })
-    .unref();
-};
+Ventana.fuera = u => PP.lanza(PP.actual(), [u]);
 Ventana.bajable = (u, todas, p) =>
   todas ? B.posible() && !!D.origen(u) : B.conocida(u) || (B.posible() && AV.lleva(p));
 /// Las pestañas fijadas vuelven aunque no se siga donde se dejó, dormidas, y delante lo que se haya pedido abrir.
@@ -109,14 +102,18 @@ else {
   });
   const pendientes = [];
   let listo = false;
+  /// En Mac el sistema se lo da a cualquiera de los que estén abiertos: si es de otro perfil, se le pasa.
+  const deFuera = u => {
+    if (!web && PP.hay() && PP.paraEnlaces() !== PP.actual()) return PP.lanza(PP.paraEnlaces(), [u]);
+    listo ? abre([u]) : pendientes.push(u);
+  };
   app.on('open-url', (e, u) => {
     e.preventDefault();
-    if (/^(https?|magnet):/.test(u)) listo ? abre([u]) : pendientes.push(u);
+    if (/^(https?|magnet):/.test(u)) deFuera(u);
   });
   app.on('open-file', (e, f) => {
     e.preventDefault();
-    const u = pathToFileURL(f).href;
-    listo ? abre([u]) : pendientes.push(u);
+    deFuera(pathToFileURL(f).href);
   });
   app.on('activate', () => {
     if (ventanas.size) return;
@@ -136,6 +133,7 @@ else {
     R.para();
     O.para();
   });
+  if (!web) app.on('browser-window-focus', PP.usado);
   app.whenReady().then(async () => {
     V.conecta({
       preparaSesion: prepara,
@@ -190,6 +188,8 @@ else {
     X.inicia({ ua: CHROME, nombra, pieza, piezas: s => s.protocol.handle('ruster-pieza', daPieza) });
     if (app.isPackaged) N.inicia();
     atajosDelSistema();
+    require('./profiles/handlers').inicia();
+    require('./sync/handlers').inicia();
     if (modo(process.argv)) return abreModo(modo(process.argv), l);
     if (deSiempre()) return abre(l);
     if ((N.vuelve() || reinicio.vuelve() || D.datos().restaurar) && previa.cuantas() && !l.length)

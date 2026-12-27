@@ -4,6 +4,8 @@ const { app, nativeImage, dialog, BrowserWindow } = require('electron'),
   fs = require('fs'),
   path = require('path'),
   D = require('../storage/data'),
+  P = require('../profiles/profiles'),
+  I = require('../profiles/badge'),
   { ponAccesos } = require('./shortcut-icon'),
   web = require('./web-app');
 const NOMBRES = [
@@ -30,6 +32,21 @@ const cual = () => {
   return i === 'mio' && fs.existsSync(mio()) ? 'mio' : NOMBRES[+i] && /^\d+$/.test(i) ? i : SERIE;
 };
 const archivo = (i = cual()) => (i === 'mio' ? mio() : suyo(i, 'png'));
+/// El de las ventanas y el Dock: en un perfil lleva un punto de su color.
+let hecho = '';
+const deVentana = () => {
+  if (!P.actual() || web) return archivo();
+  try {
+    const de = archivo(),
+      k = `${de} ${fs.statSync(de).mtimeMs} ${P.este()?.color}`;
+    if (k !== hecho) I.hazIcono(P.actual(), de);
+    hecho = k;
+    return I.icono(P.actual());
+  } catch (e) {
+    console.error('Icono del perfil:', e.message);
+    return archivo();
+  }
+};
 const url = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
 const lista = () => ({
   cual: cual(),
@@ -94,11 +111,13 @@ function pon(i) {
   D.datos().icono = i;
   D.guardar();
   const c = cual(),
-    im = nativeImage.createFromPath(archivo(c));
+    im = nativeImage.createFromPath(deVentana());
   if (MAC) {
     app.dock?.setIcon(im);
-    delDock();
+    if (!P.actual()) delDock();
   } else for (const w of BrowserWindow.getAllWindows()) w.setIcon(im);
+  // Lo que se ve con Ruster cerrado es del principal. El lanzador de un perfil usa el icono que se acaba de dejar en su carpeta.
+  if (P.actual()) return;
   if (WINDOWS) accesos();
   if (!LINUX) return;
   const f = delLanzador();
@@ -143,8 +162,18 @@ module.exports = {
   elige,
   usa,
   archivo,
+  deVentana,
   valido: i => i === 'mio' || (!!NOMBRES[+i] && /^\d+$/.test(i)),
   aplica: () => {
+    if (P.actual() && !web) {
+      if (MAC) app.dock?.setIcon(nativeImage.createFromPath(deVentana()));
+      try {
+        I.ponLanzador(P.actual(), archivo());
+      } catch (e) {
+        console.error('Lanzador del perfil:', e.message);
+      }
+      return;
+    }
     if (MAC && cual() !== SERIE) app.dock?.setIcon(nativeImage.createFromPath(archivo()));
     if (MAC && !web) delDock();
     // Al instalar otra versión, los accesos directos vuelven a ser los de serie. Se mira después de abrir, para no retrasarlo.

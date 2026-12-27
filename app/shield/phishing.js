@@ -1,11 +1,14 @@
 'use strict';
 // Antiphishing. Lo que se sabe malo (listas bajadas al equipo), lo que imita a otra web (lookalike.js) y lo que la página pide.
 // Nada de lo que se visita sale de aquí. Va aparte del escudo: apagarlo en una web no quita esto.
-const path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const D = require('../storage/data'),
   { CASAS, dominio } = require('../storage/domain'),
   B = require('./phishing-lists'),
-  L = require('./lookalike');
+  L = require('./lookalike'),
+  P = require('../profiles/profiles'),
+  { conCalma } = require('../profiles/locks');
 const mandos = { nueva: 24 * 3600e3 };
 /// Alojamientos compartidos que alguna lista da por malos enteros: una página mala no hace mala a toda la casa.
 const ENTERAS = new Set([
@@ -24,10 +27,21 @@ const NUMERO = /^\d{1,3}(\.\d{1,3}){3}$/,
 let malos = new Float64Array(0);
 const dejadas = new Set(), // Donde el usuario ha querido entrar. Hasta cerrar Ruster.
   avisadas = new Set(), // De las que se ha avisado, aunque luego haya entrado.
-  carpeta = () => path.join(D.carpeta(), 'fraude'),
+  carpeta = () => path.join(P.raiz(), 'fraude'), // Las mismas para todos los perfiles.
   encendido = () => D.datos().antifraude !== false;
 
-const carga = () => (malos = B.abre(carpeta()));
+let deCuando = 0;
+const cuando = () => {
+  try {
+    return fs.statSync(path.join(carpeta(), 'lista.bin')).mtimeMs;
+  } catch {
+    return 0;
+  }
+};
+const carga = () => {
+  deCuando = cuando();
+  malos = B.abre(carpeta());
+};
 let bajando = null;
 const actualizar = () =>
   (bajando ||= (async () => {
@@ -35,12 +49,16 @@ const actualizar = () =>
     const s = require('electron').session.fromPartition('listas');
     await require('../network/proxy').aplica(s);
     await require('../network/vpn').listo();
-    if (await B.baja((u, o) => s.fetch(u, { ...o, credentials: 'omit', cache: 'no-store' }), carpeta())) carga();
+    await conCalma(path.join(P.raiz(), 'fraude', 'candado'), async () => {
+      // Las que otro perfil haya bajado mientras tanto ya no tocan.
+      if (await B.baja((u, o) => s.fetch(u, { ...o, credentials: 'omit', cache: 'no-store' }), carpeta())) carga();
+    });
   })()
     .catch(e => console.error('Listas de fraudes:', e.message))
     .finally(() => (bajando = null)));
 function vigila() {
   if (!encendido() || D.datos().listasSolas === false || !require('electron').net.isOnline()) return;
+  if (cuando() !== deCuando) carga(); // Las ha bajado otro perfil.
   if (B.tocan(carpeta()).length) actualizar();
 }
 function iniciar() {

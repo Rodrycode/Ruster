@@ -6,7 +6,9 @@ const { app } = require('electron'),
   path = require('path'),
   crypto = require('crypto'),
   { spawn } = require('child_process'),
-  { cifra } = require('./https');
+  { cifra } = require('./https'),
+  PP = require('../profiles/profiles'),
+  { conCalma } = require('../profiles/locks');
 const VERSION = '16.0.4',
   HUELLAS = {
     'linux-x64': ['linux-x86_64', 'a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7'],
@@ -69,11 +71,13 @@ function abreTar(b, dir, cuales = /^(\.\/)?(tor|data)\//) {
 }
 let trayendo = null;
 /// Las ventanas y la comprobación de países pueden pedirlo a la vez: se baja una sola.
-const programa = () => (trayendo ||= trae().finally(() => (trayendo = null)));
+const programa = () =>
+  (trayendo ||= conCalma(path.join(PP.raiz(), 'tor', 'candado'), trae).finally(() => (trayendo = null)));
 async function trae() {
   const h = HUELLAS[process.platform + '-' + process.arch];
   if (!h) throw Error('No hay Tor para este equipo');
-  const dir = path.join(base(), VERSION),
+  // Lo que se baja, uno para todos los perfiles. Los datos de cada Tor, en el suyo.
+  const dir = path.join(PP.raiz(), 'tor', VERSION),
     exe = path.join(dir, 'tor', process.platform === 'win32' ? 'tor.exe' : 'tor');
   if (fs.existsSync(path.join(dir, 'listo'))) return exe;
   di('bajando');

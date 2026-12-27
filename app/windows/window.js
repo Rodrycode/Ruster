@@ -5,6 +5,7 @@ const { BrowserWindow, WebContentsView, session } = require('electron');
 const path = require('path'),
   C = require('../storage/columns'),
   D = require('../storage/data'),
+  P = require('../profiles/profiles'),
   T = require('../network/tor'),
   S = require('./shared'),
   tema = require('./theme'),
@@ -54,7 +55,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       minHeight: 260,
       show: false,
       title: 'Ruster',
-      icon: MAC ? undefined : require('./appearance').archivo(),
+      icon: MAC ? undefined : require('./appearance').deVentana(),
       backgroundColor: tema.fondoVentana(privada),
       titleBarStyle: MAC ? 'hidden' : LINUX ? undefined : 'hidden',
       frame: !LINUX,
@@ -76,6 +77,13 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
         web ? 'web' : '',
       ].join(','),
     });
+    if (process.platform === 'win32' && P.actual() && !web)
+      // Anclada a la barra de tareas, se vuelve a abrir con este perfil.
+      this.w.setAppDetails({
+        appId: P.nombreDeApp(),
+        relaunchCommand: `"${process.execPath}" --perfil=${P.actual()}`,
+        relaunchDisplayName: `Ruster (${P.este()?.nombre || 'perfil'})`,
+      });
     this.panel = new WebContentsView({ webPreferences: PREF_UI });
     this.panel.setBackgroundColor('#00000000');
     this.panel.setVisible(false);

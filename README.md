@@ -59,6 +59,8 @@ Baja solo aquello para lo que tengas permiso.
 - **Escribir, subrayar, dibujar y firmar en un PDF**, en tu equipo y sin mandarlo a ningún sitio. Se guarda una copia; el original no se cambia. La firma es un dibujo, no una firma digital. En la edición de Windows 7 no está.
 - **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
+- **Perfiles**: trabajo y personal por separado, cada uno con sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes.
+- **Sincronizar** columnas, marcadores y ajustes entre tus equipos, cifrado y sin servidor.
 - Varios iconos para la aplicación, o una imagen tuya.
 - Se actualiza desde dentro: avisa cuando hay una versión nueva y la instala si quieres.
 
@@ -147,6 +149,7 @@ ruster --incognito              # ventana de incógnito
 ruster --tor                    # ventana con Tor
 ruster --tor https://ejemplo.com
 ruster --app=whatsapp           # WhatsApp Web como aplicación aparte
+ruster --perfil=ID              # con otro perfil; «principal» es el de siempre
 ```
 
 En Linux y Windows, las ventanas de incógnito y con Tor también salen con el botón derecho sobre el icono.
@@ -220,6 +223,33 @@ Probadas a la vez las 100 más usadas con más de 4 estrellas: 63 van sin un err
 
 **Las de quitar anuncios no se instalan**: de eso se encarga el escudo. Las que solo cortan ventanas emergentes, sí. Tampoco hay extensiones en Windows 7 ni en los móviles.
 
+### Los perfiles
+
+Se crean en *Ajustes* > *Perfiles*. Cada uno tiene su carpeta de datos y su proceso, así que nada de uno llega a otro, y dos abiertos gastan más memoria. Lo que ya tenías es el perfil principal y no se mueve de sitio.
+
+- **Cambiar**: el botón redondo de la barra, con su color y su inicial. Solo sale si hay más de uno. En Linux cada perfil tiene además su entrada en el menú de aplicaciones.
+- **Enlaces de otros programas**: van al último perfil que se usó, o al que elijas. Con el botón derecho en un enlace, *Abrir enlace en otro perfil*.
+- **Ajustes propios**: también la VPN y el proxy. Encenderla en uno no la enciende en los demás.
+- **Borrar** uno se lleva todo lo suyo de este equipo, menos lo descargado.
+- **Claude** habla con un solo perfil: el principal o, con `ruster --mcp --perfil=ID`, ese.
+- Las versiones nuevas, las listas del escudo, Tor, WireGuard y yt-dlp se bajan una vez para todos. Al actualizar se cierran todos y vuelven con sus pestañas.
+
+**Un perfil separa, no protege.** Quien use tu misma cuenta del equipo puede abrirlos todos, y en Linux y Mac comparten la clave del llavero. Para eso están las cuentas del sistema.
+
+### Sincronizar entre equipos
+
+En *Ajustes* > *Sincronizar*. No hay cuentas ni servidor de Ruster: eliges una carpeta que se vea desde todos tus equipos (de la nube, de la red o de un disco) y cada uno deja en ella un archivo cifrado con lo suyo. Ruster no se conecta a ninguna parte para esto; si la carpeta es de la nube, la sube su programa.
+
+1. En el primero, *Elegir carpeta*. Ruster te da una frase de ocho palabras. **Apúntala: si se pierde, no se puede recuperar.**
+2. En los demás, *Unir este equipo a otro*, con la frase y la misma carpeta.
+
+- **Se sincronizan** las columnas, los marcadores y los ajustes de aspecto y de uso. El historial, solo si lo activas.
+- **No salen del equipo** las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni *Acceso privado*.
+- Al empezar se guarda una copia: *Volver a como estaba* la recupera.
+- Quitar un equipo no borra lo que ya tenía copiado. Si lo has perdido, cambia también la frase.
+
+Es nuevo y su cifrado aún no lo ha revisado nadie de fuera. El formato está en [docs/sincronizar.md](docs/sincronizar.md).
+
 ### El tema
 
 En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
@@ -239,6 +269,8 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 | Linux | `~/.config/Ruster` |
 | Windows | `%APPDATA%\Ruster` |
 | Mac | `~/Library/Application Support/Ruster` |
+
+Los demás perfiles van dentro, en `perfiles/`.
 
 Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
 
@@ -358,6 +390,8 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/pdf/` | [pdf-lib](https://github.com/Hopding/pdf-lib), sin modificar, para meter el texto en la copia de un PDF. Corre dentro del visor, no en Ruster |
 | `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
+| `app/profiles/` | Los perfiles: cuál se abre, cómo se hablan entre ellos y lo que comparten |
+| `app/sync/` | Sincronizar entre equipos: el cifrado, cómo se junta y qué se lleva |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
 | `shield/` | El motor del escudo, en Rust, compilado a WebAssembly |

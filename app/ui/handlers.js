@@ -199,6 +199,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     'guarda-en': () => v.guardaEn(x),
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
+    perfiles: () => v.menuPerfiles(),
     extensiones: () => v.listaExtensiones(x),
     'extension-pulsa': () => v.pulsaExtension(String(x.id), x),
     'extension-menu': () => v.menuExtension(String(x)),
