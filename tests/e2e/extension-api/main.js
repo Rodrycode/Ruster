@@ -5,6 +5,8 @@ const { app } = require('electron'),
   path = require('path');
 const A = process.env.APP;
 app.setPath('userData', process.env.DATA_DIR);
+// Los textos se comprueban en español, esté como esté el equipo.
+fs.writeFileSync(path.join(process.env.DATA_DIR, 'idioma'), 'es\n');
 app.setPath('downloads', path.join(process.env.DATA_DIR, 'bajadas'));
 app.isDefaultProtocolClient = () => true;
 app.setAsDefaultProtocolClient = () => true;

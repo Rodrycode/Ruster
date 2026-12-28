@@ -404,7 +404,24 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
   ok('no se puede guardar uno que no hay', !otro[0] && !otro[1] && otro[2] === 'es', otro);
 
   // Reiniciar, sin cerrar de verdad este: lo que queda guardado se abre en otro.
-  const casa = DATOS + '-otra vez';
+  const casa = DATOS + '-otra vez',
+    // Hasta que el programa no acaba del todo, sigue escribiendo en su carpeta.
+    apaga = async x => {
+      const fin = new Promise(s => x.process().once('exit', s));
+      await x.evaluate(({ app }) => app.exit(0)).catch(() => {});
+      await Promise.race([fin, dor(10000)]);
+    },
+    // rmSync solo repite el borrado de la carpeta, no el de lo que haya aparecido dentro mientras tanto.
+    vacia = async () => {
+      for (let i = 1; ; i++)
+        try {
+          fs.rmSync(casa, { recursive: true, force: true });
+          return fs.mkdirSync(casa);
+        } catch (e) {
+          if (i === 20) throw e;
+          await dor(200);
+        }
+    };
   await va(U + '/dos');
   const antes = await R(({ app }) => {
     const S = process.mainModule.require(process.env.APP + '/windows/shared.js');
@@ -436,8 +453,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     lengua,
   ]);
   await R(() => R.D.ya());
-  fs.rmSync(casa, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
-  fs.mkdirSync(casa);
+  await vacia();
   for (const f of ['datos.json', 'idioma']) fs.copyFileSync(path.join(DATOS, f), path.join(casa, f));
   const b = await _electron.launch({
     executablePath: process.env.ELECTRON,
@@ -469,7 +485,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     await coinciden(q, 'es', 'la web también ve el español, en los dos sitios');
     ok('una sola vez: el siguiente arranque ya no trae las pestañas', !(await b.evaluate(() => R.D.datos().reinicio)));
   } finally {
-    await b.evaluate(({ app }) => app.exit(0)).catch(() => {});
+    await apaga(b);
     h.close();
   }
 
@@ -479,8 +495,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
     ['quien ya lo usaba', 'en_GB:es_ES', '{"historial":[]}'],
     ['quien no, con el equipo en inglés', 'en_GB:es_ES', ''],
   ]) {
-    fs.rmSync(casa, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
-    fs.mkdirSync(casa);
+    await vacia();
     const x = await _electron.launch({
       executablePath: process.env.ELECTRON,
       args: [
@@ -496,7 +511,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, va, mira, foto, tam, barra, 
       ok(`${n}: ${es}`, (await w.evaluate(() => document.documentElement.lang)) === es);
       ok(`${n}: se guarda`, fs.readFileSync(path.join(casa, 'idioma'), 'utf8').trim() === es);
     } finally {
-      await x.evaluate(({ app }) => app.exit(0)).catch(() => {});
+      await apaga(x);
     }
   }
 });

@@ -1,7 +1,7 @@
 // Dos webs a la vez: cuál es la activa, que todo hable de ella y que la otra no pueda hacerse pasar por ella.
 const http = require('http'),
   cp = require('child_process');
-require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, tam, foto, mira, pag, U }) => {
+require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, tam, foto, mira, U }) => {
   const s = http
     .createServer((q, w) => {
       const n = new URL(q.url, 'http://x').pathname.slice(1);
@@ -46,7 +46,17 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, tam, foto, mir
       cp.spawnSync('xdotool', ['mousemove', ...p.map(String), 'click', '1']);
       await dor(400);
     },
-    web = n => pag(new RegExp(`\\.test:\\d+/${n}$`));
+    // La de la pestaña: Ruster abre a veces otra oculta con la misma dirección, y ahí no se puede pulsar.
+    web = n =>
+      hasta(async () => {
+        await R((_, n) => R.p(n).vista.webContents.executeJavaScript('window.esLaPestana = true'), n);
+        for (const p of a.windows())
+          if (
+            new RegExp(`\\.test:\\d+/${n}$`).test(p.url()) &&
+            (await p.evaluate(() => window.esLaPestana).catch(() => 0))
+          )
+            return p;
+      });
 
   await R(() => R.v().elige(R.p('uno')));
   await R(() => R.v().alLado(R.p('marco')));

@@ -788,7 +788,7 @@ test('con el reloj en otro año no se toca el historial, y al arreglarlo se pone
   await a('S.ponHistorial(true)');
   await b('S.ponHistorial(true)');
   await a(
-    'D.datos().historial.push({ url: "https://muchas.test/", titulo: "m", t: Date.now(), n: 37 }); D.guardar(); return 1',
+    'D.datos().historial.push({ url: "https://muchas.test/", titulo: "m", t: Date.now() - 1000, n: 37 }); D.guardar(); return 1',
   );
   await visita(a, 'uno.test');
   await todos(a, b);

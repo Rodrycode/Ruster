@@ -36,6 +36,8 @@ require('./harness')(
     s.on('connect', (_, c) => c.destroy());
     await new Promise(z => s.listen(0, '127.0.0.1', z));
     await R(async ({ session }, puerto) => {
+      // A los 15 segundos bajaría las de verdad, y la de aquí dejaría de valer a mitad de la prueba.
+      R.D.datos().listasSolas = false;
       await session.defaultSession.setProxy({ proxyRules: `127.0.0.1:${puerto}`, proxyBypassList: '<-loopback>' });
       await session.defaultSession.closeAllConnections();
       const r = process.mainModule.require,
