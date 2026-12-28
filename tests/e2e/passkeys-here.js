@@ -42,6 +42,8 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, foto, va, mira, caj
     escribe = async (...l) => {
       const i = panel.locator('input[type=password]');
       await hasta(async () => (await i.count()) === l.length);
+      // El panel pone el foco un momento después de abrirse. Tecleando antes, el Intro se puede perder.
+      await hasta(() => panel.evaluate(() => document.activeElement?.type === 'password'));
       for (const [n, t] of l.entries()) await i.nth(n).fill(t);
       await i.last().press('Enter');
     },
