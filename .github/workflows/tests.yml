@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run build:inject
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: rustup toolchain install
       - run: cargo fmt --check --manifest-path shield/Cargo.toml
       - run: cargo fmt --check --manifest-path mobile/iphone/rules/Cargo.toml
@@ -45,8 +45,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run setup
@@ -73,8 +73,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Las que bajan vídeos de verdad no van aquí: fallan cuando la web no se fía de la conexión.
@@ -82,6 +82,6 @@ jobs:
         # Estos equipos son lentos: menos grupos a la vez y esperas más largas.
         env: { CONCURRENCY: 2, SLOW: 2 }
       - if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           { name: 'screenshots-${{ matrix.theme }}-${{ matrix.shard }}', path: tests/screenshots, retention-days: 7 }

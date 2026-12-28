@@ -91,3 +91,13 @@ test('los tuits y lo de Facebook insertados se ven; lo que sigue a la gente, no'
     assert.equal(m.bloquea(u, 'https://web.test/', 'script'), corta, u);
   assert.match(lista, /web\.test##a\[href\*="tag="\]/);
 });
+test('los retoques con más poder se reconocen por todos sus nombres', () => {
+  const pasa = (u, l) => L.deFiar(u, l) !== '',
+    otra = 'https://a.test/lista.txt';
+  for (const r of require('../../app/shield/resources.json'))
+    if (/^trusted-/.test(r.name))
+      for (const n of [r.name, ...(r.aliases || [])].map(x => x.replace(/\.js$/, '')))
+        for (const c of ['', "'", '"']) assert.ok(!pasa(otra, `a.com##+js(${c}${n}${c}, x)`), n);
+  assert.ok(pasa(otra, 'a.com##+js(noop)'));
+  assert.ok(pasa(L.DE_SERIE.find(x => /uBlockOrigin/.test(x[1]))?.[1] || 'x', 'a.com##+js(noop)'));
+});

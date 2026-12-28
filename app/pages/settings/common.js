@@ -6,5 +6,11 @@ const aj = (k, v) => di('ajuste', { k, v }),
   int = (d, k, t, s) =>
     fila(
       txt(t, s, 1),
-      el('input', { type: 'checkbox', className: 'i', checked: d[k], onchange: e => aj(k, e.target.checked) }),
+      el('input', {
+        type: 'checkbox',
+        className: 'i',
+        ariaLabel: t,
+        checked: d[k],
+        onchange: e => aj(k, e.target.checked),
+      }),
     );

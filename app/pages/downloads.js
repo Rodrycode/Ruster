@@ -11,14 +11,14 @@ pagina(async l => {
     el(
       'div',
       { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px' },
-      bot('Descargar lista…', () => di('pega-lista')),
-      bot('Abrir carpeta', () => di('carpeta-descargas')),
+      bot(t('descargas.lista'), () => di('pega-lista')),
+      bot(t('descargas.abrirCarpeta'), () => di('carpeta-descargas')),
       lim &&
-        bot('Vaciar la lista', async () => {
+        bot(t('descargas.vaciar'), async () => {
           await di('bajada', { o: 'limpia' });
           ver();
         }),
     ),
-    l.length ? el('section', { className: 'des-s' }, filas) : nada('Aquí verás lo que descargues'),
+    l.length ? el('section', { className: 'des-s' }, filas) : nada(t('descargas.vacio')),
   ];
 });

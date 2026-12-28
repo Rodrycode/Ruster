@@ -1,5 +1,5 @@
 // La lista de webs para adultos y de apuestas, que se abren de incógnito o con Tor.
-seccion('acceso-privado', 'Acceso privado', d => {
+seccion('acceso-privado', t('privado.titulo'), d => {
   return (() => {
     let solo = '';
     const s = el('section'),
@@ -8,14 +8,8 @@ seccion('acceso-privado', 'Acceso privado', d => {
         const m = await di('mayores'),
           y = arriba ? 0 : s.querySelector('.tor')?.scrollTop || 0;
         const cab = fila(
-          txt(
-            m ? 'Contenido para adultos y apuestas' : 'Este apartado es solo para mayores de edad',
-            m
-              ? 'Ponlas en las categorías que quieras y elige en cada una si se abre de incógnito o con Tor, también al escribir su dirección. El escudito enciende o apaga el bloqueo de anuncios en ella. Nunca quedan en el historial. Incógnito no esconde tu conexión; Tor sí, pero muchas de apuestas no lo dejan entrar'
-              : 'Adultos y apuestas. Está oculto hasta que lo confirmes',
-            1,
-          ),
-          bot(m ? 'Ocultar' : 'Soy mayor de 18 años', async () => {
+          txt(m ? t('privado.contenido') : t('privado.soloMayores'), m ? t('privado.nota') : t('privado.oculto'), 1),
+          bot(m ? t('comun.ocultar') : t('privado.soyMayor'), async () => {
             await di('mayores-si', !m);
             pinta();
           }),
@@ -35,26 +29,32 @@ seccion('acceso-privado', 'Acceso privado', d => {
             pinta();
             return true;
           },
-          por = (a, b) => a.localeCompare(b, 'es'),
-          cats = [...new Set(['Pornografía', 'Apuestas', ...l.map(x => x.cat)])].sort((a, b) => por(a, b));
+          por = (a, b) => t.compara(a, b),
+          /// Las de Ruster se guardan con una clave, «@adultos»; las del usuario, con su nombre.
+          nombreCat = k => (k[0] === '@' ? t('privado.cat.' + k.slice(1)) : k),
+          cats = [...new Set(['@adultos', '@apuestas', ...l.map(x => x.cat)])].sort((a, b) =>
+            por(nombreCat(a), nombreCat(b)),
+          );
         const como = (x, f) =>
           el(
             'select',
-            { ariaLabel: 'Cómo se abre' + (x ? ' ' + nom(x) : ''), onchange: f },
+            { ariaLabel: x ? t('privado.comoSeAbreEsa', { web: nom(x) }) : t('marcadores.comoSeAbre'), onchange: f },
             [
-              ['incognito', 'Incógnito'],
+              ['incognito', t('comun.incognito')],
               ['tor', 'Tor'],
-            ].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === (x?.modo || 'incognito') })),
+            ].map(([v, dice]) =>
+              el('option', { value: v, textContent: dice, selected: v === (x?.modo || 'incognito') }),
+            ),
           );
         const cuantas = c => l.filter(x => x.cat === c).length,
           igual = v => {
             v = v.trim().slice(0, 40);
-            return cats.find(c => c.toLowerCase() === v.toLowerCase()) || v;
+            return cats.find(c => nombreCat(c).toLowerCase() === v.toLowerCase()) || v;
           },
           punto = c =>
             el('span', {
               className: 'pt',
-              style: `background:hsl(${[...c].reduce((n, q) => (n * 31 + q.charCodeAt(0)) >>> 0, 7) % 360} 60% 52%)`,
+              style: `background:hsl(${[...nombreCat(c)].reduce((n, q) => (n * 31 + q.charCodeAt(0)) >>> 0, 7) % 360} 60% 52%)`,
             });
         // La categoría se elige; «Nueva categoría…» cambia el desplegable por una casilla. `leer` da lo elegido.
         const clase = (v, nombre, f) => {
@@ -63,10 +63,10 @@ seccion('acceso-privado', 'Acceso privado', d => {
               const q = el(
                 'select',
                 { ariaLabel: nombre, onchange: () => (q.value === '+' ? nueva() : f && f(q.value)) },
-                [...new Set([...cats, v].filter(Boolean))].map(t =>
-                  el('option', { value: '=' + t, textContent: t, selected: t === v }),
+                [...new Set([...cats, v].filter(Boolean))].map(k =>
+                  el('option', { value: '=' + k, textContent: nombreCat(k), selected: k === v }),
                 ),
-                el('option', { value: '+', textContent: 'Nueva categoría…' }),
+                el('option', { value: '+', textContent: t('privado.nuevaCategoriaMas') }),
               );
               c.leer = () => q.value.slice(1);
               c.replaceChildren(q);
@@ -75,15 +75,15 @@ seccion('acceso-privado', 'Acceso privado', d => {
               let ya;
               const q = el('input', {
                   type: 'text',
-                  placeholder: 'Nueva categoría',
-                  ariaLabel: 'Nueva categoría',
+                  placeholder: t('privado.nuevaCategoria'),
+                  ariaLabel: t('privado.nuevaCategoria'),
                   maxLength: 40,
                 }),
                 fin = () => {
                   if (ya) return;
                   ya = 1;
-                  const t = igual(q.value);
-                  t && f ? f('=' + t) : lista();
+                  const cual = igual(q.value);
+                  cual && f ? f('=' + cual) : lista();
                 };
               q.onkeydown = e => {
                 if (e.key === 'Escape') {
@@ -106,12 +106,12 @@ seccion('acceso-privado', 'Acceso privado', d => {
           el('input', {
             type: 'text',
             value: x?.url || '',
-            placeholder: 'ejemplo.com',
-            ariaLabel: 'Dirección de la web',
+            placeholder: t('comun.ejemplo'),
+            ariaLabel: t('privado.direccion'),
             spellcheck: false,
             style: 'flex:2;min-width:150px',
           }),
-          clase(x?.cat || solo || 'Pornografía', 'Categoría'),
+          clase(x?.cat || solo || '@adultos', t('privado.categoria')),
           como(x),
         ];
         if (solo && !cuantas(solo)) solo = '';
@@ -119,25 +119,23 @@ seccion('acceso-privado', 'Acceso privado', d => {
           orden = el(
             'select',
             {
-              ariaLabel: 'Ordenar la lista',
+              ariaLabel: t('privado.ordenarLista'),
               onchange: async e => {
                 await di('mayores-orden', e.target.value);
                 pinta(1);
               },
             },
             [
-              ['categoria', 'Por categoría'],
-              ['nombre', 'Por nombre'],
-            ].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === m.orden })),
+              ['categoria', t('privado.porCategoria')],
+              ['nombre', t('privado.porNombre')],
+            ].map(([v, dice]) => el('option', { value: v, textContent: dice, selected: v === m.orden })),
           );
         const escudo = x => {
           const si = x.escudo !== false,
             b = el('button', {
               className: 'es' + (si ? ' si' : ''),
-              title: si
-                ? 'Escudo encendido: quita anuncios. Pulsa para apagarlo en esta web'
-                : 'Escudo apagado en esta web. Pulsa para encenderlo',
-              ariaLabel: 'Escudo en ' + nom(x),
+              title: si ? t('privado.escudoSi') : t('privado.escudoNo'),
+              ariaLabel: t('privado.escudoEn', { web: nom(x) }),
               ariaPressed: String(si),
               onclick: () => pon(l.map(z => (z === x ? { ...x, escudo: !si } : z))),
             });
@@ -152,10 +150,12 @@ seccion('acceso-privado', 'Acceso privado', d => {
             'div',
             { className: 'f tf' },
             txt(nom(x)),
-            clase(x.cat, 'Categoría de ' + nom(x), v => pon(l.map(z => (z === x ? { ...x, cat: v.slice(1) } : z)))),
+            clase(x.cat, t('privado.categoriaDe', { web: nom(x) }), v =>
+              pon(l.map(z => (z === x ? { ...x, cat: v.slice(1) } : z))),
+            ),
             como(x, e => pon(l.map(z => (z === x ? { ...x, modo: e.target.value } : z)))),
             escudo(x),
-            quita('Editar', () => {
+            quita(t('comun.editar'), () => {
               const [u, c, o] = casillas(x);
               r.replaceChildren(
                 el(
@@ -170,19 +170,19 @@ seccion('acceso-privado', 'Acceso privado', d => {
                   u,
                   c,
                   o,
-                  el('button', { className: 'b', textContent: 'Guardar' }),
+                  el('button', { className: 'b', textContent: t('comun.guardar') }),
                   el('button', {
                     type: 'button',
                     className: 'q',
-                    textContent: 'Cancelar',
+                    textContent: t('comun.cancelar'),
                     onclick: () => pinta(),
                   }),
                 ),
               );
               u.focus();
             }),
-            quita('Quitar', () => pon(l.filter(z => z !== x))),
-            bot('Abrir', () => di('abre-lista', x.url)),
+            quita(t('comun.quitar'), () => pon(l.filter(z => z !== x))),
+            bot(t('comun.abrir'), () => di('abre-lista', x.url)),
           );
           return r;
         };
@@ -191,21 +191,22 @@ seccion('acceso-privado', 'Acceso privado', d => {
             'div',
             { className: 'gr' },
             punto(k),
-            el('b', { textContent: k }),
+            el('b', { textContent: nombreCat(k) }),
             el('small', { textContent: cuantas(k) }),
-            quita('Cambiar nombre', () => {
+            quita(t('comun.cambiarNombre'), () => {
               let ya;
               const q = el('input', {
                   type: 'text',
-                  value: k,
+                  value: nombreCat(k),
                   maxLength: 40,
-                  ariaLabel: 'Nombre de la categoría',
+                  ariaLabel: t('privado.nombreCategoria'),
                 }),
                 fin = () => {
                   if (ya) return;
                   ya = 1;
-                  const t = q.value.trim() ? igual(q.value) : k,
-                    n = q.value.trim() && t.toLowerCase() === k.toLowerCase() ? q.value.trim() : t;
+                  // Con el mismo nombre no se toca; con otras mayúsculas, se queda como se ha escrito.
+                  const v = q.value.trim(),
+                    n = !v || v === nombreCat(k) ? k : igual(v) === k ? v : igual(v);
                   if (n === k) return pinta();
                   if (solo === k) solo = n;
                   pon(l.map(z => (z.cat === k ? { ...z, cat: n } : z)));
@@ -239,22 +240,23 @@ seccion('acceso-privado', 'Acceso privado', d => {
             { className: 'f', style: 'align-items:flex-start' },
             el(
               'div',
-              { className: 'chs', style: 'margin:0', role: 'group', ariaLabel: 'Ver una categoría' },
-              [['', 'Todas', l.length], ...cats.filter(cuantas).map(k => [k, k, cuantas(k)])].map(([k, t, n]) =>
-                el(
-                  'button',
-                  {
-                    className: 'b' + (k === solo ? ' si' : ''),
-                    ariaPressed: String(k === solo),
-                    onclick: () => {
-                      solo = k;
-                      pinta(1);
+              { className: 'chs', style: 'margin:0', role: 'group', ariaLabel: t('privado.verUna') },
+              [['', t('privado.todas'), l.length], ...cats.filter(cuantas).map(k => [k, nombreCat(k), cuantas(k)])].map(
+                ([k, dice, n]) =>
+                  el(
+                    'button',
+                    {
+                      className: 'b' + (k === solo ? ' si' : ''),
+                      ariaPressed: String(k === solo),
+                      onclick: () => {
+                        solo = k;
+                        pinta(1);
+                      },
                     },
-                  },
-                  k && punto(k),
-                  t,
-                  el('small', { textContent: n }),
-                ),
+                    k && punto(k),
+                    dice,
+                    el('small', { textContent: n }),
+                  ),
               ),
             ),
             orden,
@@ -276,17 +278,17 @@ seccion('acceso-privado', 'Acceso privado', d => {
               u,
               c,
               o,
-              el('button', { className: 'b', textContent: 'Añadir' }),
+              el('button', { className: 'b', textContent: t('comun.anadir') }),
             ),
           ),
           ...(m.propia
             ? [
                 fila(
-                  txt('Volver a la lista original'),
-                  bot('Restaurar', async e => {
+                  txt(t('privado.volver')),
+                  bot(t('privado.restaurar'), async e => {
                     if (!e.target.dataset.si) {
                       e.target.dataset.si = 1;
-                      e.target.textContent = '¿Seguro? Se pierden tus cambios';
+                      e.target.textContent = t('privado.restaurarSeguro');
                       return;
                     }
                     await pon(null);

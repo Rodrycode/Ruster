@@ -1,9 +1,12 @@
 # Generados
 app/preload.js
 app/downloads/webtorrent.js
+app/pdf/pdf-lib.min.js
 app/extensions/generated
 app/shield/resources.json
 app/shield/filters.dat
+# De Mozilla, sin tocar
+app/reading/readability/
 **/package-lock.json
 **/target/
 dist/
@@ -12,5 +15,6 @@ tests/screenshots/
 *.md
 # Se leen mejor en una línea por elemento
 app/network/tracking-params.json
+app/language/pieces.json
 inject/redirects.json
 tests/fixtures/

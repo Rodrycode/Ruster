@@ -1,6 +1,6 @@
 'use strict';
 // Lo que piden las páginas de Ruster: ajustes, historial, favoritos, contraseñas… Solo contesta a ellas, nunca a una web.
-const { app, dialog, ipcMain, session } = require('electron'),
+const { app, dialog, ipcMain } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const A = require('../windows/appearance'),
@@ -8,27 +8,49 @@ const A = require('../windows/appearance'),
   C = require('../storage/columns'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
+  F = require('../storage/addresses'),
   G = require('../downloads/downloads'),
+  H = require('../shield/phishing'),
+  I = require('../i18n'),
+  TR = require('../language/translate'),
+  IP = require('../language/pieces'),
+  US = require('../language/subtitles'),
   K = require('../storage/clipboard'),
-  L = require('../network/learned-sites'),
+  L = require('../windows/tasks'),
+  LL = require('../storage/passkeys'),
   N = require('../updates/updates'),
   O = require('../network/countries'),
   P = require('../network/proxy'),
+  Q = require('../storage/clear-data'),
+  W = require('../network/third-party'),
+  Y = require('../network/https'),
   T = require('../network/tor'),
   M = require('../network/own-vpn'),
   R = require('../network/vpn'),
+  S = require('../storage/password-generator'),
+  U = require('../storage/owner'),
+  { otra: otraSalida } = require('../network/vpn-refused'),
   V = require('../windows/window'),
   previa = require('../storage/previous-session'),
   tema = require('../windows/theme'),
+  { categoria } = require('../storage/categories'),
+  { reinicia } = require('../windows/restart'),
+  { dominio } = require('../storage/domain'),
+  { abreSesion } = require('../windows/saved-session'),
+  { TIEMPOS } = require('../windows/sleep'),
+  { t } = I,
   { GESTORES, SUYA, abreCarpeta } = require('../downloads/folders'),
   { PERMISOS } = require('../windows/permissions'),
-  { escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
-  { ponDefecto } = require('../windows/default-browser');
-const { Ventana, ventanas, deWC, todas } = V;
+  { escribeCSV, escribeFavoritos, leeCSV, leeFavoritos } = require('../storage/import-files'),
+  { quita: quitaAparato } = require('../windows/devices'),
+  { esDefecto, ponDefecto } = require('../windows/default-browser');
+const { Ventana, ventanas, deWC, todas } = V,
+  { deFiar } = require('../windows/shared');
 const LINUX = process.platform === 'linux';
+// La de lectura no: lo que enseña es de una web. Tiene su propio canal, en reading/reader.js.
 const interno = e => {
   const f = e.senderFrame;
-  return f && f === e.sender.mainFrame && f.url.startsWith('ruster://') ? deWC.get(e.sender) : null;
+  return f && f === e.sender.mainFrame && deFiar(f.url) ? deWC.get(e.sender) : null;
 };
 const elige = async (v, title, ext) => {
   const r = await dialog.showOpenDialog(v.w, {
@@ -42,11 +64,11 @@ const ORDENES = {
   ...require('./home-handlers'),
   ...require('./extension-handlers'),
   ...require('../updates/handlers').ordenes,
+  ...require('../profiles/handlers').ordenes,
+  ...require('../sync/handlers').ordenes,
   buscar: (x, { v }) => v.ir(String(x)),
   recuperar: (_, { v }) => {
-    const l = previa.pestanas;
-    previa.pestanas = [];
-    l.forEach((p, i) => v.nueva(p.url, { delante: !i, dormida: !!i, titulo: p.titulo }));
+    if (!v.privada && previa.cuantas()) abreSesion(previa.coge(), v);
   },
   /// De una vez, lo que cabe en pantalla, y cuántas hay desde cada fecha.
   historial: x => {
@@ -72,42 +94,152 @@ const ORDENES = {
   'carpeta-crea': n => C.creaCarpeta(n),
   'carpeta-nombra': x => C.nombraCarpeta(x.id, x.nombre),
   'carpeta-quita': (id, { v }) => v.quitaCarpeta(id),
+  tareas: (x, { v }) => L.lista(v),
+  'tarea-cierra': id => L.cierra(id),
   descargas: (x, { v }) => G.lista(v),
   bajada: (x, { v }) => G.haceCon(v, x.o, x.id),
   'carpeta-descargas': (x, { v }) => abreCarpeta(Ventana.carpetaDescargas(v.privada)),
   'pega-lista': (x, { v }) => v.abre('lista', { posible: B.posible() }),
   claves: () => ({
+    filtradas: D.datos().filtradas,
     posible: D.claves.posible(),
     lista: D.claves.todas().map(({ o, u }) => ({ o, u })),
     nunca: D.datos().sinClaves,
+    passkeys: LL.lista(),
   }),
-  'clave-copia': async (x, { v }) => {
+  'passkey-quita': async (id, { v }) => {
+    const x = LL.lista().find(y => y.id === id);
+    if (!x) return false;
     const { response } = await dialog.showMessageBox(v.w, {
-      message: '¿Copiar la contraseña?',
-      detail: `${x.o}\n${x.u}\n\nSe borrará del portapapeles en 40 segundos.`,
-      buttons: ['Copiar', 'Cancelar'],
+      message: t('passkeys.borrarEsa', { web: x.rp }),
+      detail: (x.usuario ? x.usuario + '\n\n' : '') + t('passkeys.borrarNota'),
+      buttons: [t('comun.borrar'), t('comun.cancelar')],
+      defaultId: 1,
       cancelId: 1,
     });
     if (response) return false;
-    const p = D.claves.pide(x.o, x.u)?.p;
+    LL.quita(id);
+    return true;
+  },
+  'passkey-pin': async x => {
+    if (!LL.vale(x?.nuevo)) return t('passkeys.pinCorto', { n: LL.MINIMO });
+    if (LL.espera()) return t('passkeys.esperaSegundos', { n: LL.espera() });
+    try {
+      return (await LL.cambiaPin(x.viejo, x.nuevo)) ? '' : t('passkeys.noEsElDeAhora');
+    } catch {
+      return t('passkeys.sinLlavero');
+    }
+  },
+  /// Todo lo que enseña una contraseña pasa antes por storage/owner.js.
+  'claves-comprueba': () => U.posible(),
+  'clave-ver': async x => {
+    const k = D.claves.una(String(x?.o), String(x?.u));
+    return k && (await U.eres(t('claves.paraVer'))) ? D.claves.abre(k) : null;
+  },
+  'clave-genera': () => S.genera(D.datos().generador),
+  /// Añade una o, con `de`, cambia la que había. Da qué está mal, `null` si se ha dejado, o nada.
+  'clave-pon': async (x, { v }) => {
+    if (!D.claves.posible()) return t('datos.noHayLlavero');
+    const o = D.esDireccion(String(x?.o)) ? D.origen(D.direccion(String(x.o))) : '',
+      u = String(x?.u || '').trim(),
+      p = String(x?.p || ''),
+      de = x?.de && D.claves.una(String(x.de.o), String(x.de.u));
+    if (!o) return t('claves.faltaWeb');
+    if (!p) return t('claves.faltaClave');
+    if (x.de && !de) return t('claves.yaNoEsta');
+    if (de && !(await U.eres(t('claves.paraCambiar')))) return t('claves.sinCambiar');
+    const hay = D.claves.una(o, u);
+    if (hay && hay !== de) {
+      const { response } = await dialog.showMessageBox(v.w, {
+        message: t('claves.yaHay'),
+        detail: `${D.huesped(o)}\n${u || t('claves.sinUsuario')}\n\n${t('claves.siSigues')}`,
+        buttons: [t('claves.cambiarla'), t('comun.cancelar')],
+        cancelId: 1,
+      });
+      if (response) return null;
+    }
+    D.claves.cambia(de || { o, u }, { o, u, p });
+    return '';
+  },
+  'claves-saca': async (_, { v }) => {
+    if (!(await U.eres(t('claves.paraExportar')))) return;
+    const { response } = await dialog.showMessageBox(v.w, {
+      type: 'warning',
+      message: t('claves.exportarTodas'),
+      detail: t('claves.sinCifrar'),
+      buttons: [t('claves.exportarYa'), t('comun.cancelar')],
+      defaultId: 1,
+      cancelId: 1,
+    });
+    if (response) return;
+    const r = await dialog.showSaveDialog(v.w, {
+      defaultPath: path.join(app.getPath('documents'), t('claves.archivo') + '.csv'),
+    });
+    if (!r.filePath) return;
+    const l = D.claves.todas().map(k => ({ o: k.o, u: k.u, p: D.claves.abre(k) })),
+      bien = l.filter(k => k.p);
+    try {
+      fs.rmSync(r.filePath, { force: true }); // Si ya existía, conservaría sus permisos.
+      fs.writeFileSync(r.filePath, escribeCSV(bien), { mode: 0o600 });
+    } catch {
+      return t('claves.noGuardado');
+    }
+    return (
+      t('claves.exportadas', { n: bien.length }) +
+      (bien.length < l.length ? ' ' + t('claves.noLeidas', { n: l.length - bien.length }) : '')
+    );
+  },
+  'clave-copia': async (x, { v }) => {
+    if (!(await U.eres(t('claves.paraCopiar')))) return false;
+    // Donde no se puede preguntar quién es, al menos que no baste con un clic.
+    if (!(await U.posible())) {
+      const { response } = await dialog.showMessageBox(v.w, {
+        message: t('claves.copiarEsa'),
+        detail: `${x.o}\n${x.u}\n\n${t('claves.copiarNota')}`,
+        buttons: [t('comun.copiar'), t('comun.cancelar')],
+        cancelId: 1,
+      });
+      if (response) return false;
+    }
+    const k = D.claves.una(x.o, x.u),
+      p = k && D.claves.abre(k);
     if (!p) return false;
     await K.escribe(p);
     setTimeout(() => K.borra(p), 40000);
     return true;
   },
+  'claves-filtradas': () => require('../storage/leaks').mira(),
+  'clave-cambia': (x, { v }) => {
+    const o = D.origen(String(x?.o));
+    if (o && D.claves.de(o).length) v.nueva(o + '/.well-known/change-password');
+  },
   'clave-quita': x => D.claves.quita(x.o, x.u),
+  /// Los datos de contacto que se rellenan en los formularios.
+  direcciones: () => ({
+    posible: F.posible(),
+    campos: F.CAMPOS,
+    lista: F.lista().map(f => ({ ...f, resumen: F.resumen(f) })),
+    nunca: D.datos().sinDirecciones,
+  }),
+  'direccion-pon': x => F.pon(x || {}),
+  'direccion-quita': id => F.quita(String(id)),
+  'direccion-pregunta': o => {
+    const d = D.datos();
+    d.sinDirecciones = d.sinDirecciones.filter(x => x !== o);
+    D.guardar();
+  },
   'nunca-quita': x => {
     const d = D.datos();
     d.sinClaves = d.sinClaves.filter(o => o !== x);
     D.guardar();
   },
   'claves-trae': async (_, { v }) => {
-    if (!D.claves.posible()) return 'No hay llavero en este equipo';
-    const f = await elige(v, 'Archivo de contraseñas', ['csv']);
+    if (!D.claves.posible()) return t('datos.noHayLlavero');
+    const f = await elige(v, t('claves.archivoClaves'), ['csv']);
     if (!f) return;
     const l = leeCSV(fs.readFileSync(f, 'utf8').replace(/^\ufeff/, ''));
     for (const x of l) D.claves.guarda(x.o, x.u, x.p);
-    return `Contraseñas añadidas: ${l.length}. Borra ahora ese archivo: cualquiera puede leerlo.`;
+    return t('claves.anadidas', { n: l.length });
   },
   ajustes: () => {
     const {
@@ -123,6 +255,7 @@ const ORDENES = {
       sinEscudo,
       conEscudo,
       permisos,
+      aparatos,
       claudeManda,
       listasSolas,
       versionesSolas,
@@ -134,8 +267,24 @@ const ORDENES = {
       tema,
       tipoInicio,
       ladoPestanas,
+      alSalir,
+      conservan,
+      bloqueaTerceros,
+      antifraude,
+      avisaSinCifrar,
+      dormir,
+      despiertas,
     } = D.datos();
     return {
+      dormir,
+      despiertas,
+      ...(I.mandos.listo && { idiomas: I.IDIOMAS, idioma: I.guardado() }),
+      alSalir,
+      conservan,
+      bloqueaTerceros,
+      antifraude,
+      avisaSinCifrar,
+      terceros: { posible: W.posible, activo: W.activo },
       tema,
       tipoInicio,
       ladoPestanas,
@@ -162,9 +311,11 @@ const ORDENES = {
       sinEscudo,
       conEscudo,
       permisos,
+      aparatos,
       carpeta: carpeta || app.getPath('downloads'),
-      buscadores: Object.keys(D.BUSCADORES),
-      predeterminado: app.isDefaultProtocolClient('https'),
+      buscadores: D.nombresBuscadores(),
+      propios: D.propios(),
+      predeterminado: esDefecto(),
       linux: LINUX,
       ruster: fs.existsSync(rutaRuster()),
       version: app.getVersion(),
@@ -172,6 +323,8 @@ const ORDENES = {
       nombres: PERMISOS,
     };
   },
+  idioma: x => I.mandos.listo && I.guarda(String(x)),
+  reinicia: (_, { v }) => reinicia(v),
   ajuste: x => {
     const d = D.datos();
     if (
@@ -186,11 +339,17 @@ const ORDENES = {
         sinCookies: 1,
         patrocinados: 1,
         sinAnunciosMedios: 1,
+        bloqueaTerceros: 1,
+        antifraude: 1,
+        avisaSinCifrar: 1,
+        filtradas: 1,
       }
     )
       d[x.k] = !!x.v;
+    if (x.k === 'ofreceTraducir') d.traducir = { ...d.traducir, ofrece: !!x.v };
     if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
-    if (x.k === 'buscador' && D.BUSCADORES[x.v]) d.buscador = x.v;
+    if (x.k === 'buscador' && D.nombresBuscadores().includes(x.v)) d.buscador = x.v;
+    if (x.k === 'dormir' && TIEMPOS.includes(+x.v)) d.dormir = +x.v;
     if (x.k === 'gestor') d.gestor = GESTORES().some(g => g.id === x.v) ? x.v : '';
     if (x.k === 'inicio') d.inicio = x.v ? D.direccion(String(x.v)) : '';
     if (x.k === 'formaAbrir' && ['normal', 'incognito', 'tor'].includes(x.v)) d.formaAbrir = x.v;
@@ -200,6 +359,7 @@ const ORDENES = {
     }
     if (x.k === 'tipoInicio' && ['avanzada', 'tradicional'].includes(x.v) && d.tipoInicio !== x.v) {
       d.tipoInicio = x.v;
+      V.todas(); // La estrella habla de otra cosa.
       // Las que ya estén abiertas cambian también.
       for (const v of ventanas)
         for (const { url, vista } of v.pestanas)
@@ -213,15 +373,42 @@ const ORDENES = {
     for (const v of ventanas) v.coloca();
     todas();
   },
+  'buscador-pon': x => D.ponBuscador(x || {}),
+  'buscador-quita': n => D.quitaBuscador(String(n)),
+  'despierta-quita': w => {
+    const d = D.datos();
+    d.despiertas = d.despiertas.filter(x => x !== w);
+    D.guardar();
+  },
   'permiso-quita': k => {
     delete D.datos().permisos[k];
     D.guardar();
   },
+  'aparato-quita': quitaAparato,
   'escudo-quita': o => {
     const d = D.datos();
     d.sinEscudo = d.sinEscudo.filter(x => x !== o);
     d.conEscudo = d.conEscudo.filter(x => x !== o);
     D.guardar();
+  },
+  idiomas: () => {
+    const { ofrece, idiomas, webs } = D.datos().traducir,
+      lista = (l, nombre) => Object.entries(l).map(([k, que]) => ({ k, que, nombre: nombre(k) }));
+    return {
+      posible: TR.posible,
+      ofrece,
+      idiomas: lista(idiomas, TR.nombre),
+      webs: lista(webs, k => k),
+      piezas: IP.guardadas().map(x => ({ ...x, nombre: TR.pieza(x.k) })),
+    };
+  },
+  'idioma-elige': x => {
+    if (['idiomas', 'webs'].includes(x?.t)) TR.elegida(x.t, String(x.k), x.que);
+  },
+  'idioma-borra': k => {
+    TR.para();
+    US.para(); // En Windows no se borra lo que el motor tenga abierto.
+    IP.quita(String(k));
   },
   proxy: x => P.cambia(x || {}),
   paises: () => ({
@@ -247,9 +434,9 @@ const ORDENES = {
   },
   /// Un archivo de WireGuard, para enseñar cómo se llama antes de guardarlo. Devuelve su nombre y lo que lleva.
   'vpn-archivo': async (_, { v }) => {
-    const f = await elige(v, 'Archivo de WireGuard', ['conf']);
+    const f = await elige(v, t('vpn.archivoWireguard'), ['conf']);
     if (!f) return null;
-    if (fs.statSync(f).size > 64e3) return { mal: 'Ese archivo no es de WireGuard' };
+    if (fs.statSync(f).size > 64e3) return { mal: t('vpn.noEsWireguard') };
     const texto = fs.readFileSync(f, 'utf8');
     try {
       M.lee(texto);
@@ -270,9 +457,9 @@ const ORDENES = {
   'vpn-quita': async (c, { v }) => {
     if (!M.es(c)) return;
     const { response } = await dialog.showMessageBox(v.w, {
-      message: `¿Quitar «${M.nombre(c)}»?`,
-      detail: 'Se borra también su clave. Para volver a usarla habrá que añadirla otra vez.',
-      buttons: ['Quitar', 'Cancelar'],
+      message: t('comun.quitarEso', { nombre: M.nombre(c) }),
+      detail: t('vpn.quitarNota'),
+      buttons: [t('comun.quitar'), t('comun.cancelar')],
       cancelId: 1,
     });
     if (response) return;
@@ -302,17 +489,14 @@ const ORDENES = {
       let u = String(y.url).trim();
       if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u = 'https://' + u;
       if (!D.origen(u) || !/[^.]\.[^.]/.test(new URL(u).hostname))
-        return `«${String(y.url).slice(0, 80)}» no es una dirección web`;
+        return t('privado.noEsWeb', { texto: String(y.url).slice(0, 80) });
       u = new URL(u).href;
       if (!m.has(u))
         m.set(u, {
           url: u,
           modo: y.modo === 'tor' ? 'tor' : 'incognito',
           escudo: y.escudo !== false,
-          cat:
-            String(y.cat || '')
-              .trim()
-              .slice(0, 40) || 'Otras',
+          cat: categoria(y.cat),
         });
     }
     D.datos().listaMayores = x && [...m.values()];
@@ -336,10 +520,10 @@ const ORDENES = {
   'listas-ya': async () => {
     try {
       const r = await E.actualizar();
-      return r.cambia ? `Listas al día: ${r.cuantas}` : 'Ya estaban al día';
+      return r.cambia ? t('escudo.listasPuestas', { n: r.cuantas }) : t('escudo.listasIgual');
     } catch (e) {
       console.error('Listas del escudo:', e.message);
-      return 'No se han podido actualizar. Siguen valiendo las que había.';
+      return t('escudo.listasNo');
     }
   },
   /// Escrita a mano o elegida; vacía, la misma que las demás. Si no existe se crea, y solo la abre su dueño.
@@ -350,26 +534,26 @@ const ORDENES = {
     if (!c) {
       D.datos()[k] = '';
       D.guardar();
-      return { bien: 'Se usará la carpeta de siempre' };
+      return { bien: t('busqueda.laDeSiempre') };
     }
     c = c.replace(/^~(?=[\\/]|$)/, app.getPath('home'));
     if (!path.isAbsolute(c))
-      return { mal: 'Escribe la ruta entera, por ejemplo ' + path.join(app.getPath('home'), '.privado') };
+      return { mal: t('busqueda.rutaEntera', { ruta: path.join(app.getPath('home'), t('busqueda.carpetaEjemplo')) }) };
     try {
       c = path.normalize(c);
       D.crea(c, 0o700);
       if (!fs.statSync(c).isDirectory()) throw 0;
       fs.accessSync(c, fs.constants.W_OK);
     } catch {
-      return { mal: 'Ahí no se puede guardar' };
+      return { mal: t('busqueda.noAhi') };
     }
     D.datos()[k] = c;
     D.guardar();
-    return { bien: 'Carpeta guardada' };
+    return { bien: t('busqueda.guardada') };
   },
   'carpeta-suya-elige': async (k, { v }) => {
     const r = await dialog.showOpenDialog(v.w, {
-      title: k === 'tor' ? 'Carpeta para lo que se baje con Tor' : 'Carpeta para lo que se baje de incógnito',
+      title: k === 'tor' ? t('busqueda.elegirTor') : t('busqueda.elegirIncognito'),
       defaultPath: D.datos()[SUYA[k]] || Ventana.carpetaDescargas(),
       properties: ['openDirectory', 'createDirectory', 'showHiddenFiles'],
     });
@@ -388,64 +572,87 @@ const ORDENES = {
   predeterminado: (x, { v }) => ponDefecto(v),
   pollo: (x, { v }) => v.abre('defecto', { estado: 'feliz' }),
   'favoritos-trae': async (_, { v }) => {
-    const f = await elige(v, 'Archivo de marcadores', ['html', 'htm', 'json']);
+    const f = await elige(v, t('importar.archivoMarcadores'), ['html', 'htm', 'json']);
     return f && anade(leeFavoritos(fs.readFileSync(f, 'utf8')));
   },
   'favoritos-ruster': () => anade(leeFavoritos(fs.readFileSync(rutaRuster(), 'utf8'))),
   'favoritos-saca': async (_, { v }) => {
-    const r = await dialog.showSaveDialog(v.w, { defaultPath: 'marcadores-ruster.html' });
+    const r = await dialog.showSaveDialog(v.w, { defaultPath: t('importar.archivoSalida') + '.html' });
     if (!r.filePath) return;
     fs.writeFileSync(r.filePath, escribeFavoritos(C.marcadores(), C.carpetas()));
-    return 'Marcadores guardados';
+    return t('importar.guardados');
   },
   certificado: async (_, { v, p }) => {
-    const f = await elige(v, 'Certificado digital', ['p12', 'pfx']);
+    const f = await elige(v, t('importar.certificado'), ['p12', 'pfx']);
     if (!f) return;
     const clave = await v.pide(p, 'prompt', {
-      origen: 'Certificado digital',
-      texto: 'Contraseña del certificado',
+      origen: t('importar.certificado'),
+      texto: t('importar.claveCertificado'),
       clave: true,
     });
     if (clave === null) return;
     return new Promise(s =>
       app.importCertificate({ certificate: f, password: clave }, r =>
-        s(r ? 'No se ha podido instalar. Revisa la contraseña.' : 'Certificado instalado'),
+        s(r ? t('importar.certificadoNo') : t('importar.certificadoSi')),
       ),
     );
   },
   borrar: async (x, { v }) => {
-    const ses = session.defaultSession;
-    if (x.historial) {
-      G.borra();
-      D.datos().historial = [];
-      previa.pestanas = [];
-      for (const y of ventanas) if (!y.privada) y.cerradas = [];
-      L.olvida();
-      C.olvidaVisitas();
-      V.olvidaIconos();
-    }
-    if (x.cookies) {
-      await ses.clearStorageData();
-      await ses.clearAuthCache();
-    }
-    if (x.cache) {
-      await ses.clearCache();
-      await ses.clearHostResolverCache();
-    }
-    if (x.permisos) {
-      D.datos().permisos = {};
-      D.guardar();
-    }
-    v.avisa('Datos borrados');
+    await Q.borra(x);
+    v.avisa(t('datos.borrados'));
   },
-  reintenta: (_, { v }) => v.recarga(),
+  /// Las webs que han dejado cookies, y cuáles se conservan al cerrar.
+  'webs-datos': () => Q.webs(),
+  'web-borra': async (x, { v }) => {
+    await Q.borraWeb(String(x));
+    v.avisa(t('datos.borrados'));
+  },
+  'al-salir': x => {
+    const d = D.datos();
+    if (['historial', 'cookies', 'cache'].includes(x.k)) d.alSalir = { ...d.alSalir, [x.k]: !!x.v };
+    Q.apunta();
+    D.guardar();
+  },
+  /// Dice cómo queda, o nada si no es una web.
+  conserva: ({ web, si }) => {
+    const d = D.datos(),
+      n = D.esDireccion(String(web)) ? dominio(D.huesped(D.direccion(String(web)))) : '';
+    if (!n) return '';
+    d.conservan = d.conservan.filter(x => x !== n);
+    if (si) d.conservan = [...d.conservan, n].sort();
+    D.guardar();
+    return n;
+  },
+  reintenta: (_, { v, p }) => {
+    // Otra vez desde el principio: quizá ahora sí conteste cifrada.
+    if (p.sinCifrar) Y.puede(v.ses, !!v.privada, Y.cifra(p.sinCifrar));
+    v.recarga();
+  },
+  /// La página de error, con la VPN de países: la misma web por otra salida.
+  'vpn-otra': (_, { v, p }) => R.cambiaSalida() && otraSalida(v, p),
   volver: (_, { v }) => v.atras(),
-  /// Con Tor, una web que no tiene https y el usuario quiere ver igual.
+  /// Una web que no tiene https y el usuario quiere ver igual.
   'sin-cifrar': (u, { v, p }) => {
+    if (p.sinCifrar === u) {
+      Y.acepta(v.ses, u);
+      if (!p.conFormulario) return v.carga(p, Y.descifra(u));
+      // Lo escrito no se puede volver a mandar desde aquí: se vuelve al formulario.
+      v.atras();
+      return v.avisa(t('error.yaPuedes'));
+    }
     if (!v.tor || !T.cambiadas.has(u)) return;
     T.sinCifrar.add(new URL(u).host);
     v.carga(p, u.replace('https:', 'http:'));
   },
+  'fraude-entra': (_, { v, p }) => {
+    // Solo desde su aviso, y una vez.
+    const f = p.fraude;
+    p.fraude = null;
+    if (!f || p.url !== f.u) return;
+    H.deja(f.u);
+    v.carga(p, f.u);
+  },
+  'fraude-buena': (_, { v, p }) => p.fraude?.real && v.carga(p, `https://${p.fraude.real}/`),
   confiar: (u, { v, p }) => {
     const h = D.huesped(u);
     if (p.malCertificado === h) {
@@ -459,9 +666,13 @@ const anade = l => {
   const n = C.anade(l.filter(x => D.origen(x.url)));
   for (const x of l) if (x.icono) V.ponIcono(x.url, x.icono);
   V.traeIconos(true);
-  return n ? `Marcadores añadidos: ${n}` : 'No hay marcadores nuevos en ese archivo';
+  return n ? t('importar.anadidos', { n }) : t('importar.nada');
 };
+const DE_ERROR = ['reintenta', 'volver', 'sin-cifrar', 'confiar', 'vpn-otra', 'fraude-entra', 'fraude-buena'];
 ipcMain.handle('pagina', (e, o, x) => {
   const y = interno(e);
+  // La página de error es la única a la que se llega con una dirección ajena dentro: no puede pedir más que lo suyo.
+  if (y?.p && e.senderFrame?.url.startsWith('ruster://error/') && !DE_ERROR.includes(o)) return;
   if (y?.p && Object.hasOwn(ORDENES, o)) return ORDENES[o](x, y);
 });
+module.exports = { ajuste: (k, v) => ORDENES.ajuste({ k, v }) };

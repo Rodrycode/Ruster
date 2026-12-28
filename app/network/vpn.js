@@ -5,7 +5,8 @@
 const D = require('../storage/data'),
   M = require('./own-vpn'),
   T = require('./tor'),
-  { PAISES } = require('./countries');
+  { PAISES } = require('./countries'),
+  { t } = require('../i18n');
 const ESPERA = 3000; // Lo que se tarda en volver a intentarlo si se cae.
 let proc = null,
   puerto = 0,
@@ -37,11 +38,11 @@ const direccion = () => (activa() ? `socks5h://127.0.0.1:${puerto || 1}` : '');
 
 const mandos = { abre: T.aparte, propia: M.abre };
 async function lanza(este) {
-  di('0 %');
+  di(t('comun.porciento', { n: 0 }));
   await proxy().espera();
   const c = pais(),
     avisos = {
-      va: n => este.vale && di(n + ' %'),
+      va: n => este.vale && di(t('comun.porciento', { n: +n })),
       nace: p => {
         if (este.vale) proc = p;
         else p.kill();
@@ -50,7 +51,7 @@ async function lanza(este) {
     p = await (M.es(c)
       ? mandos.propia(c, avisos)
       : mandos.abre('vpn', ['--ExitNodes', `{${c}}`, '--StrictNodes', '1'], avisos));
-  if (!este.vale) throw Error('La VPN ha cambiado');
+  if (!este.vale) throw Error('La VPN ha cambiado'); // Sin traducir: no lo ve nadie.
   puerto = p.socks;
   p.proceso.on('exit', () => {
     if (!este.vale) return;
@@ -73,7 +74,7 @@ function listo() {
     if (!este.vale) return listo();
     para();
     di('mal');
-    throw Error('No se ha podido conectar con la VPN: ' + e.message);
+    throw Error(t('vpn.noConecta', { motivo: e.message }));
   });
   return este.promesa;
 }
@@ -112,7 +113,10 @@ module.exports = {
   para,
   reinicia,
   pais,
-  nombre: () => nombre(pais()),
+  /// Por la red Tor se puede salir por otro sitio del mismo país. Una propia sale siempre por el suyo.
+  cambiaSalida: () => activa() && !M.es(pais()),
+  vale,
+  nombre: (c = pais()) => nombre(c),
   texto: () => estado,
   /// Para la barra y para Ajustes.
   ficha: () =>

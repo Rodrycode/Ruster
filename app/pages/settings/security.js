@@ -1,14 +1,14 @@
 // La VPN: encenderla, apagarla y elegir desde qué país se navega. Arriba, lo de cada uno: su conexión, sus VPN y los países con estrella.
 // Debajo, los demás, de diez en diez: se comprueban, se ordenan y los que no responden desaparecen.
-seccion('seguridad', 'Seguridad', () => {
+seccion('seguridad', t('vpn.seguridad'), d => {
   const vpn = el('section', {}),
     mio = el('section', { className: 'elige' }),
     lista = el('section', { className: 'elige' }),
     res = el('small', { role: 'status' }),
-    gu = quita('Comprobar', () => comprueba()),
-    hace = t => new Date(t).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' });
-  mio.ariaLabel = 'Desde dónde navegas';
-  lista.ariaLabel = 'Más países';
+    gu = quita(t('vpn.comprobar'), () => comprueba()),
+    hace = f => t.momento(f, { dateStyle: 'medium', timeStyle: 'short' });
+  mio.ariaLabel = t('vpn.desdeDonde');
+  lista.ariaLabel = t('vpn.masPaises');
   for (const x of [mio, lista]) x.setAttribute('role', 'radiogroup');
   const TANDA = 10;
   let caben = TANDA,
@@ -26,12 +26,12 @@ seccion('seguridad', 'Seguridad', () => {
   async function verMas() {
     const { lista: l, favoritos } = await di('paises'),
       hay = l.filter(x => !favoritos.some(f => f.pais === x.pais)).length;
-    if (caben >= hay) await comprueba(true);
+    // Si no hay más, se dice aunque la lista se vuelva a pintar.
+    const mal = caben >= hay && !(await comprueba(true)) ? res.textContent : '';
     caben += TANDA;
     visto = '';
-    const mal = res.textContent;
     await pinta();
-    if (caben >= hay && /^Ninguno/.test(mal)) res.textContent = mal;
+    if (mal) res.textContent = mal;
   }
   const pon = c => di('pais-defecto', c).then(pinta);
   /// Enciende con el último que se usó o, si no, con el más rápido. La primera vez hay que buscarlo.
@@ -46,12 +46,12 @@ seccion('seguridad', 'Seguridad', () => {
   }
   const comoVa = e =>
     !e.vpn
-      ? ['VPN apagada', 'Navegas con tu conexión normal']
+      ? [t('vpn.apagada'), t('vpn.normal')]
       : e.vpn.estado === 'listo'
-        ? ['VPN encendida: ' + e.vpn.nombre, 'Se queda así hasta que la apagues, también al volver a abrir Ruster']
+        ? [t('vpn.encendida', { nombre: e.vpn.nombre }), t('vpn.encendidaNota')]
         : e.vpn.estado === 'mal'
-          ? [`La VPN no conecta con ${e.vpn.nombre}`, 'No sale nada por tu conexión. Elige otro país o apágala']
-          : [`Conectando con ${e.vpn.nombre}…`, 'Tarda unos segundos. Mientras tanto no sale nada por tu conexión'];
+          ? [t('vpn.noConectaCon', { nombre: e.vpn.nombre }), t('vpn.noConectaNota')]
+          : [t('vpn.conectando', { nombre: e.vpn.nombre }), t('vpn.conectandoNota')];
   /// Una fila que se elige pulsándola entera.
   const opcion = (c, si, titulo, ...mas) => {
     const f = fila(el('b', { className: 'marca' }), txt(titulo), ...mas);
@@ -79,20 +79,22 @@ seccion('seguridad', 'Seguridad', () => {
       x &&
         el('button', {
           className: 'q',
-          textContent: 'Abrir aparte',
-          title: `Una ventana con Tor desde ${nombre}, sin cambiar las demás`,
-          ariaLabel: 'Abrir ventana desde ' + nombre,
+          textContent: t('vpn.abrirAparte'),
+          title: t('vpn.abrirAparteNota', { pais: nombre }),
+          ariaLabel: t('vpn.abrirDesde', { pais: nombre }),
           onclick: () => di('pais-abre', c).then(pinta),
         }),
       el('small', {
-        textContent: x ? (x.ms / 1000).toFixed(1).replace('.', ',') + ' s' : 'no respondió',
-        title: x ? 'Lo que tarda en responder' : 'En la última comprobación',
+        textContent: x
+          ? t.numero(x.ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'
+          : t('vpn.noRespondio'),
+        title: x ? t('vpn.loQueTarda') : t('vpn.ultimaVez'),
       }),
       el('button', {
         className: 'fav' + (fav ? ' si' : ''),
         textContent: fav ? '★' : '☆',
-        title: fav ? 'Quitar de tus favoritos' : 'Poner arriba, con tus favoritos',
-        ariaLabel: (fav ? 'Quitar de favoritos ' : 'Poner en favoritos ') + nombre,
+        title: fav ? t('vpn.quitarFavorito') : t('vpn.ponerFavorito'),
+        ariaLabel: t(fav ? 'vpn.quitarFavoritoEse' : 'vpn.ponerFavoritoEse', { pais: nombre }),
         ariaPressed: String(fav),
         onclick: () => di('pais-favorito', c).then(pinta),
       }),
@@ -100,25 +102,26 @@ seccion('seguridad', 'Seguridad', () => {
   };
   /// Añadir una propia: un archivo o un servidor. Se guarda, se enciende y queda en la lista.
   const caja = el('section', { className: 'anade', hidden: true }),
-    abre = quita('+ Añadir una VPN propia', () => {
+    abre = quita('+ ' + t('vpn.anadirPropia'), () => {
       caja.hidden = !caja.hidden;
       if (!caja.hidden) formulario();
     });
   function formulario() {
-    const campo = (t, ph, type = 'text') => el('input', { type, placeholder: ph, ariaLabel: t, spellcheck: false }),
-      nombre = campo('Nombre', 'Nombre'),
-      host = campo('Servidor', 'servidor'),
-      puerto = Object.assign(campo('Puerto', 'puerto'), { style: 'width:80px' }),
-      usuario = campo('Usuario', 'usuario, si tiene'),
-      clave = campo('Contraseña', 'contraseña', 'password'),
+    const campo = (dice, ph, type = 'text') =>
+        el('input', { type, placeholder: ph, ariaLabel: dice, spellcheck: false }),
+      nombre = campo(t('comun.nombre'), t('comun.nombre')),
+      host = campo(t('vpn.servidor'), t('vpn.servidorHueco')),
+      puerto = Object.assign(campo(t('vpn.puerto'), t('vpn.puertoHueco')), { style: 'width:80px' }),
+      usuario = campo(t('vpn.usuario'), t('vpn.usuarioHueco')),
+      clave = campo(t('vpn.clave'), t('vpn.claveHueco'), 'password'),
       mal = el('small', { role: 'status', className: 'largo' }),
       tipo = el(
         'select',
-        { ariaLabel: 'Tipo de VPN', onchange: () => cual() },
-        el('option', { value: 'wireguard', textContent: 'Archivo de WireGuard' }),
-        el('option', { value: 'socks5', textContent: 'Servidor SOCKS5' }),
+        { ariaLabel: t('vpn.tipo'), onchange: () => cual() },
+        el('option', { value: 'wireguard', textContent: t('vpn.archivoWireguard') }),
+        el('option', { value: 'socks5', textContent: t('vpn.servidorSocks') }),
       ),
-      archivo = bot('Elegir archivo…', async () => {
+      archivo = bot(t('vpn.elegirArchivo'), async () => {
         const a = await di('vpn-archivo');
         if (!a) return;
         mal.textContent = a.mal || '';
@@ -128,9 +131,9 @@ seccion('seguridad', 'Seguridad', () => {
         nombre.value ||= a.nombre;
       }),
       servidor = el('div', { className: 'campos' }, host, puerto, usuario, clave),
-      guarda = bot('Guardar y conectar', async () => {
+      guarda = bot(t('vpn.guardarConectar'), async () => {
         const wg = tipo.value === 'wireguard';
-        if (wg && !texto) return void (mal.textContent = 'Elige antes el archivo');
+        if (wg && !texto) return void (mal.textContent = t('vpn.eligeAntes'));
         guarda.disabled = true;
         mal.textContent = await di('vpn-propia', {
           nombre: nombre.value,
@@ -148,9 +151,7 @@ seccion('seguridad', 'Seguridad', () => {
       const wg = tipo.value === 'wireguard';
       archivo.hidden = !wg;
       servidor.hidden = wg;
-      pie.textContent = wg
-        ? 'Lo das de alta en la web de tu VPN, en su apartado de WireGuard, y te baja un archivo .conf. Lo tienen Proton VPN, Mullvad y otras, o la que te hayas montado tú.'
-        : 'Los datos los da tu VPN, si ofrece SOCKS5. No suelen ser los de tu cuenta.';
+      pie.textContent = wg ? t('vpn.wireguardNota') : t('vpn.socksNota');
     };
     cual();
     caja.replaceChildren(
@@ -164,23 +165,23 @@ seccion('seguridad', 'Seguridad', () => {
     if (vpn.isConnected || !visto) reloj = setTimeout(pinta, e.comprobando || e.vpn ? 900 : 3000);
     gu.disabled = e.comprobando;
     const va = e.comprobando
-      ? `Buscando los países que funcionan… ${e.hechos} de ${e.total}`
+      ? t('vpn.buscando', { va: e.hechos, de: e.total })
       : e.cuando
-        ? 'Comprobado: ' + hace(e.cuando)
-        : 'Pulsa Comprobar para ver los países que funcionan';
+        ? t('vpn.comprobado', { cuando: hace(e.cuando) })
+        : t('vpn.pulsaComprobar');
     // Sin cambios no se vuelve a pintar: así no se pierde el foco ni un clic a medias.
     const k = JSON.stringify([e, va]);
     if (k === visto) return;
     visto = k;
     res.textContent = va;
-    const [t, pie] = comoVa(e),
+    const [dice, pie] = comoVa(e),
       foco = document.activeElement?.dataset?.pais,
       esFav = c => e.favoritos.some(x => x.pais === c),
       suelto = e.vpn && !e.vpn.propia && !esFav(e.vpn.pais) && !e.lista.some(x => x.pais === e.vpn.pais),
       otros = e.lista.filter(x => !esFav(x.pais));
     vpn.replaceChildren(
       fila(
-        txt(t, pie, 1),
+        txt(dice, pie, 1),
         el('input', {
           type: 'checkbox',
           className: 'i',
@@ -192,7 +193,7 @@ seccion('seguridad', 'Seguridad', () => {
       ),
     );
     mio.replaceChildren(
-      opcion('', !e.vpn, 'Mi conexión normal'),
+      opcion('', !e.vpn, t('vpn.miConexion')),
       ...e.propias.map(x =>
         opcion(
           x.clave,
@@ -200,8 +201,8 @@ seccion('seguridad', 'Seguridad', () => {
           x.nombre,
           el('button', {
             className: 'q',
-            textContent: 'Quitar',
-            ariaLabel: 'Quitar ' + x.nombre,
+            textContent: t('comun.quitar'),
+            ariaLabel: t('vpn.quitarEsa', { nombre: x.nombre }),
             onclick: () => di('vpn-quita', x.clave).then(pinta),
           }),
           el('small', { textContent: x.tipo === 'wireguard' ? 'WireGuard' : 'SOCKS5' }),
@@ -214,8 +215,8 @@ seccion('seguridad', 'Seguridad', () => {
       ...otros.slice(0, caben).map(x => pais(e, x, false)),
       fila(
         el('div', {}, res),
-        (otros.length > caben || (e.cuando && e.quedan > 0)) &&
-          Object.assign(quita('Ver más', verMas), { disabled: e.comprobando && otros.length <= caben }),
+        (otros.length > caben || (!!e.cuando && e.quedan > 0)) &&
+          Object.assign(quita(t('vpn.verMas'), verMas), { disabled: e.comprobando && otros.length <= caben }),
         gu,
       ),
     );
@@ -224,16 +225,19 @@ seccion('seguridad', 'Seguridad', () => {
   pinta();
   return [
     vpn,
-    el('h2', { textContent: 'Elige desde dónde navegar' }),
+    el('h2', { textContent: t('vpn.elige') }),
     mio,
     el('p', { className: 'nota mas' }, abre),
     caja,
-    el('h2', { textContent: 'Países' }),
+    el('h2', { textContent: t('vpn.paises') }),
     lista,
     el('p', {
       className: 'nota',
-      textContent:
-        'Gratis y sin cuenta, por la red Tor: va más lento. La estrella los pone arriba. Si la VPN deja de responder, te quedas sin red; nunca sales por tu conexión sin saberlo.',
+      textContent: t('vpn.paisesNota'),
     }),
+    el('h2', { textContent: t('vpn.sinCifrar') }),
+    el('section', {}, int(d, 'avisaSinCifrar', t('vpn.sinCifrarAviso'), t('vpn.sinCifrarNota'))),
+    el('h2', { textContent: t('vpn.falsas') }),
+    el('section', {}, int(d, 'antifraude', t('vpn.falsasAviso'), t('vpn.falsasNota'))),
   ];
 });

@@ -47,7 +47,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await ch('Pornografía').click();
     await dor(300);
     ok('ver solo una', (await n()) === 9 && (await gr()) === 'Pornografía');
-    ok('al añadir, propone esa', (await nu.getByLabel('Categoría', { exact: true }).inputValue()) === '=Pornografía');
+    ok('al añadir, propone esa', (await nu.getByLabel('Categoría', { exact: true }).inputValue()) === '=@adultos');
     await nu.locator('input').first().fill('aaa-mi-web.test/sala');
     await nu.locator('button').click();
     await dor(400);
@@ -62,9 +62,9 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await dor(400);
     ok('mayores: rechaza lo que no es web', (await n()) === n0 + 1 && /no es una dirección/.test(await av()));
     const c1 = fi('aaa-mi-web').getByLabel('Categoría de');
-    await c1.selectOption('=Apuestas');
+    await c1.selectOption('=@apuestas');
     await dor(400);
-    ok('cambiar de categoría', (await cat('https://aaa-mi-web.test/sala')) === 'Apuestas');
+    ok('cambiar de categoría', (await cat('https://aaa-mi-web.test/sala')) === '@apuestas');
     await fi('aaa-mi-web').getByLabel('Categoría de').selectOption('+');
     let q = g.getByLabel('Nueva categoría');
     await q.fill('Vídeos míos');
@@ -83,8 +83,8 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await dor(200);
     ok(
       'Escape la deja igual',
-      (await cat('https://onlyfans.com/')) === 'Pornografía' &&
-        (await fi('onlyfans').getByLabel('Categoría de').inputValue()) === '=Pornografía',
+      (await cat('https://onlyfans.com/')) === '@adultos' &&
+        (await fi('onlyfans').getByLabel('Categoría de').inputValue()) === '=@adultos',
     );
     await fi('onlyfans').getByLabel('Categoría de').selectOption('+');
     q = g.getByLabel('Nueva categoría');
@@ -116,7 +116,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await ren('mis VÍDEOS', 'pornografía');
     ok(
       'juntar dos',
-      (await cat('https://onlyfans.com/')) === 'Pornografía' && (await gr()) === 'Apuestas|Pornografía',
+      (await cat('https://onlyfans.com/')) === '@adultos' && (await gr()) === 'Apuestas|Pornografía',
       await gr(),
     );
     await pie.getByLabel('Ordenar la lista').selectOption('nombre');
@@ -133,7 +133,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     ok(
       'vacía, la de fábrica sigue para elegir',
       (await gr()) === 'Juego|Pornografía' &&
-        (await nu.getByLabel('Categoría', { exact: true }).locator('option[value="=Apuestas"]').count()) === 1 &&
+        (await nu.getByLabel('Categoría', { exact: true }).locator('option[value="=@apuestas"]').count()) === 1 &&
         !(await ch('Apuestas').count()),
     );
     await ren('Juego', 'Apuestas');

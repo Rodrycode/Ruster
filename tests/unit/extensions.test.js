@@ -135,4 +135,6 @@ test('una versión nueva solo pregunta si pide más', () => {
   assert.deepEqual(Q.deMas(['storage'], ['storage', 'tabs']), ['tabs']);
   assert.deepEqual(Q.deMas(['<all_urls>'], ['<all_urls>', 'https://a.test/*']), []);
   assert.deepEqual(Q.deMas(['https://a.test/*'], ['<all_urls>']), ['<all_urls>']);
+  assert.deepEqual(Q.deMas(['http://*/*'], ['https://banco.test/*']), ['https://banco.test/*']);
+  assert.deepEqual(Q.deMas(['http://*/*', 'https://*/*'], ['https://banco.test/*']), []);
 });

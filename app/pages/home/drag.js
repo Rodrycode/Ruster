@@ -100,17 +100,21 @@ function recibe(v) {
         haz(
           'pagina-pon',
           { url, titulo: x?.titulo, a: c.id, de, antes },
-          de === c.id ? '' : de ? `Movida a ${c.nombre}` : `Añadida a ${c.nombre}`,
+          de === c.id
+            ? ''
+            : de
+              ? t('inicio.movidaA', { columna: c.nombre })
+              : t('inicio.anadidaA', { columna: c.nombre }),
         );
     acaba();
     if (o === c) return antes !== url && pon(c.id);
     if (!o || o.auto || copia(m)) return pon();
     if (m.shiftKey) return pon(o.id);
     menu(m.clientX, m.clientY, [
-      { t: `Mover a ${c.nombre}`, f: () => pon(o.id) },
-      { t: `Añadir y dejarla también en ${o.nombre}`, f: () => pon() },
+      { t: t('inicio.moverA', { columna: c.nombre }), f: () => pon(o.id) },
+      { t: t('inicio.anadirYDejar', { columna: o.nombre }), f: () => pon() },
       '-',
-      { t: 'Cancelar' },
+      { t: t('comun.cancelar') },
     ]);
   });
 }

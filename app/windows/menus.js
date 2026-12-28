@@ -5,19 +5,37 @@ const { Menu, app, dialog, shell } = require('electron'),
   path = require('path');
 const D = require('../storage/data'),
   K = require('../storage/clipboard'),
+  P = require('../profiles/profiles'),
+  F = require('./floating-video'),
+  R = require('./fill'),
+  J = require('../reading/reader'),
+  PDF = () => require('./pdf'),
+  TV = () => require('./tv'),
+  I = require('../language/translate'),
+  U = require('../language/subtitles'),
   S = require('./shared'),
   Z = require('../extensions/extensions'),
-  { limpia } = require('../network/clean-url');
+  { limpia } = require('../network/clean-url'),
+  { deCasa } = require('../shield/phishing'),
+  { t } = require('../i18n');
 const { MAC, ventanas } = S;
+// Sin traducir: son sus nombres.
+const DE_IMAGEN = {
+  'Google Lens': 'https://lens.google.com/uploadbyurl?url=',
+  Bing: 'https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIHMP&sbisrc=UrlPaste&q=imgurl:',
+  TinEye: 'https://tineye.com/search?url=',
+  Yandex: 'https://yandex.com/images/search?rpt=imageview&url=',
+};
+const buscable = u => /^https?:/.test(u) && u.length < 2000 && !deCasa(D.huesped(u));
 /// Las teclas, como las escribe cada sistema.
-const atajo = t =>
+const atajo = x =>
   MAC
-    ? t
+    ? x
         .split('+')
         .map(k => ({ CmdOrCtrl: '⌘', Cmd: '⌘', Ctrl: '⌃', Alt: '⌥', Shift: '⇧' })[k] || k)
         .sort((a, b) => (('⌃⌥⇧⌘'.indexOf(a) + 5) % 5) - (('⌃⌥⇧⌘'.indexOf(b) + 5) % 5))
         .join('')
-    : t.replace('CmdOrCtrl', 'Ctrl').replace('Shift', 'Mayús');
+    : x.replace('CmdOrCtrl', 'Ctrl').replace('Shift', t('menu.mayusculas'));
 /// Lo de editar un texto, igual en las páginas, en la barra y en el panel. La tecla solo se enseña: ya la atiende la casilla.
 const editar = (wc, puede, formato) => {
   const x = (label, accelerator, hace, enabled = true) => ({
@@ -31,14 +49,14 @@ const editar = (wc, puede, formato) => {
     },
   });
   return {
-    deshacer: x('Deshacer', 'CmdOrCtrl+Z', 'undo', puede.deshacer),
-    rehacer: x('Rehacer', MAC ? 'Shift+Cmd+Z' : 'Ctrl+Y', 'redo', puede.rehacer),
-    cortar: x('Cortar', 'CmdOrCtrl+X', 'cut', puede.cortar),
-    copiar: x('Copiar', 'CmdOrCtrl+C', 'copy', puede.copiar),
-    pegar: x('Pegar', 'CmdOrCtrl+V', 'paste', puede.pegar),
-    sinFormato: x('Pegar sin formato', 'CmdOrCtrl+Shift+V', 'pasteAndMatchStyle', puede.pegar),
-    eliminar: x('Eliminar', undefined, 'delete', puede.cortar),
-    todo: x('Seleccionar todo', 'CmdOrCtrl+A', 'selectAll', puede.todo),
+    deshacer: x(t('comun.deshacer'), 'CmdOrCtrl+Z', 'undo', puede.deshacer),
+    rehacer: x(t('menu.rehacer'), MAC ? 'Shift+Cmd+Z' : 'Ctrl+Y', 'redo', puede.rehacer),
+    cortar: x(t('comun.cortar'), 'CmdOrCtrl+X', 'cut', puede.cortar),
+    copiar: x(t('comun.copiar'), 'CmdOrCtrl+C', 'copy', puede.copiar),
+    pegar: x(t('comun.pegar'), 'CmdOrCtrl+V', 'paste', puede.pegar),
+    sinFormato: x(t('menu.pegarSinFormato'), 'CmdOrCtrl+Shift+V', 'pasteAndMatchStyle', puede.pegar),
+    eliminar: x(t('menu.eliminar'), undefined, 'delete', puede.cortar),
+    todo: x(t('menu.seleccionarTodo'), 'CmdOrCtrl+A', 'selectAll', puede.todo),
   };
 };
 const corto = t => {
@@ -60,51 +78,95 @@ module.exports = Base =>
       if (web) {
         m.push(
           {
-            label: 'Abrir enlace en una pestaña nueva',
+            label: t('menu.enlacePestana'),
             click: () => this.nueva(c.linkURL, { delante: false, tras: p }),
           },
+          ...(p && !this.emergente
+            ? [
+                {
+                  label: t('menu.enlaceAlLado'),
+                  click: () => this.alLado(this.nueva(c.linkURL, { delante: false, tras: p })),
+                },
+              ]
+            : []),
           {
-            label: 'Abrir enlace en una ventana nueva',
+            label: t('menu.enlaceVentana'),
             click: () => new S.Ventana({ privada: this.privada }).nueva(c.linkURL),
           },
         );
         if (!this.privada)
           m.push(
-            { label: 'Abrir enlace en una ventana privada', click: () => S.privada(c.linkURL) },
-            { label: 'Abrir enlace en una ventana con Tor', click: () => S.conTor(c.linkURL) },
+            { label: t('menu.enlacePrivada'), click: () => S.privada(c.linkURL) },
+            { label: t('menu.enlaceTor'), click: () => S.conTor(c.linkURL) },
+            ...this.enOtroPerfil(c.linkURL),
           );
         sep();
         m.push(
           {
-            label: 'Guardar enlace como…',
+            label: t('menu.guardarEnlace'),
             click: () => {
               wc.session.rusterPreguntar = c.linkURL;
               wc.downloadURL(c.linkURL);
             },
           },
-          { label: 'Copiar dirección del enlace', click: () => K.escribe(c.linkURL) },
+          { label: t('menu.copiarDireccionEnlace'), click: () => K.escribe(c.linkURL) },
+          { label: t('menu.qrEnlace'), click: () => this.codigo(c.linkURL) },
         );
         sep();
       } else if (c.linkURL) {
-        m.push({ label: 'Copiar enlace', click: () => K.escribe(c.linkURL.replace(/^(mailto|tel):/, '')) });
+        m.push({ label: t('menu.copiarEnlace'), click: () => K.escribe(c.linkURL.replace(/^(mailto|tel):/, '')) });
+        sep();
+      }
+      const flota = F.debajo(p);
+      if (flota) {
+        m.push(
+          F.estado(p) === 'flota'
+            ? { label: t('menu.devolverVideo'), click: () => F.cambia(p) }
+            : { label: t('menu.videoFlotante'), click: flota },
+          ...(U.estado(p)
+            ? [
+                {
+                  label: U.estado(p) === 'si' ? t('subtitulos.quitar') : t('menu.subtitulosMas'),
+                  click: () => U.cambia(this, p),
+                },
+              ]
+            : []),
+        );
+        sep();
+      }
+      if (p && /^(video|audio)$/.test(c.mediaType) && /^https?:/.test(c.srcURL)) {
+        m.push({ label: t('menu.enviarTele'), click: () => TV().abre(this, c.srcURL.split('#')[0]) });
         sep();
       }
       if (c.mediaType === 'image') {
         m.push(
           {
-            label: 'Abrir imagen en una pestaña nueva',
+            label: t('menu.imagenPestana'),
             enabled: /^(https?|data):/.test(c.srcURL),
             click: () => this.nueva(c.srcURL, { tras: p }),
           },
           {
-            label: 'Guardar imagen como…',
+            label: t('menu.guardarImagen'),
             click: () => {
               wc.session.rusterPreguntar = c.srcURL;
               wc.downloadURL(c.srcURL);
             },
           },
-          { label: 'Copiar imagen', click: () => wc.copyImageAt(c.x, c.y) },
-          { label: 'Copiar dirección de la imagen', click: () => K.escribe(c.srcURL) },
+          { label: t('menu.copiarImagen'), click: () => wc.copyImageAt(c.x, c.y) },
+          { label: t('menu.copiarDireccionImagen'), click: () => K.escribe(c.srcURL) },
+          {
+            label: t('menu.buscarImagen'),
+            // Solo se manda su dirección. Una incrustada en la página o de la red de casa no la podrían ver.
+            enabled: buscable(c.srcURL),
+            submenu: [
+              ...Object.entries(DE_IMAGEN).map(([label, u]) => ({
+                label,
+                click: () => this.nueva(u + encodeURIComponent(c.srcURL), { tras: p }),
+              })),
+              { type: 'separator' },
+              { label: t('menu.buscarImagenNota'), enabled: false },
+            ],
+          },
         );
         sep();
       }
@@ -113,7 +175,7 @@ module.exports = Base =>
           for (const s of c.dictionarySuggestions.slice(0, 5))
             m.push({ label: s, click: () => wc.replaceMisspelling(s) });
           m.push({
-            label: 'Añadir al diccionario',
+            label: t('menu.diccionario'),
             click: () => wc.session.addWordToSpellCheckerDictionary(c.misspelledWord),
           });
           sep();
@@ -128,31 +190,55 @@ module.exports = Base =>
         });
         m.push(e.deshacer, e.rehacer, SEP, e.cortar, e.copiar, e.pegar, e.sinFormato, e.todo);
         sep();
+        const relleno = R.menu(this, p, c);
+        if (relleno.length) m.push(...relleno, SEP);
       } else if (c.selectionText.trim()) {
         const s = c.selectionText.trim();
         m.push(
-          { label: 'Copiar', role: 'copy' },
+          { label: t('comun.copiar'), role: 'copy' },
           {
-            label: `Buscar «${corto(s)}»`,
+            label: t('menu.buscarEso', { texto: corto(s) }),
             click: () => this.nueva(D.busca(s, this.tor), { tras: p }),
           },
+          ...(p && I.posible && !this.emergente
+            ? [{ label: t('menu.traducirEso', { texto: corto(s) }), click: () => I.seleccion(this, p, s) }]
+            : []),
         );
+        if (p) m.push({ label: t('voz.titulo'), click: () => this.leeEnVoz(p, s) });
         sep();
       }
       if (p && !c.linkURL && c.mediaType === 'none' && !c.isEditable && !c.selectionText) {
         m.push(
-          { label: 'Atrás', enabled: wc.navigationHistory.canGoBack(), click: () => this.atras() },
+          { label: t('menu.atras'), enabled: wc.navigationHistory.canGoBack(), click: () => this.atras() },
           {
-            label: 'Adelante',
+            label: t('menu.adelante'),
             enabled: wc.navigationHistory.canGoForward(),
             click: () => wc.navigationHistory.goForward(),
           },
-          { label: 'Recargar', click: () => this.recarga() },
+          { label: t('comun.recargar'), click: () => this.recarga() },
           { type: 'separator' },
-          { label: 'Guardar como…', click: () => this.guardaPagina() },
-          { label: 'Imprimir…', click: () => wc.print() },
+          ...(J.enLectura(p) || p.articulo
+            ? [
+                {
+                  label: J.enLectura(p) ? t('menu.salirLectura') : t('lectura.titulo'),
+                  click: () => J.cambia(this, p),
+                },
+                { label: t('menu.leerArticulo'), click: () => this.leeEnVoz(p) },
+                { type: 'separator' },
+              ]
+            : []),
+          ...(this.paraLuego(p) && !this.enLista(p)
+            ? [{ label: t('menu.guardarLuego'), click: () => this.leeLuego(p) }]
+            : []),
+          { label: t('menu.guardarComo'), click: () => this.guardaPagina() },
+          { label: t('menu.imprimir'), click: () => wc.print() },
           {
-            label: 'Ver código fuente',
+            label: t('menu.qrPagina'),
+            enabled: /^https?:/.test(wc.getURL()),
+            click: () => this.codigo(wc.getURL()),
+          },
+          {
+            label: t('menu.verFuente'),
             enabled: /^https?:/.test(wc.getURL()),
             click: () => this.nueva('view-source:' + wc.getURL(), { tras: p }),
           },
@@ -164,8 +250,38 @@ module.exports = Base =>
         m.push(...suyo);
         sep();
       }
-      m.push({ label: 'Inspeccionar', click: () => wc.inspectElement(c.x, c.y) });
+      m.push({ label: t('menu.inspeccionar'), click: () => wc.inspectElement(c.x, c.y) });
       Menu.buildFromTemplate(m).popup({ window: this.w });
+    }
+    /// Solo si hay más de uno. Una web de la lista privada de este se abre en el otro sin dejar rastro, aunque allí no esté en la suya.
+    enOtroPerfil(u) {
+      if (!P.hay()) return [];
+      const x = D.datos().mayores === true && D.deLista(u),
+        como = x ? [x.modo === 'tor' ? '--tor' : '--incognito'] : [];
+      return [
+        {
+          label: t('menu.enlacePerfil'),
+          submenu: P.todos()
+            .filter(p => !p.actual)
+            .map(p => ({ label: p.nombre.replace(/&/g, '&&'), click: () => P.lanza(P.deNombre(p.id), [...como, u]) })),
+        },
+      ];
+    }
+    /// El del botón de la barra: cambiar de perfil es abrir su ventana.
+    menuPerfiles() {
+      if (this.abierto?.tipo === 'menu' || Date.now() - this.menuCerrado < 250) return this.cierraPanel(['menu']);
+      this.menu = [
+        ...P.todos().map(({ id, nombre, color, letra, actual }) => ({
+          texto: nombre,
+          color,
+          letra,
+          si: actual,
+          hacer: () => (actual ? null : P.lanza(P.deNombre(id))),
+        })),
+        { sep: true },
+        { texto: t('menu.gestionarPerfiles'), hacer: () => this.abreInterna('ruster://ajustes/#perfiles') },
+      ];
+      this.abre('menu', { lista: this.menu.map(sinHacer) });
     }
     /// El de una casilla: la de la dirección (`wc` es la barra) o una del panel. `x` es lo que cuenta ui/field-menu.js.
     async menuCasilla(wc, x) {
@@ -198,18 +314,30 @@ module.exports = Base =>
           web = /^https?:/i.test(texto) && D.origen(texto);
         m.unshift(
           {
-            label: sel.trim() ? `Buscar «${corto(sel)}» en ${buscador}` : `Buscar en ${buscador}`,
+            label: sel.trim()
+              ? t('menu.buscarEsoEn', { texto: corto(sel), buscador })
+              : t('menu.buscarEn', { buscador }),
             enabled: !!sel.trim(),
             click: () => va(D.busca(sel.trim(), this.tor)),
           },
           SEP,
         );
-        m.push({ label: 'Copiar enlace limpio', enabled: !!web, click: () => K.escribe(limpia(texto)) });
+        m.push(
+          { label: t('menu.enlaceLimpio'), enabled: !!web, click: () => K.escribe(limpia(texto)) },
+          {
+            label: t('menu.qrPagina'),
+            enabled: !!web,
+            click: () => {
+              seVa = true;
+              this.codigo(texto);
+            },
+          },
+        );
       }
       m.push(e.pegar);
       if (barra)
         m.push({
-          label: copiado && !D.esDireccion(copiado) ? 'Pegar y buscar' : 'Pegar e ir',
+          label: copiado && !D.esDireccion(copiado) ? t('menu.pegarBuscar') : t('menu.pegarIr'),
           enabled: !!copiado,
           // Lo que haya en ese momento, no lo de cuando se abrió el menú.
           click: () => {
@@ -219,7 +347,7 @@ module.exports = Base =>
         });
       m.push(e.eliminar, SEP, e.todo);
       if (app.isEmojiPanelSupported() && !x.fija)
-        m.push(SEP, { label: 'Emojis y símbolos', click: () => app.showEmojiPanel() });
+        m.push(SEP, { label: t('menu.emojis'), click: () => app.showEmojiPanel() });
       const callback = () =>
         // En algunos sistemas avisa de que se ha cerrado antes que de lo elegido.
         setTimeout(() => {
@@ -235,39 +363,45 @@ module.exports = Base =>
     menuPestana(p) {
       const otras = [...ventanas].filter(v => v !== this && v.privada === this.privada && !v.emergente);
       Menu.buildFromTemplate([
-        { label: 'Recargar', click: () => p.vista?.webContents.reload() },
-        { label: 'Duplicar', click: () => this.nueva(p.url, { tras: p }) },
         {
-          label: p.mudo ? 'Activar el sonido' : 'Silenciar',
-          enabled: !!p.vista,
-          click: () => {
-            p.mudo = !p.mudo;
-            p.vista.webContents.setAudioMuted(p.mudo);
-            this.pinta();
-          },
+          label: t('comun.recargar'),
+          click: () =>
+            J.enLectura(p) ? this.carga(p, p.url) : p.vista ? p.vista.webContents.reload() : this.despierta(p),
         },
+        { label: t('menu.duplicar'), click: () => this.nueva(p.url, { tras: p }) },
+        ...this.menuDeLado(p),
+        ...this.menuDeGrupos(p),
+        {
+          label: p.mudo ? t('menu.activarSonido') : t('menu.silenciar'),
+          click: () => this.silencia(p),
+        },
+        ...this.menuDeSueno(p),
         { type: 'separator' },
         {
-          label: 'Mover a una ventana nueva',
+          label: t('grupos.moverVentana'),
           enabled: this.pestanas.length > 1,
           click: () => this.lleva(p, new S.Ventana({ privada: this.privada })),
         },
         ...otras.map(v => ({
-          label: 'Mover a «' + (v.actual?.titulo || 'Nueva pestaña').slice(0, 30) + '»',
+          label: t('menu.moverAEsa', { ventana: (v.actual?.titulo || t('comun.nuevaPestana')).slice(0, 30) }),
           click: () => this.lleva(p, v),
         })),
         { type: 'separator' },
-        { label: 'Cerrar', click: () => this.cierra(p) },
+        { label: t('comun.cerrar'), click: () => this.cierra(p) },
         {
-          label: 'Cerrar las demás',
-          enabled: this.pestanas.length > 1,
-          click: () => this.pestanas.filter(x => x !== p).forEach(x => this.cierra(x)),
+          label: t('menu.cerrarDemas'),
+          enabled: this.pestanas.some(x => x !== p && !x.fijada),
+          click: () => this.pestanas.filter(x => x !== p && !x.fijada).forEach(x => this.cierra(x)),
         },
         {
-          label: this.lateral ? 'Cerrar las de abajo' : 'Cerrar las de la derecha',
-          click: () => this.pestanas.slice(this.pestanas.indexOf(p) + 1).forEach(x => this.cierra(x)),
+          label: this.lateral ? t('menu.cerrarAbajo') : t('menu.cerrarDerecha'),
+          click: () =>
+            this.pestanas
+              .slice(this.pestanas.indexOf(p) + 1)
+              .filter(x => !x.fijada)
+              .forEach(x => this.cierra(x)),
         },
-        { label: 'Volver a abrir la cerrada', enabled: !!this.cerradas.length, click: () => this.reabre() },
+        { label: t('menu.reabrir'), enabled: !!this.cerradas.length, click: () => this.reabre() },
       ]).popup({ window: this.w });
     }
     /// Va en el panel y no en un menú del sistema: esos no dicen cuánto miden y se salían de la ventana.
@@ -276,49 +410,73 @@ module.exports = Base =>
       const a = (texto, tecla, hacer, mas) => ({ texto, tecla: tecla && atajo(tecla), hacer, ...mas }),
         sep = { sep: true };
       this.menu = [
-        a('Nueva pestaña', 'CmdOrCtrl+T', () => this.nueva()),
-        a('Nueva ventana', 'CmdOrCtrl+N', () => new S.Ventana().nueva()),
-        a('Nueva ventana privada', 'CmdOrCtrl+Shift+N', () => S.privada()),
-        a('Nueva ventana privada con Tor', 'Alt+Shift+N', () => S.conTor()),
+        a(t('comun.nuevaPestana'), 'CmdOrCtrl+T', () => this.nueva()),
+        a(t('menu.nuevaVentana'), 'CmdOrCtrl+N', () => new S.Ventana().nueva()),
+        a(t('menu.nuevaPrivada'), 'CmdOrCtrl+Shift+N', () => S.privada()),
+        a(t('menu.nuevaPrivadaTor'), 'Alt+Shift+N', () => S.conTor()),
         ...(this.tor
           ? [
-              a('Nuevo circuito para esta página', undefined, () => S.nuevoCircuito(this)),
-              a('Nueva identidad: cerrar lo de Tor y empezar', undefined, () => S.nuevaIdentidad()),
+              a(t('menu.nuevoCircuito'), undefined, () => S.nuevoCircuito(this)),
+              a(t('menu.nuevaIdentidad'), undefined, () => S.nuevaIdentidad()),
             ]
           : []),
-        a('Volver a abrir la cerrada', 'CmdOrCtrl+Shift+T', () => this.reabre(), { no: !this.cerradas.length }),
+        a(t('menu.reabrir'), 'CmdOrCtrl+Shift+T', () => this.reabre(), { no: !this.cerradas.length }),
+        a(t('menu.buscarPestanas'), 'CmdOrCtrl+Shift+A', () => this.listaPestanas()),
         sep,
-        a('Historial', MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),
-        a('Marcadores', 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),
-        a('Barra de marcadores', 'CmdOrCtrl+Shift+B', () => this.cambiaBarra(), { si: !!D.datos().barra }),
-        a('Descargas', MAC ? 'Alt+Cmd+L' : 'Ctrl+J', () => this.abreInterna('ruster://descargas/')),
-        a('Contraseñas', undefined, () => this.abreInterna('ruster://claves/')),
+        a(t('paginas.historial'), MAC ? 'Cmd+Y' : 'Ctrl+H', () => this.abreInterna('ruster://historial/')),
+        a(t('comun.marcadores'), 'CmdOrCtrl+Shift+O', () => this.abreInterna('ruster://favoritos/')),
+        ...(this.privada ? [] : [a(t('menu.listaLectura'), undefined, () => this.listaLectura())]),
+        a(t('menu.barraMarcadores'), 'CmdOrCtrl+Shift+B', () => this.cambiaBarra(), { si: !!D.datos().barra }),
+        a(t('paginas.descargas'), MAC ? 'Alt+Cmd+L' : 'Ctrl+J', () => this.abreInterna('ruster://descargas/')),
+        a(t('paginas.claves'), undefined, () => this.abreInterna('ruster://claves/')),
         ...this.menuExtensiones(a),
         sep,
-        { texto: 'Zoom', zoom: this.porciento() },
-        a('Pantalla completa', MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
-        a('Buscar en la página…', 'CmdOrCtrl+F', () => this.abre('buscar')),
-        sep,
-        a('Imprimir…', 'CmdOrCtrl+P', () => this.wc?.print()),
-        a('Guardar como PDF…', undefined, () => this.guardaPDF()),
-        a('Guardar página como…', 'CmdOrCtrl+S', () => this.guardaPagina()),
-        ...(S.Ventana.bajable(this.actual?.url || '', true)
+        { texto: t('menu.zoom'), zoom: this.porciento() },
+        a(t('menu.pantallaCompleta'), MAC ? 'Ctrl+Cmd+F' : 'F11', () => this.w.setFullScreen(!this.w.isFullScreen())),
+        a(t('menu.buscarPagina'), 'CmdOrCtrl+F', () => this.abre('buscar')),
+        ...(J.enLectura(this.actual) || this.actual?.articulo
           ? [
-              a('Bajar música o vídeo de esta página…', undefined, () =>
-                this.abre('bajar', { titulo: this.actual.titulo }),
-              ),
+              a(t('lectura.titulo'), MAC ? 'Alt+Cmd+R' : 'Alt+R', () => J.cambia(this), {
+                si: J.enLectura(this.actual),
+              }),
+              a(t('voz.titulo'), undefined, () => this.leeEnVoz(this.actual)),
             ]
           : []),
-        a('Panel de Claude', undefined, () => this.panelClaude(), { si: !!this.claude }),
-        a('Herramientas para desarrolladores', MAC ? 'Alt+Cmd+I' : 'F12', () => this.herramientas()),
+        ...(I.puede(this) ? [a(t('menu.traducirPagina'), undefined, () => I.ensena(this))] : []),
+        ...(U.estado(this.actual)
+          ? [a(t('menu.subtitulos'), undefined, () => U.cambia(this), { si: U.estado(this.actual) === 'si' })]
+          : []),
+        ...(F.estado(this.actual)
+          ? [
+              a(t('menu.videoFlotante'), undefined, () => F.cambia(this.actual), {
+                si: F.estado(this.actual) === 'flota',
+              }),
+            ]
+          : []),
+        ...(TV().enTele(this) || TV().posible(this.actual)
+          ? [a(TV().enTele(this) ? t('menu.enLaTele') : t('menu.enviarVideoTele'), undefined, () => TV().abre(this))]
+          : []),
         sep,
-        a('Ajustes', 'CmdOrCtrl+,', () => this.abreInterna('ruster://ajustes/')),
-        a('Salir', MAC ? 'Cmd+Q' : undefined, () => S.Ventana.salir()),
+        a(t('menu.imprimir'), 'CmdOrCtrl+P', () => this.wc?.print()),
+        a(t('menu.capturar'), 'CmdOrCtrl+Shift+S', () => this.capturar()),
+        ...(PDF().puede(this.actual)
+          ? [a(t('menu.escribirPDF'), undefined, () => PDF().escribe(this, this.actual))]
+          : [a(t('menu.guardarPDF'), undefined, () => this.guardaPDF())]),
+        a(t('menu.guardarPagina'), 'CmdOrCtrl+S', () => this.guardaPagina()),
+        ...(S.Ventana.bajable(this.actual?.url || '', true)
+          ? [a(t('menu.bajarDeAqui'), undefined, () => this.abre('bajar', { titulo: this.actual.titulo }))]
+          : []),
+        a(t('menu.panelClaude'), undefined, () => this.panelClaude(), { si: !!this.claude }),
+        a(t('paginas.tareas'), MAC ? undefined : 'Shift+Esc', () => this.abreInterna('ruster://tareas/')),
+        a(t('menu.desarrolladores'), MAC ? 'Alt+Cmd+I' : 'F12', () => this.herramientas()),
+        sep,
+        a(t('paginas.ajustes'), 'CmdOrCtrl+,', () => this.abreInterna('ruster://ajustes/')),
+        a(t('menu.salir'), MAC ? 'Cmd+Q' : undefined, () => S.Ventana.salir()),
       ];
       this.abre('menu', { lista: this.menu.map(sinHacer) });
     }
-    porciento() {
-      return Math.round((this.wc?.getZoomFactor() || 1) * 100) + ' %';
+    porciento(wc = this.wc) {
+      return t('comun.porciento', { n: Math.round((wc?.getZoomFactor() || 1) * 100) });
     }
     /// Lo elegido en el menú. El zoom lo deja abierto, para darle varias veces.
     menuHace(x) {
@@ -337,7 +495,7 @@ module.exports = Base =>
     }
     nombre(ext) {
       return (
-        (this.actual?.titulo || 'pagina')
+        (this.actual?.titulo || t('menu.archivoPagina'))
           .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ')
           .trim()
           .slice(0, 120) + ext
@@ -350,9 +508,25 @@ module.exports = Base =>
         });
       if (r.filePath)
         wc.savePage(r.filePath, 'HTMLComplete').then(
-          () => this.avisa('Página guardada'),
-          () => this.avisa('No se ha podido guardar'),
+          () => this.avisa(t('menu.paginaGuardada')),
+          () => this.avisa(t('captura.noGuardada')),
         );
+    }
+    /// Para abrirla en el móvil. Sin lo que rastrea ni la contraseña que pueda llevar la dirección.
+    codigo(u) {
+      const x = new URL(limpia(u));
+      x.username = x.password = '';
+      this.abre('qr', { url: x.href, nombre: D.huesped(x.href) });
+    }
+    async guardaQR(b) {
+      const r = await dialog.showSaveDialog(this.w, {
+        defaultPath: path.join(S.Ventana.carpetaDescargas(this.privada), t('menu.archivoQR') + '.png'),
+      });
+      if (!r.filePath) return;
+      fs.promises.writeFile(r.filePath, b).then(
+        () => this.avisa(t('menu.qrGuardado')),
+        () => this.avisa(t('captura.noGuardada')),
+      );
     }
     async guardaPDF() {
       const wc = this.wc,
@@ -362,9 +536,9 @@ module.exports = Base =>
       if (r.filePath)
         try {
           fs.writeFileSync(r.filePath, await wc.printToPDF({ printBackground: true }));
-          this.avisa('PDF guardado', { texto: 'Abrir', hacer: () => shell.openPath(r.filePath) });
+          this.avisa(t('menu.pdfGuardado'), { texto: t('comun.abrir'), hacer: () => shell.openPath(r.filePath) });
         } catch {
-          this.avisa('No se ha podido crear el PDF');
+          this.avisa(t('menu.pdfNo'));
         }
     }
   };

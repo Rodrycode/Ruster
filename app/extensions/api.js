@@ -3,7 +3,8 @@
 // con una cuenta, descargar… Lo llaman desde inject/extensions/chrome-api.js. Cada una solo llega hasta donde tiene permiso.
 const { app, shell, webContents } = require('electron');
 const S = require('../windows/shared'),
-  Q = require('./permissions');
+  Q = require('./permissions'),
+  L = require('./limits');
 
 const OPCIONES_PANEL = new Map(), // Extensión → cómo quiere su panel lateral.
   TOCADAS = new Map(), // Extensión → la pestaña donde se ha usado: es lo que da «activeTab».
@@ -58,7 +59,7 @@ function pon(x, { puede, normal, abrible }) {
     cuenta = wc => x.api.tabs.createTabDetails(wc),
     sitio = d => {
       const y = S.deWC.get(almacen.getTabById(d.id));
-      return y?.p ? { ...d, index: y.v.pestanas.indexOf(y.p), highlighted: d.active } : d;
+      return y?.p ? { ...d, index: y.v.pestanas.indexOf(y.p), highlighted: d.active, pinned: y.p.fijada } : d;
     };
 
   // --- pestañas ---
@@ -353,6 +354,8 @@ function pon(x, { puede, normal, abrible }) {
   pon('sidePanel.close', ({ extension: e }) => {
     for (const v of S.ventanas) if (v.panelExtension?.id === e.id) v.cierraLateral();
   });
+  // Lo último: también vigila lo que se acaba de añadir aquí.
+  L.pon(x, { puede, abrible, tocada });
   const ex = x.ctx.session.extensions;
   ex.on('extension-unloaded', (_, e) => {
     for (const v of S.ventanas) if (v.panelExtension?.id === e.id) v.cierraLateral();

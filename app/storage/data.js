@@ -1,8 +1,12 @@
 'use strict';
 // Lo que se guarda en disco: ajustes, historial, columnas, sesión y contraseñas (cifradas con el llavero del sistema).
 const { app, safeStorage } = require('electron'),
+  { createHash } = require('crypto'),
   fs = require('fs'),
-  path = require('path');
+  path = require('path'),
+  M = require('./search-engines');
+const { BUSCADORES } = M;
+const { convierte } = require('./categories');
 const carpeta = () => app.getPath('userData');
 /// Crea una carpeta y las que falten por encima. El `recursive` de Node se queda en un bucle sin fin con rutas imposibles, como /proc/nada.
 function crea(d, mode = 0o777) {
@@ -20,9 +24,10 @@ const PORDEFECTO = {
   columnas: null, // Las lleva columns.js, con sus páginas y el aspecto de la página de inicio.
   paginas: [],
   vistaInicio: {},
-  sesion: [],
+  sesion: [], // Las ventanas abiertas, con sus pestañas y sus grupos: windows/saved-session.js.
   barra: true,
   buscador: 'Google',
+  propios: M.DE_SERIE, // Los buscadores del usuario, con su atajo: search-engines.js.
   restaurar: false,
   inicio: '',
   carpeta: '',
@@ -32,8 +37,14 @@ const PORDEFECTO = {
   sinEscudo: [],
   conEscudo: [],
   permisos: {},
+  aparatos: [], // Los USB, HID y puertos serie que se han dado a cada web.
   sinClaves: [],
+  sinDirecciones: [], // Webs donde no se ofrece guardar los datos de contacto: storage/addresses.js.
+  generador: { largo: 20, simbolos: true }, // Cómo son las contraseñas que se proponen: storage/password-generator.js.
+  vpnWebs: {}, // Webs que rechazan la VPN y el país con el que entraron. Lo lleva network/vpn-refused.js.
   sinceras: [], // Webs a las que hay que decir que Ruster es Electron. Las aprende network/learned-sites.js.
+  sinHttps: {}, // Webs que no se pueden abrir cifradas y cuándo se vio. Lo lleva network/https.js.
+  avisaSinCifrar: false, // Preguntar antes de abrir una web sin cifrar.
   paises: null, // Desde qué países se puede navegar y cuándo se comprobó: network/countries.js.
   vpn: '', // El país por el que sale todo Ruster, si se ha elegido: network/vpn.js.
   vpnPropias: [], // Las que añade el usuario, con su clave cifrada: network/own-vpn.js.
@@ -41,18 +52,33 @@ const PORDEFECTO = {
   vpnUltimo: '', // El último que se usó, para volver a encenderla con él.
   ventana: null,
   claudeManda: true,
+  claudeVisto: false, // El usuario ya ha dicho que sí la primera vez que Claude ha querido entrar.
   listasSolas: true,
   versionesSolas: true,
+  reinicio: 0, // Cuándo se ha pedido volver a abrir Ruster, para recuperar las pestañas: windows/restart.js.
   versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
   sinCookies: true,
+  alSalir: { historial: false, cookies: false, cache: false }, // Lo que se borra al cerrar: clear-data.js.
+  conservan: [], // Las webs que al cerrar se quedan con sus cookies.
+  sinLimpiar: false, // Hay algo que borrar y aún no se ha hecho.
+  filtradas: false, // Preguntar si una contraseña ha salido en una filtración: leaks.js.
+  antifraude: true, // shield/phishing.js
+  traducir: { ofrece: true, idiomas: {}, webs: {} }, // Cada idioma o web, «siempre» o «nunca»: language/translate.js.
+  vozSubtitulos: '', // El último idioma de los subtítulos automáticos.
+  bloqueaTerceros: false, // Vale desde que se vuelve a abrir: network/third-party.js.
   patrocinados: false,
   gestor: '',
   icono: '2',
   tema: 'sistema', // O «claro», u «oscuro».
   formaAbrir: 'normal', // La ventana que sale al abrir Ruster. O «incognito», o «tor».
   tipoInicio: 'avanzada', // La de columnas. O «tradicional»: el buscador y las últimas páginas.
+  dormir: 120, // Minutos sin verla para dormir una pestaña: windows/sleep.js. 0, nunca.
+  despiertas: [], // Las webs que no se duermen.
   ladoPestanas: 'arriba', // O «izquierda», en una columna.
   anchoPestanas: 220,
+  lectura: null, // Letra, ancho y colores del modo lectura: reading/reader.js.
+  leerLuego: [], // La lista de lectura: reading/list.js.
+  voz: null, // La velocidad y la voz de leer en voz alta: windows/voice.js.
   pestanasContraidas: false,
   mayores: false,
   listaMayores: null,
@@ -64,19 +90,46 @@ const PORDEFECTO = {
   extensiones: [], // Las lleva extensions.js: identificador, versión, si está encendida y si está fijada, en su orden.
   sinAnunciosMedios: true,
 };
-const BUSCADORES = {
-  Google: 'https://www.google.com/search?q=',
-  DuckDuckGo: 'https://duckduckgo.com/?q=',
-  Brave: 'https://search.brave.com/search?q=',
-  Bing: 'https://www.bing.com/search?q=',
-  Ecosia: 'https://www.ecosia.org/search?q=',
-};
 
 /// De golpe y solo para el usuario: si se va la luz a medias, queda lo de antes.
-const escribir = (f, t) => {
-  fs.writeFileSync(f + '.tmp', t, { mode: 0o600 });
+/// Se espera a que esté en el disco: sin eso, tras un corte de luz puede quedar el archivo nuevo, vacío. `rapido`: no se espera.
+const escribir = (f, t, { rapido } = {}) => {
+  const h = fs.openSync(f + '.tmp', 'w', 0o600);
+  try {
+    fs.writeFileSync(h, t);
+    if (!rapido) fs.fsyncSync(h);
+  } finally {
+    fs.closeSync(h);
+  }
   fs.renameSync(f + '.tmp', f);
 };
+/// Lo mismo sin parar a nadie: lo que se guarda solo, mientras se navega. Si entre tanto se escribe otro, vale ese.
+let turno = 0;
+function escribirLuego(f, t) {
+  const mio = ++turno,
+    tmp = `${f}.${mio}.tmp`,
+    mal = e => {
+      console.error(f, e.message);
+      fs.rm(tmp, { force: true }, () => {});
+    };
+  const h = fs.openSync(tmp, 'w', 0o600);
+  try {
+    fs.writeFileSync(h, t);
+  } catch (e) {
+    fs.closeSync(h);
+    return mal(e);
+  }
+  fs.fsync(h, e => {
+    fs.closeSync(h);
+    if (e) return mal(e);
+    if (mio !== turno) return fs.rm(tmp, { force: true }, () => {});
+    try {
+      fs.renameSync(tmp, f);
+    } catch (e) {
+      mal(e);
+    }
+  });
+}
 const leer = f => {
   try {
     return JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -93,7 +146,8 @@ const leer = f => {
 let d, reloj;
 /// La primera vez, trae lo que hubiera en el Ruster anterior (el de WebKit).
 function anterior() {
-  if (process.platform !== 'linux' || carpeta().includes('aplicaciones')) return {};
+  if (process.platform !== 'linux' || carpeta().includes('aplicaciones') || require('../profiles/profiles').actual())
+    return {};
   try {
     const a = JSON.parse(fs.readFileSync(path.join(app.getPath('home'), '.local/share/ruster/datos.json'), 'utf8')),
       s = l => (l || []).map(x => ({ url: x.url, titulo: x.titulo || x.url }));
@@ -124,27 +178,57 @@ function temaDelInicio(g) {
   if (!g.tema && ['claro', 'oscuro'].includes(tema)) g.tema = tema;
   return true;
 }
+/// La sesión era una lista de pestañas sin ventanas: pasa a ser una sola. Lo que no se entienda se deja fuera, sin perder lo demás.
+function ventanasDe(l) {
+  if (!Array.isArray(l)) return [];
+  const vale = p => p && typeof p.url === 'string' && !!origen(p.url),
+    sueltas = l.filter(vale);
+  if (sueltas.length) return [{ actual: 0, grupos: [], pestanas: sueltas }];
+  return l
+    .filter(v => Array.isArray(v?.pestanas))
+    .map(v => {
+      const actual = v.pestanas[v.actual],
+        pestanas = v.pestanas.filter(vale),
+        grupos = (Array.isArray(v.grupos) ? v.grupos : []).filter(g => g?.id);
+      return { ...v, grupos, pestanas, actual: Math.max(0, pestanas.indexOf(actual)) };
+    })
+    .filter(v => v.pestanas.length);
+}
 const datos = () => {
   if (!d) {
     const g = leer(path.join(carpeta(), 'datos.json')),
       pasado = temaDelInicio(g);
     d = { ...PORDEFECTO, ...(g || anterior()) };
-    if (olvidaReservadas() || pasado || !g) guardar();
+    d.sesion = ventanasDe(d.sesion);
+    if (!Array.isArray(d.propios)) d.propios = M.DE_SERIE;
+    const categorias = convierte(d.listaMayores);
+    if (olvidaReservadas() || pasado || categorias || !g) guardar();
   }
   return d;
 };
+const archivo = () => path.join(carpeta(), 'datos.json');
 const ya = () => {
   clearTimeout(reloj);
   reloj = null;
+  turno++; // Lo que se esté escribiendo aparte ya no vale.
   if (d)
     try {
-      escribir(path.join(carpeta(), 'datos.json'), JSON.stringify(d));
+      escribir(archivo(), JSON.stringify(d));
     } catch (e) {
       console.error(e);
     }
 };
+let cambios = 0;
 const guardar = () => {
-  reloj ||= setTimeout(ya, 800);
+  cambios++;
+  reloj ||= setTimeout(() => {
+    reloj = null;
+    try {
+      escribirLuego(archivo(), JSON.stringify(d));
+    } catch (e) {
+      console.error(e);
+    }
+  }, 800);
 };
 
 const origen = u => {
@@ -168,8 +252,7 @@ let deSerie;
 const mayores = () =>
   datos().listaMayores ||
   (deSerie ||= Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'adult-sites.json'), 'utf8'))).flatMap(
-    ([k, v]) =>
-      v.map(x => ({ url: x.url, modo: 'incognito', cat: { adultos: 'Pornografía', apuestas: 'Apuestas' }[k] || k })),
+    ([k, v]) => v.map(x => ({ url: x.url, modo: 'incognito', cat: '@' + k })),
   ));
 /// ¿Está en esa lista? Vale con otro www, idioma o móvil delante y con sus subdominios. Si en la lista lleva ruta, solo cuenta de ahí para dentro.
 let reglas, deCual;
@@ -204,17 +287,32 @@ function deLista(url) {
   );
 }
 const reservada = url => !!deLista(url);
+/// Dónde va el artículo de una página de la lista de lectura. El nombre no dice cuál es.
+const archivoLectura = url =>
+  path.join(carpeta(), 'lecturas', createHash('sha256').update(url).digest('hex').slice(0, 40) + '.json');
 /// De esas webs no se guarda nada: ni lo de ahora ni lo que hubiera de antes.
 function olvidaReservadas() {
   let n = 0;
-  for (const k of ['historial', 'sesion']) {
-    const l = d[k].filter(x => !reservada(x.url));
-    n += d[k].length - l.length;
-    d[k] = l;
-  }
+  const sin = l => {
+    const r = l.filter(x => !reservada(x.url));
+    n += l.length - r.length;
+    return r;
+  };
+  d.historial = sin(d.historial);
+  for (const x of d.leerLuego) if (reservada(x.url)) fs.rmSync(archivoLectura(x.url), { force: true });
+  d.leerLuego = sin(d.leerLuego);
+  d.sesion = ventanasDe(d.sesion.map(v => ({ ...v, pestanas: sin(v.pestanas) })));
   const l = d.sinceras.filter(h => !reservada(`https://${h}/`));
   n += d.sinceras.length - l.length;
   d.sinceras = l;
+  const ap = d.aparatos.filter(x => !reservada(x.o));
+  n += d.aparatos.length - ap.length;
+  d.aparatos = ap;
+  for (const h of Object.keys(d.sinHttps))
+    if (reservada(`http://${h}/`)) {
+      delete d.sinHttps[h];
+      n++;
+    }
   return n;
 }
 
@@ -234,15 +332,27 @@ function visita(url, titulo) {
   guardar();
 }
 /// Lo buscado, si la dirección es la de resultados de uno de los buscadores.
-function deBusqueda(url) {
-  try {
-    const u = new URL(url);
-    for (const b of Object.values(BUSCADORES)) {
-      const x = new URL(b);
-      if (u.hostname === x.hostname && u.pathname === x.pathname) return (u.searchParams.get('q') || '').trim();
-    }
-  } catch {}
+const deBusqueda = url => M.deBusqueda(propios(), url)?.texto || '';
+/// Los que ha puesto el usuario. La lista se cambia entera, nunca por dentro.
+const propios = () => datos().propios;
+/// «w gato», si «w» es el atajo de uno.
+const conAtajo = t => M.conAtajo(propios(), t);
+/// Añade uno o cambia el que se llamaba `antes`. Devuelve qué está mal, o nada.
+function ponBuscador(x) {
+  const d = datos(),
+    { mal, bueno } = M.revisa(d.propios, x);
+  if (mal) return mal;
+  const i = d.propios.findIndex(y => y.nombre === x.antes);
+  d.propios = i < 0 ? [...d.propios, bueno] : d.propios.map((y, j) => (j === i ? bueno : y));
+  if (i >= 0 && d.buscador === x.antes) d.buscador = bueno.nombre;
+  guardar();
   return '';
+}
+function quitaBuscador(nombre) {
+  const d = datos();
+  d.propios = d.propios.filter(x => x.nombre !== nombre);
+  if (d.buscador === nombre) d.buscador = 'Google';
+  guardar();
 }
 /// Las últimas `n` webs distintas del historial.
 function ultimasWebs(n) {
@@ -274,7 +384,7 @@ function sugerencias(t) {
 /// Con Tor se busca siempre en DuckDuckGo, como hace el navegador de Tor, y en su dirección .onion: así la búsqueda no sale de la red Tor.
 const BUSCA_TOR = 'https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/?q=';
 /// ¿Es una dirección, o se buscará?
-const esDireccion = t => /^magnet:/i.test(t.trim()) || direccion(t) !== busca(t.trim());
+const esDireccion = t => /^magnet:/i.test(t.trim()) || (!conAtajo(t) && direccion(t) !== busca(t.trim()));
 /// De lo escrito en la barra a una dirección; si no lo es, se busca.
 function direccion(t, tor) {
   t = t.trim();
@@ -292,7 +402,8 @@ function direccion(t, tor) {
       } catch {}
     }
   }
-  return busca(t, tor);
+  const x = conAtajo(t);
+  return x ? M.llena(x.b, x.texto) : busca(t, tor);
 }
 
 const claves = {
@@ -323,6 +434,16 @@ const claves = {
   nueva(o, u, p) {
     return !this.de(o).some(x => x.u === u && this.abre(x) === p);
   },
+  /// La de esa cuenta y ninguna otra, también si no tiene usuario.
+  una(o, u) {
+    return this.de(o).find(x => x.u === u);
+  },
+  /// La edita entera y de una vez: si cambia la web o el usuario, no queda otra copia con lo de antes.
+  cambia(de, { o, u, p }) {
+    const nueva = { o, u, p: safeStorage.encryptString(p).toString('base64') };
+    this.l = [...this.todas().filter(x => (x.o !== de.o || x.u !== de.u) && (x.o !== o || x.u !== u)), nueva];
+    escribir(this.f(), JSON.stringify(this.l));
+  },
   guarda(o, u, p) {
     this.quita(o, u);
     this.todas().push({ o, u, p: safeStorage.encryptString(p).toString('base64') });
@@ -333,27 +454,45 @@ const claves = {
     escribir(this.f(), JSON.stringify(this.l));
   },
 };
-const busca = (t, tor) => (tor ? BUSCA_TOR : BUSCADORES[datos().buscador] || BUSCADORES.Google) + encodeURIComponent(t);
+/// En el que esté elegido o, con `en`, en uno propio.
+const busca = (t, tor, en) => {
+  const n = en || datos().buscador,
+    b = (en || !tor) && propios().find(x => x.nombre === n);
+  if (b) return M.llena(b, t);
+  return (tor ? BUSCA_TOR : BUSCADORES[n] || BUSCADORES.Google) + encodeURIComponent(t);
+};
+const nombresBuscadores = () => [...Object.keys(BUSCADORES), ...propios().map(x => x.nombre)];
 module.exports = {
   busca,
   datos,
   guardar,
+  /// Cuántas veces se ha cambiado algo: para saber si hay novedades sin mirarlo todo.
+  cambios: () => cambios,
   ya,
   origen,
   huesped,
   visita,
   mayores,
   deLista,
+  ventanasDe,
   reservada,
+  archivoLectura,
   olvidaReservadas,
   sugerencias,
   deBusqueda,
+  propios,
+  conAtajo,
+  ponBuscador,
+  quitaBuscador,
+  nombresBuscadores,
   ultimasWebs,
   direccion,
   esDireccion,
   claves,
+  escribir,
   BUSCADORES,
   PORDEFECTO,
+  leer,
   carpeta,
   crea,
 };

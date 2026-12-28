@@ -5,14 +5,21 @@ const { BrowserWindow, WebContentsView, session } = require('electron');
 const path = require('path'),
   C = require('../storage/columns'),
   D = require('../storage/data'),
+  P = require('../profiles/profiles'),
   T = require('../network/tor'),
   S = require('./shared'),
   tema = require('./theme'),
+  { olvidaSesion } = require('../network/https'),
   { iconoDe, olvidaIconos, ponIcono, traeIconos } = require('./favicons'),
-  { guardaSesion } = require('./saved-session');
+  { guardaSesion } = require('./saved-session'),
+  { t } = require('../i18n');
+const U = require('../language/subtitles');
 const { INICIO, LINUX, MAC, PREF_UI, deWC, todas, ventanas } = S;
 const PARTES = [
   require('./tabs'),
+  require('./tab-groups'),
+  require('./sleep'),
+  require('./split-view'),
   require('./page-events'),
   require('./toolbar'),
   require('./panel'),
@@ -20,11 +27,14 @@ const PARTES = [
   require('./bookmarks-bar'),
   require('./extensions-bar'),
   require('./shortcuts'),
+  require('./voice'),
+  require('./reading-list'),
+  require('./capture'),
 ];
 /// Entre 180 y 400, o el de siempre si no es un número.
 const anchoColumna = n => (Number.isFinite(+n) ? Math.min(400, Math.max(180, Math.round(+n))) : 220);
 class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
-  constructor({ privada = null, emergente = false, web = null, ancho, alto, x, y } = {}) {
+  constructor({ privada = null, emergente = false, web = null, ancho, alto, x, y, maximizada } = {}) {
     super();
     const g = (!emergente || web) && D.datos().ventana;
     this.privada = privada;
@@ -32,6 +42,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     this.web = web;
     this.emergente = emergente || !!web;
     this.pestanas = [];
+    this.grupos = []; // tab-groups.js
     this.actual = null;
     this.cerradas = [];
     this.abierto = null;
@@ -48,7 +59,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       minHeight: 260,
       show: false,
       title: 'Ruster',
-      icon: MAC ? undefined : require('./appearance').archivo(),
+      icon: MAC ? undefined : require('./appearance').deVentana(),
       backgroundColor: tema.fondoVentana(privada),
       titleBarStyle: MAC ? 'hidden' : LINUX ? undefined : 'hidden',
       frame: !LINUX,
@@ -70,6 +81,14 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
         web ? 'web' : '',
       ].join(','),
     });
+    if (process.platform === 'win32' && P.actual() && !web)
+      // Anclada a la barra de tareas, se vuelve a abrir con este perfil.
+      this.w.setAppDetails({
+        appId: P.nombreDeApp(),
+        relaunchCommand: `"${process.execPath}" --perfil=${P.actual()}`,
+        // Sin traducir: es el nombre del perfil.
+        relaunchDisplayName: `Ruster (${P.este()?.nombre || P.actual()})`,
+      });
     this.panel = new WebContentsView({ webPreferences: PREF_UI });
     this.panel.setBackgroundColor('#00000000');
     this.panel.setVisible(false);
@@ -81,19 +100,20 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       wc.on('will-navigate', e => e.preventDefault());
       wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     }
+    this.w.webContents.on('focus', () => this.cierraPanel(['rellenar']));
     this.panel.webContents.on('blur', () => {
       if (this.enCasilla) return; // Está abierto el menú de una de sus casillas.
-      const suelta = ['escudo', 'descargas', 'bajar', 'guardar', 'extensiones'];
+      const suelta = ['escudo', 'traducir', 'descargas', 'bajar', 'guardar', 'extensiones', 'lecturas', 'pestanas'];
       if (suelta.includes(this.abierto?.tipo)) setTimeout(() => this.cierraPanel(suelta), 120);
       if (this.abierto?.tipo === 'menu') {
         this.menuCerrado = Date.now();
         this.cierraPanel(['menu']);
       }
     });
-    if (g?.maximizada) this.w.maximize();
+    if (maximizada ?? g?.maximizada) this.w.maximize();
     this.w.once('ready-to-show', () => this.w.show());
     this.w.on('resize', () => {
-      this.cierraPanel(['menu', 'extensiones']);
+      this.cierraPanel(['menu', 'extensiones', 'rellenar']);
       this.cierraBurbuja();
       this.coloca();
       if (this.enPanel) {
@@ -106,15 +126,25 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
         this.coloca();
         this.pinta();
       });
+    // Dónde está cada ventana también se guarda, cuando deja de moverse.
+    for (const e of ['move', 'resize'])
+      this.w.on(e, () => {
+        clearTimeout(this.relojSitio);
+        this.relojSitio = setTimeout(guardaSesion, 600);
+      });
     this.w.on('close', e => this.alCerrar(e));
     this.w.on('closed', () => {
+      clearTimeout(this.relojSitio);
       ventanas.delete(this);
       this.pestanas = [];
+      require('./tv').suelta(this);
       this.cierraBurbuja();
       this.cierraLateral();
-      for (const y of [this.panel, this.banda]) if (y && !y.webContents.isDestroyed()) y.webContents.close();
+      for (const y of [this.panel, this.banda, this.voz?.vista, this.recorte?.vista])
+        if (y && !y.webContents.isDestroyed()) y.webContents.close();
       if (this.privada && ![...ventanas].some(v => v.privada === this.privada)) {
         this.ses.clearStorageData();
+        olvidaSesion(this.ses);
         if (this.tor) T.suelta(this.ses);
       }
       S.alCerrarUltima(ventanas.size);
@@ -171,7 +201,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       a = this.altoBarra,
       x = this.columna().ancho,
       c = (this.claude || this.panelExtension) && !this.completa ? Math.min(420, (w - x) >> 1) : 0;
-    return { x, y: a, width: Math.max(1, w - x - c), height: Math.max(1, h - a) };
+    const v = this.voz && !this.completa ? Ventana.ALTO : 0; // La barra de leer en voz alta va debajo, sin tapar nada.
+    return { x, y: a, width: Math.max(1, w - x - c), height: Math.max(1, h - a - v) };
   }
   /// Lo que se hace desde la columna: `ancho` al arrastrar su borde, o contraerla. `fin`: se ha soltado, y se guarda.
   cambiaColumna({ ancho, contrae, fin }) {
@@ -185,7 +216,8 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   coloca() {
     if (this.w.isDestroyed()) return;
     const z = this.zona();
-    this.actual?.vista?.setBounds(z);
+    this.enPantalla();
+    if (this.actual?.par) this.pinta(); // El separador y los rótulos van con las páginas.
     if (this.xVista !== z.x) {
       this.xVista = z.x;
       this.pinta(); // La barra tiene que saber si la columna se ha contraído sola.
@@ -195,9 +227,12 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.claude.setVisible(!this.completa);
       this.claude.setBounds({ x: z.x + z.width, y: z.y, width: w - z.x - z.width, height: h - z.y });
     }
+    this.colocaVoz(z);
+    this.colocaRecorte();
     this.colocaLateral(z);
     this.colocaPanel();
     this.colocaBanda();
+    U.coloca(this);
   }
   /// La banda de «puede que el escudo haya estropeado esta web», abajo y sin quitarle el sitio a la página.
   colocaBanda() {
@@ -216,7 +251,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.w.contentView.addChildView(this.panel);
     }
     if (si) {
-      const z = this.zona();
+      const z = this.sitioDe(this.actual);
       this.banda.setBounds({ x: z.x, y: z.y + z.height - 44, width: z.width, height: 44 });
     }
     this.banda.setVisible(si);
@@ -233,6 +268,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
     if (this.cerrando) return;
     guardaSesion();
     this.cerrando = true;
+    for (const p of this.pestanas) this.desvela(p, t('sueno.seCierraVentana'));
     // Una a una: cualquiera puede avisar de que hay algo sin guardar.
     for (const p of [...this.pestanas]) {
       const wc = p.vista?.webContents;

@@ -6,60 +6,20 @@ const fs = require('fs'),
   path = require('path'),
   tls = require('tls'),
   D = require('../storage/data'),
-  T = require('./tor');
+  T = require('./tor'),
+  { t } = require('../i18n');
 /// Donde hay salidas (miradas en diciembre de 2026), de los que más tienen a los que menos: al final, muchos no responderán.
-const PAISES = {
-  nl: 'Países Bajos',
-  de: 'Alemania',
-  us: 'Estados Unidos',
-  at: 'Austria',
-  se: 'Suecia',
-  fr: 'Francia',
-  ch: 'Suiza',
-  no: 'Noruega',
-  dk: 'Dinamarca',
-  ro: 'Rumanía',
-  it: 'Italia',
-  fi: 'Finlandia',
-  pl: 'Polonia',
-  is: 'Islandia',
-  gb: 'Reino Unido',
-  es: 'España',
-  ca: 'Canadá',
-  cz: 'Chequia',
-  lu: 'Luxemburgo',
-  jp: 'Japón',
-  hu: 'Hungría',
-  bg: 'Bulgaria',
-  lt: 'Lituania',
-  ua: 'Ucrania',
-  hk: 'Hong Kong',
-  sg: 'Singapur',
-  za: 'Sudáfrica',
-  rs: 'Serbia',
-  ba: 'Bosnia y Herzegovina',
-  md: 'Moldavia',
-  be: 'Bélgica',
-  hr: 'Croacia',
-  ee: 'Estonia',
-  si: 'Eslovenia',
-  mx: 'México',
-  cl: 'Chile',
-  my: 'Malasia',
-  tw: 'Taiwán',
-  nz: 'Nueva Zelanda',
-  id: 'Indonesia',
-  tr: 'Turquía',
-  kr: 'Corea del Sur',
-  au: 'Australia',
-  il: 'Israel',
-  ae: 'Emiratos Árabes Unidos',
-  cy: 'Chipre',
-  pe: 'Perú',
-  cr: 'Costa Rica',
-  vn: 'Vietnam',
-  az: 'Azerbaiyán',
-};
+/// (Sin traducir: son códigos.)
+const CODIGOS =
+    'nl de us at se fr ch no dk ro it fi pl is gb es ca cz lu jp hu bg lt ua hk sg za rs ba md be hr ee si mx cl my tw nz id tr kr au il ae cy pe cr vn az'.split(
+      ' ',
+    ),
+  /// El código de cada uno y cómo se llama en el idioma de Ruster.
+  PAISES = (() => {
+    const dice = new Intl.DisplayNames([t.locale], { type: 'region' });
+    // El suyo es «RAE de Hong Kong (China)», y no cabe en ningún sitio.
+    return Object.fromEntries(CODIGOS.map(c => [c, c === 'hk' ? 'Hong Kong' : dice.of(c.toUpperCase())]));
+  })();
 /// Los que se prueban de primeras, y cuántos más cada vez que se piden.
 const PRIMEROS = 20,
   TANDA = 10,
@@ -100,6 +60,7 @@ function pide(puerto, usuario, espera = 9000, { host, ruta } = PRUEBA) {
         if (b[1] !== 0) return acaba(null);
         paso = 3;
         s.removeListener('data', lee);
+        // (Sin traducir: es HTTP.)
         const c = tls.connect({ socket: s, servername: host }, () =>
           c.write(`GET ${ruta} HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\n\r\n`),
         );
@@ -121,7 +82,7 @@ function nota(tiempos) {
   return fallos > 1 || !l.length ? null : { ms: l[l.length >> 1], fallos };
 }
 const ordena = l =>
-  [...l].sort((a, b) => a.ms * (1 + a.fallos) - b.ms * (1 + b.fallos) || a.pais.localeCompare(b.pais));
+  [...l].sort((a, b) => a.ms * (1 + a.fallos) - b.ms * (1 + b.fallos) || a.pais.localeCompare(b.pais, 'en'));
 
 /// Un Tor aparte, solo para comprobar: el de las ventanas abiertas no se toca.
 async function arranca() {
@@ -143,7 +104,7 @@ async function arranca() {
         s.write(o + '\r\n');
       });
     if (!(await di('AUTHENTICATE ' + fs.readFileSync(path.join(datos, 'control_auth_cookie')).toString('hex'))))
-      throw Error('No se ha podido manejar Tor');
+      throw Error(t('paises.noTor'));
     return {
       socks,
       elige: c => di(`SETCONF ExitNodes={${c}} StrictNodes=1`),
@@ -173,11 +134,11 @@ async function mide(mas) {
   total = tocan.length;
   hechos = 0;
   nuevos = [];
-  const t = await mandos.arranca();
+  const tor = await mandos.arranca();
   try {
     for (const pais of tocan) {
-      const vez = i => mandos.pide(t.socks, `${pais}-${i}-${Date.now()}`);
-      if (await t.elige(pais)) {
+      const vez = i => mandos.pide(tor.socks, `${pais}-${i}-${Date.now()}`);
+      if (await tor.elige(pais)) {
         // Las dos primeras a la vez: si no va ninguna, no hace falta esperar a la tercera.
         const l = await Promise.all([vez(0), vez(1)]);
         if (l.some(Boolean)) for (let i = 2; i < VECES; i++) l.push(await vez(i));
@@ -187,9 +148,9 @@ async function mide(mas) {
       hechos++;
     }
   } finally {
-    t.para();
+    tor.para();
   }
-  if (!nuevos.length && !mas) throw Error('No ha respondido ninguno. Mira si tienes conexión');
+  if (!nuevos.length && !mas) throw Error(t('paises.ninguno'));
   const g = D.datos().paises;
   D.datos().paises = {
     cuando: mas && g ? g.cuando : Date.now(),
@@ -197,14 +158,14 @@ async function mide(mas) {
     probados: hasta,
   };
   D.guardar();
-  if (!nuevos.length) throw Error('Ninguno de estos ha respondido');
+  if (!nuevos.length) throw Error(t('paises.ningunoDeEstos'));
 }
 /// Una comprobación a la vez. Devuelve qué ha ido mal, o nada.
 const comprueba = mas =>
   (marcha ||= mide(mas)
     .then(
       () => '',
-      e => e.message || 'No se ha podido comprobar',
+      e => e.message || t('paises.noComprobado'),
     )
     .finally(() => (marcha = null)));
 const estado = () => {

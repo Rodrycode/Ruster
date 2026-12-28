@@ -15,6 +15,7 @@ const falso = {
     decryptString: b => Buffer.from(b).reverse().toString(),
   },
   session: { defaultSession: { setProxy: async () => {}, resolveProxy: async () => 'DIRECT' } },
+  ipcMain: { on() {}, handle() {} },
   webContents: { getAllWebContents: () => [] },
 };
 const carga = Module._load;

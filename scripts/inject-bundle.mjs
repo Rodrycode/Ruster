@@ -34,6 +34,18 @@ export function ordenador() {
   s = cambia(s, '__VISUAL__', cambia(visual(), PUENTE, "{ postMessage: x => ipcRenderer.invoke('visual', x) }"));
   s = cambia(s, '__DISIMULO__', lee('unnoticed.js'));
   s = cambia(s, '__PASSKEYS__', lee('passkeys.js'));
+  s = cambia(s, '__FLOTANTE__', lee('floating.js'));
+  s = cambia(
+    s,
+    '__PDF__',
+    lee('pdf.js')
+      .replace(/^\/\/.*\n/gm, '')
+      .replace(/;\s*$/, ''),
+  );
+  s = cambia(s, '__TRADUCIR__', lee('translate.js'));
+  s = cambia(s, '__FRAUDE__', lee('scam.js'));
+  s = cambia(s, '__DIRECCIONES__', lee('address-fields.js') + lee('addresses.js'));
+  s = cambia(s, '__ESCRITO__', lee('typing.js'));
   return cambia(s, '__ENLACES__', enlaces());
 }
 

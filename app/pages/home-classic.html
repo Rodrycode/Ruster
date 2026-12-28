@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-  <meta charset="utf-8" /><title>Nueva pestaña</title>
+  <meta charset="utf-8" /><title data-t="comun.nuevaPestana"></title>
   <style>
     :root {
       color-scheme: light dark;
@@ -158,14 +158,14 @@
   </style>
   <body>
     <h1>R<i>u</i>ster<small>Chromium</small></h1>
-    <form><input name="q" autocomplete="off" aria-label="Buscar" /></form>
-    <nav aria-label="Páginas recientes"></nav>
-    <button id="r" hidden>Recuperar sesión anterior</button>
+    <form><input name="q" autocomplete="off" data-t-aria-label="comun.buscar" /></form>
+    <nav data-t-aria-label="inicio.recientes"></nav>
+    <button id="r" hidden data-t="inicio.recuperar"></button>
     <a
       class="donar"
       href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;no_shipping=1&amp;business=yuanxvalencia%40gmail.com&amp;item_name=Ruster&amp;amount=5.00&amp;currency_code=EUR"
-      >♥ Apoya Ruster con un donativo de 5 €</a
-    >
+      data-t="inicio.apoyaDonativo"
+    ></a>
     <script>
       const q = document.querySelector('input');
       document.forms[0].onsubmit = e => {
@@ -191,17 +191,17 @@
       const pinta = async () => {
         const d = await ruster.di('inicio'),
           r = document.getElementById('r');
-        q.placeholder = 'Busca en ' + d.buscador;
+        q.placeholder = t('inicio.busca', { buscador: d.buscador });
         r.hidden = !d.anterior;
         r.onclick = () => ruster.di('recuperar');
         document.querySelector('nav').replaceChildren(
           ...d.recientes.map(p => {
             const a = document.createElement('a'),
-              t = document.createElement('span');
+              s = document.createElement('span');
             a.href = p.url;
             a.title = p.titulo + '\n' + p.url;
-            t.textContent = p.titulo;
-            a.append(redondo(p), t);
+            s.textContent = p.titulo;
+            a.append(redondo(p), s);
             return a;
           }),
         );

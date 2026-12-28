@@ -1,4 +1,4 @@
-Ruster 0.8.3
+Ruster 0.9.0
 Código propio: Mozilla Public License 2.0.
 
 Incluye:
@@ -16,9 +16,14 @@ Incluye:
 - Edición de Windows 7: Electron 22.3.27 (de castLabs), Python 3.11 (PSF, https://www.python.org), QuickJS-ng (MIT, https://github.com/quickjs-ng/quickjs),
   certifi (MPL 2.0), biblioteca C de Microsoft (de .NET 6) y FFmpeg 9.1 (GPL) con LAME 3.100 (LGPL) y zlib, compilado con windows7/ffmpeg.sh
 - Torrents (app/downloads/webtorrent.js, hecho con inject/torrent): WebTorrent 2.8.5 y sus piezas (MIT, y alguna ISC, BSD o Apache 2.0): https://github.com/webtorrent/webtorrent
+- Texto en los PDF (app/pdf/pdf-lib.min.js, sin modificar): pdf-lib 1.17.1, de Andrew Dillon (MIT, en app/pdf/LICENSE.md): https://github.com/Hopding/pdf-lib
 - Extensiones (app/extensions/generated, hecho con inject/extensions): electron-chrome-extensions 4.10.0 y electron-chrome-web-store 0.13.0,
   de Samuel Maddock (MIT), con retoques: https://github.com/samuelmaddock/electron-browser-shell
+- Modo lectura (app/reading/readability, sin cambios): Readability 0.6.0, de Arc90 y Mozilla (Apache 2.0): https://github.com/mozilla/readability
 - Piezas de recambio y retoques del escudo (app/shield/resources.json): uBlock Origin 1.78.0 (GPLv3), https://github.com/gorhill/uBlock,
   y adblock-resources, de Brave (MPL 2.0), https://github.com/brave/adblock-resources
+- Se baja la primera vez que se traduce, no va dentro: Bergamot 0.6.0 y sus modelos, de Mozilla (MPL 2.0): https://github.com/mozilla/translations
+- Se baja la primera vez que se ponen subtítulos automáticos, no va dentro: Moonshine 0.1.6 y sus modelos «streaming» (MIT), con ONNX Runtime (MIT)
+  y Silero VAD (MIT): https://github.com/moonshine-ai/moonshine
 - Android: androidx.webkit y androidx.annotation (Apache 2.0): https://developer.android.com/jetpack/androidx
 - Android y iPhone: biblioteca estándar de Rust (MIT o Apache 2.0): https://www.rust-lang.org

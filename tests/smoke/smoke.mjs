@@ -37,6 +37,8 @@ const web = http.createServer((q, r) => {
 await new Promise(s => web.listen(0, '127.0.0.1', s));
 const U = `http://localhost:${web.address().port}/`;
 
+fs.writeFileSync(path.join(DATOS, 'idioma'), 'es\n');
+
 const env = { ...process.env, APP: path.join(RAIZ, 'app'), DATA_DIR: DATOS };
 delete env.ELECTRON_RUN_AS_NODE;
 const a = await _electron.launch({

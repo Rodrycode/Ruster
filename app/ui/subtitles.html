@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+    <title data-t="subtitulos.titulo"></title>
+    <link rel="stylesheet" href="subtitles.css" />
+  </head>
+  <body>
+    <main id="c" hidden>
+      <p id="t" aria-live="polite"></p>
+      <progress id="b" max="1" data-t-aria-label="acerca.descarga" hidden></progress>
+      <select id="l" data-t-aria-label="subtitulos.idioma"></select>
+      <button id="si"></button>
+      <button id="no" data-t-title="subtitulos.quitar" data-t-aria-label="subtitulos.quitar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </main>
+    <script src="../i18n/t.js"></script>
+    <script src="subtitles.js"></script>
+  </body>
+</html>

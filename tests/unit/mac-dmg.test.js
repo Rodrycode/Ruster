@@ -4,7 +4,7 @@ const { test } = require('node:test'),
   fs = require('node:fs'),
   os = require('node:os'),
   path = require('node:path');
-const { MAC_SACA } = require('../../app/updates/install.js');
+const { MAC_SACA } = require('./fake-electron').app('updates/install.js');
 
 /// Con el hdiutil de verdad: Finder abre imágenes que él rechaza, y así se publicó una que Ruster no podía instalar.
 test('el .dmg que se empaqueta lo abre el guion que actualiza Ruster', { skip: process.platform !== 'darwin' }, t => {

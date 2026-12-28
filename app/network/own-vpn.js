@@ -10,7 +10,10 @@ const { app, safeStorage } = require('electron'),
   { EventEmitter } = require('events'),
   { spawn } = require('child_process');
 const D = require('../storage/data'),
-  T = require('./tor');
+  PP = require('../profiles/profiles'),
+  T = require('./tor'),
+  { t } = require('../i18n'),
+  { conCalma } = require('../profiles/locks');
 /// wireproxy (licencia ISC) habla WireGuard sin permisos de administrador y sin tocar la red del equipo. Se baja la primera vez.
 const VERSION = '1.1.3',
   HUELLAS = {
@@ -26,6 +29,7 @@ const PREFIJO = 'propia-',
   busca = c => todas().find(x => PREFIJO + x.id === c);
 
 // --- lo que escribe o trae el usuario ---
+// Sin traducir: son las palabras del archivo.
 const CLAVE = /^[A-Za-z0-9+/]{43}=$/,
   VALEN = {
     interface: { privatekey: 'PrivateKey', address: 'Address', dns: 'DNS', mtu: 'MTU' },
@@ -60,10 +64,10 @@ function lee(texto) {
   }
   const yo = partes.find(x => x.que === 'interface')?.d,
     otros = partes.filter(x => x.que === 'peer').map(x => x.d);
-  if (!yo || !otros.length) throw Error('Ese archivo no es de WireGuard. Tiene que acabar en .conf');
-  if (!CLAVE.test(yo.PrivateKey || '') || !yo.Address) throw Error('Al archivo le falta tu clave o tu dirección');
+  if (!yo || !otros.length) throw Error(t('propia.noEsWireguard'));
+  if (!CLAVE.test(yo.PrivateKey || '') || !yo.Address) throw Error(t('propia.faltaClave'));
   if (!otros.every(o => CLAVE.test(o.PublicKey || '') && /^\S+:\d+$/.test(o.Endpoint || '')))
-    throw Error('Al archivo le falta el servidor o su clave');
+    throw Error(t('propia.faltaServidor'));
   // Sin esto, los nombres de las webs se preguntarían por la conexión normal.
   yo.DNS = (yo.DNS || '')
     .split(/[\s,]+/)
@@ -71,11 +75,12 @@ function lee(texto) {
     .join(', ');
   yo.DNS ||= '1.1.1.1';
   const pon = (n, d) => [`[${n}]`, ...Object.entries(d).map(([k, v]) => `${k} = ${v}`), ''];
+  // Sin traducir.
   return [...pon('Interface', yo), ...otros.flatMap(o => pon('Peer', o))].join('\n');
 }
 /// Guarda una nueva y devuelve su código. `x`: { nombre, texto } de WireGuard, o { nombre, host, puerto, usuario, clave }.
 function pon(x) {
-  if (!D.claves.posible()) throw Error('No hay llavero en este equipo, y sin él no se puede guardar la clave');
+  if (!D.claves.posible()) throw Error(t('propia.sinLlavero'));
   let secreto,
     tipo = 'socks5';
   if (x.texto !== undefined) {
@@ -86,18 +91,16 @@ function pon(x) {
       puerto = +(m?.[2] || x.puerto),
       usuario = String(x.usuario || ''),
       clave = String(x.clave || '');
-    if (!m) throw Error('Escribe el servidor, por ejemplo es.mivpn.com');
-    if (!(Number.isInteger(puerto) && puerto > 0 && puerto < 65536))
-      throw Error('Falta el puerto: un número entre 1 y 65535');
-    if (Buffer.byteLength(usuario) > 255 || Buffer.byteLength(clave) > 255)
-      throw Error('El usuario o la contraseña son demasiado largos');
+    if (!m) throw Error(t('propia.escribeServidor'));
+    if (!(Number.isInteger(puerto) && puerto > 0 && puerto < 65536)) throw Error(t('proxy.faltaPuerto'));
+    if (Buffer.byteLength(usuario) > 255 || Buffer.byteLength(clave) > 255) throw Error(t('propia.muyLargos'));
     secreto = JSON.stringify({ host: m[1].replace(/^\[|\]$/g, ''), puerto, usuario, clave });
   }
   const id = crypto.randomUUID().slice(0, 8),
     nombre =
       String(x.nombre || '')
         .trim()
-        .slice(0, 40) || 'Mi VPN';
+        .slice(0, 40) || t('propia.miVpn');
   D.datos().vpnPropias = [
     ...todas(),
     { id, nombre, tipo, secreto: safeStorage.encryptString(secreto).toString('base64') },
@@ -112,11 +115,13 @@ function quita(c) {
 
 // --- conectar ---
 let trayendo = null;
-const programa = () => (trayendo ||= trae().finally(() => (trayendo = null)));
+const programa = () =>
+  (trayendo ||= conCalma(path.join(PP.raiz(), 'vpn', 'candado'), trae).finally(() => (trayendo = null)));
 async function trae() {
   const h = parseInt(process.versions.electron, 10) >= 35 && HUELLAS[process.platform + '-' + process.arch];
-  if (!h) throw Error('WireGuard no funciona en este equipo');
-  const dir = path.join(base(), 'wireproxy-' + VERSION),
+  if (!h) throw Error(t('propia.noFunciona'));
+  // El programa, uno para todos los perfiles. Las claves, cada uno las suyas.
+  const dir = path.join(PP.raiz(), 'vpn', 'wireproxy-' + VERSION),
     exe = path.join(dir, process.platform === 'win32' ? 'wireproxy.exe' : 'wireproxy');
   if (fs.existsSync(path.join(dir, 'listo'))) return exe;
   const r = await (
@@ -125,9 +130,9 @@ async function trae() {
     credentials: 'omit',
     signal: AbortSignal.timeout(120000),
   });
-  if (!r.ok) throw Error('no se ha podido bajar WireGuard');
+  if (!r.ok) throw Error(t('propia.noBajado'));
   const b = Buffer.from(await r.arrayBuffer());
-  if (crypto.createHash('sha256').update(b).digest('hex') !== h[1]) throw Error('la huella de WireGuard no coincide');
+  if (crypto.createHash('sha256').update(b).digest('hex') !== h[1]) throw Error(t('propia.huella'));
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   T.abreTar(b, dir, /^(\.\/)?wireproxy(\.exe)?$/);
@@ -148,6 +153,8 @@ async function wireguard(texto, nace) {
     puerto = await libre(),
     f = path.join(base(), crypto.randomUUID() + '.conf'),
     borra = () => fs.rmSync(f, { force: true });
+  fs.mkdirSync(base(), { recursive: true, mode: 0o700 });
+  for (const x of fs.readdirSync(base())) if (x.endsWith('.conf')) fs.rmSync(path.join(base(), x), { force: true }); // Si Ruster se cerró de golpe, quedó ahí.
   fs.writeFileSync(f, `${texto}\n[Socks5]\nBindAddress = 127.0.0.1:${puerto}\n`, { mode: 0o600 });
   const p = spawn(exe, ['-c', f, '-s'], { stdio: 'ignore', windowsHide: true });
   p.on('error', borra);
@@ -182,6 +189,7 @@ async function socks5({ host, puerto, usuario, clave }, nace) {
         b = Buffer.concat([b, x]);
         if (b.length < 2) return;
         const r = b[1];
+        if (b[0] !== (paso ? 1 : 5)) return corta(); // No es un SOCKS5.
         b = b.subarray(2);
         if (!paso && r === 2 && u.length) {
           paso = 1;
@@ -219,6 +227,7 @@ const llega = puerto =>
     s.on('error', () => fin(false)).on('close', () => fin(false));
     s.on('connect', () => s.write(Buffer.from([5, 1, 0])));
     s.on('data', b => {
+      if (b[0] !== 5) return fin(false);
       if (paso++) return fin(b[1] === 0);
       if (b[1] !== 0) return fin(false);
       s.write(
@@ -229,13 +238,13 @@ const llega = puerto =>
 /// Conecta la VPN `c`. Devuelve lo mismo que tor.js: su proceso y el puerto por el que se sale.
 async function abre(c, { nace }) {
   const x = busca(c);
-  if (!x) throw Error('ya no está');
-  if (require('./proxy').fijoUsuario()) throw Error('no puede salir por el proxy que tienes puesto');
+  if (!x) throw Error(t('propia.yaNoEsta'));
+  if (require('./proxy').fijoUsuario()) throw Error(t('propia.porProxy'));
   let secreto;
   try {
     secreto = safeStorage.decryptString(Buffer.from(x.secreto, 'base64'));
   } catch {
-    throw Error('no se ha podido leer su clave del llavero');
+    throw Error(t('propia.noSeLee'));
   }
   let muerto = false;
   const { p, puerto, listo } = await (x.tipo === 'wireguard'
@@ -244,14 +253,15 @@ async function abre(c, { nace }) {
   p.on('exit', () => (muerto = true));
   p.on('error', () => (muerto = true));
   for (let i = 0; i < 5 && !muerto; i++) {
-    if (await llega(puerto)) {
+    // Si se ha cerrado, lo que contesta en ese puerto no es él: otro programa se lo ha quedado.
+    if ((await llega(puerto)) && !muerto) {
       listo();
       return { proceso: p, socks: puerto };
     }
     await new Promise(z => setTimeout(z, 600));
   }
   p.kill();
-  throw Error(x.tipo === 'wireguard' ? 'su servidor no contesta' : 'su servidor no contesta o no acepta la contraseña');
+  throw Error(x.tipo === 'wireguard' ? t('propia.noContesta') : t('propia.noContestaOClave'));
 }
 module.exports = {
   PRUEBA,

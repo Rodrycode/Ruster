@@ -1,5 +1,5 @@
 // Entrar con una passkey: el aviso, cancelar, el tiempo, una llave simulada y elegir entre dos cuentas.
-require('./harness')(async ({ R, ok, dor, hasta, panel, foto, va, U }) => {
+require('./harness')(async ({ R, ok, dor, hasta, panel, foto, va, caja, mira, U }) => {
   const S = U + '/',
     p = await va(S);
   const cdp = (orden, x) =>
@@ -48,7 +48,7 @@ require('./harness')(async ({ R, ok, dor, hasta, panel, foto, va, U }) => {
     'no promete lo que no puede',
     await p.evaluate(async () => {
       const c = await PublicKeyCredential.getClientCapabilities();
-      return c.hybridTransport === false && c.passkeyPlatformAuthenticator === false;
+      return c.hybridTransport === false && c.passkeyPlatformAuthenticator === true;
     }),
   );
   ok(
@@ -72,6 +72,47 @@ require('./harness')(async ({ R, ok, dor, hasta, panel, foto, va, U }) => {
   ok('y se quita el aviso', await quitado());
   await pide('get', { rpId: 'otra.example' });
   ok('lo que no toca falla como siempre', (await fin()) === 'SecurityError', await fin());
+
+  // El motor aún no da el código del móvil: se hace como si lo diera, con el mismo aviso que propone electron/electron#55427.
+  const motor = (aviso, o = {}) =>
+      R(
+        ({ webContents }, [aviso, o]) => {
+          const wc = webContents.getAllWebContents().find(w => w.getURL().startsWith('http://localhost'));
+          wc.session.emit(aviso, {}, { relyingPartyId: 'localhost', requestType: 'get', frame: wc.mainFrame, ...o });
+        },
+        ['webauthn-hybrid-request' + aviso, o],
+      ),
+    CODIGO = 'FIDO:/' + '0123456789'.repeat(17),
+    trazo = () => panel.evaluate(() => document.querySelector('svg.qr path')?.getAttribute('d') || '');
+  ok('sin código del motor, no hay QR', !(await trazo()));
+  await pide('get');
+  await dice('Entrar en localhost');
+  await motor('', { qrCode: 'https://otra.example/' });
+  await dor(300);
+  ok('un código que no es de passkey no se enseña', !(await trazo()) && (await dice('todavía no puede')));
+  await motor('', { qrCode: CODIGO });
+  ok('con él, enseña el QR', !!(await hasta(trazo)) && (await dice('Escanea este código')));
+  ok('y ya no dice que no puede', !(await panel.evaluate(() => document.body.innerText.includes('todavía no puede'))));
+  await dor(300);
+  await caja('passkey con QR');
+  await mira('passkey con QR', panel);
+  foto('qr');
+  const uno = await trazo();
+  await pulsa('Cancelar');
+  ok('con el QR también se cancela', (await fin()) === 'NotAllowedError', await fin());
+  await motor('-completed');
+  await pide('get');
+  await dice('Entrar en localhost');
+  ok('el código usado no vuelve a salir', !(await trazo()));
+  await p.evaluate(() => window.corta());
+  await quitado();
+  await pide('get');
+  await motor('', { qrCode: CODIGO.replace(/0/g, '9') });
+  ok('si llega antes que el aviso, sale con él', !!(await hasta(trazo)) && (await trazo()) !== uno);
+  await motor('-completed');
+  ok('al acabar, se quita', await quitado());
+  await p.evaluate(() => window.corta());
+  await fin();
 
   await cdp('enable', {});
   await pide('create', { n: 1, nombre: 'ana' });

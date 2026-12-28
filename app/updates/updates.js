@@ -8,7 +8,11 @@ const B = require('./download'),
   I = require('./install'),
   M = require('./manifest'),
   P = require('../network/proxy'),
+  PP = require('../profiles/profiles'),
+  canal = require('../profiles/channel'),
+  candados = require('../profiles/locks'),
   S = require('../windows/shared'),
+  { t } = require('../i18n'),
   { guardaSesion } = require('../windows/saved-session');
 const SITIO = 600e6; // Lo que ocupa además al instalarse.
 /// De aquí salen todas las direcciones: de lo que conteste GitHub no se usa ninguna. Las pruebas ponen su servidor.
@@ -39,6 +43,29 @@ let mirando = null,
   alCerrar = null;
 
 const guardado = () => (D.datos().versiones ||= {});
+/// Lo que ya se sabe, para todos los perfiles: se pregunta y se avisa una sola vez, sea cual sea el que esté abierto.
+const COMUN = ['mirado', 'intento', 'nueva', 'avisada'],
+  comun = () => path.join(PP.raiz(), 'perfiles', 'versiones.json');
+function recoge() {
+  if (!PP.hay()) return;
+  try {
+    const x = JSON.parse(fs.readFileSync(comun(), 'utf8')),
+      g = guardado();
+    if (!(Math.max(x.mirado || 0, x.intento || 0) >= Math.max(g.mirado || 0, g.intento || 0))) return;
+    for (const k of COMUN) if (k in x) g[k] = x[k];
+  } catch {}
+}
+function reparte() {
+  if (!PP.hay()) return;
+  try {
+    const g = guardado(),
+      t = `${comun()}.${process.pid}.tmp`;
+    fs.writeFileSync(t, JSON.stringify(Object.fromEntries(COMUN.map(k => [k, g[k]]))), { mode: 0o600 });
+    fs.renameSync(t, comun());
+  } catch (e) {
+    console.error('Versiones nuevas:', e.message);
+  }
+}
 /// La que hay, si sigue siendo más nueva que esta: tras actualizar, lo apuntado ya no vale.
 const nueva = () => {
   const n = guardado().nueva;
@@ -58,7 +85,8 @@ const estado = () => ({
 });
 /// Sin clave con la que comprobarla, o si aquí no se puede instalar, no se baja nada.
 const puede = () => !!(CONF.publicas.length && CONF.modo && CONF.edicion);
-const carpeta = () => path.join(D.carpeta(), 'actualizacion');
+const carpeta = () => path.join(PP.raiz(), 'actualizacion'),
+  candado = () => path.join(PP.raiz(), 'actualizacion.candado');
 /// Se cuenta a los Ajustes que estén abiertos.
 function cuenta() {
   for (const v of S.ventanas)
@@ -79,6 +107,7 @@ async function pide(url) {
 const busca = () => {
   if (!mirando) {
     guardado().intento = Date.now();
+    reparte();
     mirando = pide(CONF.api)
       .then(b => {
         const g = guardado();
@@ -89,12 +118,11 @@ const busca = () => {
       })
       .catch(e => {
         console.error('Versiones nuevas:', e.message);
-        mal = [403, 429].includes(e.codigo)
-          ? 'GitHub no admite más consultas desde esta conexión por ahora. Prueba dentro de una hora.'
-          : 'No se ha podido mirar. Comprueba la conexión.';
+        mal = [403, 429].includes(e.codigo) ? t('version.muchasConsultas') : t('version.noMirado');
       })
       .finally(() => {
         mirando = null;
+        reparte();
         cuenta();
       });
     cuenta();
@@ -111,6 +139,7 @@ function avisa() {
   if (!v || v.abierto || v.enPanel) return;
   v.abre('version', { version: n.version, dentro: puede() });
   g.avisada = n.version;
+  reparte();
   D.guardar();
 }
 
@@ -118,6 +147,10 @@ function avisa() {
 async function baja() {
   const n = nueva();
   if (!n || !puede() || paso) return;
+  if (![1, 2].some(() => candados.coge(candado(), 4 * 3600e3))) {
+    fallo = t('version.otroLaBaja');
+    return cuenta();
+  }
   paso = 'bajando';
   va = de = 0;
   fallo = '';
@@ -141,8 +174,8 @@ async function baja() {
         B.falla(
           e.codigo === 404 ||
             !(e.codigo || e.name === 'TypeError' || e.name === 'TimeoutError' || /net::/.test(e.message))
-            ? 'No se ha podido comprobar que esta versión sea de Ruster, así que no se instala.'
-            : 'La descarga se ha cortado. Vuelve a intentarlo.',
+            ? t('version.noComprobada')
+            : t('version.cortada'),
         ),
         { cause: e },
       );
@@ -154,7 +187,7 @@ async function baja() {
     B.limpia(dir, a.nombre);
     if (!(await B.vale(ruta, a))) {
       fs.rmSync(ruta, { force: true });
-      if (!(await B.cabe(dir, a.tam + SITIO))) throw B.falla('No queda sitio en el disco para la versión nueva.');
+      if (!(await B.cabe(dir, a.tam + SITIO))) throw B.falla(t('version.sinSitioNueva'));
       await B.baja({
         url: u + a.nombre,
         destino: ruta,
@@ -171,10 +204,11 @@ async function baja() {
     paso = '';
     if (!c.signal.aborted) {
       console.error('Bajar la versión nueva:', e.cause?.message || e.message);
-      fallo = e.para || 'No se ha podido bajar. Vuelve a intentarlo.';
+      fallo = e.para || t('version.noBajada');
     }
   }
   clearInterval(pinta);
+  candados.suelta(candado());
   cuenta();
 }
 const cancela = () => {
@@ -187,6 +221,7 @@ function avisaLista() {
   v.abre('version', { version: listo.version, lista: true });
 }
 /// Instala la que está lista, cierra Ruster y lo vuelve a abrir con sus pestañas. `sale` cierra Ruster.
+let cerrados = []; // Los demás perfiles que se han cerrado para poder instalar.
 async function instala(sale) {
   if (paso !== 'lista') return;
   paso = 'instalando';
@@ -197,10 +232,12 @@ async function instala(sale) {
     if (!(await B.vale(listo.ruta, listo.a))) {
       fs.rmSync(listo.ruta, { force: true });
       paso = '';
-      throw B.falla('El archivo ha cambiado desde que se bajó. Vuelve a bajarlo.');
+      throw B.falla(t('version.haCambiado'));
     }
+    await cierraOtros(listo.version);
     alCerrar = await CONF.prepara(CONF.modo, listo.ruta, listo.a);
     guardaSesion();
+    PP.apuntaReabrir([PP.actual(), ...cerrados]);
     guardado().poniendo = { version: listo.version, t: Date.now() };
     D.ya();
     app.once('will-quit', alCerrar);
@@ -208,14 +245,46 @@ async function instala(sale) {
   } catch (e) {
     console.error('Instalar la versión nueva:', e.cause?.message || e.message);
     if (paso) paso = 'lista';
-    fallo = e.para || 'No se ha podido instalar.';
+    vuelveAAbrir();
+    fallo = e.para || t('version.noInstalada');
   }
   cuenta();
 }
+/// No se cambia el programa con otro perfil usándolo.
+async function cierraOtros(version) {
+  const l = await canal.abiertos();
+  if (!l.length) return;
+  const quedan = await canal.cierra(
+    l.map(x => x.id),
+    { version },
+  );
+  cerrados = l.map(x => x.id).filter(id => !quedan.includes(id));
+  if (quedan.length) throw B.falla(t('version.cierraPerfil', { nombre: PP.datosDe(quedan[0]).nombre }));
+}
+/// Al final no se instala: los que se cerraron para eso vuelven.
+function vuelveAAbrir() {
+  PP.apuntaReabrir(null);
+  for (const id of cerrados.splice(0)) PP.lanza(id);
+}
+/// Lo pide otro perfil, que es el que instala: este se cierra y luego vuelve con sus pestañas.
+let porOtro = false;
+function cierraPorOtro(version, sale) {
+  porOtro = true;
+  guardaSesion();
+  guardado().poniendo = { version, t: Date.now() };
+  D.ya();
+  sale();
+}
 /// Una página ha pedido no cerrarse y el usuario se ha quedado: no se instala hasta que lo vuelva a pedir.
 function seQueda() {
+  if (porOtro) {
+    porOtro = false;
+    delete guardado().poniendo;
+    return D.guardar();
+  }
   if (!alCerrar) return;
   app.off('will-quit', alCerrar);
+  vuelveAAbrir();
   alCerrar = null;
   delete guardado().poniendo;
   paso = 'lista';
@@ -238,14 +307,15 @@ function cuentaComoHaIdo() {
   const v = [...S.ventanas].find(x => !x.privada && !x.emergente && !x.w.isDestroyed()),
     bien = !M.mayor(puesta.version, CONF.version);
   if (bien) B.limpia(carpeta());
-  else fallo = 'No se ha podido instalar. Cierra también WhatsApp Web, si lo tienes aparte, y vuelve a intentarlo.';
-  v?.avisa(bien ? `Ruster se ha actualizado a la ${CONF.version}` : 'No se ha podido actualizar Ruster', {
-    texto: 'Ver',
+  else fallo = t('version.noInstaladaWhatsApp');
+  v?.avisa(bien ? t('version.actualizado', { version: CONF.version }) : t('version.noActualizado'), {
+    texto: t('comun.ver'),
     hacer: () => v.abreInterna('ruster://ajustes/#acerca'),
   });
   puesta = null;
 }
 function vigila(abriendo) {
+  recoge();
   if (D.datos().versionesSolas === false) return;
   avisa();
   if (net.isOnline() && M.toca({ ...guardado(), abriendo })) busca().then(avisa);
@@ -271,6 +341,7 @@ module.exports = {
   cancela,
   instala,
   seQueda,
+  cierraPorOtro,
   vuelve,
   cuentaComoHaIdo,
 };

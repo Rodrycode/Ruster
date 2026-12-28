@@ -1,40 +1,41 @@
 'use strict';
 // Qué podrá hacer una extensión y qué no le va a funcionar en Ruster, dicho para que se entienda. Lo que falta está medido en Electron 45.
+const { t } = require('../i18n');
 const DICE = {
-  tabs: 'Ver qué páginas tienes abiertas',
-  webNavigation: 'Ver qué páginas visitas',
-  cookies: 'Leer y cambiar las cookies de las webs donde actúa',
-  clipboardRead: 'Leer lo que has copiado',
-  clipboardWrite: 'Cambiar lo que has copiado',
-  downloads: 'Descargar archivos',
-  notifications: 'Enseñar notificaciones',
-  geolocation: 'Saber dónde estás',
-  management: 'Ver tus otras extensiones',
-  topSites: 'Ver las webs que más visitas',
+  tabs: t('permisosExtension.tabs'),
+  webNavigation: t('permisosExtension.webNavigation'),
+  cookies: t('permisosExtension.cookies'),
+  clipboardRead: t('permisosExtension.clipboardRead'),
+  clipboardWrite: t('permisosExtension.clipboardWrite'),
+  downloads: t('permisosExtension.downloads'),
+  notifications: t('permisosExtension.notifications'),
+  geolocation: t('permisosExtension.geolocation'),
+  management: t('permisosExtension.management'),
+  topSites: t('permisosExtension.topSites'),
 };
-const BLOQUEO = 'bloquear anuncios y peticiones (de eso se encarga el escudo)',
+const BLOQUEO = t('permisosExtension.falta.bloqueo'),
   FALTA = {
     // Medido: Electron deja mandar al escudo, y lo que pidan bloquear las extensiones no cuenta.
     declarativeNetRequest: BLOQUEO,
     declarativeNetRequestWithHostAccess: BLOQUEO,
     webRequest: BLOQUEO,
-    bookmarks: 'los marcadores',
-    history: 'el historial',
-    sessions: 'recuperar pestañas cerradas',
-    identity: 'entrar con la cuenta de Google del navegador (con la de una web, sí)',
+    bookmarks: t('permisosExtension.falta.bookmarks'),
+    history: t('permisosExtension.falta.history'),
+    sessions: t('permisosExtension.falta.sessions'),
+    identity: t('permisosExtension.falta.identity'),
     // Electron no se lo permite. Una VPN puede abrirse y no estar protegiendo nada: hay que decirlo.
-    proxy: 'cambiar por dónde sale tu conexión: si es una VPN, no te protege',
-    privacy: 'cambiar los ajustes de privacidad',
-    browsingData: 'borrar tus datos de navegación',
-    tabGroups: 'los grupos de pestañas',
-    userScripts: 'los guiones que añadas tú',
-    tts: 'leer en voz alta',
-    fontSettings: 'cambiar las letras',
-    search: 'buscar con tu buscador',
-    nativeMessaging: 'hablar con otros programas del equipo',
-    debugger: 'depurar páginas',
-    tabCapture: 'grabar una pestaña',
-    desktopCapture: 'grabar la pantalla',
+    proxy: t('permisosExtension.falta.proxy'),
+    privacy: t('permisosExtension.falta.privacy'),
+    browsingData: t('permisosExtension.falta.browsingData'),
+    tabGroups: t('permisosExtension.falta.tabGroups'),
+    userScripts: t('permisosExtension.falta.userScripts'),
+    tts: t('permisosExtension.falta.tts'),
+    fontSettings: t('permisosExtension.falta.fontSettings'),
+    search: t('permisosExtension.falta.search'),
+    nativeMessaging: t('permisosExtension.falta.nativeMessaging'),
+    debugger: t('permisosExtension.falta.debugger'),
+    tabCapture: t('permisosExtension.falta.tabCapture'),
+    desktopCapture: t('permisosExtension.falta.desktopCapture'),
   };
 const TODAS = /^(<all_urls>|\*:\/\/\*\/\*|https?:\/\/\*\/\*)$/;
 const todas = x => TODAS.test(x);
@@ -50,7 +51,8 @@ const pide = m => [...new Set([...(m.permissions || []), ...sitios(m)])].sort();
 /// Lo que pide `b` y no tenía `a`.
 const deMas = (a, b) => {
   const s = new Set(a);
-  return s.has('<all_urls>') || a.some(x => TODAS.test(x))
+  // Tener todas las webs sin cifrar no es tener también las cifradas.
+  return s.has('<all_urls>') || s.has('*://*/*') || (s.has('http://*/*') && s.has('https://*/*'))
     ? b.filter(x => !s.has(x) && !/:\/\//.test(x))
     : b.filter(x => !s.has(x));
 };
@@ -60,25 +62,27 @@ function explica(m) {
     casas = [...new Set(w.map(x => /^[^:]+:\/\/([^/]*)/.exec(x)?.[1].replace(/^\*\./, '')).filter(Boolean))],
     todas = w.some(x => TODAS.test(x)),
     puede = [];
-  if (todas) puede.push('Leer y cambiar todo lo que ves y escribes en todas las webs, contraseñas incluidas');
+  if (todas) puede.push(t('permisosExtension.todasLasWebs'));
   else if (casas.length)
     puede.push(
-      `Leer y cambiar lo que ves y escribes en ${casas.slice(0, 4).join(', ')}${casas.length > 4 ? ` y ${casas.length - 4} más` : ''}`,
+      casas.length > 4
+        ? t('permisosExtension.estasWebsYMas', { webs: casas.slice(0, 4).join(', '), n: casas.length - 4 })
+        : t('permisosExtension.estasWebs', { webs: casas.join(', ') }),
     );
   for (const x of p) if (Object.hasOwn(DICE, x) && !puede.includes(DICE[x])) puede.push(DICE[x]);
   const falta = [...new Set(p.filter(x => Object.hasOwn(FALTA, x)).map(x => FALTA[x]))];
   // En Chrome, pulsar su icono le da la página abierta. Electron no lo hace: sin una web en su manifiesto, solo puede capturarla.
   if (!w.length && p.includes('activeTab')) {
-    puede.push('Capturar la página abierta cuando pulses su icono');
-    falta.push('cambiar la página abierta');
+    puede.push(t('permisosExtension.capturar'));
+    falta.push(t('permisosExtension.falta.activeTab'));
   }
   return { puede, falta };
 }
 /// Si no se puede instalar, por qué.
 function rechazo(m) {
-  if (m.theme) return 'Los temas de Chrome no se pueden usar en Ruster';
-  if (m.app) return 'Las aplicaciones de Chrome no se pueden usar en Ruster';
-  if (m.manifest_version !== 3) return 'Es de un formato antiguo (Manifest V2), que Chrome tampoco admite ya';
+  if (m.theme) return t('permisosExtension.temas');
+  if (m.app) return t('permisosExtension.aplicaciones');
+  if (m.manifest_version !== 3) return t('permisosExtension.antigua');
   return '';
 }
 

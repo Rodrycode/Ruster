@@ -4,7 +4,8 @@ const { app, shell } = require('electron'),
   fs = require('fs'),
   path = require('path');
 const D = require('../storage/data'),
-  { Ventana } = require('../windows/window');
+  { Ventana } = require('../windows/window'),
+  { t } = require('../i18n');
 const LINUX = process.platform === 'linux';
 /// Lo bajado con Tor y lo bajado de incógnito pueden ir cada uno a su carpeta, si el usuario la ha puesto. `de`: la sesión privada, o nada.
 const SUYA = { tor: 'carpetaTor', incognito: 'carpetaIncognito' };
@@ -12,8 +13,8 @@ Ventana.carpetaDescargas = de =>
   (de && D.datos()[SUYA[require('../network/tor').es(de) ? 'tor' : 'incognito']]) ||
   D.datos().carpeta ||
   app.getPath('downloads');
-/// Los gestores de archivos instalados, para quien no quiera el del sistema.
 let gestores;
+/// Los gestores de archivos instalados, para quien no quiera el del sistema. (Sin traducir: lo que se lee son sus .desktop.)
 const GESTORES = () =>
   (gestores ||= !LINUX
     ? []
@@ -34,13 +35,13 @@ const GESTORES = () =>
                 .filter(f => f.endsWith('.desktop'))
                 .map(f => {
                   try {
-                    const t = fs.readFileSync(path.join(c, f), 'utf8').split(/\n\[/)[0],
-                      de = k => (new RegExp(`^${k}=(.*)$`, 'm').exec(t) || [])[1] || '';
+                    const texto = fs.readFileSync(path.join(c, f), 'utf8').split(/\n\[/)[0],
+                      de = k => (new RegExp(`^${k}=(.*)$`, 'm').exec(texto) || [])[1] || '';
                     return /inode\/directory/.test(de('MimeType')) &&
                       (/FileManager/.test(de('Categories')) || /^(nemo|caja|thunar|pcmanfm)/i.test(f)) &&
                       de('NoDisplay') !== 'true' &&
                       de('Hidden') !== 'true'
-                      ? [f, { id: f, nombre: de('Name\\[es\\]') || de('Name'), ruta: path.join(c, f) }]
+                      ? [f, { id: f, nombre: de(`Name\\[${t.idioma}\\]`) || de('Name'), ruta: path.join(c, f) }]
                       : null;
                   } catch {
                     return null;
@@ -50,7 +51,7 @@ const GESTORES = () =>
             })
             .reverse(),
         ).values(),
-      ].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+      ].sort((a, b) => t.compara(a.nombre, b.nombre)));
 /// La carpeta de descargas, con el gestor elegido en Ajustes o, si no, con el del sistema.
 function abreCarpeta(c = Ventana.carpetaDescargas(), archivo) {
   try {

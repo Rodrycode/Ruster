@@ -3,10 +3,13 @@
 const { ipcMain } = require('electron');
 const D = require('../storage/data'),
   E = require('../shield/shield'),
+  H = require('../shield/phishing'),
   X = require('../shield/broken-site'),
   { sincera } = require('../network/learned-sites'),
   { deWC } = require('./window'),
-  { sinDecidir } = require('./permissions');
+  { origenDe } = require('./shared'),
+  { sinDecidir } = require('./permissions'),
+  { t } = require('../i18n');
 const arriba = e => {
   try {
     return e.sender.getURL();
@@ -62,15 +65,48 @@ ipcMain.on('prompt', async (e, t, v) => {
     e.returnValue = r;
   } catch {}
 });
-ipcMain.handle('clave-pide', (e, u) => {
-  const f = e.senderFrame;
-  return f && f === e.sender.mainFrame && deWC.get(e.sender)?.p && D.claves.posible()
-    ? D.claves.pide(D.origen(f.url), String(u))
-    : null;
+/// Lo que manda inject/scam.js. A la página no le llega nada de esto.
+ipcMain.on('fraude', (e, x) => {
+  let r = false;
+  try {
+    const y = deWC.get(e.sender),
+      f = e.senderFrame;
+    if (y?.p && f && f === e.sender.mainFrame) {
+      if (x?.o === 'vigila') r = H.encendido() && !H.dejada(f.url);
+      if (x?.o === 'clave') {
+        const s = H.ajena(f.url, String(x.p));
+        r = !!s;
+        if (s?.sospecha) H.avisa(y.p, f.url, s);
+        else if (s && !y.p.pedidos.some(z => z.tipo === 'clave-ajena')) {
+          y.v.pide(y.p, 'clave-ajena', { origen: D.huesped(f.url), de: s.nombre }).then(si => {
+            if (si !== true || e.sender.isDestroyed()) return;
+            H.deja(f.url);
+            e.sender.send('fraude-sigue');
+          });
+          // La primera: no puede quedarse debajo de otra pregunta.
+          y.p.pedidos.unshift(y.p.pedidos.pop());
+          y.v.muestra();
+        }
+      }
+    }
+  } catch (z) {
+    console.error('Antifraude:', z.message);
+  }
+  e.returnValue = r;
+});
+ipcMain.on('fraude-pide', (e, x) => {
+  const y = deWC.get(e.sender),
+    f = e.senderFrame;
+  if (!y?.p || !f || f !== e.sender.mainFrame || !H.encendido()) return;
+  const s =
+    x?.que === 'orden'
+      ? { por: 'orden' }
+      : ['clave', 'tarjeta', 'semilla'].includes(x?.que) && H.pide(f.url, x.que, String(x.dice));
+  if (s) H.avisa(y.p, f.url, s);
 });
 ipcMain.on('clave-usada', async (e, x) => {
   const y = deWC.get(e.sender),
-    o = D.origen(e.senderFrame?.url || ''),
+    o = origenDe(e.senderFrame),
     u = String(x.u),
     p = String(x.p);
   if (
@@ -92,7 +128,7 @@ ipcMain.on('clave-usada', async (e, x) => {
   );
   if (r === 'guardar') {
     D.claves.guarda(o, u, p);
-    y.v.avisa('Contraseña guardada');
+    y.v.avisa(t('claves.guardada'));
   }
   if (r === 'nunca') {
     D.datos().sinClaves.push(o);

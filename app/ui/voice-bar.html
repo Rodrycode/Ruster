@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+    <title data-t="voz.titulo"></title>
+    <link rel="stylesheet" href="voice-bar.css" />
+  </head>
+  <body>
+    <button id="antes" data-t-title="voz.anterior" data-t-aria-label="voz.anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-8 6 8 6zM6 6v12" /></svg></button
+    ><button id="pausa" data-t-title="voz.pausa" data-t-aria-label="voz.pausa">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="p" d="M9 6v12M15 6v12" />
+        <path class="s" d="M8 5.500l10 6.500-10 6.500z" />
+      </svg></button
+    ><button id="despues" data-t-title="voz.siguiente" data-t-aria-label="voz.siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l8 6-8 6zM18 6v12" /></svg>
+    </button>
+    <p id="dice" role="status" data-t="voz.preparando"></p>
+    <select id="voz" data-t-title="voz.voz" data-t-aria-label="voz.voz" hidden></select>
+    <select id="ritmo" data-t-title="voz.velocidad" data-t-aria-label="voz.velocidad"></select>
+    <button id="cierra" data-t-title="voz.dejar" data-t-aria-label="voz.dejar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <script src="../i18n/t.js"></script>
+    <script src="voice-bar.js"></script>
+  </body>
+</html>

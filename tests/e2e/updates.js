@@ -294,7 +294,11 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, panel, tam, foto, mira, va
   ok('instala el comprobado y se cierra', await hasta(async () => (await sale()) === 1));
   const x = await R(() => ({ p: R.puesto, g: R.N.guardado().poniendo, s: R.D.datos().sesion }));
   ok('es ese', x.p.length === 1 && x.p[0][0] === 'linux' && x.p[0][2] === DEB.length, x.p);
-  ok('con las pestañas apuntadas', x.g?.version === '0.10.0' && x.s.some(y => /releases\/una/.test(y.url)), x);
+  ok(
+    'con las pestañas apuntadas',
+    x.g?.version === '0.10.0' && x.s.some(v => v.pestanas.some(y => /releases\/una/.test(y.url))),
+    x,
+  );
   await R(() => R.N.seQueda());
   ok(
     'si una página no se cierra, se deshace',

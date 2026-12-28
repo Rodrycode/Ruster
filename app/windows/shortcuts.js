@@ -1,6 +1,8 @@
 'use strict';
 // Los atajos de teclado: los mismos que Chrome.
-const S = require('./shared'),
+const F = require('./fill'),
+  J = require('../reading/reader'),
+  S = require('./shared'),
   Z = require('../extensions/extensions');
 const { INICIO, MAC, deWC } = S;
 
@@ -8,12 +10,17 @@ module.exports = Base =>
   class Teclado extends Base {
     teclas(wc) {
       wc.on('before-input-event', (e, i) => {
+        const v = deWC.get(wc)?.v || this;
+        if (wc === v.wc && Date.now() < v.calla) {
+          v.calla = Date.now() + S.CALLA;
+          return e.preventDefault();
+        }
+        if (wc === v.wc && F.tecla(v, i)) return e.preventDefault();
         if (i.type !== 'keyDown') return;
-        const v = deWC.get(wc)?.v || this,
-          c = MAC ? i.meta : i.control,
+        const c = MAC ? i.meta : i.control,
           k = i.key.length === 1 ? i.key.toLowerCase() : i.key,
           s = i.shift,
-          l = v.pestanas,
+          l = v.visibles(),
           n = l.indexOf(v.actual);
         const salta = d => v.elige(l[(n + d + l.length) % l.length]);
         let f;
@@ -22,13 +29,13 @@ module.exports = Base =>
         else if (c && !i.alt) {
           f = {
             t: s ? () => v.reabre() : () => v.nueva(),
-            w: s ? () => v.w.close() : () => v.actual && v.cierra(v.actual),
+            w: s ? () => v.w.close() : () => v.cierraActual(),
             n: s ? () => S.privada() : () => new S.Ventana().nueva(),
             l: () => v.enfocaBarra(),
             r: () => v.recarga(s),
             f: () => v.abre('buscar'),
             p: () => v.wc?.print(),
-            s: s ? null : () => v.guardaPagina(),
+            s: s ? () => v.capturar() : () => v.guardaPagina(),
             d: () => v.guardar(),
             0: () => v.zoom(0),
             '+': () => v.zoom(1),
@@ -40,6 +47,7 @@ module.exports = Base =>
           }[k];
           if (!f && s)
             f = {
+              a: () => v.listaPestanas(),
               b: () => v.cambiaBarra(),
               o: () => v.abreInterna('ruster://favoritos/'),
               i: () => v.herramientas(),
@@ -65,7 +73,9 @@ module.exports = Base =>
             ArrowRight: () => v.wc?.navigationHistory.goForward(),
             Home: () => v.ir(INICIO),
             d: () => v.enfocaBarra(),
+            r: () => J.cambia(v),
           }[k];
+        else if (MAC && i.meta && i.alt && i.code === 'KeyR') f = () => J.cambia(v);
         else if (MAC && i.meta && i.alt)
           f = { i: () => v.herramientas(), l: () => v.abreInterna('ruster://descargas/') }[k];
         else if (!i.alt && !i.control && !i.meta)
@@ -75,13 +85,14 @@ module.exports = Base =>
             F12: () => v.herramientas(),
             F6: () => v.enfocaBarra(),
             F3: () => v.abre('buscar'),
+            Escape: s && !MAC && (() => v.abreInterna('ruster://tareas/')),
           }[k];
         // Los de las extensiones, solo si Ruster no usa esa combinación.
         f ||= Z.atajo(v, i);
         if (
           f &&
           !(v.emergente && ['t', 'T'].includes(i.key)) &&
-          !(v.web && (c || i.alt) && ['n', 'l', 'k', 'h', 'j', 'd', 'b', 'o', ',', 'Home'].includes(k))
+          !(v.web && (c || i.alt) && ['n', 'l', 'k', 'h', 'j', 'd', 'a', 'b', 'o', ',', 'Home'].includes(k))
         ) {
           e.preventDefault();
           f();

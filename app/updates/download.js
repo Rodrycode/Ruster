@@ -3,10 +3,12 @@
 const crypto = require('crypto'),
   fs = require('fs'),
   path = require('path'),
-  { pipeline } = require('stream/promises');
+  { pipeline } = require('stream/promises'),
+  { t } = require('../i18n');
 /// Un fallo con lo que hay que decirle al usuario.
 const falla = para => Object.assign(Error(para), { para });
-const QUIETA = 60e3;
+const QUIETA = 60e3,
+  MALO = t('version.noEsElBueno');
 
 /// ¿Quedan `n` bytes libres en el disco de `dir`? El motor de Windows 7 no sabe decirlo: ahí se reserva el sitio y se suelta.
 async function cabe(dir, n) {
@@ -37,10 +39,10 @@ async function vale(f, { tam, sha256 }) {
   }
 }
 /// Una respuesta de la red, por partes, para no tener cientos de megas en memoria. El `fetch` de Windows 7 no sabe darla así.
-const trae = (url, corta) =>
+const trae = (url, corta, ses) =>
   new Promise((si, no) => {
     const { net, session } = require('electron'),
-      q = net.request({ url, session: session.defaultSession, credentials: 'omit' });
+      q = net.request({ url, session: ses || session.defaultSession, credentials: 'omit', cache: 'no-store' });
     corta.addEventListener('abort', () => (q.abort(), no(Error('cortada'))), { once: true });
     q.on('error', no);
     q.on('response', r => {
@@ -51,7 +53,8 @@ const trae = (url, corta) =>
     q.end();
   });
 /// Deja en `destino` el archivo `a`, ya comprobado, o no deja nada. `signal` es para cancelar; `avance` recibe los bytes que van.
-async function baja({ url, destino, a, signal, avance = () => {}, pide = trae, quieta = QUIETA }) {
+/// `malo`: qué se dice si no es el que tenía que ser.
+async function baja({ url, destino, a, signal, avance = () => {}, pide = trae, quieta = QUIETA, malo = MALO }) {
   const parte = destino + '.parte',
     corta = new AbortController(),
     para = () => corta.abort();
@@ -71,7 +74,7 @@ async function baja({ url, destino, a, signal, avance = () => {}, pide = trae, q
         for await (const b of l) {
           vive();
           van += b.length;
-          if (van > a.tam) throw falla('El archivo no es el que publicó Ruster. Se ha borrado.');
+          if (van > a.tam) throw falla(malo);
           avance(van);
           yield b;
         }
@@ -80,13 +83,13 @@ async function baja({ url, destino, a, signal, avance = () => {}, pide = trae, q
       { signal: corta.signal },
     );
     if (van < a.tam) throw Error('ha llegado a medias');
-    if (!(await vale(parte, a))) throw falla('El archivo no es el que publicó Ruster. Se ha borrado.');
+    if (!(await vale(parte, a))) throw falla(malo);
     if (signal?.aborted) throw Error('cancelada');
     fs.renameSync(parte, destino);
   } catch (e) {
     fs.rmSync(parte, { force: true });
-    if (e.code === 'ENOSPC') throw falla('No queda sitio en el disco.');
-    throw e.para ? e : Object.assign(falla('La descarga se ha cortado. Vuelve a intentarlo.'), { cause: e });
+    if (e.code === 'ENOSPC') throw falla(t('version.sinSitio'));
+    throw e.para ? e : Object.assign(falla(t('version.cortada')), { cause: e });
   } finally {
     clearTimeout(reloj);
     signal?.removeEventListener('abort', para);
@@ -104,4 +107,4 @@ function limpia(dir, queda) {
         fs.rmSync(path.join(dir, n), { recursive: true, force: true });
       } catch {}
 }
-module.exports = { baja, cabe, vale, limpia, falla };
+module.exports = { baja, trae, cabe, vale, limpia, falla };

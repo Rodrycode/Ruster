@@ -130,6 +130,8 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
   await panel.locator('.mar input').nth(1).fill('esto no vale');
   await panel.click('.mar .si');
   ok('una búsqueda no vale', await hasta(() => panel.locator('.mar .mal').isVisible()));
+  // El cuadro se pone el cursor un momento después de salir: antes, lo escrito acabaría en la otra casilla.
+  await dor(300);
   await panel.locator('.mar input').nth(0).fill('Mía');
   await panel.locator('.mar input').nth(1).fill('mia.test/a');
   await panel.click('.mar .si');
@@ -184,7 +186,7 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, tam, foto, mira, 
   await tipo('marcador');
   await dor(300);
   await panel.locator('.mar input').nth(0).fill('Dos bis');
-  await panel.locator('.mar select').selectOption({ label: 'Trabajo' });
+  await panel.locator('.mar select').first().selectOption({ label: 'Trabajo' });
   await panel.click('.mar .si');
   ok('editar nombre y carpeta', await hasta(async () => /Trabajo\/Dos bis/.test(await dato())), await dato());
   ok('la barra, solo con la carpeta', await es('Trabajo'), await vista());

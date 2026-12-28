@@ -24,10 +24,14 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 **Privacidad**
 
 - **Escudo** contra anuncios, rastreadores y avisos de cookies. Se puede apagar en cada web y sus listas se actualizan solas una vez al día.
+- **Webs cifradas** siempre que se pueda: una dirección `http` se prueba antes por `https`. Si no puede, se abre igual y la barra dice «No cifrada», o te pregunta antes si lo pides en *Ajustes* > *Seguridad*. Lo de tu red, como el router, no se toca.
 - **Ventanas de incógnito** y **ventanas con Tor**. Si Tor se cae, esas ventanas se quedan sin red: no salen por la conexión normal. En *Ajustes* > *General* se elige cuál sale al abrir Ruster: normal, de incógnito o con Tor.
-- **VPN**: navegar desde otro país, gratis y sin cuenta, por la red Tor, o con una VPN tuya (un archivo de WireGuard o un servidor SOCKS5). Los países salen de diez en diez, y con la estrella se quedan arriba. Se enciende con el botón *VPN* de la barra o en *Ajustes* > *Seguridad*, vale para las ventanas normales y las de incógnito, y se queda puesta hasta que la apagues. Si se cae, esas ventanas se quedan sin red.
+- **VPN**: navegar desde otro país, gratis y sin cuenta, por la red Tor, o con una VPN tuya (un archivo de WireGuard o un servidor SOCKS5). Los países salen de diez en diez, y con la estrella se quedan arriba. Se enciende con el botón *VPN* de la barra o en *Ajustes* > *Seguridad*, vale para las ventanas normales y las de incógnito, y se queda puesta hasta que la apagues. Si se cae, esas ventanas se quedan sin red. Muchas webs no admiten la VPN gratuita: Ruster lo dice y ofrece probar otra salida del mismo país.
 - En las ventanas con Tor: **nueva identidad**, **nuevo circuito**, páginas siempre cifradas y un título que no dice qué web ves. Esconden tu dirección, pero no dan el mismo anonimato que Tor Browser.
+- **Cookies**: se borran las de una sola web, todas, o al cerrar Ruster menos en las que elijas. Se pueden bloquear las de terceros.
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
+- **Enviar un vídeo a la tele** (Chromecast y teles con Google Cast), sin nada de Google en Ruster: menú > *Enviar el vídeo a la tele*, o botón derecho sobre él. Vale con los vídeos que tienen su propia dirección (MP4, WebM, HLS…), no con YouTube ni los protegidos. Aún sin probar con una tele de verdad.
+- **Aparatos USB, HID y puertos serie**: si una web pide uno, eliges cuál, y solo puede usar ese. Se ven y se quitan en *Ajustes* > *Privacidad*. Ni llaves de seguridad ni teclados normales, y con Tor, ninguno. Bluetooth no se admite.
 - **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
 
 **Descargas**
@@ -43,11 +47,22 @@ Baja solo aquello para lo que tengas permiso.
 **Día a día**
 
 - **Inicio por columnas**: historial, más visitado, marcadores y las que tú crees. Las páginas se arrastran de una a otra. Si prefieres algo más simple, hay uno tradicional.
+- **Pestañas fijadas y grupos** con nombre y color, y cada ventana vuelve como estaba.
+- **Dos webs a la vez**: botón derecho en una pestaña, *Ver al lado*. La que usas va en azul, y la barra, el candado y el escudo son siempre los suyos.
+- **Las pestañas que no usas se duermen** a las dos horas: no gastan memoria y al volver siguen donde estaban, con su *Atrás*. Se elige el tiempo, o nunca, en *Ajustes* > *General*, y con el botón derecho en una pestaña se duerme al momento o se excluye su web.
 - Pestañas, marcadores con carpetas, historial con búsqueda y contraseñas cifradas con el llavero del sistema.
+- Propone contraseñas seguras y rellena los formularios con tus datos de contacto.
 - Importa marcadores y contraseñas desde los archivos que exportan otros navegadores.
-- Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia.
-- Guarda páginas como PDF.
+- Buscador a elegir: Google, DuckDuckGo, Brave, Bing o Ecosia. Y los tuyos, con un atajo: `w gato` busca en Wikipedia.
+- **Modo lectura**: solo el artículo y sus imágenes, con letra cómoda. Con el botón que sale en la barra. No se guarda nada.
+- **Lista de lectura**: páginas guardadas para después. Los artículos se leen también sin conexión.
+- **Leer en voz alta** un artículo o lo seleccionado, con las voces del equipo. Las que mandan el texto a internet no se usan. En Linux hacen falta `speech-dispatcher` y `espeak-ng`.
+- Guarda páginas como PDF, o como imagen: lo que se ve, un trozo o la página entera.
+- **Escribir, subrayar, dibujar y firmar en un PDF**, en tu equipo y sin mandarlo a ningún sitio. Se guarda una copia; el original no se cambia. La firma es un dibujo, no una firma digital. En la edición de Windows 7 no está.
+- **Vídeo flotante**: un vídeo en una ventana pequeña, siempre encima, para verlo desde otra pestaña u otro programa. Con su botón de la barra o el botón derecho.
 - **Extensiones de Chrome**, desde la Web Store. Muchas funcionan, no todas.
+- **Perfiles**: trabajo y personal por separado, cada uno con sus cuentas, historial, marcadores, contraseñas, extensiones y ajustes.
+- **Sincronizar** columnas, marcadores y ajustes entre tus equipos, cifrado y sin servidor.
 - Varios iconos para la aplicación, o una imagen tuya.
 - Se actualiza desde dentro: avisa cuando hay una versión nueva y la instala si quieres.
 
@@ -55,7 +70,7 @@ Baja solo aquello para lo que tengas permiso.
 
 - **Aviso de web rota**: si el escudo estropea una web, Ruster lo comprueba y ofrece recargarla sin él.
 - **Spotify y Netflix sin anuncios**. Lee antes [el aviso](#spotify-y-netflix).
-- **Panel de Claude** junto a la página. En Linux, además, Claude puede manejar el navegador si se lo pides, nunca en ventanas privadas.
+- **Panel de Claude** junto a la página. En Linux, además, Claude puede manejar el navegador si se lo pides, nunca en ventanas privadas. No lee el texto escondido de una página, y antes de enviar, pagar o borrar te pregunta Ruster.
 
 <details>
 <summary>Más capturas</summary>
@@ -136,6 +151,7 @@ ruster --incognito              # ventana de incógnito
 ruster --tor                    # ventana con Tor
 ruster --tor https://ejemplo.com
 ruster --app=whatsapp           # WhatsApp Web como aplicación aparte
+ruster --perfil=ID              # con otro perfil; «principal» es el de siempre
 ```
 
 En Linux y Windows, las ventanas de incógnito y con Tor también salen con el botón derecho sobre el icono.
@@ -144,21 +160,29 @@ En Linux y Windows, las ventanas de incógnito y con Tor también salen con el b
 |---|---|---|
 | Pestaña nueva / cerrar pestaña | `Ctrl+T` / `Ctrl+W` | `⌘T` / `⌘W` |
 | Volver a abrir la cerrada | `Ctrl+Mayús+T` | `⇧⌘T` |
+| Buscar entre las pestañas | `Ctrl+Mayús+A` | `⇧⌘A` |
 | Pestaña siguiente / anterior | `Ctrl+Tab` / `Ctrl+Mayús+Tab` | `⌃Tab` / `⌃⇧Tab` |
 | Ventana nueva | `Ctrl+N` | `⌘N` |
 | Ventana de incógnito | `Ctrl+Mayús+N` | `⇧⌘N` |
+| Modo lectura | `Alt+R` | `⌥⌘R` |
+| Capturar la página | `Ctrl+Mayús+S` | `⇧⌘S` |
 | Ventana con Tor | `Alt+Mayús+N` | `⌥⇧N` |
 | Ir a la barra de direcciones | `Ctrl+L` | `⌘L` |
 | Buscar en la página | `Ctrl+F` | `⌘F` |
 | Guardar la página en una columna | `Ctrl+D` | `⌘D` |
 | Historial | `Ctrl+H` | `⌘Y` |
 | Descargas | `Ctrl+J` | `⌥⌘L` |
+| Administrador de tareas | `Mayús+Esc` | |
 | Ajustes | `Ctrl+,` | `⌘,` |
 | Herramientas para desarrolladores | `F12` | `⌥⌘I` |
 
 ### La barra de direcciones
 
-Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hayas buscado antes. Si una empieza igual, se completa sola: *Intro* va a ella y al borrar se quita. La `×` de una fila la borra del historial. Todo sale de tu equipo: mientras escribes no se pregunta nada a ninguna web. En las ventanas privadas no sale nada.
+Al escribir salen las páginas guardadas y visitadas, con su icono, y lo que hayas buscado antes. Si una empieza igual, se completa sola: *Intro* va a ella y al borrar se quita. La `×` de una fila la borra del historial. Todo sale de tu equipo: mientras escribes no se pregunta nada a ninguna web. En las ventanas privadas no sale nada de eso.
+
+También salen las pestañas que ya tienes abiertas, con *Ir a la pestaña*. Las de una ventana privada solo se ven desde ella, y ella solo ve las suyas.
+
+**Buscadores con atajo**: escribe el atajo, un espacio y lo que buscas: `w gato`, en Wikipedia; `y gato`, en YouTube. Se añaden, se cambian y se quitan en *Ajustes* > *Búsqueda y descargas*, y uno de ellos puede ser el principal. En una ventana con Tor también van por Tor; sin atajo, ahí se busca siempre en DuckDuckGo.
 
 ### Los marcadores
 
@@ -206,11 +230,42 @@ Probadas a la vez las 100 más usadas con más de 4 estrellas: 63 van sin un err
 
 **Las de quitar anuncios no se instalan**: de eso se encarga el escudo. Las que solo cortan ventanas emergentes, sí. Tampoco hay extensiones en Windows 7 ni en los móviles.
 
+### Los perfiles
+
+Se crean en *Ajustes* > *Perfiles*. Cada uno tiene su carpeta de datos y su proceso, así que nada de uno llega a otro, y dos abiertos gastan más memoria. Lo que ya tenías es el perfil principal y no se mueve de sitio.
+
+- **Cambiar**: el botón redondo de la barra, con su color y su inicial. Solo sale si hay más de uno. En Linux cada perfil tiene además su entrada en el menú de aplicaciones.
+- **Enlaces de otros programas**: van al último perfil que se usó, o al que elijas. Con el botón derecho en un enlace, *Abrir enlace en otro perfil*.
+- **Ajustes propios**: también la VPN y el proxy. Encenderla en uno no la enciende en los demás.
+- **Borrar** uno se lleva todo lo suyo de este equipo, menos lo descargado.
+- **Claude** habla con un solo perfil: el principal o, con `ruster --mcp --perfil=ID`, ese.
+- Las versiones nuevas, las listas del escudo, Tor, WireGuard y yt-dlp se bajan una vez para todos. Al actualizar se cierran todos y vuelven con sus pestañas.
+
+**Un perfil separa, no protege.** Quien use tu misma cuenta del equipo puede abrirlos todos, y en Linux y Mac comparten la clave del llavero. Para eso están las cuentas del sistema.
+
+### Sincronizar entre equipos
+
+En *Ajustes* > *Sincronizar*. No hay cuentas ni servidor de Ruster: eliges una carpeta que se vea desde todos tus equipos (de la nube, de la red o de un disco) y cada uno deja en ella un archivo cifrado con lo suyo. Ruster no se conecta a ninguna parte para esto; si la carpeta es de la nube, la sube su programa.
+
+1. En el primero, *Elegir carpeta*. Ruster te da una frase de ocho palabras. **Apúntala: si se pierde, no se puede recuperar.**
+2. En los demás, *Unir este equipo a otro*, con la frase y la misma carpeta.
+
+- **Se sincronizan** las columnas, los marcadores y los ajustes de aspecto y de uso. El historial, solo si lo activas.
+- **No salen del equipo** las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni nada de *Acceso privado*, tampoco sus marcadores.
+- Al empezar se guarda una copia: *Volver a como estaba* la recupera.
+- Quitar un equipo no borra lo que ya tenía copiado. Si lo has perdido, cambia también la frase.
+
+Es nuevo y su cifrado aún no lo ha revisado nadie de fuera. El formato está en [docs/sincronizar.md](docs/sincronizar.md).
+
 ### El tema
 
 En *Ajustes* > *Aspecto*: automático (el del sistema), claro u oscuro. Cambia todo Ruster al momento, y las webs que tienen modo oscuro también lo siguen. Las ventanas privadas llevan siempre la barra oscura, para distinguirlas.
 
 Ahí mismo, *Posición de las pestañas*: arriba o a la izquierda, en una columna que se ensancha por su borde y se puede dejar solo con los iconos.
+
+### El idioma
+
+Español o inglés. La primera vez, Ruster coge el primero de los idiomas de tu sistema que tenga, y si no tiene ninguno, el inglés. Se cambia en *Ajustes* > *General* > *Idioma* y vale al reiniciar Ruster: tus pestañas vuelven, las ventanas de incógnito y con Tor no. Las webs te hablan en ese mismo idioma si lo tienen.
 
 ## Privacidad
 
@@ -222,22 +277,39 @@ El historial, las columnas y los ajustes se guardan en tu equipo:
 | Windows | `%APPDATA%\Ruster` |
 | Mac | `~/Library/Application Support/Ruster` |
 
+Los demás perfiles van dentro, en `perfiles/`.
+
 Ahí se apuntan también las webs que solo dejan entrar si Ruster dice que su motor es Electron, para acertar a la primera la próxima vez. Con Tor y de incógnito no se guardan, y se borran con el historial.
 
-Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda.
+También qué webs no se han podido abrir cifradas, durante una semana, para no probarlo cada vez. De incógnito no se guarda, y se borra con el historial.
+
+Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster no las guarda. Para verlas, copiarlas, editarlas o exportarlas, el equipo pregunta antes quién eres, y vale un minuto: en Linux con polkit, en Mac con Touch ID o la clave, y en Windows con Windows Hello. Si el equipo no puede preguntarlo, la página de contraseñas lo dice. El archivo que se exporta no va cifrado.
+
+Los datos de contacto de *Ajustes* > *Tus datos* se cifran igual. Una web no sabe que los hay hasta que eliges una ficha, y recibe solo lo de los campos que se ven. En incógnito hay que pedirlo con el botón derecho, y con Tor no se rellenan.
+
+La lista de lectura guarda en `lecturas/` el texto y las imágenes de cada artículo, sin cifrar, hasta que lo quitas de ella. Al guardarlo se piden sus imágenes a la web, sin cookies. De incógnito, con Tor y de las webs de *Acceso privado* no se guarda.
 
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
 - actualizar las listas del escudo (GitHub, EasyList y Adblock Plus);
+- bajar varias veces al día las listas de webs fraudulentas, y cada media hora las novedades (GitHub y GitLab). Se consultan en tu equipo: no se manda a nadie lo que visitas;
 - preguntar a GitHub si hay una versión nueva de Ruster, sin cookies ni ningún dato tuyo, y bajarla si pulsas *Instalar*. Se apaga en *Ajustes* > *Acerca de*;
+- preguntar a Have I Been Pwned por tus contraseñas, solo si lo enciendes. Se le manda un trozo de la huella, nunca la contraseña ni la web;
 - pedir los iconos de las páginas que guardas a sus propias webs;
 - bajar Widevine, de Google, que hace falta para ver vídeo protegido;
+- bajar los diccionarios del corrector, también de Google, en Linux y Windows;
 - bajar Tor de la web del Tor Project la primera vez que lo usas, comprobando su huella;
 - bajar [wireproxy](https://github.com/whyvl/wireproxy) de GitHub la primera vez que enciendes una VPN de WireGuard, comprobando su huella;
 - con una VPN propia, abrir una conexión con `www.google.com` al encenderla, para saber si funciona;
+- bajar el traductor y sus idiomas del [depósito público de Mozilla](https://github.com/mozilla/translations), en Google Cloud Storage, y su guion de arranque, de GitHub. Solo la primera vez que traduces de cada idioma, comprobando su huella. Lo que traduces no sale del equipo;
+- bajar de [Moonshine](https://github.com/moonshine-ai/moonshine) lo que reconoce la voz, de GitHub y de `download.moonshine.ai`, solo la primera vez que pides subtítulos automáticos en cada idioma, comprobando su huella. Se oye la pestaña, nunca el micrófono, y el sonido no sale del equipo ni se guarda;
 - poner al día yt-dlp cuando bajas vídeos o música;
 - abrir claude.ai, solo si abres el panel de Claude;
 - buscar versiones nuevas de tus extensiones en la Web Store, de Google, una vez al día y solo si tienes alguna.
+
+Con la VPN encendida todo esto va también por ella, menos bajar Tor o wireproxy, que hacen falta para que la haya.
+
+Al enviar un vídeo a la tele, Ruster pregunta en tu red qué aparatos hay, solo en ese momento, y le da al elegido la dirección del vídeo y su título. **La tele se lo baja ella, por la conexión de casa y no por la VPN**: esa web ve tu dirección. Con VPN o proxy se avisa antes, y con Tor no se puede.
 
 En un torrent, los demás participantes ven tu dirección IP.
 
@@ -250,7 +322,13 @@ Ruster quita sus anuncios y deja las promociones de sus propias series. **Las co
 - **Una web se ve mal o no funciona.** Pulsa el escudo, junto a la barra de direcciones, y apágalo en esa web.
 - **YouTube pide «confirmar que no eres un bot».** Depende sobre todo de la conexión y pasa más con perfiles nuevos. También puede afectar a las descargas.
 - **Netflix no se reproduce en Windows o Mac.** Falta la firma VMP de castLabs. Está [por hacer](#por-hacer).
-- **Una web pide una passkey.** En Linux y Mac vale una llave de seguridad USB. Con el móvil y un código QR todavía no se puede (#120): cancela y entra de otra forma.
+- **Una web pide una passkey.** En Linux y Mac puedes guardarla en el equipo, con un PIN que no se puede recuperar: ten otra forma de entrar. También vale una llave de seguridad USB, si no pide PIN. Con el móvil y un código QR todavía no se puede: Ruster ya está preparado, pero falta que su motor lo ofrezca (#120).
+- <a id="un-aparato-no-conecta-en-linux"></a>**Una web no conecta con un aparato en Linux.** Puede que tu usuario no tenga permiso para usarlo. Con un puerto serie, `sudo usermod -aG dialout $USER` y vuelve a entrar en tu sesión. Con uno USB o HID, crea `/etc/udev/rules.d/70-mi-aparato.rules` con las líneas de abajo, cambiando `2341` por los cuatro primeros caracteres que salen junto a su nombre al elegirlo; luego, `sudo udevadm control --reload` y vuelve a enchufarlo:
+
+  ```
+  SUBSYSTEM=="usb", ATTR{idVendor}=="2341", TAG+="uaccess"
+  KERNEL=="hidraw*", ATTRS{idVendor}=="2341", TAG+="uaccess"
+  ```
 - **Linux no guarda las contraseñas.** Instala un llavero, por ejemplo `gnome-keyring`.
 
 ---
@@ -301,6 +379,7 @@ Según lo que vayas a hacer, puede que necesites algo más:
 | `npm run release:key` | Crea la clave con la que se firman las versiones. Una sola vez |
 | `npm run release:sign` | Firma los instaladores del borrador |
 | `npm run update:versions` | Apunta las huellas de las versiones de `versions.json` |
+| `npm run update:models` | Apunta de dónde se bajan los modelos para traducir y para los subtítulos, con su huella |
 
 ## Cómo está hecho
 
@@ -312,11 +391,17 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/windows/` | Ventanas, pestañas, menús, atajos y permisos. `window.js` crea la ventana y suma las demás partes |
 | `app/ui/` | La barra, los menús y los avisos |
 | `app/pages/` | La página de inicio, la de error y las internas: ajustes, historial, marcadores, descargas y contraseñas. `serve.js` las monta, la de inicio está en `home/` (la tradicional, en `home-classic.html`), y cada sección de Ajustes va en su archivo dentro de `settings/` |
+| `app/i18n/` | Los textos de Ruster, un archivo por idioma, y en cuál se abre |
+| `app/reading/` | El modo lectura: sacar el artículo con [Readability](https://github.com/mozilla/readability) y limpiarlo. Su página no tiene acceso a los ajustes |
+| `app/capture/` | La captura de la página entera |
 | `app/shield/` | El escudo, sus listas y el aviso de web rota |
 | `app/downloads/` | Archivos, vídeos, música y torrents. Los torrents van en un proceso aparte |
 | `app/network/` | Tor, proxy y con qué nombre se presenta Ruster ante las webs, y la limpieza de direcciones |
+| `app/pdf/` | [pdf-lib](https://github.com/Hopding/pdf-lib), sin modificar, para meter el texto en la copia de un PDF. Corre dentro del visor, no en Ruster |
 | `app/updates/` | Las versiones nuevas de Ruster |
 | `app/claude/` | El control del navegador desde Claude, por MCP |
+| `app/profiles/` | Los perfiles: cuál se abre, cómo se hablan entre ellos y lo que comparten |
+| `app/sync/` | Sincronizar entre equipos: el cifrado, cómo se junta y qué se lleva |
 | `app/storage/` | Lo que se guarda en el equipo, con las columnas del inicio en `columns.js`, y las listas de webs que vienen de serie |
 | `inject/` | Lo que se mete en cada página |
 | `shield/` | El motor del escudo, en Rust, compilado a WebAssembly |
@@ -339,9 +424,18 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `app/shield/shield.wasm` | `shield/` | `npm run build:shield` | Sí, para que no todos necesiten Rust |
 | `app/shield/resources.json` | uBlock Origin y Brave | `packaging/shield-resources.mjs` | Sí |
 
+### Textos e idiomas
+
+Ningún texto que vea el usuario va escrito en el código: va en `app/i18n/es.json` y `en.json`, con la misma clave en los dos, y se pide con `t('clave', { dato })`. En el HTML, con `data-t="clave"`. Da siempre texto sin más, así que se pone con `textContent`: puede llevar datos de una web.
+
+- Los que cambian con la cantidad llevan `one` y `other`, y se elige con el dato `n`. Fechas, números y orden: `t.fecha`, `t.hora`, `t.momento`, `t.numero` y `t.compara`.
+- Nunca se compara ni se guarda un texto traducido: para eso, un código.
+- `npm run texts` falla si queda un texto escrito en el código, o si a un idioma le falta una clave o un `{dato}`. Lo mismo comprueba `npm test`. Lo que se queda en español a propósito lleva `sin traducir` en un comentario.
+- **Añadir otro idioma:** su archivo en `app/i18n/`, su línea en `IDIOMAS` (`app/i18n/index.js`), dejar su paquete de Chromium en `packaging/linux.sh`, `windows.sh` y `mac.py`, y sus frases en los `.desktop`, `windows.nsi` y `mac.py`.
+
 ### Versiones
 
-Electron, yt-dlp y Deno están fijados con su huella en `versions.json`; Node, en `.nvmrc`; Rust, en `rust-toolchain.toml`; y lo de npm, en `package-lock.json`. Para actualizar algo de `versions.json`, cambia su `version`, ejecuta `npm run update:versions` y revisa el cambio.
+Electron, yt-dlp y Deno están fijados con su huella en `versions.json`; Node, en `.nvmrc`; Rust, en `rust-toolchain.toml`; y lo de npm, en `package-lock.json`. Para actualizar algo de `versions.json`, cambia su `version`, ejecuta `npm run update:versions` y revisa el cambio. Lo que se baja para traducir y para los subtítulos está en `app/language/pieces.json`: se pone al día con `npm run update:models` y se prueba con `node scripts/e2e.mjs light language-real`.
 
 No están fijadas las listas del escudo ni el FFmpeg de Windows y Mac, que se bajan en su última versión: las listas viejas bloquean peor, y el de Windows solo se conserva unos días en su web. Siempre se comprueba la huella o la firma de FFmpeg.
 
@@ -406,9 +500,9 @@ Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo núme
 
 ### Publicar una versión
 
-1. Sube una etiqueta con esa misma versión (`v0.8.3`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+1. Sube una etiqueta con esa misma versión (`v0.9.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
 2. Añade los de móvil a mano.
-3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.8.3` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.9.0` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
 4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
 
 **La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
@@ -433,7 +527,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.8.3 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.9.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 

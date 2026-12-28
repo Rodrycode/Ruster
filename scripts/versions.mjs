@@ -50,5 +50,20 @@ for (const [k, t] of Object.entries({
   const s = await texto(`${GH}/denoland/deno/releases/download/v${v.deno.version}/deno-${t}.zip.sha256sum`);
   v.deno.sha256[k] = /[0-9a-f]{64}/i.exec(s)[0].toLowerCase();
 }
+// La versión es la última de un mes: las demás se borran a los pocos días.
+{
+  const l = await texto(`${GH}/yt-dlp/FFmpeg-Builds/releases/download/${v.ffmpegWindows.version}/checksums.sha256`);
+  for (const [k, t] of Object.entries({ 'win32-x64': 'win64', 'win32-arm64': 'winarm64' })) {
+    const [, sha, archivo] = new RegExp(`^([0-9a-f]{64})\\s+\\*?(ffmpeg-N-\\S+-${t}-gpl-shared\\.zip)$`, 'm').exec(l);
+    v.ffmpegWindows.sha256[k] = { archivo, sha };
+  }
+}
+for (const [k, a] of Object.entries({ 'darwin-arm64': 'arm64', 'darwin-x64': 'amd64' }))
+  for (const n of ['ffmpeg', 'ffprobe']) {
+    const s = await texto(
+      `https://ffmpeg.martin-riedl.de/download/macos/${a}/${v.ffmpegMac[k].version}/${n}.zip.sha256`,
+    );
+    v.ffmpegMac[k].sha256[n] = /[0-9a-f]{64}/i.exec(s)[0].toLowerCase();
+  }
 fs.writeFileSync(path.join(RAIZ, 'versions.json'), JSON.stringify(v, null, 2) + '\n');
 console.log('versions.json al día');

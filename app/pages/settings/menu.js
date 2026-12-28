@@ -1,7 +1,7 @@
 // El menú de Ajustes. Va el último: necesita que las secciones ya estén apuntadas.
 const menu = el(
   'nav',
-  { ariaLabel: 'Secciones de Ajustes' },
+  { ariaLabel: t('ajustes.secciones') },
   SECCIONES.map(s => el('a', { href: '#' + s.id, textContent: s.titulo })),
 );
 document.querySelector('aside a.si').after(menu);

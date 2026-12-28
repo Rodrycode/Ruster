@@ -300,3 +300,25 @@ if (process.platform === 'win32') {
 }
 
 module.exports = { WebContentsView };
+
+// --- borrar por web: aquí solo se puede dirección a dirección ---
+app.whenReady().then(() => {
+  const P = Object.getPrototypeOf(e.session.defaultSession);
+  if (P.clearData) return;
+  const NOMBRES = {
+    cookies: 'cookies',
+    fileSystems: 'filesystem',
+    indexedDB: 'indexdb',
+    localStorage: 'localstorage',
+    serviceWorkers: 'serviceworkers',
+    webSQL: 'websql',
+  };
+  define(P, 'clearData', {
+    async value({ dataTypes = Object.keys(NOMBRES), origins, excludeOrigins } = {}) {
+      const storages = dataTypes.map(t => NOMBRES[t]).filter(Boolean);
+      if (origins) for (const origin of origins) await this.clearStorageData({ origin, storages });
+      // Con webs que se conservan no se puede borrar todo lo demás: las cookies las quita quien llama, una a una.
+      else if (!excludeOrigins) await this.clearStorageData({ storages });
+    },
+  });
+});

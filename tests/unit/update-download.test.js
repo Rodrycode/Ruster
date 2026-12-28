@@ -5,7 +5,7 @@ const { test } = require('node:test'),
   os = require('node:os'),
   path = require('node:path'),
   { Readable } = require('node:stream');
-const B = require('../../app/updates/download.js');
+const B = require('./fake-electron').app('updates/download.js');
 const todo = Buffer.alloc(300000, 7),
   a = { tam: todo.length, sha256: createHash('sha256').update(todo).digest('hex') };
 const sitio = t => {

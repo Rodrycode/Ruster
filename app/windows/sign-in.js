@@ -2,7 +2,8 @@
 // Lo que pregunta Chromium al entrar en una web: usuario y contraseña, certificado digital y certificados que no valen.
 const { app } = require('electron');
 const D = require('../storage/data'),
-  { Ventana, deWC } = require('./window');
+  { Ventana, deWC } = require('./window'),
+  { t } = require('../i18n');
 const clavesProxy = new Map();
 app.on('login', async (e, wc, d, a, sigue) => {
   // La clave del proxy se recuerda hasta cerrar: si no, la pediría cada pestaña. Si la rechaza, se vuelve a preguntar.
@@ -37,7 +38,7 @@ app.on('select-client-certificate', async (e, wc, url, l, sigue) => {
       lista: l.map(c => ({
         nombre: c.subjectName,
         de: c.issuerName,
-        hasta: new Date(c.validExpiry * 1000).toLocaleDateString('es'),
+        hasta: t.fecha(c.validExpiry * 1000),
       })),
     },
     true,

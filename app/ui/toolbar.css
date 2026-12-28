@@ -210,6 +210,14 @@ body:not(.emergente) #semaforo {
   height: 13px;
   stroke-width: 2.3;
 }
+/* Dormidas: apagadas, sin más. Lo dice también su nombre. */
+.p.duerme :is(img, .dib) {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.p.duerme span {
+  color: var(--s);
+}
 .p.lleva {
   opacity: 0.75;
   z-index: 2;
@@ -226,6 +234,75 @@ body:not(.emergente) #semaforo {
 }
 .p.estrecha.si img,
 .p.estrecha.si .dib {
+  display: none;
+}
+/* Fijadas: solo el icono, y con sonido, el altavoz en su esquina. */
+.p[hidden] {
+  display: none;
+}
+.p.fija {
+  flex: 0 0 38px;
+  width: 38px;
+  justify-content: center;
+  padding: 0;
+}
+.p.fija span,
+.p.fija .x {
+  display: none;
+}
+.p.fija .a {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 15px;
+  height: 15px;
+  background: var(--marco);
+}
+.p.fija .a svg {
+  width: 11px;
+  height: 11px;
+}
+/* Los grupos: un rótulo de su color y una raya en sus pestañas. */
+.gr {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  align-self: center;
+  width: auto;
+  max-width: 150px;
+  height: 20px;
+  margin: 0 5px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--gc);
+  color: #1f1f1f;
+  font-size: 12px;
+  font-weight: 600;
+  -webkit-app-region: no-drag;
+}
+.gr:hover {
+  background: var(--gc);
+  filter: brightness(1.08);
+}
+.gr span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gr b:empty,
+.gr.mudo span {
+  display: none;
+}
+.gr.mudo:not(.plegado) {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+.p.en {
+  box-shadow: inset 0 -2px var(--gc);
+}
+.gr + .p::before {
   display: none;
 }
 #nueva {
@@ -246,6 +323,22 @@ body:not(.emergente) #semaforo {
   display: block;
   flex: none;
   white-space: nowrap;
+}
+/* El perfil de esta ventana: su color y su inicial. Con uno solo no sale. */
+#perfil {
+  width: 22px;
+  height: 22px;
+  margin: 0 5px;
+  color: #1f1f1f;
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+}
+#perfil:hover {
+  filter: brightness(1.08);
+}
+#perfil[hidden] {
+  display: none;
 }
 /* Discreto: letras pequeñas en gris y, encendida, en verde. */
 #vpn {
@@ -321,10 +414,41 @@ body:not(.emergente) #semaforo {
 #fav[hidden] {
   display: none;
 }
+#nocif {
+  flex: none;
+  color: #d93025;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#nocif[hidden] {
+  display: none;
+}
+@media (max-width: 560px) {
+  #nocif {
+    display: none;
+  }
+}
 #fav {
   width: 16px;
   height: 16px;
   flex: none;
+}
+#donde {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ac) 16%, transparent);
+  color: var(--ac);
+  font-size: 12px;
+  font-weight: 500;
+}
+#donde[hidden] {
+  display: none;
 }
 #candado path {
   display: none;
@@ -349,14 +473,27 @@ input {
   font-size: 14px;
   user-select: text;
 }
-#estrella {
+#estrella,
+#luego,
+#lectura {
   width: 28px;
   height: 28px;
 }
-#estrella.si {
+#lectura,
+#luego {
+  margin-right: -6px;
+}
+#lectura[hidden],
+#luego[hidden] {
+  display: none;
+}
+#estrella.si,
+#luego.si,
+#lectura.si {
   color: var(--ac);
 }
-#estrella.si path {
+#estrella.si path,
+#luego.si path {
   fill: currentColor;
 }
 #recarga .x,
@@ -665,6 +802,22 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
   white-space: nowrap;
   overflow: hidden;
 }
+/* Solo el icono: más ancho que él, para pulsarlo bien. */
+#favoritos a.solo {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+/* Los que se abren de incógnito o con Tor. */
+#favoritos .m-incognito :is(img, .letra),
+#favoritos .m-tor :is(img, .letra) {
+  border-radius: 4px;
+  outline: 2px solid var(--s);
+  outline-offset: 1px;
+}
+#favoritos .m-tor :is(img, .letra) {
+  outline-color: #9a5fd0;
+}
 #favoritos a:focus-visible,
 #favoritos button:focus-visible {
   outline: 2px solid var(--ac);
@@ -747,17 +900,129 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
   }
 }
 @media (max-width: 480px) {
+  #flotante.hay {
+    display: none;
+  }
   #vpn {
     margin: 0;
     padding: 0 2px;
   }
 }
 @media (max-width: 560px) {
+  #luego,
   #casa,
   #claude,
   #adelante {
     display: none;
   }
+}
+/* Dos webs a la vez. Esto se ve entre las páginas, que van encima: el rótulo de cada una, su marco y el separador. */
+#par {
+  position: fixed;
+  display: flex;
+  background: var(--marco);
+}
+#par[hidden] {
+  display: none;
+}
+.mitad {
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--raya);
+}
+.mitad:first-child {
+  flex: none;
+}
+.mitad.si {
+  background: var(--ac);
+}
+.mitad > button.q {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: 28px;
+  padding: 0 34px 0 10px;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--s);
+  font: inherit;
+  font-size: 12px;
+}
+.mitad.si > button.q {
+  color: var(--barra);
+  font-weight: 600;
+}
+.mitad {
+  position: relative;
+}
+/* Si no cabe se corta por delante: lo que dice de quién es una web es el final. */
+.mitad .sitio {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+}
+.mitad svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.mitad .aviso {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: var(--ac);
+  color: var(--barra);
+  font-weight: 600;
+}
+.mitad .x {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  color: inherit;
+}
+.mitad.si .x {
+  color: var(--barra);
+}
+.mitad :is(.q, .x):focus-visible {
+  outline: 2px solid var(--t);
+  outline-offset: -3px;
+}
+#separa {
+  flex: none;
+  width: 8px;
+  cursor: ew-resize;
+  display: grid;
+  place-items: center;
+}
+#separa::before {
+  content: '';
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--t) 35%, transparent);
+}
+#separa:is(:hover, :active, :focus-visible) {
+  background: color-mix(in srgb, var(--ac) 55%, transparent);
+  outline: 0;
+}
+/* Las dos pestañas de la pareja que se ve. */
+.p.par:not(.si) {
+  background: color-mix(in srgb, var(--barra) 65%, transparent);
+}
+.p.par:not(.si)::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--ac) 60%, transparent);
 }
 #enlace {
   display: none;
@@ -791,6 +1056,17 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
 }
 #medio.si {
   display: block;
+}
+#flotante:not(.hay) {
+  display: none;
+}
+#flotante.si,
+#traduce.si,
+#traduce.va {
+  color: var(--ac);
+}
+#traduce:not(.ofrece, .va, .si) {
+  display: none;
 }
 /* Las pestañas a la izquierda, en una columna. La página se coloca a su lado: el ancho lo dice window.js. */
 #contrae,
@@ -856,6 +1132,34 @@ body.lado:not(.emergente) #semaforo {
 }
 .lado .p::before {
   display: none;
+}
+/* En la columna hay sitio para el título: las fijadas solo pierden la equis. */
+.lado:not(.contraida) .p.fija {
+  justify-content: flex-start;
+  padding: 0 7px 0 12px;
+}
+.lado:not(.contraida) .p.fija span {
+  display: block;
+}
+.lado:not(.contraida) .p.fija .a {
+  position: static;
+  width: 20px;
+  height: 20px;
+  background: none;
+}
+.lado .p.en {
+  box-shadow: inset 3px 0 var(--gc);
+}
+.lado .gr {
+  align-self: flex-start;
+  max-width: calc(100% - 10px);
+  margin: 4px 5px 2px;
+}
+.lado.contraida .gr {
+  align-self: center;
+  max-width: 34px;
+  padding: 0 4px;
+  margin: 4px 0 2px;
 }
 .lado #nueva,
 .lado #contrae {

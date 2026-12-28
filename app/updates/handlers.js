@@ -4,19 +4,28 @@ const { dialog } = require('electron'),
   D = require('../storage/data'),
   G = require('../downloads/downloads'),
   N = require('./updates'),
-  S = require('../windows/shared');
+  S = require('../windows/shared'),
+  { t } = require('../i18n'),
+  { abiertos } = require('../profiles/channel');
 /// «Reiniciar y actualizar». Se pregunta solo si se va a perder algo: lo que se está bajando y las ventanas privadas, que no vuelven.
 async function reinicia(v) {
+  const otros = await abiertos(),
+    varios = k => otros.some(x => x.como[k] > 0);
   const l = [
-    G.bajadas.some(b => b.estado === 'progressing') && 'Se cortarán las descargas en marcha.',
-    [...S.ventanas].some(x => x.privada) && 'Las ventanas de incógnito y de Tor se cerrarán y no se recuperan.',
+    otros.length &&
+      t('version.otrosPerfiles', {
+        n: otros.length,
+        perfiles: otros.map(x => t('columnas.comillas', { nombre: x.nombre })).join(', '),
+      }),
+    (G.bajadas.some(b => b.estado === 'progressing') || varios('bajando')) && t('reiniciar.descargas'),
+    ([...S.ventanas].some(x => x.privada) || varios('privadas')) && t('reiniciar.privadas'),
   ].filter(Boolean);
   if (l.length) {
     const { response } = await dialog.showMessageBox(v.w, {
       type: 'question',
-      message: '¿Reiniciar Ruster ahora?',
+      message: t('reiniciar.pregunta'),
       detail: l.join('\n'),
-      buttons: ['Reiniciar y actualizar', 'Ahora no'],
+      buttons: [t('acerca.reiniciar'), t('comun.ahoraNo')],
       defaultId: 1,
       cancelId: 1,
     });

@@ -7,6 +7,10 @@
   padding: 8px 10px;
   border-radius: 12px;
 }
+/* «nada» es también la clase de las listas vacías, que va centrada. */
+.de.nada {
+  text-align: left;
+}
 .de:hover {
   background: var(--campo);
 }

@@ -10,11 +10,12 @@
       <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" />
       <path d="M12 8.500v4M12 15.800v.1" />
     </svg>
-    <p><span>Perdona, </span>puede que el escudo haya estropeado esta web</p>
-    <button id="si" title="Recargarla sin el escudo y recordarlo para la próxima vez">Recargar</button
-    ><button id="no" title="Cerrar y no volver a avisar en esta web" aria-label="Cerrar">
+    <p><span data-t="webRota.perdona"></span><bdi data-t="webRota.aviso"></bdi></p>
+    <button id="si" data-t-title="webRota.recargarNota" data-t="comun.recargar"></button
+    ><button id="no" data-t-title="webRota.cerrarNota" data-t-aria-label="comun.cerrar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
+    <script src="../i18n/t.js"></script>
     <script src="broken-site-bar.js"></script>
   </body>
 </html>

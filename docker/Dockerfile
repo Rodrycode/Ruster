@@ -3,7 +3,7 @@
 FROM node:22-trixie-slim AS tests
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git unzip zip xz-utils procps python3 ffmpeg openssl \
-      xvfb imagemagick dbus dbus-x11 gnome-keyring xdg-utils fonts-dejavu-core fonts-liberation \
+      xvfb xdotool imagemagick poppler-utils dbus dbus-x11 gnome-keyring xdg-utils fonts-dejavu-core fonts-liberation \
       libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 libatspi2.0-0t64 libuuid1 libsecret-1-0 libgbm1 libasound2t64 \
     && rm -rf /var/lib/apt/lists/*
 ENV RUSTER_IN_DOCKER=1 K=/cache HOME=/home/node

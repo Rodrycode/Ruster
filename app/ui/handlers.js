@@ -1,36 +1,57 @@
 'use strict';
 // Las órdenes de la barra, del panel y del aviso de web rota.
-const { ipcMain } = require('electron');
+const { ipcMain, nativeImage } = require('electron');
 const B = require('../downloads/media-download'),
   D = require('../storage/data'),
   E = require('../shield/shield'),
   F = require('../storage/suggestions'),
+  R = require('../windows/fill'),
+  W = require('../windows/floating-video'),
+  J = require('../reading/reader'),
+  TV = require('../windows/tv'),
+  I = require('../language/translate'),
+  K = require('../storage/clipboard'),
+  Q = require('../storage/clear-data'),
   G = require('../downloads/downloads'),
   N = require('../updates/updates'),
   X = require('../shield/broken-site'),
   Z = require('../extensions/extensions'),
   { INICIO, Ventana, iconoDe, ventanas } = require('../windows/window'),
   { abreCarpeta } = require('../downloads/folders'),
+  { t } = require('../i18n'),
   { avanzada, bajaElegidos } = require('../downloads/media-picker'),
   { reinicia } = require('../updates/handlers'),
+  { dominio } = require('../storage/domain'),
   { ponDefecto } = require('../windows/default-browser');
 /// Pinta las sugerencias y se las da a la barra, para recorrerlas con las flechas. Los iconos, solo los que ya haya:
 /// pedirlos avisaría a esas webs de lo que se está escribiendo. `sigue`: se ha quitado una y hay que volver a la barra.
 function sugiere(v, x, sigue) {
   const t = String(x.t),
     manda = d => v.w.webContents.send('panel', { t, filas: [], completa: '', sigue, ...d });
-  if (v.privada) return manda();
-  const r = F.sugiere(t, !!x.c),
+  const r = F.sugiere(t, !!x.c, {
+      abiertas: v.abiertas().filter(y => !y.actual && y.url !== INICIO && y.url !== 'about:blank'),
+      privada: !!v.privada,
+      tor: v.tor,
+    }),
     lista = r.filas.map(y => (y.tipo === 'web' ? { ...y, icono: iconoDe(y.url) } : y));
   v.escribiendo = x;
   if (lista.length)
-    v.abre('sugerencias', { texto: t.trim(), lista, buscador: D.datos().buscador, x: x.x, w: x.w, i: x.i || 0 });
+    v.abre('sugerencias', {
+      texto: t.trim(),
+      lista,
+      buscador: v.tor ? 'DuckDuckGo' : D.datos().buscador,
+      x: x.x,
+      w: x.w,
+      i: x.i || 0,
+    });
   else v.cierraPanel(['sugerencias']);
   manda({ filas: lista, completa: r.completa });
 }
 ipcMain.on('interfaz', (e, o, x) => {
   const v = [...ventanas].find(v =>
-    [v.w, v.panel, v.banda, v.panelExtension?.cabeza].some(y => y?.webContents === e.sender),
+    [v.w, v.panel, v.banda, v.voz?.vista, v.recorte?.vista, v.panelExtension?.cabeza].some(
+      y => y?.webContents === e.sender,
+    ),
   );
   if (!v || e.senderFrame !== e.sender.mainFrame) return;
   const p = v.pestanas.find(p => p.id === (x?.id ?? x)),
@@ -38,23 +59,23 @@ ipcMain.on('interfaz', (e, o, x) => {
   ({
     lista: () => v.pintaYa(),
     'panel-listo': () => v.muestra(),
+    'par-parte': () => v.parte(x),
+    'par-quita': () => v.separa(v.actual),
     elige: () => v.elige(p),
-    cierra: () => p && v.cierra(p),
+    cierra: () => p && !p.fijada && v.cierra(p),
     nueva: () => v.nueva(),
-    mueve: () => p && v.mueve(p, x.i),
+    mueve: () => p && v.mueve(p, x.i, x.grupo),
+    'grupo-pliega': () => v.pliega(x),
+    'grupo-menu': () => v.menuGrupo(x),
+    'grupo-cambia': () => v.cambiaGrupo(x),
     suelta: () => {
       if (p && v.pestanas.length > 1) v.lleva(p, new Ventana({ privada: v.privada }));
     },
     'menu-casilla': () => v.menuCasilla(e.sender, x),
     columna: () => v.cambiaColumna(x),
     'menu-pestana': () => p && v.menuPestana(p),
-    mudo: () => {
-      if (p?.vista) {
-        p.mudo = !p.mudo;
-        p.vista.webContents.setAudioMuted(p.mudo);
-        v.pinta();
-      }
-    },
+    tele: () => TV.hace(v, x || {}),
+    mudo: () => p && v.silencia(p),
     vpn: () => !v.emergente && v.abreInterna('ruster://ajustes/#seguridad'),
     atras: () => v.atras(),
     adelante: () => v.wc?.navigationHistory.goForward(),
@@ -65,10 +86,20 @@ ipcMain.on('interfaz', (e, o, x) => {
     },
     ir: () => v.ir(String(x)),
     escribe: () => sugiere(v, x),
-    'cierra-sugerencias': () =>
+    'relleno-elige': () => R.elige(v, +x),
+    'relleno-genera': () => v.abierto?.tipo === 'rellenar' && v.abierto.genera?.(x),
+    'relleno-gestiona': () => {
+      const que = v.abierto?.datos.que;
+      v.cierraPanel(['rellenar']);
+      v.abreInterna(que === 'direcciones' ? 'ruster://ajustes/#datos' : 'ruster://claves/');
+    },
+    'cierra-sugerencias': () => {
+      const { escribiendo } = v;
       setTimeout(() => {
-        if (!(Date.now() < v.sigueHasta)) v.cierraPanel(['sugerencias']);
-      }, 150),
+        // Si mientras tanto se ha seguido escribiendo, la lista ya es otra.
+        if (!(Date.now() < v.sigueHasta) && v.escribiendo === escribiendo) v.cierraPanel(['sugerencias']);
+      }, 150);
+    },
     'olvida-sugerencia': () => {
       const f = v.abierto?.tipo === 'sugerencias' && v.abierto.datos.lista[x];
       if (!f?.quitar) return;
@@ -81,8 +112,10 @@ ipcMain.on('interfaz', (e, o, x) => {
     'elige-sugerencia': () => {
       const f = v.abierto?.tipo === 'sugerencias' && v.abierto.datos.lista[x];
       v.cierraPanel();
-      if (f) v.ir(f.va);
+      if (f?.tipo === 'pestana') v.salta(f.id);
+      else if (f) v.ir(f.va);
     },
+    salta: () => v.salta(x),
     escudo: () =>
       v.abierto?.tipo === 'escudo'
         ? v.cierraPanel()
@@ -92,15 +125,35 @@ ipcMain.on('interfaz', (e, o, x) => {
             quitados: v.actual?.quitados || 0,
             delicada: E.delicada(v.actual?.url || ''),
             vale: !!D.origen(v.actual?.url || ''),
+            dominio: dominio(D.huesped(v.actual?.url || '')),
             patrocinados: E.buscador(v.actual?.url || '') ? D.datos().patrocinados === true : null,
             listas: E.estadoListas(),
           }),
+    traducir: () => (v.abierto?.tipo === 'traducir' ? v.cierraPanel() : I.ensena(v)),
+    'traducir-hace': () => I.hace(v, x),
+    'traduccion-sigue': () => I.sigueSeleccion(v),
+    'traduccion-copia': () => {
+      const t = v.abierto?.tipo === 'traduccion' && v.abierto.datos.sale;
+      v.cierraPanel();
+      if (t) K.escribe(t);
+    },
     'cambia-escudo': () => {
       if (v.actual) {
         E.cambiar(v.actual.url, !!v.privada);
         v.cierraPanel();
         v.recarga();
       }
+    },
+    /// Lo de la web que se ve, en la sesión de su ventana: también vale en una privada.
+    'borra-web': async () => {
+      const a = v.actual,
+        u = a && D.origen(a.url);
+      v.cierraPanel();
+      if (!u) return;
+      await a.vista?.webContents.executeJavaScript('sessionStorage.clear()').catch(() => {});
+      await Q.borraWeb(D.huesped(u), v.ses);
+      if (v.actual === a && D.origen(a.url) === u) v.recarga(); // Si mientras tanto se ha ido a otra, no.
+      v.avisa(t('datos.borrados'));
     },
     'cambia-patrocinados': () => {
       const d = D.datos();
@@ -110,6 +163,14 @@ ipcMain.on('interfaz', (e, o, x) => {
       v.recarga();
     },
     descargas: () => (v.abierto?.tipo === 'descargas' ? v.cierraPanel() : G.ensena(v)),
+    /// La imagen la dibuja el panel.
+    'imagen-qr': () => {
+      const i = nativeImage.createFromDataURL(String(x?.png));
+      v.cierraPanel();
+      if (i.isEmpty()) return;
+      if (x.guarda) return v.guardaQR(i.toPNG());
+      K.imagen(i).then(si => v.avisa(si ? t('menu.qrCopiado') : t('captura.noCopiada')));
+    },
     'todas-descargas': () => {
       v.cierraPanel();
       v.abreInterna('ruster://descargas/');
@@ -137,6 +198,15 @@ ipcMain.on('interfaz', (e, o, x) => {
     'rota-no': () => X.deja(v),
     'cierra-lateral': () => v.cierraLateral(),
     bajar: () => (v.abierto?.tipo === 'bajar' ? v.cierraPanel() : v.abre('bajar', { titulo: v.actual?.titulo || '' })),
+    flotante: () => W.cambia(v.actual),
+    lectura: () => J.cambia(v),
+    captura: () => b?.tipo === 'captura' && v.haceCaptura(x),
+    'captura-copia': () => v.copiaCaptura(),
+    'captura-guarda': () => v.guardaCaptura(),
+    recorta: () => e.sender === v.recorte?.vista.webContents && v.recorta(x),
+    luego: () => v.leeLuego(),
+    lecturas: () => v.haceLectura(x || {}),
+    voz: () => e.sender === v.voz?.vista.webContents && v.vozDice(x),
     avanzada: () => {
       avanzada(v);
     },
@@ -150,6 +220,7 @@ ipcMain.on('interfaz', (e, o, x) => {
     'guarda-en': () => v.guardaEn(x),
     claude: () => v.panelClaude(),
     menu: () => v.menuPrincipal(),
+    perfiles: () => v.menuPerfiles(),
     extensiones: () => v.listaExtensiones(x),
     'extension-pulsa': () => v.pulsaExtension(String(x.id), x),
     'extension-menu': () => v.menuExtension(String(x)),
@@ -167,8 +238,9 @@ ipcMain.on('interfaz', (e, o, x) => {
     'abre-resto': () => v.abreResto(x),
     'suelta-marcador': () => v.sueltaEnBarra(x),
     'guarda-marcador': () => v.guardaMarcador(x),
+    'quita-estrella': () => v.quitaEstrella(),
+    'abre-marcador': () => v.abreMarcador(String(x.url), x.aparte ? 'pestana' : 'aqui'),
     'guarda-carpeta': () => v.guardaCarpeta(x),
-    'nueva-en': () => v.porLista(String(x)) || v.nueva(String(x), { delante: false, tras: v.actual }),
     busca: () => {
       if (x.t) v.wc?.findInPage(x.t, { forward: !x.atras, findNext: !x.sigue });
       else {

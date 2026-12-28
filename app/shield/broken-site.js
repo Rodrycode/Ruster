@@ -7,6 +7,7 @@ const { BrowserWindow, session } = require('electron'),
   D = require('../storage/data'),
   E = require('./shield'),
   P = require('../network/proxy'),
+  { t } = require('../i18n'),
   { sincera } = require('../network/honest-sites'),
   { idiomas } = require('../network/languages'),
   V = require('../windows/window'),
@@ -198,7 +199,8 @@ function mira(v, p) {
       .then(async () => {
         const t = hechos.get(k);
         if (fuera() || (t && Date.now() - t < 600e3 && q !== 'insiste')) return;
-        const tam = [Math.max(400, v.zona().width), Math.max(400, v.zona().height)],
+        const z = v.sitioDe(p),
+          tam = [Math.max(400, z.width), Math.max(400, z.height)],
           modo = q === 'muro' || !p.cortados ? 'limpio' : 'sin';
         const sin = await ensaya(url, modo, tam, fuera);
         // Solo cuenta como mirada si el ensayo ha llegado al final: a medias, le toca al siguiente.
@@ -224,7 +226,7 @@ function arregla(v) {
   v.colocaBanda();
   if (E.encendido(p.url)) E.cambiar(p.url, !!v.privada);
   v.recarga(true);
-  v.avisa('El escudo queda apagado en esta web');
+  v.avisa(t('webRota.apagado'));
 }
 /// Cerrado el aviso, no vuelve a salir en esa web. De las privadas solo se recuerda hasta cerrar Ruster.
 function deja(v) {

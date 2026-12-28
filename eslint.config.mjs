@@ -17,7 +17,9 @@ export default [
     ignores: [
       'app/preload.js',
       'app/downloads/webtorrent.js',
+      'app/pdf/pdf-lib.min.js',
       'app/extensions/generated/',
+      'app/reading/readability/',
       '**/node_modules/',
       '**/target/',
       'dist/',
@@ -55,10 +57,15 @@ export default [
   // Lo que corre dentro de una ventana.
   {
     files: [
-      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,download-rows,drawings,field-menu}.js',
+      'app/ui/{broken-site-bar,side-panel-bar,toolbar,panel,qr,voice-bar,capture-area,download-rows,drawings,field-menu,subtitles}.js',
       'app/claude/page-control.js',
+      'app/reading/{extract,marks}.js',
+      'app/pages/reader.js',
     ],
-    languageOptions: { sourceType: 'script', globals: { ...globals.browser, ruster: 'readonly', Filas: 'off' } },
+    languageOptions: {
+      sourceType: 'script',
+      globals: { ...globals.browser, ruster: 'readonly', t: 'readonly', codigoQR: 'readonly', Filas: 'off' },
+    },
     rules: reglas,
   },
   {
@@ -68,15 +75,20 @@ export default [
   { files: ['app/ui/download-rows.js'], rules: { 'no-unused-vars': 'off' } }, // «Filas» se usa desde el panel y desde ruster://descargas/.
   { files: ['app/ui/{drawings,field-menu}.js'], rules: { 'no-unused-vars': 'off' } }, // «Dibujos» y «Casilla», desde la barra y el panel.
   {
-    files: ['tests/e2e/{extension,extension-api}/{background,content,offscreen,popup}.js'],
+    files: ['tests/e2e/{extension,extension-api,extension-limits}/{background,content,offscreen,popup}.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, browser: 'readonly', chrome: 'readonly' } },
   },
   { files: ['app/ui/panel.js'], languageOptions: { globals: { Filas: 'readonly', Dibujos: 'readonly' } } },
   { files: ['app/ui/toolbar.js'], languageOptions: { globals: { Dibujos: 'readonly', Casilla: 'readonly' } } },
+  // Vale para el proceso principal y para las páginas.
+  {
+    files: ['app/i18n/t.js'],
+    languageOptions: { globals: { ...globals.node, document: 'readonly', ruster: 'readonly' } },
+  },
   // Las páginas internas: pages/serve.js las junta, y cada una ve lo de common.js.
   {
     files: ['app/pages/**/*.js'],
-    ignores: ['app/pages/{serve,handlers,home-handlers}.js', 'app/pages/home/'],
+    ignores: ['app/pages/{serve,handlers,home-handlers,extension-handlers,reader}.js', 'app/pages/home/'],
     languageOptions: {
       sourceType: 'script',
       globals: {
@@ -86,6 +98,7 @@ export default [
         di: 'readonly',
         main: 'readonly',
         qui: 'readonly',
+        t: 'readonly',
         T: 'readonly',
         el: 'readonly',
         avisa: 'readonly',
@@ -102,12 +115,13 @@ export default [
         seccion: 'readonly',
         aj: 'readonly',
         int: 'readonly',
+        filaIdioma: 'readonly',
       },
     },
     rules: reglas,
   },
   {
-    files: ['app/pages/common.js', 'app/pages/settings/common.js'],
+    files: ['app/pages/common.js', 'app/pages/settings/{common,language}.js'],
     rules: { 'no-unused-vars': 'off', 'no-redeclare': 'off' },
   },
   // La de inicio, igual, pero con sus propias piezas: cada una usa lo de las otras.
@@ -121,6 +135,7 @@ export default [
           [
             ...[
               'ruster',
+              't',
               'di',
               '$',
               'el',
@@ -157,16 +172,28 @@ export default [
         __YOUTUBE__: 'readonly',
         __MEDIOS__: 'readonly',
         __VISUAL__: 'readonly',
+        __TRADUCIR__: 'readonly',
         __CARTELES__: 'readonly',
         __DISIMULO__: 'readonly',
         __ENLACES__: 'readonly',
         __PASSKEYS__: 'readonly',
+        __FLOTANTE__: 'readonly',
+        __PDF__: 'readonly',
+        __FRAUDE__: 'readonly',
+        __DIRECCIONES__: 'readonly',
+        direcciones: 'readonly',
+        __ESCRITO__: 'readonly',
         __PARAMETROS__: 'readonly',
         __LIMPIADOR__: 'readonly',
         limpiador: 'readonly',
         __REBOTES__: 'readonly',
       },
     },
+    rules: reglas,
+  },
+  {
+    files: ['app/ui/subtitles-audio.js'],
+    languageOptions: { sourceType: 'script', globals: globals.audioWorklet },
     rules: reglas,
   },
   // Lo que unas piezas toman de otras.
@@ -177,5 +204,30 @@ export default [
     rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^descuelga$', caughtErrors: 'none' }] },
   },
   { files: ['inject/unnoticed.js'], languageOptions: { globals: { sin: 'readonly' } } },
-  { files: ['inject/passkeys.js'], languageOptions: { globals: { pide: 'readonly', fin: 'readonly' } } },
+  { files: ['inject/scam.js'], languageOptions: { globals: { ipcRenderer: 'readonly', mundo: 'readonly' } } },
+  {
+    files: ['inject/passkeys.js'],
+    languageOptions: { globals: { pide: 'readonly', fin: 'readonly', movil: 'readonly', aqui: 'readonly' } },
+  },
+  {
+    files: ['inject/address-fields.js'],
+    rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^CAMPOS$', caughtErrors: 'none' }] },
+  },
+  {
+    files: ['inject/addresses.js'],
+    languageOptions: {
+      globals: {
+        ...Object.fromEntries(
+          ['CAMPOS', 'ipcRenderer', 'claveDe', 'seVe', 'pon', 'ancla', 'espera'].map(n => [n, 'readonly']),
+        ),
+        direcciones: 'off',
+      },
+    },
+    rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^direcciones$', caughtErrors: 'none' }] },
+  },
+  { files: ['inject/pdf.js'], languageOptions: { globals: { chrome: 'readonly' } } },
+  {
+    files: ['inject/floating.js', 'inject/translate.js', 'inject/typing.js'],
+    languageOptions: { globals: { ipcRenderer: 'readonly' } },
+  },
 ];

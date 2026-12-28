@@ -219,14 +219,36 @@ const ua = navigator.userAgent,
           : /Linux|X11/.test(ua)
             ? 'linux'
             : '';
-const filas = suyo
-    ? $$(`.lista li[data-s^="${suyo}"]`).filter(l => suyo !== 'windows' || l.dataset.s === 'windows')
-    : [],
-  boton = document.querySelector('.bajar-ya .boton');
-for (const l of filas) l.classList.add('tuyo');
-if (boton?.dataset.hay && filas.length) {
-  const uno = filas.length === 1 ? filas[0].querySelector('a') : null;
+function destaca() {
+  const filas = suyo
+      ? $$(`.lista li[data-s^="${suyo}"]`).filter(l => suyo !== 'windows' || l.dataset.s === 'windows')
+      : [],
+    boton = document.querySelector('.bajar-ya .boton');
+  for (const l of filas) l.classList.add('tuyo');
+  if (!boton?.dataset.hay || !filas.length) return;
   boton.textContent =
     'Descargar para ' + { windows: 'Windows', windows7: 'Windows 7', mac: 'Mac', linux: 'Linux' }[suyo];
-  if (uno) boton.href = uno.href;
+  if (filas.length === 1) boton.href = filas[0].querySelector('a').href;
 }
+destaca();
+
+// Al volver a una pestaña de hace días, el navegador enseña la copia que guardó, con la versión de entonces. Se mira en esta misma web
+// si hay otra más nueva y se cambian la versión y las descargas, sin recargar.
+let mirado = 0;
+async function alDia() {
+  if (document.hidden || Date.now() - mirado < 6e4) return;
+  mirado = Date.now();
+  try {
+    const r = await fetch(location.pathname, { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = new DOMParser().parseFromString(await r.text(), 'text/html'),
+      version = x => x.querySelector('.version a')?.href,
+      partes = ['.bajar-ya', '.version', '.lista'].map(q => [document.querySelector(q), d.querySelector(q)]);
+    if (version(d) === version(document) || partes.some(([a, b]) => !a || !b)) return;
+    for (const [a, b] of partes) a.replaceWith(b);
+    destaca();
+  } catch {}
+}
+alDia();
+document.addEventListener('visibilitychange', alDia);
+addEventListener('pageshow', e => e.persisted && alDia());

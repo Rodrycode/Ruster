@@ -19,8 +19,26 @@ const PIEZAS = [
   [/^https?:\/\/imasdk\.googleapis\.com\/js\/sdkloader\/ima3(_debug)?\.js(\?|$)/i, 'google-ima.js'],
   [/^https?:\/\/c\.amazon-adsystem\.com\/aax2\/apstag\.js(\?|$)/i, 'amazon_apstag.js'],
 ];
+/// Las que ninguna lista trae. La web mira si existe su nombre y, si no, tapa la página pidiendo que se quite el bloqueador.
+/// Las tres contestan lo mismo: aquí estoy y no hay anuncios.
+const PROPIAS = [
+  [
+    /^https?:\/\/[^/]+\.servedby-buysellads\.com\/monetization(\.\w+)?\.js(\?|$)/i,
+    'window._bsa ||= { init() {}, reload() {} };',
+  ],
+  [
+    /^https?:\/\/cdn\.carbonads\.com\/carbon\.js(\?|$)/i,
+    'window._carbonads ||= { init() {}, refresh() {}, reload() {} };',
+  ],
+  [
+    /^https?:\/\/media\.ethicalads\.io\/.*\/ethicalads(\.min)?\.js(\?|$)/i,
+    'window.ethicalads ||= { wait: Promise.resolve([]), load() {}, load_placements() {}, reload() {} };',
+  ],
+];
 let recursos;
 const piezaDe = url => {
+  const [, propia] = PROPIAS.find(([r]) => r.test(url)) || [];
+  if (propia) return VACIO + Buffer.from(propia).toString('base64');
   const [, n] = PIEZAS.find(([r]) => r.test(url)) || [];
   if (!n) return '';
   recursos ||= new Map(

@@ -61,13 +61,20 @@ async function traeIconos(ya) {
   if (Object.keys(guardados).some(h => D.reservada('https://' + h))) guardaIconos();
   todas();
   const s = session.defaultSession;
+  const deTor = C.deTor();
   const cola = [
     ...new Set(
       C.guardadas()
         .map(f => D.origen(f.url))
         .filter(Boolean),
     ),
-  ].filter(o => !iconoDe(o) && !pidiendo.has(o) && (ya || Date.now() - (guardados[D.huesped(o)]?.t || 0) > 864e5));
+  ].filter(
+    o =>
+      !deTor.has(o) &&
+      !iconoDe(o) &&
+      !pidiendo.has(o) &&
+      (ya || Date.now() - (guardados[D.huesped(o)]?.t || 0) > 864e5),
+  );
   cola.forEach(o => pidiendo.add(o));
   await Promise.all(
     Array.from({ length: 6 }, async () => {

@@ -1,6 +1,4 @@
 // La versión, y las nuevas que haya.
-const cuando = t =>
-  new Date(t).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 /// Lo que hay que saber de las versiones nuevas. Se repinta cada vez que cambia algo.
 const versiones = el('section');
 /// Bajarla, ver cómo va y reiniciar. Si aquí no se puede instalar sola, su página.
@@ -8,34 +6,36 @@ const megas = b => Math.round(b / 1e6);
 function instalar(v, n) {
   if (!v.dentro)
     return fila(
-      txt('Descargar el instalador', 'Se abre su página. Al acabar, ábrelo con Ruster cerrado', 1),
-      bot('Descargar', () => di('version-pagina')),
+      txt(t('acerca.descargarInstalador'), t('acerca.descargarNota'), 1),
+      bot(t('comun.descargar'), () => di('version-pagina')),
     );
   if (v.paso === 'bajando')
     return fila(
       el(
         'div',
         {},
-        el('p', { textContent: v.de ? `Bajando: ${megas(v.va)} de ${megas(v.de)} MB` : 'Preparando la descarga…' }),
-        el('progress', { ariaLabel: 'Descarga', ...(v.de ? { max: v.de, value: v.va } : {}) }),
+        el('p', {
+          textContent: v.de ? t('acerca.bajando', { va: megas(v.va), de: megas(v.de) }) : t('acerca.preparando'),
+        }),
+        el('progress', { ariaLabel: t('acerca.descarga'), ...(v.de ? { max: v.de, value: v.va } : {}) }),
       ),
-      bot('Cancelar', () => di('version-cancela')),
+      bot(t('comun.cancelar'), () => di('version-cancela')),
     );
-  if (v.paso === 'instalando') return fila(txt('Instalando…', 'Ruster se cerrará y se volverá a abrir solo', 1));
+  if (v.paso === 'instalando') return fila(txt(t('acerca.instalando'), t('acerca.instalandoNota'), 1));
   if (v.paso === 'lista')
     return fila(
-      txt(`Ruster ${n.version} está lista`, 'Se cerrará y se volverá a abrir con tus pestañas', 1),
-      bot('Reiniciar y actualizar', () => di('version-reinicia')),
+      txt(t('acerca.lista', { version: n.version }), t('acerca.listaNota'), 1),
+      bot(t('acerca.reiniciar'), () => di('version-reinicia')),
     );
   return fila(
-    txt('Instalar', 'Se baja y se comprueba. Antes de reiniciar te pregunta', 1),
-    bot(v.fallo ? 'Reintentar' : 'Instalar', () => di('version-instala')),
+    txt(t('acerca.instalar'), t('acerca.instalarNota'), 1),
+    bot(v.fallo ? t('descargas.reintentar') : t('acerca.instalar'), () => di('version-instala')),
   );
 }
 let solas; // El interruptor, que va siempre al final.
 function pintaVersiones(v) {
   const n = v.nueva,
-    dia = n?.fecha && new Date(n.fecha).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+    dia = n?.fecha && t.fecha(n.fecha, { day: 'numeric', month: 'long', year: 'numeric' });
   versiones.replaceChildren(
     fila(
       el(
@@ -44,21 +44,22 @@ function pintaVersiones(v) {
         el('p', {
           className: 'largo',
           textContent: v.buscando
-            ? 'Buscando…'
+            ? t('acerca.buscando')
             : n
-              ? `Hay una versión nueva: Ruster ${n.version}`
+              ? t('acerca.hayNueva', { version: n.version })
               : v.mirado
-                ? 'Tienes la última versión'
-                : 'Versiones nuevas',
+                ? t('acerca.tienesLaUltima')
+                : t('acerca.nuevas'),
         }),
         el('small', {
           className: 'largo',
-          textContent: v.mal || (v.mirado ? `Última comprobación: ${cuando(v.mirado)}` : 'Todavía no se ha mirado'),
+          textContent:
+            v.mal || (v.mirado ? t('acerca.ultimaVez', { cuando: t.momento(v.mirado) }) : t('acerca.sinMirar')),
         }),
       ),
       el('button', {
         className: 'b',
-        textContent: 'Buscar actualizaciones',
+        textContent: t('acerca.buscar'),
         disabled: v.buscando,
         onclick: () => di('version-busca'),
       }),
@@ -68,8 +69,8 @@ function pintaVersiones(v) {
           v.fallo && fila(el('div', { role: 'alert' }, el('p', { className: 'largo', textContent: v.fallo }))),
           instalar(v, n),
           fila(
-            txt(`Novedades de la ${n.version}`, dia && `Publicada el ${dia}`),
-            v.dentro && bot('Ver en GitHub', () => di('version-pagina')),
+            txt(t('acerca.novedades', { version: n.version }), dia && t('acerca.publicada', { dia })),
+            v.dentro && bot(t('acerca.verEnGitHub'), () => di('version-pagina')),
           ),
           n.notas && fila(el('div', { className: 'notas', tabIndex: 0, textContent: n.notas })),
         ].filter(Boolean)
@@ -80,27 +81,12 @@ function pintaVersiones(v) {
 ruster.oye(d => {
   if (d.versiones) pintaVersiones(d.versiones);
 });
-seccion('acerca', 'Acerca de', d => {
-  solas = int(
-    d,
-    'versionesSolas',
-    'Buscar actualizaciones automáticamente',
-    'Al abrir Ruster y una vez al día. Se pregunta a GitHub, sin mandar nada tuyo',
-  );
+seccion('acerca', t('acerca.titulo'), d => {
+  solas = int(d, 'versionesSolas', t('acerca.solas'), t('acerca.solasNota'));
   pintaVersiones(d.versiones);
   return [
-    el(
-      'section',
-      {},
-      fila(
-        txt(
-          `Ruster ${d.version}`,
-          `Motor Chromium ${d.chromium}. Escudo con el motor de Brave (adblock-rust) y las listas de EasyList, uBlock Origin y Brave.`,
-          1,
-        ),
-      ),
-    ),
-    el('h2', { textContent: 'Actualizaciones' }),
+    el('section', {}, fila(txt(`Ruster ${d.version}`, t('acerca.motor', { version: d.chromium }), 1))),
+    el('h2', { textContent: t('acerca.actualizaciones') }),
     versiones,
   ];
 });

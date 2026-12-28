@@ -1,6 +1,6 @@
 // Las listas del escudo, qué más quita y en qué webs se ha cambiado a mano.
-seccion('escudo', 'Escudo', d => {
-  const esc = [...d.sinEscudo.map(o => [o, 'Apagado']), ...d.conEscudo.map(o => [o, 'Encendido'])];
+seccion('escudo', t('escudo.titulo'), d => {
+  const esc = [...d.sinEscudo.map(o => [o, t('escudo.apagado')]), ...d.conEscudo.map(o => [o, t('escudo.encendido')])];
   return [
     d.listas &&
       el(
@@ -8,48 +8,36 @@ seccion('escudo', 'Escudo', d => {
         {},
         fila(
           txt(
-            'Listas de bloqueo',
+            t('escudo.listas'),
             d.listas.mirado
-              ? `${d.listas.cuantas} listas${d.listas.deBrave ? ', las mismas que Brave trae de serie' : ''}. Revisadas el ${new Date(d.listas.mirado).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`
-              : 'Las que venían con Ruster',
+              ? t(d.listas.deBrave ? 'escudo.listasDeBrave' : 'escudo.listasRevisadas', {
+                  n: d.listas.cuantas,
+                  cuando: t.momento(d.listas.mirado),
+                })
+              : t('escudo.lasDeSerie'),
             1,
           ),
-          bot('Actualizar ahora', async e => {
+          bot(t('escudo.actualizarAhora'), async e => {
             e.target.disabled = true;
-            e.target.textContent = 'Actualizando…';
+            e.target.textContent = t('escudo.actualizando');
             avisa(await di('listas-ya'));
             ver();
           }),
         ),
-        int(d, 'listasSolas', 'Actualizarlas solas', 'Una vez al día, cuando no estés usando el navegador'),
-        int(
-          d,
-          'sinCookies',
-          'Quitar los avisos de cookies',
-          'Como en Brave. Si una web se queda bloqueada, apaga el escudo en ella',
-        ),
-        int(
-          d,
-          'sinAnunciosMedios',
-          'Spotify y Netflix sin anuncios',
-          'Quita solo sus anuncios. Spotify lo prohíbe en sus condiciones y puede cerrar una cuenta gratuita por ello. Vale al recargar la página',
-        ),
-        int(
-          d,
-          'patrocinados',
-          'Mostrar los resultados patrocinados',
-          'Los anuncios de Google, Bing, DuckDuckGo y los demás buscadores. Apagado, se quitan',
-        ),
+        int(d, 'listasSolas', t('escudo.solas'), t('escudo.solasNota')),
+        int(d, 'sinCookies', t('escudo.cookies'), t('escudo.cookiesNota')),
+        int(d, 'sinAnunciosMedios', t('escudo.medios'), t('escudo.mediosNota')),
+        int(d, 'patrocinados', t('escudo.patrocinados'), t('escudo.patrocinadosNota')),
       ),
     esc.length > 0 && [
-      el('h2', { textContent: 'Escudo cambiado a mano' }),
+      el('h2', { textContent: t('escudo.aMano') }),
       el(
         'section',
         {},
-        esc.map(([o, t]) =>
+        esc.map(([o, como]) =>
           fila(
-            txt(o.replace(/^https?:\/\//, ''), t),
-            quita('Quitar', async () => {
+            txt(o.replace(/^https?:\/\//, ''), como),
+            quita(t('comun.quitar'), async () => {
               await di('escudo-quita', o);
               ver();
             }),

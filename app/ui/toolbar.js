@@ -24,10 +24,13 @@ const altavoz = m => {
 };
 document.body.classList.add(...location.hash.slice(1).split(',').filter(Boolean));
 for (const b of document.querySelectorAll('[data-o]')) b.onclick = () => di(b.dataset.o);
+// Va dentro de la casilla: si se quedara con el foco, parecería que se está escribiendo.
+for (const k of ['lectura', 'luego']) $(k).onmousedown = v => v.preventDefault();
 $('nueva').onclick = () => di('nueva');
 $('menu').onclick = () => di('menu');
 const u = $('u'),
-  fichas = new Map();
+  fichas = new Map(),
+  rotulos = new Map();
 let e = {},
   tocada = false,
   lista = [],
@@ -48,12 +51,32 @@ ruster.oye('estado', d => {
       f.remove();
       fichas.delete(i);
     }
-  d.pestanas.forEach((p, i) => {
+  for (const [i, r] of rotulos)
+    if (!d.grupos.some(g => g.id === i)) {
+      r.remove();
+      rotulos.delete(i);
+    }
+  // Delante de la primera de cada grupo va su rótulo.
+  const orden = [];
+  let previo = null;
+  for (const p of d.pestanas) {
+    const g = d.grupos.find(x => x.id === p.grupo);
+    if (g && g.id !== previo) {
+      if (!rotulos.has(g.id)) rotulos.set(g.id, rotulo(g.id));
+      rotulos.get(g.id).pinta(g, d.pestanas.filter(x => x.grupo === g.id).length);
+      orden.push(rotulos.get(g.id));
+    }
+    previo = g?.id;
     let f = fichas.get(p.id);
     if (!f) fichas.set(p.id, (f = ficha(p.id)));
-    f.pinta(p, p.id === d.actual);
-    if (!arrastre && $('pestanas').children[i] !== f) $('pestanas').insertBefore(f, $('pestanas').children[i] || null);
-  });
+    f.pinta(p, p.id === d.actual, g);
+    orden.push(f);
+  }
+  if (!arrastre)
+    orden.forEach((f, i) => {
+      const h = $('pestanas').children[i];
+      if (h !== f) $('pestanas').insertBefore(f, h || null);
+    });
   estrecha();
   if (!tocada && u.value !== d.url) {
     u.value = d.url;
@@ -62,69 +85,86 @@ ruster.oye('estado', d => {
   emblema();
   $('titulo').textContent = d.web || '';
   $('medio').classList.toggle('si', !!d.bajar);
+  $('flotante').classList.toggle('hay', !!d.flotante);
+  $('flotante').classList.toggle('si', d.flotante === 'flota');
+  $('flotante').title = d.flotante === 'flota' ? t('barra.devolverVideo') : t('menu.videoFlotante');
+  $('lectura').hidden = !d.lectura;
+  $('lectura').classList.toggle('si', d.lectura === 'dentro');
+  $('lectura').title = d.lectura === 'dentro' ? t('lectura.volverPagina') : t('lectura.titulo');
+  $('traduce').className = d.traducir;
+  $('traduce').title = { va: t('traducir.traduciendo'), si: t('barra.traducida') }[d.traducir] || t('barra.traducir');
   $('atras').disabled = !d.atras;
   $('adelante').disabled = !d.adelante;
   $('recarga').classList.toggle('para', !!d.cargando);
-  $('recarga').title = d.cargando ? 'Parar' : 'Recargar';
+  $('recarga').title = d.cargando ? t('tele.parar') : t('comun.recargar');
+  $('perfil').hidden = !d.perfil;
+  if (d.perfil) {
+    $('perfil').textContent = d.perfil.letra;
+    $('perfil').style.background = d.perfil.color;
+    $('perfil').title = t('barra.perfil', { nombre: d.perfil.nombre });
+  }
   c.toggle('vpn', !!d.vpn);
   vpn(d);
   if (d.tor !== null)
     $('privada').textContent =
       d.tor === 'listo'
-        ? 'Tor conectado' + (d.torPais ? ': ' + d.torPais : '')
+        ? d.torPais
+          ? t('barra.torPais', { pais: d.torPais })
+          : t('barra.torSi')
         : d.tor === 'mal' || !d.tor
-          ? 'Tor sin conexión'
+          ? t('barra.torNo')
           : d.tor === 'bajando'
-            ? 'Preparando Tor…'
-            : 'Conectando con Tor… ' + d.tor;
+            ? t('barra.torPreparando')
+            : t('barra.torVa', { cuanto: d.tor });
   else
-    $('privada').textContent = [c.contains('privada') && 'Privada', d.vpn && comoVa(d.vpn)].filter(Boolean).join(' · ');
+    $('privada').textContent = [c.contains('privada') && t('barra.privada'), d.vpn && comoVa(d.vpn)]
+      .filter(Boolean)
+      .join(' · ');
   $('escudo').classList.toggle('si', d.escudo);
   $('n').textContent = d.escudo && d.quitados ? (d.quitados > 999 ? '999+' : d.quitados) : '';
   escudo(d);
+  $('luego').hidden = !d.luego;
+  $('luego').classList.toggle('si', d.luego === 'si');
+  $('luego').title = d.luego === 'si' ? t('barra.enLista') : t('menu.guardarLuego');
   $('estrella').classList.toggle('si', d.favorita);
-  $('estrella').title = d.favorita ? 'Guardada: cambiar dónde' : 'Guardar esta página';
+  $('estrella').title = d.favorita ? t('barra.guardada') : t('lecturas.guardar');
   $('estrella').style.visibility = d.interna || !d.url ? 'hidden' : '';
   $('claude').classList.toggle('si', d.claude);
   pintaExtensiones(d.extensiones);
   avance(d.avance);
   $('ya').textContent = d.hecho > 9 ? '9+' : d.hecho || '';
   $('bajar').classList.toggle('hecho', d.hecho > 0);
-  if (d.hecho && !(d.avance >= 0))
-    $('bajar').title = d.hecho === 1 ? 'Descarga terminada' : `${d.hecho} descargas terminadas`;
+  if (d.hecho && !(d.avance >= 0)) $('bajar').title = t('barra.terminadas', { n: d.hecho });
   $('favoritos').classList.toggle('si', !!d.barra);
   if (d.barra) pintaBarra(d.barra);
+  pareja(d.par);
 });
 /// «VPN» está siempre: gris si está apagada y verde al navegar desde otro país. Lleva a donde se elige.
 /// El país sale al pasar el ratón y a la derecha de las pestañas.
 const comoVa = ({ pais, estado }) =>
   estado === 'listo'
-    ? 'VPN: ' + pais
+    ? t('barra.vpnPais', { pais })
     : estado === 'mal'
-      ? 'VPN sin conexión: ' + pais
-      : `Conectando la VPN: ${pais}… ` + (/%/.test(estado) ? estado : '');
+      ? t('barra.vpnNo', { pais })
+      : t('barra.vpnVa', { pais, cuanto: /%/.test(estado) ? estado : '' });
 function vpn({ vpn: x, tor }) {
   const b = $('vpn'),
     k = !x ? '' : x.estado === 'listo' ? 'si' : x.estado === 'mal' ? 'mal' : 'va';
   b.className = k;
   b.title = {
-    '':
-      tor === null
-        ? 'VPN apagada. Pulsa para navegar desde otro país'
-        : 'Esta ventana ya sale por Tor. Pulsa para elegir país',
-    si: x?.propia
-      ? `VPN encendida: ${x.pais}. Pulsa para cambiarla o apagarla`
-      : `VPN encendida: navegas desde ${x?.pais}, por la red Tor. Pulsa para cambiarlo o apagarla`,
-    mal: `La VPN no conecta con ${x?.pais}. No sale nada por tu conexión: pulsa para elegir otro país o apagarla`,
+    '': tor === null ? t('barra.vpnApagada') : t('barra.vpnYaTor'),
+    si: x?.propia ? t('barra.vpnPropia', { nombre: x.pais }) : t('barra.vpnSi', { pais: x?.pais }),
+    mal: t('barra.vpnMal', { pais: x?.pais }),
     va: x && comoVa(x).trim(),
   }[k];
 }
+const COMO = { incognito: t('barraMarcadores.deIncognito'), tor: t('barraMarcadores.conTor') };
 /// La barra de marcadores: las carpetas, los sueltos y, si no caben todos, un botón con los demás.
 const bar = $('favoritos'),
   resto = el('button', {
     id: 'resto',
-    title: 'Los demás marcadores',
-    ariaLabel: 'Los demás marcadores',
+    title: t('barra.losDemas'),
+    ariaLabel: t('barra.losDemas'),
     textContent: '»',
   });
 let barraVista = '';
@@ -164,20 +204,23 @@ function pintaBarra(d) {
       const a = cosa(
         el(
           'a',
-          { title: x.titulo + '\n' + x.url, tabIndex: 0 },
+          { title: [x.titulo, x.url, COMO[x.modo]].filter(Boolean).join('\n'), tabIndex: 0 },
           x.icono ? el('img', { src: x.icono, alt: '', draggable: false }) : letra(x),
-          el('span', { textContent: x.titulo }),
+          x.soloIcono ? '' : el('span', { textContent: x.titulo }),
         ),
         () => di('menu-favorito', x.url),
       );
+      if (x.soloIcono) a.classList.add('solo');
+      if (x.modo) a.classList.add('m-' + x.modo);
+      a.setAttribute('aria-label', x.titulo + (x.modo ? `. ${COMO[x.modo]}` : ''));
       a.setAttribute('role', 'link');
       a.url = x.url;
-      a.onclick = v => di(v.ctrlKey || v.metaKey ? 'nueva-en' : 'ir', x.url);
+      a.onclick = v => di('abre-marcador', { url: x.url, aparte: v.ctrlKey || v.metaKey });
       a.onkeydown = v => {
         if (v.key === 'Enter') a.onclick(v);
       };
       a.onauxclick = v => {
-        if (v.button === 1) di('nueva-en', x.url);
+        if (v.button === 1) di('abre-marcador', { url: x.url, aparte: true });
       };
       a.ondragstart = v => {
         v.dataTransfer.setData('text/uri-list', x.url);
@@ -244,7 +287,7 @@ bar.addEventListener('drop', v => {
   if (mueve || url) di('suelta-marcador', { mueve, url, titulo, antes, carpeta });
 });
 /// Las extensiones fijadas y la pieza de puzle, que abre la lista de todas. Sin ninguna, no hay nada.
-const PIEZA = el('button', { id: 'puzle', title: 'Extensiones' }, Dibujos.svg('extensiones'));
+const PIEZA = el('button', { id: 'puzle', title: t('paginas.extensiones') }, Dibujos.svg('extensiones'));
 let extsVistas = '';
 const sitio = e => {
   const r = e.getBoundingClientRect();
@@ -321,7 +364,7 @@ function columna(d) {
   if (d?.ancho && !estira) document.body.style.setProperty('--col', d.ancho + 'px');
   c.toggle('contraida', !!d?.contraida);
   $('contrae').hidden = !d || !!d.sola;
-  $('contrae').title = d?.contraida ? 'Ensanchar las pestañas' : 'Contraer las pestañas';
+  $('contrae').title = d?.contraida ? t('barra.ensanchar') : t('barra.contraer');
   if (cambia || antes?.contraida !== d?.contraida) setTimeout(aLaVista);
 }
 $('contrae').onclick = () => di('columna', { contrae: true });
@@ -346,16 +389,114 @@ $('borde').onpointerup = $('borde').onpointercancel = () => {
   estira = null;
   di('columna', { ancho, fin: true });
 };
+/// Dos webs a la vez: de quién es cada mitad, cuál es la activa y por dónde se separan.
+let par = null,
+  separando = null;
+const mitades = [...document.querySelectorAll('.mitad')].map(m => {
+  const av = Dibujos.svg('error'),
+    n = el('bdi'),
+    pide = el('span', { className: 'aviso', textContent: t('barra.pregunta') }),
+    q = el('button', { className: 'q' }, av, el('span', { className: 'sitio' }, n), pide),
+    x = el('button', { className: 'x', title: t('barra.dejarPar'), ariaLabel: t('barra.dejarPar') }, equis());
+  let id;
+  q.onclick = () => di('elige', id);
+  x.onclick = () => di('par-quita');
+  n.dir = 'ltr';
+  m.append(q, x);
+  return d => {
+    ({ id } = d);
+    m.classList.toggle('si', d.activa);
+    av.style.display = d.insegura ? '' : 'none';
+    pide.hidden = !d.pregunta;
+    n.textContent = d.sitio;
+    q.setAttribute('aria-pressed', d.activa);
+    q.title = [
+      d.insegura ? t('barra.sinCifrar', { web: d.sitio }) : d.sitio,
+      d.titulo,
+      d.activa ? t('barra.esLaActiva') : t('barra.usarEsta'),
+    ]
+      .filter(Boolean)
+      .join('\n');
+  };
+});
+function pareja(d) {
+  par = d;
+  $('par').hidden = !d;
+  if (!d) return;
+  for (const [k, v] of Object.entries({ left: d.x, top: d.y, width: d.w, height: d.h })) $('par').style[k] = v + 'px';
+  $('par').firstElementChild.style.width = d.a + 'px';
+  d.l.forEach((x, i) => mitades[i](x));
+  $('separa').ariaValueNow = Math.round(d.parte * 100);
+}
+{
+  const s = $('separa'),
+    pon = (parte, fin) => di('par-parte', { parte, fin });
+  s.title = t('barra.separa');
+  s.onpointerdown = v => {
+    if (v.button || !par) return;
+    separando = { de: v.clientX - par.a, parte: par.parte };
+    s.setPointerCapture(v.pointerId);
+  };
+  s.onpointermove = v => {
+    if (!separando || !par) return;
+    const util = par.w - 8,
+      a = Math.max(par.min, Math.min(util - par.min, v.clientX - separando.de));
+    if (a / util === separando.parte) return;
+    pon((separando.parte = a / util));
+  };
+  s.onpointerup = s.onpointercancel = () => {
+    if (!separando) return;
+    pon(separando.parte, true);
+    separando = null;
+  };
+  s.ondblclick = () => pon(0.5, true);
+  s.onkeydown = v => {
+    const n = { ArrowLeft: -0.03, ArrowRight: 0.03 }[v.key];
+    if (n && par) pon(par.a / (par.w - 8) + n, true);
+  };
+}
+/// El nombre de un grupo: al pulsarlo se pliega, y con el botón derecho sale su menú.
+function rotulo(id) {
+  const s = el('span'),
+    n = el('b'),
+    r = el('button', { className: 'gr' }, s, n);
+  r.grupo = id;
+  r.pinta = (g, cuantas) => {
+    r.plegado = g.plegado;
+    r.style.setProperty('--gc', g.color);
+    r.classList.toggle('plegado', g.plegado);
+    r.classList.toggle('mudo', !g.nombre);
+    s.textContent = g.nombre;
+    n.textContent = g.plegado ? cuantas : '';
+    r.setAttribute('aria-expanded', !g.plegado);
+    r.title = r.ariaLabel =
+      t('barra.grupo', { nombre: g.nombre || t('grupos.sinNombre'), n: cuantas }) +
+      ' ' +
+      t(g.plegado ? 'barra.desplegar' : 'barra.plegar');
+  };
+  r.onclick = () => di('grupo-pliega', id);
+  r.oncontextmenu = v => {
+    v.preventDefault();
+    di('grupo-menu', id);
+  };
+  return r;
+}
 function ficha(id) {
   const ic = el('img', { alt: '' }),
     dib = el('i', { className: 'dib' }),
     g = el('div', { className: 'g' }),
     s = el('span'),
-    a = el('button', { className: 'a', title: 'Silenciar o activar' }),
-    x = el('button', { className: 'x', title: 'Cerrar' }, equis()),
+    a = el('button', { className: 'a', title: t('barra.mudo') }),
+    x = el('button', { className: 'x', title: t('comun.cerrar') }, equis()),
     f = el('div', { className: 'p' }, g, ic, dib, s, a, x);
   f.setAttribute('role', 'tab');
-  f.pinta = (p, si) => {
+  f.pinta = (p, si, grupo) => {
+    f.fijada = p.fijada;
+    f.grupo = p.grupo;
+    f.classList.toggle('fija', p.fijada);
+    f.classList.toggle('en', !!grupo);
+    f.hidden = !!grupo?.plegado;
+    if (grupo) f.style.setProperty('--gc', grupo.color);
     if (si && !f.classList.contains('si')) setTimeout(aLaVista);
     f.classList.toggle('si', si);
     f.setAttribute('aria-selected', si);
@@ -369,7 +510,15 @@ function ficha(id) {
       dib.replaceChildren(...(p.dibujo ? [Dibujos.svg(p.dibujo)] : []));
     }
     s.textContent = p.titulo;
-    f.title = p.titulo;
+    f.classList.toggle('duerme', p.dormida);
+    f.classList.toggle('par', p.par === 've');
+    f.title =
+      p.titulo +
+      [p.par && 'barra.enPar', p.fijada && 'barra.fijada', p.dormida && 'barra.dormida']
+        .filter(Boolean)
+        .map(k => ` (${t(k)})`)
+        .join('');
+    f.ariaLabel = f.title;
     a.style.display = p.suena || p.mudo ? '' : 'none';
     if (a.m !== !!p.mudo) {
       a.m = !!p.mudo;
@@ -393,26 +542,34 @@ function ficha(id) {
   };
   f.onpointermove = v => {
     if (!arrastre || arrastre.f !== f) return;
-    // `c` es donde está el ratón a lo largo de la fila de pestañas, y `t`, a lo ancho.
-    const [c, t, eje] = col ? [v.clientY, v.clientX, 'y'] : [v.clientX, v.clientY, 'x'],
+    // `c` es donde está el ratón a lo largo de la fila de pestañas, y `a`, a lo ancho.
+    const [c, a, eje] = col ? [v.clientY, v.clientX, 'y'] : [v.clientX, v.clientY, 'x'],
       mueve = () => (f.style.transform = `translate${eje.toUpperCase()}(${c - arrastre[eje]}px)`);
-    if (!arrastre.dentro && Math.abs(c - arrastre[eje]) < 6 && Math.abs(t - arrastre[col ? 'x' : 'y']) < 25) return;
+    if (!arrastre.dentro && Math.abs(c - arrastre[eje]) < 6 && Math.abs(a - arrastre[col ? 'x' : 'y']) < 25) return;
     arrastre.dentro = true;
     f.classList.add('lleva');
     mueve();
-    arrastre.fuera = t > (col ? col.ancho + 40 : 95) || t < -30;
+    arrastre.fuera = a > (col ? col.ancho + 40 : 95) || a < -30;
     f.style.opacity = arrastre.fuera ? 0.35 : '';
     const h = [...$('pestanas').children],
       i = h.indexOf(f),
-      n = h.findIndex(y => {
-        if (y === f) return false;
+      // Las fijadas solo se mueven entre ellas, y las demás, detrás.
+      l = h.filter(y => !y.hidden && !!y.fijada === !!f.fijada),
+      borde = y => {
         const r = y.getBoundingClientRect();
-        return col ? c > r.top && c < r.bottom : c > r.left && c < r.right;
-      });
+        return col ? [r.top, r.bottom] : [r.left, r.right];
+      },
+      // Moviendo deprisa, el ratón puede pasar por encima de una sin tocarla: cuenta la última que ha dejado atrás.
+      otra = l.findLast(y => h.indexOf(y) > i && c > borde(y)[0]) || l.find(y => h.indexOf(y) < i && c < borde(y)[1]),
+      n = otra ? h.indexOf(otra) : -1;
     if (n >= 0) {
-      const w = (col ? f.offsetHeight + 2 : f.offsetWidth) * (n - i);
-      $('pestanas').insertBefore(f, n > i ? h[n].nextSibling : h[n]);
-      arrastre[eje] += w;
+      const sitio = () => (col ? f.offsetTop : f.offsetLeft),
+        antes = sitio();
+      // Un grupo plegado se salta entero.
+      const fin = h[n].plegado ? h.findLast(y => y.grupo === h[n].grupo) : h[n];
+      $('pestanas').insertBefore(f, n > i ? fin.nextSibling : h[n]);
+      f.setPointerCapture(v.pointerId); // Al cambiarla de sitio se suelta, y el ratón podría no estar ya encima.
+      arrastre[eje] += sitio() - antes;
       mueve();
     }
   };
@@ -423,7 +580,7 @@ function ficha(id) {
     f.classList.remove('lleva');
     f.style.transform = f.style.opacity = '';
     if (a.fuera) di('suelta', id);
-    else if (a.dentro) di('mueve', { id, i: [...$('pestanas').children].indexOf(f) });
+    else if (a.dentro) di('mueve', { id, i: [...$('pestanas').querySelectorAll('.p')].indexOf(f), grupo: cae(f) });
   };
   f.onpointerup = fin;
   f.onpointercancel = () => {
@@ -432,14 +589,22 @@ function ficha(id) {
   };
   return f;
 }
+/// En qué grupo se queda una pestaña donde se ha soltado. En el borde, se queda en el que tuviera.
+const cae = f => {
+  const a = f.previousElementSibling,
+    d = f.nextElementSibling;
+  if (!a?.grupo || (a.plegado ?? a.hidden)) return null;
+  if (a.classList.contains('gr')) return a.grupo;
+  return (d?.classList.contains('p') && d.grupo === a.grupo) || f.grupo === a.grupo ? a.grupo : null;
+};
 /// Mientras las listas se actualizan, una luz recorre el escudo; al terminar, un destello. Si Ruster está detrás, espera a que se vea.
 let porLucir = false,
   antes = '';
 function escudo(d) {
   const b = $('escudo'),
-    va = d.listas === 'Actualizando…';
+    va = d.listas === 'va';
   if (d.listas !== antes) {
-    if (d.listas === 'Al día' && antes !== 'Al día') porLucir = true;
+    if (d.listas === 'al-dia' && antes !== 'al-dia') porLucir = true;
     antes = d.listas;
   }
   b.classList.toggle('va', va);
@@ -449,13 +614,13 @@ function escudo(d) {
     setTimeout(() => b.classList.remove('destello'), 1200);
   }
   b.title =
-    (d.escudo ? 'Escudo encendido' : 'Escudo apagado en esta web') +
+    (d.escudo ? t('barra.escudoSi') : t('barra.escudoNo')) +
     (va
-      ? ' · poniendo al día las listas'
-      : d.listas === 'Al día'
-        ? ' · listas al día'
+      ? ' ' + t('barra.listasVan')
+      : d.listas === 'al-dia'
+        ? ' ' + t('barra.listasSi')
         : d.listas
-          ? ' · no se han podido actualizar las listas'
+          ? ' ' + t('barra.listasNo')
           : '');
 }
 /// Sin icono propio, la inicial sobre un color, siempre el mismo para la misma web.
@@ -477,12 +642,16 @@ const avance = n => {
     pc = Math.floor(n * 100);
   b.classList.toggle('si', va);
   b.classList.toggle('busca', va && n < 0);
-  $('pc').textContent = va && n >= 0 ? pc + ' %' : '';
+  $('pc').textContent = va && n >= 0 ? t('comun.porciento', { n: pc }) : '';
   $('raya').firstChild.style.width = va && n >= 0 ? pc + '%' : '';
-  b.title = !va ? 'Descargas' : n < 0 ? 'Descargando…' : `Descargando: ${pc} %`;
+  b.title = !va
+    ? t('paginas.descargas')
+    : n < 0
+      ? t('barra.descargando')
+      : t('barra.descargandoVa', { cuanto: t('comun.porciento', { n: pc }) });
 };
 const estrecha = () => {
-  for (const f of fichas.values()) f.classList.toggle('estrecha', f.offsetWidth < 76);
+  for (const f of fichas.values()) f.classList.toggle('estrecha', !f.fijada && !f.hidden && f.offsetWidth < 76);
 };
 /// Con muchas pestañas la tira se desplaza con la rueda, y la activa siempre se ve.
 const aLaVista = () => {
@@ -504,12 +673,16 @@ addEventListener('resize', () => {
 function emblema() {
   const f = tocada && deTexto === escrito ? lista[marcada] : null,
     c = $('candado');
+  // Con un atajo, en qué buscador será.
+  $('donde').hidden = !(f?.tipo === 'busca' && f.en);
+  $('donde').textContent = (f?.tipo === 'busca' && f.en) || '';
   $('fav').hidden = !f?.icono;
   c.toggleAttribute('hidden', !!f?.icono);
+  $('nocif').hidden = !!f || !e.abierta;
   if (f?.icono) $('fav').src = f.icono;
   c.setAttribute(
     'class',
-    f ? (/^(web|ir)$/.test(f.tipo) ? 'globo' : 'lupa') : !e.url || e.interna ? 'lupa' : e.segura ? 'si' : 'no',
+    f ? (/^(web|ir|pestana)$/.test(f.tipo) ? 'globo' : 'lupa') : !e.url || e.interna ? 'lupa' : e.segura ? 'si' : 'no',
   );
 }
 /// Deja de escribir: la barra vuelve a ser la de la página.
@@ -566,6 +739,11 @@ u.onkeydown = v => {
   if (v.key === 'Enter') {
     const f = tocada && deTexto === escrito ? lista[marcada] : null,
       t = tocada ? escrito : u.value;
+    if (f?.tipo === 'pestana') {
+      suelta();
+      u.value = e.url || '';
+      return di('salta', f.id);
+    }
     if (v.altKey) di('nueva');
     di('ir', v.ctrlKey && /^[\w-]+$/.test(t) ? `www.${t}.com` : f ? f.va : u.value);
     suelta();
@@ -583,7 +761,14 @@ u.onkeydown = v => {
     marcada = (marcada + (v.key === 'ArrowDown' ? 1 : -1) + n) % n;
     movida = true;
     const f = lista[marcada];
-    u.value = f.tipo === 'web' ? (!marcada && entera) || f.url : f.tipo === 'antes' ? f.texto : escrito;
+    u.value =
+      f.tipo === 'web'
+        ? (!marcada && entera) || f.url
+        : f.tipo === 'pestana'
+          ? f.url
+          : f.tipo === 'antes'
+            ? f.texto
+            : escrito;
     emblema();
     sugiere();
   }

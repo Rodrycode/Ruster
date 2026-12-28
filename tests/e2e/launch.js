@@ -33,9 +33,13 @@ if (process.platform !== 'linux') {
   clipboard.writeText = async t => void (copiado = t);
   clipboard.clear = async () => void (copiado = '');
 }
+// Como en una pantalla de mucha resolución.
+if (process.env.SCALE) app.commandLine.appendSwitch('force-device-scale-factor', process.env.SCALE);
 app.commandLine.appendSwitch(
   'host-resolver-rules',
-  'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND',
+  // RESOLVE: a qué puerto va cada nombre, para las pruebas que necesitan el 80 y el 443.
+  (process.env.RESOLVE ? process.env.RESOLVE + ', ' : '') +
+    'MAP *.test 127.0.0.1, MAP nohay.invalid ^NOTFOUND, MAP xvideos.com ^NOTFOUND, MAP *.xvideos.com ^NOTFOUND',
 );
 process.on('unhandledRejection', e => R.caidas.push('rechazo ' + (e?.stack || e)));
 process.on('uncaughtException', e => R.caidas.push('excepción ' + (e?.stack || e)));
@@ -51,7 +55,16 @@ app.on('web-contents-created', (_, wc) => {
   });
   wc.on('render-process-gone', (_, d) => R.caidas.push('proceso ' + d.reason + ' ' + wc.getURL()));
 });
+// Lo que se lee antes de que Chromium esté listo tiene que estar ya guardado.
+if (process.env.SAVED) require('fs').writeFileSync(require('path').join(D, 'datos.json'), process.env.SAVED);
+// Las pruebas leen los textos en español, esté como esté el equipo. ALL_LANGUAGES=1 deja que Ruster elija, como en la primera vez.
+if (!process.env.ALL_LANGUAGES) {
+  const f = require('path').join(D, 'idioma');
+  if (!require('fs').existsSync(f)) require('fs').writeFileSync(f, 'es\n');
+}
 require(process.env.APP + '/main.js');
+// Que ninguna prueba saque en la pantalla del usuario la pregunta de quién es.
+require(process.env.APP + '/storage/owner.js').mandos.sistema = { hay: async () => false };
 R.V = require(process.env.APP + '/windows/window.js');
 R.D = require(process.env.APP + '/storage/data.js');
 if (process.env.OPENS) {

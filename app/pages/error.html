@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-  <meta charset="utf-8" /><title>No se puede abrir</title
+  <meta charset="utf-8" /><title data-t="error.titulo"></title
   ><style>
     :root {
       color-scheme: light dark;
@@ -51,6 +51,25 @@
       font: inherit;
       font-weight: 500;
     }
+    button.r {
+      background: none;
+      color: var(--s);
+      padding: 0 8px;
+      text-decoration: underline;
+    }
+    .mal {
+      border-top: 6px solid #c5221f;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    .mal h1::before {
+      content: '';
+      display: block;
+      width: 52px;
+      height: 52px;
+      margin-bottom: 18px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c5221f' d='M12 1.8 3.5 5v6.2c0 5.2 3.6 9.300 8.500 11 4.900-1.700 8.500-5.800 8.500-11V5z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.300' stroke-linecap='round' d='M12 7v5.500M12 16.200v.1'/%3E%3C/svg%3E");
+    }
     button.g {
       background: #8883;
       color: var(--t);
@@ -63,8 +82,9 @@
     <h1></h1>
     <p id="a"></p>
     <p id="b"></p>
-    <button id="r">Reintentar</button><button class="g" id="v">Volver</button
-    ><button class="g" id="s" hidden>Entrar de todas formas</button>
+    <button id="r" data-t="comun.reintentar"></button><button class="g" id="v" data-t="comun.volver"></button
+    ><button class="g" id="o" data-t="error.otraSalida" hidden></button
+    ><button class="g" id="s" data-t="error.entrar" hidden></button>
     <p style="margin-top: 28px"><small id="c"></small></p>
   </main>
   <script>
@@ -80,41 +100,80 @@
         }
       })(),
       n = +c;
-    const [t, a] = q.get('sin')
-      ? [
-          h + ' no va cifrada',
-          'Con Tor, cualquiera por donde pasa la conexión podría leer o cambiar lo que veas y escribas. Puedes entrar, pero no pongas contraseñas ni datos tuyos.',
-        ]
-      : c === 'caida'
-        ? ['Esta página se ha cerrado sola', 'Algo ha fallado al mostrarla o se ha quedado sin memoria.']
-        : n === -106
-          ? ['No hay conexión a internet', 'Comprueba el wifi o el cable.']
-          : n === -105 || n === -137
-            ? ['No se encuentra ' + h, 'Revisa que la dirección esté bien escrita.']
-            : n === -118 || n === -7
-              ? [h + ' tarda demasiado en contestar', 'Puede que esté caída. Prueba dentro de un rato.']
-              : n <= -200 && n > -300
-                ? [
-                    'La conexión con ' + h + ' no es segura',
-                    'Su certificado no es válido: alguien podría estar haciéndose pasar por ella. No escribas contraseñas ni datos bancarios.',
-                  ]
-                : n === -120 || n === -130
-                  ? [
-                      'No se puede abrir ' + h,
-                      'No ha respondido a través de la VPN, de Tor o del proxy. Prueba otra vez o elige otro país en Ajustes > Seguridad.',
-                    ]
-                  : n === -102
-                    ? [h + ' ha rechazado la conexión', 'La web o el aparato no está atendiendo ahora mismo.']
-                    : ['No se puede abrir ' + h, 'La web no ha respondido como debía.'];
-    document.querySelector('h1').textContent = document.title = t;
+    // Lo que puede ser culpa de por dónde se sale, y no de la web.
+    const vpn =
+      [-7, -15, -21, -100, -101, -102, -104, -107, -109, -118, -120, -130, -324, -352].includes(n) && q.get('vpn');
+    // Una web falsa. Quién es la buena y por qué se ha parado.
+    const n_ = q.get('n'),
+      buena = q.get('r'),
+      fraude =
+        c === 'fraude' &&
+        {
+          lista: [n_ ? t('error.noEs', { buena: n_ }) : t('error.robaDatos'), t('error.denunciada', { web: h })],
+          dentro: [t('error.noEs', { buena: n_ }), t('error.dentro', { buena: n_ })],
+          letras: [t('error.noEs', { buena: n_ }), t('error.letras', { buena: n_ })],
+          errata: [t('error.noEs', { buena: n_ }), t('error.errata', { buena: n_ })],
+          nombre: [t('error.noEs', { buena: n_ }), t('error.nombre', { buena: n_ })],
+          pagina: [t('error.noEs', { buena: n_ }), t('error.pagina', { buena: n_ })],
+          clave: [t('error.noEsA', { buena: n_ }), t('error.clave', { buena: n_ })],
+          semilla: [t('error.semilla'), t('error.semillaNota')],
+          orden: [t('error.orden'), t('error.ordenNota')],
+        }[q.get('por')];
+    const [titulo, a] = fraude
+      ? fraude
+      : q.get('sin') === '2'
+        ? [
+            t('error.sinCifrar', { web: h }),
+            t('error.sinCifrarNota') + (q.get('envio') ? ' ' + t('error.noMandado') : ''),
+          ]
+        : q.get('sin')
+          ? [t('error.sinCifrar', { web: h }), t('error.sinCifrarTor')]
+          : vpn
+            ? [t('error.noAbre', { web: h }), t(vpn === 'tor' ? 'error.vpnOtraSalida' : 'error.vpnOtraVez')]
+            : c === 'caida'
+              ? [t('error.cerrada'), t('error.cerradaNota')]
+              : n === -106
+                ? [t('error.sinInternet'), t('error.sinInternetNota')]
+                : n === -105 || n === -137
+                  ? [t('error.noEncuentra', { web: h }), t('error.noEncuentraNota')]
+                  : n === -118 || n === -7
+                    ? [t('error.tarda', { web: h }), t('error.tardaNota')]
+                    : n <= -200 && n > -300
+                      ? [t('error.noSegura', { web: h }), t('error.noSeguraNota')]
+                      : n === -120 || n === -130
+                        ? [t('error.noAbre', { web: h }), t('error.porProxy')]
+                        : n === -102
+                          ? [t('error.rechaza', { web: h }), t('error.rechazaNota')]
+                          : [t('error.noAbre', { web: h }), t('error.noAbreNota')];
+    document.querySelector('h1').textContent = document.title = titulo;
     $('a').textContent = a;
-    $('c').textContent = (q.get('t') || '') + (c === 'caida' ? '' : ' (' + c + ')');
+    $('c').textContent = (q.get('t') || '') + (c === 'caida' || n === -20 ? '' : ' (' + c + ')');
     $('r').onclick = () => ruster.di('reintenta');
     $('v').onclick = () => ruster.di('volver');
-    if (q.get('sin')) {
+    if (fraude) {
+      document.querySelector('main').parentElement.classList.add('mal');
+      $('c').textContent = t('error.loHaVisto');
+      $('b').textContent = t('error.estasEn', { web: h }) + (buena ? ' ' + t('error.laBuena', { web: buena }) : '');
+      $('r').hidden = !buena;
+      $('r').textContent = t('error.irA', { web: buena });
+      $('r').onclick = () => ruster.di('fraude-buena');
+      if (!buena) $('v').className = '';
+      $('s').hidden = false;
+      $('s').className = 'r';
+      $('s').onclick = () => ruster.di('fraude-entra');
+    }
+    if (vpn === 'tor') {
+      $('o').hidden = false;
+      $('o').onclick = () => ruster.di('vpn-otra');
+    }
+    if (vpn && q.get('http')) {
+      $('s').textContent = t('error.probarSinCifrar');
+      $('b').textContent = t('error.probarSinCifrarNota');
+    }
+    if (q.get('sin') || (vpn && q.get('http'))) {
       $('s').hidden = false;
       $('s').onclick = () => ruster.di('sin-cifrar', u);
-    } else if (n <= -200 && n > -300) {
+    } else if (!fraude && n <= -200 && n > -300) {
       $('s').hidden = false;
       $('s').onclick = () => ruster.di('confiar', u);
     }
