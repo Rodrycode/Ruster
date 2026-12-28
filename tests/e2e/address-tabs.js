@@ -25,7 +25,8 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
     R(() => R.v().pestanas.every(p => p.titulo || p.url === 'ruster://inicio/') && !!R.v(1).actual.titulo),
   );
   await R(() => {
-    R.v(2).actual.titulo = 'Cocina secreta';
+    // Fijo: si la carga acaba después, pondría el suyo.
+    Object.defineProperty(R.v(2).actual, 'titulo', { get: () => 'Cocina secreta', set() {} });
     R.v().w.focus();
   });
   const teclea = async (t, b = barra) => {
@@ -123,15 +124,13 @@ require('./harness')(async ({ a, R, ok, dor, hasta, pag, barra, panel, tam, foto
   ok('si no hay, lo dice', /Ninguna/.test(await panel.innerText('.pst')));
   await panel.press('.pst input', 'Escape');
   ok('Escape la cierra', await hasta(() => R(() => !R.v().abierto)));
-  ok(
-    'una privada solo ve las suyas',
-    (await R(() =>
-      R.v(2)
-        .abiertas()
-        .map(p => p.titulo)
-        .join(),
-    )) === 'Cocina secreta',
+  const suyas = await R(() =>
+    R.v(2)
+      .abiertas()
+      .map(p => p.titulo)
+      .join(),
   );
+  ok('una privada solo ve las suyas', suyas === 'Cocina secreta', suyas);
   ok(
     'ni puede saltar a las demás',
     await R(() => {
