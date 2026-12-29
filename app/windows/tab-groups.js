@@ -12,6 +12,8 @@ const limpio = t =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, NOMBRE);
+/// El de Claude, como en Chrome: amarillo, y no está entre los que se eligen.
+const AMARILLO = '#f9c440';
 const color = x => (COLORES.some(([k]) => k === x) ? x : COLORES[0][0]);
 
 module.exports = Base =>
@@ -69,6 +71,15 @@ module.exports = Base =>
       this.recoloca();
       if (nuevo) this.editaGrupo(g.id);
     }
+    /// La pestaña en la que trabaja Claude, a su grupo. Las fijadas y las que ya están en otro se quedan donde el usuario las puso.
+    agrupaConClaude(p) {
+      if (p.fijada || p.grupo) return;
+      const g = this.grupos.find(x => x.claude);
+      if (g) return this.agrupa(p, g.id);
+      p.grupo = randomUUID();
+      this.grupos.push({ id: p.grupo, nombre: 'Claude', color: AMARILLO, plegado: false, claude: true });
+      this.recoloca();
+    }
     /// Fuera de su grupo, justo detrás.
     desagrupa(p) {
       const { grupo } = p;
@@ -101,7 +112,7 @@ module.exports = Base =>
       const g = this.grupos.find(x => x.id === id);
       if (!g) return;
       if (nombre !== undefined) g.nombre = limpio(nombre);
-      if (k !== undefined) g.color = color(k);
+      if (k !== undefined && k !== g.color) g.color = color(k);
       guardaSesion();
       this.pinta();
     }

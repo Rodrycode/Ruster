@@ -4,7 +4,7 @@ Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versio
 
 ## Sin publicar
 
-- **La pestaña en la que trabaja Claude se pone en amarillo**, arriba o en la columna. Vuelve a su color cuando termina o si lo detienes (#165).
+- **Las pestañas en las que trabaja Claude van en un grupo amarillo «Claude»**, como en Chrome: con ⏳ mientras trabaja y ✅ al terminar (#165).
 - Windows 7: los botones de minimizar, maximizar y cerrar salían en negro y parpadeaban (#166).
 
 ## 0.9.0

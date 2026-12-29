@@ -465,14 +465,17 @@ function rotulo(id) {
     r.plegado = g.plegado;
     r.style.setProperty('--gc', g.color);
     r.classList.toggle('plegado', g.plegado);
-    r.classList.toggle('mudo', !g.nombre);
-    s.textContent = g.nombre;
+    // Como en Chrome: el reloj mientras Claude trabaja, y la marca al terminar.
+    const marca = { va: '⏳', hecho: '✅' }[g.estado] || '';
+    r.classList.toggle('mudo', !g.nombre && !marca);
+    s.textContent = [marca, g.nombre].filter(Boolean).join(' ');
     n.textContent = g.plegado ? cuantas : '';
     r.setAttribute('aria-expanded', !g.plegado);
     r.title = r.ariaLabel =
       t('barra.grupo', { nombre: g.nombre || t('grupos.sinNombre'), n: cuantas }) +
       ' ' +
-      t(g.plegado ? 'barra.desplegar' : 'barra.plegar');
+      t(g.plegado ? 'barra.desplegar' : 'barra.plegar') +
+      (g.estado === 'va' ? ` (${t('barra.conClaude')})` : '');
   };
   r.onclick = () => di('grupo-pliega', id);
   r.oncontextmenu = v => {

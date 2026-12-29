@@ -92,7 +92,7 @@ module.exports = Base =>
           grupo: x.grupo,
           par: x.par ? (x !== p && x.par === p?.par ? 've' : 'si') : '',
         })),
-        grupos: this.grupos,
+        grupos: this.grupos.map(g => (g.claude ? { ...g, estado: this.estadoClaude } : g)),
         tor: this.tor ? T.texto() : null,
         torPais: this.tor ? torPais() : '',
         vpn: this.vpn(),

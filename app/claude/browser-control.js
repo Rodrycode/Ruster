@@ -23,17 +23,21 @@ const canal = () =>
 /// En qué pestaña trabaja cada Claude conectado, para que se vea cuál es. Entre orden y orden piensa: se le da un rato.
 const trabajos = new Map(),
   mandos = { rato: 15e3 };
-function trabaja(quien, p) {
-  clearTimeout(trabajos.get(quien)?.reloj);
+function trabaja(quien, p, v, parado) {
+  const antes = trabajos.get(quien);
+  clearTimeout(antes?.reloj);
+  // Solo al llegar a ella: si el usuario la saca del grupo, fuera se queda.
+  if (p && p !== antes?.p) v.agrupaConClaude(p);
   if (p) trabajos.set(quien, { p });
   else trabajos.delete(quien);
   const con = new Set([...trabajos.values()].map(x => x.p));
-  for (const v of V.ventanas)
-    for (const q of v.pestanas)
-      if (!!q.conClaude !== con.has(q)) {
-        q.conClaude = con.has(q);
-        v.pinta();
-      }
+  for (const w of V.ventanas) {
+    for (const q of w.pestanas) q.conClaude = con.has(q);
+    const va = w.pestanas.some(q => q.conClaude);
+    if (va) w.estadoClaude = 'va';
+    else if (w.estadoClaude === 'va') w.estadoClaude = parado ? '' : 'hecho';
+    w.pinta();
+  }
 }
 function descansa(quien) {
   const x = trabajos.get(quien);
@@ -42,7 +46,7 @@ function descansa(quien) {
   x.reloj = setTimeout(() => trabaja(quien, null), mandos.rato);
 }
 /// El usuario lo ha detenido.
-const detenido = () => [...trabajos.keys()].forEach(q => trabaja(q, null));
+const detenido = () => [...trabajos.keys()].forEach(q => trabaja(q, null, null, true));
 const visibles = () => [...V.ventanas].filter(v => !v.privada && !v.emergente);
 const permitido = () => {
   if (!D.datos().claudeManda) throw Error(APAGADO);
@@ -234,7 +238,7 @@ async function hace({ orden, datos: d }, quien) {
       ({ v, p } = buscar(d));
       v.carga(p, u);
     }
-    trabaja(quien, p);
+    trabaja(quien, p, v);
     anunciar(v, p);
     await cargada(p.vista.webContents);
     return texto(estado(p));
@@ -243,7 +247,7 @@ async function hace({ orden, datos: d }, quien) {
   const x = buscar(d);
   if (!D.origen(x.p.url) && orden !== 'navegar')
     throw Error('Esa pestaña no es una página web; usa «abrir» para ir a una.');
-  trabaja(quien, x.p);
+  trabaja(quien, x.p, x.v);
   anunciar(x.v, x.p);
   if (x.dormia) await cargada(x.wc);
   return ORDENES[orden](d, x);
