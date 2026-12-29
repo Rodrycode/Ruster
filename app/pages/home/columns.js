@@ -185,7 +185,7 @@ function fila(p, v) {
   arrastraPagina(a, p, v);
   return e;
 }
-/// Los clics los lleva Ruster, y no el enlace: así las webs de Acceso privado se abren en su ventana.
+/// Los clics los lleva Ruster, y no el enlace: así las de Ajustes por web se abren en su ventana.
 function alPulsar(a, url, marcador) {
   a.onclick = m => {
     m.preventDefault();

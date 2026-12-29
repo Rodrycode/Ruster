@@ -20,6 +20,33 @@ const canal = () =>
     process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid()}`,
     `ruster-claude${P.actual() && '-' + P.actual()}.sock`,
   );
+/// En qué pestaña trabaja cada Claude conectado, para que se vea cuál es. Entre orden y orden piensa: se le da un rato.
+const trabajos = new Map(),
+  mandos = { rato: 15e3 };
+function trabaja(quien, p, v, parado) {
+  const antes = trabajos.get(quien);
+  clearTimeout(antes?.reloj);
+  // Solo al llegar a ella: si el usuario la saca del grupo, fuera se queda.
+  if (p && p !== antes?.p) v.agrupaConClaude(p);
+  if (p) trabajos.set(quien, { p });
+  else trabajos.delete(quien);
+  const con = new Set([...trabajos.values()].map(x => x.p));
+  for (const w of V.ventanas) {
+    for (const q of w.pestanas) q.conClaude = con.has(q);
+    const va = w.pestanas.some(q => q.conClaude);
+    if (va) w.estadoClaude = 'va';
+    else if (w.estadoClaude === 'va') w.estadoClaude = parado ? '' : 'hecho';
+    w.pinta();
+  }
+}
+function descansa(quien) {
+  const x = trabajos.get(quien);
+  if (!x) return;
+  clearTimeout(x.reloj);
+  x.reloj = setTimeout(() => trabaja(quien, null), mandos.rato);
+}
+/// El usuario lo ha detenido.
+const detenido = () => [...trabajos.keys()].forEach(q => trabaja(q, null, null, true));
 const visibles = () => [...V.ventanas].filter(v => !v.privada && !v.emergente);
 const permitido = () => {
   if (!D.datos().claudeManda) throw Error(APAGADO);
@@ -48,6 +75,7 @@ function anunciar(v, p) {
     hacer: () => {
       D.datos().claudeManda = false;
       D.guardar();
+      detenido();
     },
   });
 }
@@ -170,7 +198,14 @@ const primera = () =>
     D.datos().claudeVisto = true;
     D.guardar();
   })().finally(() => (preguntando = null)));
-async function atender({ orden, datos: d }) {
+async function atender(x, quien = 'uno') {
+  try {
+    return await hace(x, quien);
+  } finally {
+    descansa(quien);
+  }
+}
+async function hace({ orden, datos: d }, quien) {
   permitido();
   if (!D.datos().claudeVisto) {
     await primera();
@@ -203,6 +238,7 @@ async function atender({ orden, datos: d }) {
       ({ v, p } = buscar(d));
       v.carga(p, u);
     }
+    trabaja(quien, p, v);
     anunciar(v, p);
     await cargada(p.vista.webContents);
     return texto(estado(p));
@@ -211,6 +247,7 @@ async function atender({ orden, datos: d }) {
   const x = buscar(d);
   if (!D.origen(x.p.url) && orden !== 'navegar')
     throw Error('Esa pestaña no es una página web; usa «abrir» para ir a una.');
+  trabaja(quien, x.p, x.v);
   anunciar(x.v, x.p);
   if (x.dormia) await cargada(x.wc);
   return ORDENES[orden](d, x);
@@ -234,6 +271,7 @@ function escuchar() {
       cola = Promise.resolve();
     c.setEncoding('utf8');
     c.on('error', () => {});
+    c.on('close', () => trabaja(c, null));
     c.on('data', x => {
       const l = (r + x).split('\n');
       r = l.pop();
@@ -242,7 +280,7 @@ function escuchar() {
           cola = cola.then(async () => {
             let o;
             try {
-              o = { contenido: await atender(JSON.parse(m)) };
+              o = { contenido: await atender(JSON.parse(m), c) };
             } catch (e) {
               o = { error: e.message };
             }
@@ -253,4 +291,4 @@ function escuchar() {
   s.on('error', e => console.error('Claude no podrá usar el navegador:', e.message));
   s.listen(f, () => fs.chmodSync(f, 0o600));
 }
-module.exports = { escuchar, atender };
+module.exports = { escuchar, atender, detenido, mandos };

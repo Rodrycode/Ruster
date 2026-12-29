@@ -177,7 +177,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       'Búsqueda y descargas',
       'Escudo',
       'Privacidad',
-      'Acceso privado',
+      'Ajustes por web',
       'Seguridad',
       'Conexión',
       'Tus datos',

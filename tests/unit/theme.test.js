@@ -31,3 +31,15 @@ test('un perfil nuevo, y uno de antes, empiezan con la página de inicio avanzad
   assert.equal(abre()[0].tipoInicio, 'avanzada');
   assert.equal(abre({ barra: false })[0].tipoInicio, 'avanzada');
 });
+test('los botones de Windows 7 llevan el color de la fila donde van, y los demás ninguno', () => {
+  require('electron').nativeTheme ||= { shouldUseDarkColors: false };
+  const T = app('windows/theme.js'),
+    css = fs.readFileSync(path.join(__dirname, '../../app/ui/toolbar.css'), 'utf8'),
+    colores = [...css.matchAll(/--marco: (#\w+);\s*--marco2: (#\w+);\s*--barra: (#\w+);/g)].map(m =>
+      m.slice(1).map(c => (c.length === 4 ? c.replace(/\w/g, '$&$&') : c)),
+    );
+  assert.deepEqual(colores, [T.FILA.claro, T.FILA.oscuro, T.FILA.privada]);
+  assert.equal(T.botones(null, 40, 1, true).color, T.FILA.claro[1]);
+  assert.equal(T.botones('x', 44, 2, true).color, T.FILA.privada[2]);
+  assert.equal(T.botones(null).color, '#00000000');
+});

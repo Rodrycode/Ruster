@@ -26,6 +26,7 @@ seccion('escudo', t('escudo.titulo'), d => {
         ),
         int(d, 'listasSolas', t('escudo.solas'), t('escudo.solasNota')),
         int(d, 'sinCookies', t('escudo.cookies'), t('escudo.cookiesNota')),
+        int(d, 'rechazaGoogle', t('escudo.rechaza'), t('escudo.rechazaNota')),
         int(d, 'sinAnunciosMedios', t('escudo.medios'), t('escudo.mediosNota')),
         int(d, 'patrocinados', t('escudo.patrocinados'), t('escudo.patrocinadosNota')),
       ),

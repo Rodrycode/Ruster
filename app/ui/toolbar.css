@@ -305,6 +305,10 @@ body:not(.emergente) #semaforo {
 .gr + .p::before {
   display: none;
 }
+/* Claude trabaja en una que no va en su grupo, fijada o de otro: al menos, su raya. */
+.p.conClaude {
+  box-shadow: inset 0 -2px #f9c440;
+}
 #nueva {
   width: 28px;
   height: 28px;
@@ -1149,6 +1153,9 @@ body.lado:not(.emergente) #semaforo {
 }
 .lado .p.en {
   box-shadow: inset 3px 0 var(--gc);
+}
+.lado .p.conClaude {
+  box-shadow: inset 3px 0 #f9c440;
 }
 .lado .gr {
   align-self: flex-start;

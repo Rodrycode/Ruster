@@ -260,6 +260,7 @@ const ORDENES = {
       listasSolas,
       versionesSolas,
       sinCookies,
+      rechazaGoogle,
       patrocinados,
       sinAnunciosMedios,
       gestor,
@@ -300,6 +301,7 @@ const ORDENES = {
       versionesSolas,
       versiones: N.estado(),
       sinCookies,
+      rechazaGoogle,
       patrocinados,
       listas: E.estadoListas(),
       barra,
@@ -337,6 +339,7 @@ const ORDENES = {
         listasSolas: 1,
         versionesSolas: 1,
         sinCookies: 1,
+        rechazaGoogle: 1,
         patrocinados: 1,
         sinAnunciosMedios: 1,
         bloqueaTerceros: 1,
@@ -346,6 +349,7 @@ const ORDENES = {
       }
     )
       d[x.k] = !!x.v;
+    if (x.k === 'claudeManda' && !x.v) require('../claude/browser-control').detenido();
     if (x.k === 'ofreceTraducir') d.traducir = { ...d.traducir, ofrece: !!x.v };
     if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
     if (x.k === 'buscador' && D.nombresBuscadores().includes(x.v)) d.buscador = x.v;
@@ -471,11 +475,21 @@ const ORDENES = {
     await T.ponPais(c);
     V.conTor();
   },
-  // La lista solo se entrega si el usuario ha dicho que es mayor de edad, y sus webs se abren aparte: sin historial y con Tor.
+  // Las de adultos y apuestas solo se entregan si se han pedido. En las que se abren normal, el escudo es el de siempre, no el de la lista.
   mayores: () => {
-    const d = D.datos();
-    if (d.mayores !== true) return null;
-    return { lista: D.mayores(), propia: !!d.listaMayores, orden: d.ordenMayores };
+    const d = D.datos(),
+      todas = d.mayores === true;
+    return {
+      lista: D.mayores()
+        .filter(x => todas || !D.oculta(x))
+        .map(x => (x.modo === 'normal' ? { ...x, escudo: E.encendido(x.url) } : x)),
+      todas,
+      propia: !!d.listaMayores,
+      orden: d.ordenMayores,
+    };
+  },
+  'mayores-escudo': u => {
+    if (D.deLista(String(u))) E.cambiar(String(u), false);
   },
   'mayores-orden': x => {
     D.datos().ordenMayores = x === 'nombre' ? 'nombre' : 'categoria';
@@ -483,8 +497,11 @@ const ORDENES = {
   },
   /// La lista la cambia el usuario a su gusto; con null vuelve la de Ruster. Devuelve qué está mal, si algo lo está.
   'mayores-pon': x => {
-    if (D.datos().mayores !== true) return '';
-    const m = new Map();
+    const d = D.datos(),
+      m = new Map(),
+      antes = new Map(D.mayores().map(y => [y.url, y])),
+      habia = new Set(D.mayores().map(y => y.cat)),
+      ocultas = new Set(d.catsOcultas);
     for (const y of (x || []).slice(0, 1000)) {
       let u = String(y.url).trim();
       if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u = 'https://' + u;
@@ -494,12 +511,22 @@ const ORDENES = {
       if (!m.has(u))
         m.set(u, {
           url: u,
-          modo: y.modo === 'tor' ? 'tor' : 'incognito',
+          modo: ['tor', 'normal'].includes(y.modo) ? y.modo : 'incognito',
           escudo: y.escudo !== false,
           cat: categoria(y.cat),
         });
     }
-    D.datos().listaMayores = x && [...m.values()];
+    // Una categoría oculta sigue oculta aunque se le cambie el nombre.
+    for (const y of m.values())
+      if (antes.has(y.url) && D.oculta(antes.get(y.url)) && !habia.has(y.cat)) ocultas.add(y.cat);
+    // Lo que no se está enseñando no viene en la lista: se queda como estaba.
+    const calladas = d.mayores === true ? [] : D.mayores().filter(D.oculta);
+    if (x || d.listaMayores) {
+      const l = x ? [...m.values()] : calladas.length ? D.deSerie().filter(y => !D.oculta(y)) : null;
+      d.listaMayores = l && [...l, ...calladas.filter(y => !l.some(z => z.url === y.url))];
+    }
+    const quedan = new Set((d.listaMayores || []).map(y => y.cat));
+    d.catsOcultas = [...ocultas].filter(k => quedan.has(k));
     D.olvidaReservadas();
     C.olvidaVisitas();
     return '';
@@ -508,9 +535,10 @@ const ORDENES = {
     D.datos().mayores = x === true;
     D.guardar();
   },
-  'abre-lista': u => {
+  'abre-lista': (u, { v }) => {
     const x = D.deLista(String(u));
-    if (x) V.abreComo(String(u), x.modo);
+    if (x?.modo === 'normal') v.nueva(String(u), { tras: v.actual });
+    else if (x) V.abreComo(String(u), x.modo);
   },
   iconos: () => A.lista(),
   icono: x => {

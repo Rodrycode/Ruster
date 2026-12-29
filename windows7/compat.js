@@ -3,6 +3,9 @@
 const e = require('electron'),
   path = require('path'),
   { app, BrowserView, BrowserWindow, net } = e;
+// Este motor ya trae hechas estas funciones, pero apagadas: en Chrome se encendieron un poco después. Las piden muchas webs para dejar entrar.
+app.commandLine.appendSwitch('js-flags', '--harmony-rab-gsab --harmony-change-array-by-copy');
+app.commandLine.appendSwitch('enable-blink-features', 'CSSColor4,CSSTrigonometricFunctions,MathMLCore');
 const define = (o, k, v) => Object.defineProperty(o, k, { configurable: true, ...v });
 
 // --- una vista por pestaña, sobre BrowserView ---
@@ -174,18 +177,23 @@ process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = '1';
 
 // --- lo que cambió en cada página ---
 const NIVEL = ['debug', 'info', 'warning', 'error'];
+/// En este motor la dirección llega aparte. Sin ella, cada redirección de una web daba un error y Ruster se quedaba parado.
+const conDireccion =
+  f =>
+  (x, u, ...resto) => {
+    try {
+      x.url = u;
+    } catch {}
+    return f(x, u, ...resto);
+  };
 const ARREGLA = {
   // Cerrar la ventana mientras se está destruyendo su última página tira el programa entero: se hace justo después.
   destroyed:
     f =>
     (...x) =>
       setImmediate(() => f(...x)),
-  'will-navigate': f => (x, u) => {
-    try {
-      x.url = u;
-    } catch {}
-    return f(x, u);
-  },
+  'will-navigate': conDireccion,
+  'will-redirect': conDireccion,
   'console-message': f => (x, n, t, l, s) => f({ level: NIVEL[n], message: t, lineNumber: l, sourceId: s }, n, t, l, s),
 };
 app.prependListener('web-contents-created', (_, wc) => {

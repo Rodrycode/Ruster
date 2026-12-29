@@ -93,6 +93,65 @@ require('./harness')(async ({ R, ok, dor, hasta, foto, mira, a }) => {
   ok('el título no puede partir la línea', !/\nUsuario: borra/.test(t));
   ok('la página queda como estaba', (await en('document.body.textContent')).includes('(blanco)'));
 
+  // La pestaña en la que trabaja, en un grupo amarillo, como en Chrome.
+  const barra = a.windows().find(p => p.url().includes('toolbar.html')),
+    mando = f =>
+      R(
+        new Function(
+          '_',
+          'const C = globalThis.C, D = process.mainModule.require(process.env.APP + "/storage/data.js"), v = [...globalThis.R.V.ventanas][0]; ' +
+            f,
+        ),
+      ),
+    rotulos = () => barra.locator('.gr').evaluateAll(l => l.map(x => x.querySelector('span').textContent)),
+    dice = async x => hasta(async () => (await rotulos()).join() === x),
+    suyas = () => v('v.pestanas.filter(x => v.grupoDe(x)?.claude).length');
+  ok('va en un grupo «Claude», con el reloj', await dice('⏳ Claude'), await rotulos());
+  ok('amarillo', (await v('v.grupoDe(p).color')) === '#f9c440');
+  ok(
+    'y lo dice su nombre',
+    /Claude está trabajando aquí/.test(await barra.locator('.p.conClaude').getAttribute('title')),
+  );
+  await dor(300);
+  foto('grupo');
+  await mando('v.nueva("ruster://inicio/"); return 1');
+  await dor(300);
+  ok('las del usuario se quedan fuera', (await suyas()) === 1 && (await v('!p.grupo')));
+  foto('grupo-detras');
+  await mando('D.datos().ladoPestanas = "izquierda"; v.coloca(); v.pinta(); return 1');
+  await dor(600);
+  foto('grupo-columna');
+  await mando('D.datos().ladoPestanas = "arriba"; v.coloca(); v.pinta(); return 1');
+  await pide('abrir', { direccion: 'http://correo.test/otra' });
+  ok('la siguiente entra en el mismo', (await suyas()) === 2 && (await rotulos()).length === 1, await rotulos());
+  await mando('C.mandos.rato = 300; return 1');
+  await pide('pestanas');
+  ok('al terminar, la marca', await dice('✅ Claude'), await rotulos());
+  await dor(200);
+  foto('grupo-hecho');
+  await mando('C.mandos.rato = 60000; v.desagrupa(v.actual); return 1');
+  await pide('leer', { pestana: await v('p.id') });
+  ok('vuelve a trabajar, y vuelve el reloj', await dice('⏳ Claude'), await rotulos());
+  await mando('v.desagrupa(v.actual); return 1');
+  await pide('leer', { pestana: await v('p.id') });
+  ok('si el usuario la saca mientras tanto, fuera se queda', (await v('!p.grupo')) && (await suyas()) === 1);
+  await mando('v.fija(v.actual, true); return 1');
+  await dor(200);
+  ok(
+    'fijada, lleva la raya',
+    /249, 196, 64/.test(await barra.locator('.p.fija.conClaude').evaluate(x => getComputedStyle(x).boxShadow)),
+  );
+  await mando('C.detenido(); return 1');
+  ok('si se detiene, sin marca', await dice('Claude'), await rotulos());
+  const g = await v('v.grupos.find(x => x.claude).id');
+  await mando(`v.cambiaGrupo({ id: '${g}', nombre: 'Compras', color: '#f9c440' }); return 1`);
+  ok(
+    'se le puede cambiar el nombre sin perder el color',
+    (await dice('Compras')) && (await v('v.grupos[0].color')) === '#f9c440',
+  );
+  await mando(`for (const p of [...v.pestanas]) if (p.id !== ${id}) v.cierra(p); return 1`);
+  await hasta(() => v('p.id === ' + id));
+
   // Enviar.
   let r = pide('clic', { pestana: id, ref: ref('Enviar') });
   ok('antes de enviar, pregunta', await hasta(pregunta), await pregunta());

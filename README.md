@@ -32,7 +32,7 @@ Es un proyecto independiente, sin relación con Google, Brave ni las demás marc
 - **Proxy** del sistema, manual (HTTP, HTTPS, SOCKS4 y SOCKS5) o automático (PAC).
 - **Enviar un vídeo a la tele** (Chromecast y teles con Google Cast), sin nada de Google en Ruster: menú > *Enviar el vídeo a la tele*, o botón derecho sobre él. Vale con los vídeos que tienen su propia dirección (MP4, WebM, HLS…), no con YouTube ni los protegidos. Aún sin probar con una tele de verdad.
 - **Aparatos USB, HID y puertos serie**: si una web pide uno, eliges cuál, y solo puede usar ese. Se ven y se quitan en *Ajustes* > *Privacidad*. Ni llaves de seguridad ni teclados normales, y con Tor, ninguno. Bluetooth no se admite.
-- **Acceso privado** (mayores de 18): las webs que elijas se abren siempre de incógnito o con Tor.
+- **Ajustes por web**: en cada una eliges si se abre normal, de incógnito o con Tor, y si lleva escudo. Vienen ordenadas por categorías: televisión, música, trabajo, bancos…
 
 **Descargas**
 
@@ -105,7 +105,7 @@ Baja solo aquello para lo que tengas permiso.
 | iPhone | iOS 16 o posterior | Compila, pero nunca se ha abierto en un iPhone |
 
 > [!WARNING]
-> La edición de Windows 7/8 usa Chromium 108, que ya no recibe parches de seguridad. No la uses para el banco ni para compras.
+> La edición de Windows 7/8 usa Chromium 108, que ya no recibe parches de seguridad. No la uses para el banco ni para compras. Muchas webs echan a los navegadores antiguos solo por su número de versión, así que esta edición se presenta con el de los demás Ruster y lleva las funciones que le faltaban. Eso la hace compatible, no más segura: que un banco ya no avise no quiere decir que sea buena idea.
 
 ## Instalar
 
@@ -251,7 +251,7 @@ En *Ajustes* > *Sincronizar*. No hay cuentas ni servidor de Ruster: eliges una c
 2. En los demás, *Unir este equipo a otro*, con la frase y la misma carpeta.
 
 - **Se sincronizan** las columnas, los marcadores y los ajustes de aspecto y de uso. El historial, solo si lo activas.
-- **No salen del equipo** las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni nada de *Acceso privado*, tampoco sus marcadores.
+- **No salen del equipo** las contraseñas, las passkeys, las cookies, los permisos, las carpetas de descarga, la VPN, el proxy ni nada de las webs que abres siempre de incógnito o con Tor, tampoco sus marcadores.
 - Al empezar se guarda una copia: *Volver a como estaba* la recupera.
 - Quitar un equipo no borra lo que ya tenía copiado. Si lo has perdido, cambia también la frase.
 
@@ -287,7 +287,7 @@ Las contraseñas se cifran con el llavero del sistema. Si no hay llavero, Ruster
 
 Los datos de contacto de *Ajustes* > *Tus datos* se cifran igual. Una web no sabe que los hay hasta que eliges una ficha, y recibe solo lo de los campos que se ven. En incógnito hay que pedirlo con el botón derecho, y con Tor no se rellenan.
 
-La lista de lectura guarda en `lecturas/` el texto y las imágenes de cada artículo, sin cifrar, hasta que lo quitas de ella. Al guardarlo se piden sus imágenes a la web, sin cookies. De incógnito, con Tor y de las webs de *Acceso privado* no se guarda.
+La lista de lectura guarda en `lecturas/` el texto y las imágenes de cada artículo, sin cifrar, hasta que lo quitas de ella. Al guardarlo se piden sus imágenes a la web, sin cookies. De incógnito, con Tor y de las webs que abres siempre así no se guarda.
 
 Aparte de las webs que visitas, Ruster se conecta por su cuenta para:
 
@@ -408,7 +408,7 @@ Todas las ediciones de ordenador salen del mismo código. Las de móvil usan el 
 | `scripts/` | Lo que hay detrás de cada `npm run` |
 | `docker/` | La imagen de Docker para las pruebas E2E y los instaladores |
 | `packaging/` | Los instaladores |
-| `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta y `adapt.py` lo aplica a una copia de `app/` |
+| `windows7/` | Lo que cambia en Windows 7: `compat.js` pone en el motor antiguo lo que le falta, `page.js` hace lo mismo dentro de las webs y `adapt.py` lo aplica a una copia de `app/` |
 | `mobile/` | Las aplicaciones de Android y iPhone, con [su propio README](mobile/README.md) |
 | `web/` | La landing. Las descargas las rellena `scripts/web.mjs` con la última versión publicada, y GitHub la sube sola al publicar otra |
 | `tests/` | Las pruebas: `e2e/` maneja Ruster con Playwright, `unit/` comprueba piezas sueltas, `smoke/` mira que se abra y `fixtures/` lleva los vídeos de ejemplo |
@@ -500,9 +500,9 @@ Mientras Ruster esté en desarrollo, la versión es `0.x`: sube el segundo núme
 
 ### Publicar una versión
 
-1. Sube una etiqueta con esa misma versión (`v0.9.0`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
+1. Sube una etiqueta con esa misma versión (`v0.9.1`). GitHub crea los cinco de ordenador y los deja en un borrador de *Releases*.
 2. Añade los de móvil a mano.
-3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.9.0` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
+3. `npm run release:sign`: baja los cinco del borrador, apunta su tamaño y su huella en `update.json`, lo firma y sube los dos archivos, `update.json` y `update.json.sig`. Necesita [`gh`](https://cli.github.com) con la sesión iniciada. Con `-- 0.9.1` firma otra versión, y con `-- --folder=dist`, los de una carpeta, sin tocar GitHub.
 4. Revisa el borrador y publícalo. Si cambias un instalador después de firmar, hay que volver a firmar.
 
 **La clave.** Ruster solo acepta versiones firmadas con ella. Se crea una vez, con `npm run release:key`:
@@ -527,7 +527,7 @@ Para contar un fallo, abre una [incidencia](https://github.com/Rodrycode/Ruster/
 
 **Probar**
 
-- La 0.9.0 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
+- La 0.9.1 a fondo fuera de Linux, y Ruster en Windows 11 y en un Windows 7 real.
 - Android en un móvil de verdad y iPhone por primera vez.
 - Spotify y Netflix con cuentas con anuncios.
 
