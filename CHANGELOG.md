@@ -2,6 +2,11 @@
 
 Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versiones anteriores están en [Releases](https://github.com/Rodrycode/Ruster/releases).
 
+## Sin publicar
+
+- **Las pestañas en las que trabaja Claude van en un grupo amarillo «Claude»**, como en Chrome: con ⏳ mientras trabaja y ✅ al terminar (#165).
+- Windows 7: los botones de minimizar, maximizar y cerrar salían en negro y parpadeaban (#166).
+
 ## 0.9.0
 
 La actualización más grande hasta ahora: Ruster habla inglés, traduce páginas y pone subtítulos sin mandar nada a nadie, enseña dos webs a la vez, tiene perfiles y se sincroniza entre tus equipos.

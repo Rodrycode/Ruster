@@ -68,7 +68,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
           { trafficLightPosition: this.semaforo }
         : LINUX
           ? {}
-          : { titleBarOverlay: tema.botones(privada, this.lateral ? 44 : 40) }),
+          : { titleBarOverlay: this.botones() }),
       webPreferences: PREF_UI,
     });
     this.w.webContents.loadFile(path.join(__dirname, '../ui/toolbar.html'), {
@@ -125,6 +125,7 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
       this.w.on(e, () => {
         this.coloca();
         this.pinta();
+        if (tema.OPACOS) this.ponBotones(); // La fila cambia de color al pasar delante o detrás.
       });
     // Dónde está cada ventana también se guarda, cuando deja de moverse.
     for (const e of ['move', 'resize'])
@@ -162,7 +163,11 @@ class Ventana extends PARTES.reduce((Base, parte) => parte(Base), Object) {
   ponBotones() {
     if (this.w.isDestroyed()) return;
     if (MAC) this.w.setWindowButtonPosition(this.semaforo);
-    else if (!LINUX) this.w.setTitleBarOverlay(tema.botones(this.privada, this.lateral ? 44 : 40));
+    else if (!LINUX) this.w.setTitleBarOverlay(this.botones());
+  }
+  botones() {
+    const fila = this.lateral ? 2 : !this.w || this.w.isFocused() ? 0 : 1;
+    return tema.botones(this.privada, this.lateral ? 44 : 40, fila);
   }
   get semaforo() {
     return { x: 14, y: this.emergente ? 13 : this.lateral ? 15 : 16 };
