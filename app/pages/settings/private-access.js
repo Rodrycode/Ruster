@@ -1,4 +1,4 @@
-// La lista de webs para adultos y de apuestas, que se abren de incógnito o con Tor.
+// Cómo se abre cada web y si lleva escudo, por categorías. Las de adultos y apuestas no salen hasta que se piden.
 seccion('acceso-privado', t('privado.titulo'), d => {
   return (() => {
     let solo = '';
@@ -7,14 +7,14 @@ seccion('acceso-privado', t('privado.titulo'), d => {
       pinta = async arriba => {
         const m = await di('mayores'),
           y = arriba ? 0 : s.querySelector('.tor')?.scrollTop || 0;
-        const cab = fila(
-          txt(m ? t('privado.contenido') : t('privado.soloMayores'), m ? t('privado.nota') : t('privado.oculto'), 1),
-          bot(m ? t('comun.ocultar') : t('privado.soyMayor'), async () => {
-            await di('mayores-si', !m);
-            pinta();
-          }),
-        );
-        if (!m) return s.replaceChildren(cab);
+        const cab = fila(txt(t('privado.contenido'), t('privado.nota'), 1)),
+          mas = fila(
+            txt(t('privado.adultosApuestas'), m.todas ? t('privado.adultosVistos') : t('privado.oculto'), 1),
+            bot(m.todas ? t('comun.ocultar') : t('privado.mostrar'), async () => {
+              await di('mayores-si', !m.todas);
+              pinta();
+            }),
+          );
         const l = m.lista,
           nom = x => {
             const u = new URL(x.url);
@@ -32,18 +32,30 @@ seccion('acceso-privado', t('privado.titulo'), d => {
           por = (a, b) => t.compara(a, b),
           /// Las de Ruster se guardan con una clave, «@adultos»; las del usuario, con su nombre.
           nombreCat = k => (k[0] === '@' ? t('privado.cat.' + k.slice(1)) : k),
-          cats = [...new Set(['@adultos', '@apuestas', ...l.map(x => x.cat)])].sort((a, b) =>
-            por(nombreCat(a), nombreCat(b)),
-          );
+          deMayores = ['@adultos', '@apuestas'],
+          cats = [
+            ...new Set([
+              ...'tele musica juegos social ia trabajo compras noticias viajes bancos tramites otras'
+                .split(' ')
+                .map(k => '@' + k),
+              ...(m.todas ? deMayores : []),
+              ...l.map(x => x.cat),
+            ]),
+          ].sort((a, b) => (a === '@otras') - (b === '@otras') || por(nombreCat(a), nombreCat(b)));
         const como = (x, f) =>
           el(
             'select',
             { ariaLabel: x ? t('privado.comoSeAbreEsa', { web: nom(x) }) : t('marcadores.comoSeAbre'), onchange: f },
             [
+              ['normal', t('inicio.normal')],
               ['incognito', t('comun.incognito')],
               ['tor', 'Tor'],
             ].map(([v, dice]) =>
-              el('option', { value: v, textContent: dice, selected: v === (x?.modo || 'incognito') }),
+              el('option', {
+                value: v,
+                textContent: dice,
+                selected: v === (x ? x.modo || 'incognito' : deMayores.includes(solo) ? 'incognito' : 'normal'),
+              }),
             ),
           );
         const cuantas = c => l.filter(x => x.cat === c).length,
@@ -111,7 +123,7 @@ seccion('acceso-privado', t('privado.titulo'), d => {
             spellcheck: false,
             style: 'flex:2;min-width:150px',
           }),
-          clase(x?.cat || solo || '@adultos', t('privado.categoria')),
+          clase(x?.cat || solo || '@otras', t('privado.categoria')),
           como(x),
         ];
         if (solo && !cuantas(solo)) solo = '';
@@ -137,7 +149,11 @@ seccion('acceso-privado', t('privado.titulo'), d => {
               title: si ? t('privado.escudoSi') : t('privado.escudoNo'),
               ariaLabel: t('privado.escudoEn', { web: nom(x) }),
               ariaPressed: String(si),
-              onclick: () => pon(l.map(z => (z === x ? { ...x, escudo: !si } : z))),
+              onclick: async () => {
+                if (x.modo !== 'normal') return pon(l.map(z => (z === x ? { ...x, escudo: !si } : z)));
+                await di('mayores-escudo', x.url);
+                pinta();
+              },
             });
           b.innerHTML =
             '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>' +
@@ -281,6 +297,7 @@ seccion('acceso-privado', t('privado.titulo'), d => {
               el('button', { className: 'b', textContent: t('comun.anadir') }),
             ),
           ),
+          mas,
           ...(m.propia
             ? [
                 fila(

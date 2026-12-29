@@ -153,7 +153,7 @@ module.exports = Base =>
     /// Una web de la lista privada, escrita en otra clase de ventana, se abre en la suya. De Tor nunca se baja a incógnito.
     /// `en`: la clase de ventana donde se iba a abrir, si no es esta.
     porLista(u, en = this) {
-      const x = !this.web && D.datos().mayores === true && D.deLista(u);
+      const x = !this.web && D.desvia(u);
       if (!x || (x.modo === 'tor' ? en.tor : en.privada)) return null;
       const n = S.abreComo(u, x.modo);
       n.avisa(x.modo === 'tor' ? t('barra.listaTor') : t('barra.listaIncognito'));

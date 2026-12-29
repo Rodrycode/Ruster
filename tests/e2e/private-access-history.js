@@ -48,6 +48,15 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, va, U }) => {
       return x.join() === 'true,true,false,false';
     }),
   );
+  ok(
+    'las que se abren normal no son reservadas',
+    await R(() => {
+      R.D.datos().listaMayores = null;
+      return (
+        !R.D.reservada('https://www.netflix.com/es/login') && R.D.deLista('https://www.netflix.com/').cat === '@tele'
+      );
+    }),
+  );
   // Lo que ya hubiera se borra al ponerla en la lista.
   await R(() => {
     R.D.datos().listaMayores = null;
@@ -69,6 +78,7 @@ require('./harness')(async ({ R, ok, dor, hasta, barra, panel, va, U }) => {
     .locator('input')
     .first()
     .fill(S + '.test');
+  await f.getByLabel('Cómo se abre').selectOption('incognito');
   await f.locator('button').click();
   await dor(500);
   const h = () => R(() => JSON.stringify([R.D.datos().historial, R.D.datos().sesion]));

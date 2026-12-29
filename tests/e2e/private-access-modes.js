@@ -15,8 +15,12 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
     R.D.datos().mayores = true;
   });
   ok(
-    'de serie, todas de incógnito',
-    await R(() => R.D.mayores().length === 41 && R.D.mayores().every(x => x.modo === 'incognito')),
+    'de serie, de incógnito solo las de mayores',
+    await R(
+      () =>
+        R.D.mayores().length === 148 &&
+        R.D.mayores().every(x => x.modo === (/^@(adultos|apuestas)$/.test(x.cat) ? 'incognito' : 'normal')),
+    ),
   );
   let p = await va('ruster://ajustes/#acceso-privado');
   await dor(600);
@@ -37,7 +41,7 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
     };
   await pon(XT, 'tor');
   await pon(XI, 'incognito');
-  ok('al añadir propone incógnito', (await nu.getByLabel('Cómo se abre').inputValue()) === 'incognito');
+  ok('al añadir propone normal', (await nu.getByLabel('Cómo se abre').inputValue()) === 'normal');
   ok(
     'se añaden con su modo',
     (await fi('conthor').getByLabel('Cómo se abre').inputValue()) === 'tor' &&
@@ -239,7 +243,8 @@ require('./harness')(async ({ a, R, ok, dor, hasta, barra, panel, foto, tam, mir
     'con el apartado oculto no desvía',
     await R((_, x) => {
       R.D.datos().mayores = false;
-      return [...R.V.ventanas][0].porLista(x) === null;
+      R.D.datos().catsOcultas = ['Pruebas'];
+      return [...R.V.ventanas][0].porLista(x) === null && R.D.reservada(x);
     }, XT + '/'),
   );
 });

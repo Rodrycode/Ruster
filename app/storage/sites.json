@@ -1,0 +1,131 @@
+{
+  "tele": [
+    "https://www.netflix.com/",
+    "https://www.primevideo.com/",
+    "https://www.disneyplus.com/",
+    "https://www.hbomax.com/es/es",
+    "https://ver.movistarplus.es/",
+    "https://www.dazn.com/",
+    "https://www.skyshowtime.com/",
+    "https://www.filmin.es/",
+    "https://flixole.com/",
+    "https://www.rakuten.tv/es",
+    "https://www.atresplayer.com/",
+    "https://www.mediasetinfinity.es/",
+    "https://www.rtve.es/play/",
+    "https://tv.apple.com/es",
+    "https://www.crunchyroll.com/",
+    "https://mubi.com/es",
+    "https://www.tivify.tv/",
+    "https://orangetv.orange.es/",
+    "https://www.lovestv.es/",
+    "https://pluto.tv/",
+    "https://watch.plex.tv/",
+    "https://www.eurosport.es/",
+    "https://f1tv.formula1.com/",
+    "https://www.twitch.tv/"
+  ],
+  "musica": [
+    "https://open.spotify.com/",
+    "https://music.youtube.com/",
+    "https://music.apple.com/",
+    "https://www.deezer.com/",
+    "https://tidal.com/",
+    "https://soundcloud.com/",
+    "https://bandcamp.com/"
+  ],
+  "juegos": [
+    "https://store.steampowered.com/",
+    "https://store.epicgames.com/",
+    "https://www.xbox.com/play",
+    "https://www.playstation.com/",
+    "https://www.roblox.com/",
+    "https://www.chess.com/",
+    "https://lichess.org/",
+    "https://www.geoguessr.com/"
+  ],
+  "social": [
+    "https://web.whatsapp.com/",
+    "https://web.telegram.org/",
+    "https://discord.com/",
+    "https://www.instagram.com/",
+    "https://www.facebook.com/",
+    "https://x.com/",
+    "https://www.tiktok.com/",
+    "https://www.reddit.com/",
+    "https://www.linkedin.com/",
+    "https://www.pinterest.com/",
+    "https://www.threads.com/",
+    "https://bsky.app/"
+  ],
+  "ia": [
+    "https://chatgpt.com/",
+    "https://claude.ai/",
+    "https://gemini.google.com/",
+    "https://copilot.microsoft.com/",
+    "https://www.perplexity.ai/",
+    "https://chat.mistral.ai/",
+    "https://chat.deepseek.com/",
+    "https://grok.com/"
+  ],
+  "trabajo": [
+    "https://mail.google.com/",
+    "https://outlook.office.com/",
+    "https://drive.google.com/",
+    "https://www.office.com/",
+    "https://www.notion.so/",
+    "https://app.slack.com/",
+    "https://teams.microsoft.com/",
+    "https://www.figma.com/",
+    "https://www.canva.com/",
+    "https://trello.com/",
+    "https://www.dropbox.com/",
+    "https://www.icloud.com/"
+  ],
+  "compras": [
+    "https://www.amazon.es/",
+    "https://www.ebay.es/",
+    "https://www.aliexpress.com/",
+    "https://es.wallapop.com/",
+    "https://www.milanuncios.com/",
+    "https://www.zalando.es/",
+    "https://www.ikea.com/es/es/",
+    "https://www.temu.com/",
+    "https://www.etsy.com/"
+  ],
+  "noticias": [
+    "https://www.rtve.es/noticias/",
+    "https://elpais.com/",
+    "https://www.elmundo.es/",
+    "https://www.lavanguardia.com/",
+    "https://www.20minutos.es/",
+    "https://www.marca.com/",
+    "https://as.com/",
+    "https://www.bbc.com/",
+    "https://www.theguardian.com/"
+  ],
+  "viajes": [
+    "https://www.booking.com/",
+    "https://www.airbnb.es/",
+    "https://www.renfe.com/",
+    "https://www.skyscanner.es/",
+    "https://www.iberia.com/",
+    "https://www.ryanair.com/",
+    "https://www.tripadvisor.es/"
+  ],
+  "bancos": [
+    "https://www.caixabank.es/",
+    "https://www.bbva.es/",
+    "https://www.bancosantander.es/",
+    "https://www.ing.es/",
+    "https://www.paypal.com/",
+    "https://www.revolut.com/"
+  ],
+  "tramites": [
+    "https://sede.agenciatributaria.gob.es/",
+    "https://sede.seg-social.gob.es/",
+    "https://clave.gob.es/",
+    "https://sede.dgt.gob.es/",
+    "https://www.sepe.es/"
+  ]
+}

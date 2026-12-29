@@ -6,7 +6,7 @@ const { app, safeStorage } = require('electron'),
   path = require('path'),
   M = require('./search-engines');
 const { BUSCADORES } = M;
-const { convierte } = require('./categories');
+const { DE_MAYORES, convierte } = require('./categories');
 const carpeta = () => app.getPath('userData');
 /// Crea una carpeta y las que falten por encima. El `recursive` de Node se queda en un bucle sin fin con rutas imposibles, como /proc/nada.
 function crea(d, mode = 0o777) {
@@ -58,6 +58,7 @@ const PORDEFECTO = {
   reinicio: 0, // Cuándo se ha pedido volver a abrir Ruster, para recuperar las pestañas: windows/restart.js.
   versiones: {}, // Lo lleva updates/updates.js: cuándo se miró, cuál hay y de cuál se ha avisado.
   sinCookies: true,
+  rechazaGoogle: true, // Pulsa «Rechazar todo» en la página de cookies de Google y YouTube: inject/preload.js.
   alSalir: { historial: false, cookies: false, cache: false }, // Lo que se borra al cerrar: clear-data.js.
   conservan: [], // Las webs que al cerrar se quedan con sus cookies.
   sinLimpiar: false, // Hay algo que borrar y aún no se ha hecho.
@@ -82,6 +83,8 @@ const PORDEFECTO = {
   pestanasContraidas: false,
   mayores: false,
   listaMayores: null,
+  catsOcultas: [], // Las categorías del usuario que no salen hasta que se piden, además de las de mayores: las que ya tenía en la 0.9.0.
+  websDeSerie: false, // Ya se han añadido a su lista las categorías de la 0.9.1.
   ordenMayores: 'categoria',
   defecto: 0,
   proxy: { modo: 'sistema' },
@@ -201,8 +204,9 @@ const datos = () => {
     d = { ...PORDEFECTO, ...(g || anterior()) };
     d.sesion = ventanasDe(d.sesion);
     if (!Array.isArray(d.propios)) d.propios = M.DE_SERIE;
-    const categorias = convierte(d.listaMayores);
-    if (olvidaReservadas() || pasado || categorias || !g) guardar();
+    const categorias = convierte(d.listaMayores),
+      nuevas = anadeDeSerie();
+    if (olvidaReservadas() || pasado || categorias || nuevas || !g) guardar();
   }
   return d;
 };
@@ -247,13 +251,29 @@ const huesped = u => {
   }
 };
 
-/// Las webs de «Acceso privado»: la lista de Ruster o la que haya dejado el usuario. Cada una dice si va de incógnito, como todas de serie, o con Tor.
+/// Las de «Ajustes por web»: la lista de Ruster o la que haya dejado el usuario. Cada una dice si se abre normal, de incógnito o con Tor.
+/// De serie, de incógnito solo las de mayores.
 let deSerie;
-const mayores = () =>
-  datos().listaMayores ||
-  (deSerie ||= Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'adult-sites.json'), 'utf8'))).flatMap(
-    ([k, v]) => v.map(x => ({ url: x.url, modo: 'incognito', cat: '@' + k })),
-  ));
+const mayores = () => datos().listaMayores || lasDeSerie();
+const lasDeSerie = () => {
+  const lee = n => Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, n), 'utf8')));
+  return (deSerie ||= [
+    ...lee('adult-sites.json').flatMap(([k, v]) => v.map(x => ({ url: x.url, modo: 'incognito', cat: '@' + k }))),
+    ...lee('sites.json').flatMap(([k, v]) => v.map(url => ({ url, modo: 'normal', cat: '@' + k }))),
+  ]);
+};
+/// ¿Es de una categoría que no se enseña hasta que se pide?
+const oculta = x => DE_MAYORES.includes(x.cat) || datos().catsOcultas.includes(x.cat);
+/// A quien ya tenía su lista se le añaden las categorías nuevas, una vez. Todo lo suyo sigue como estaba, también lo que estuviera oculto.
+function anadeDeSerie() {
+  if (d.websDeSerie) return false;
+  d.websDeSerie = true;
+  if (!Array.isArray(d.listaMayores)) return true;
+  d.catsOcultas = [...new Set(d.listaMayores.map(x => x.cat).filter(k => k && !DE_MAYORES.includes(k)))];
+  const suyas = d.listaMayores;
+  d.listaMayores = [...suyas, ...lasDeSerie().filter(x => x.modo === 'normal' && !deLista(x.url))];
+  return true;
+}
 /// ¿Está en esa lista? Vale con otro www, idioma o móvil delante y con sus subdominios. Si en la lista lleva ruta, solo cuenta de ahí para dentro.
 let reglas, deCual;
 function deLista(url) {
@@ -286,7 +306,16 @@ function deLista(url) {
     )?.x || null
   );
 }
-const reservada = url => !!deLista(url);
+/// De las que se abren de incógnito o con Tor no se guarda nada, se abran donde se abran.
+const reservada = url => {
+  const x = deLista(url);
+  return !!x && x.modo !== 'normal';
+};
+/// La de la lista, si hay que abrirla en otra clase de ventana. Las ocultas no desvían: dirían que están.
+function desvia(url) {
+  const x = deLista(url);
+  return x && x.modo !== 'normal' && (datos().mayores === true || !oculta(x)) ? x : null;
+}
 /// Dónde va el artículo de una página de la lista de lectura. El nombre no dice cuál es.
 const archivoLectura = url =>
   path.join(carpeta(), 'lecturas', createHash('sha256').update(url).digest('hex').slice(0, 40) + '.json');
@@ -473,7 +502,10 @@ module.exports = {
   huesped,
   visita,
   mayores,
+  deSerie: lasDeSerie,
   deLista,
+  desvia,
+  oculta,
   ventanasDe,
   reservada,
   archivoLectura,

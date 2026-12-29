@@ -97,8 +97,8 @@ Para que perder los datos no parezca haberlo borrado todo, `datos.json` y el est
 ## Qué se sincroniza
 
 - **Sí**: las columnas (nombre, icono, color, orden y páginas), los marcadores con sus carpetas y cómo se abre cada uno, el aspecto de la página de inicio, y estos ajustes: `buscador inicio restaurar formaAbrir barra tema tipoInicio ladoPestanas sinCookies patrocinados sinAnunciosMedios bloqueaTerceros`. De otro equipo solo se admiten los valores que Ruster conoce.
-- **Si se pide**: el historial de los últimos 90 días, hasta 3000 páginas. Nunca lo privado ni las webs de *Acceso privado*, y no mientras se borre al cerrar.
-- **No**: los marcadores de webs de *Acceso privado* (se quedan donde están y los demás no los ven; si una ya se había sincronizado antes de entrar en la lista, los demás la conservan), contraseñas, passkeys, lo de *Tus datos*, la lista de lectura, cookies y sesiones, extensiones, permisos, webs sin escudo, carpetas y gestor de descargas, VPN, proxy, la lista de *Acceso privado*, lo que puede hacer Claude, el tamaño de la ventana, el ancho de las columnas y lo fijado u oculto en Historial y Más visitado.
+- **Si se pide**: el historial de los últimos 90 días, hasta 3000 páginas. Nunca lo privado ni las webs que abres siempre de incógnito o con Tor, y no mientras se borre al cerrar.
+- **No**: los marcadores de las webs que abres siempre de incógnito o con Tor (se quedan donde están y los demás no los ven; si una ya se había sincronizado antes de entrar en la lista, los demás la conservan), contraseñas, passkeys, lo de *Tus datos*, la lista de lectura, cookies y sesiones, extensiones, permisos, webs sin escudo, carpetas y gestor de descargas, VPN, proxy, la lista de *Ajustes por web*, lo que puede hacer Claude, el tamaño de la ventana, el ancho de las columnas y lo fijado u oculto en Historial y Más visitado.
 
 Para añadir un ajuste: una línea en `AJUSTES`, en `content.js`, con los valores que valen. Si cambia el formato o los campos, hay que subir `VERSION` en `crypto.js`: los Ruster anteriores avisan de que hay que actualizar y no tocan nada.
 

@@ -51,7 +51,7 @@ const ORDENES = {
     if (!C.vale(url)) return;
     // Pulsado en la columna Marcadores se abre como diga él, y nunca se baja de Tor.
     if (marcador) return void v.abreMarcador(url, donde);
-    // Las de la lista de Acceso privado se abren en su ventana, se pida como se pida.
+    // Las de Ajustes por web con su propia clase de ventana se abren en su ventana, se pida como se pida.
     if (donde === 'ventana') v.porLista(url) || new V.Ventana().nueva(url);
     else if (donde === 'pestana') v.porLista(url) || v.nueva(url, { delante: false, tras: v.actual });
     else v.ir(url);

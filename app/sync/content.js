@@ -26,6 +26,7 @@ const AJUSTES = {
   tipoInicio: uno('avanzada', 'tradicional'),
   ladoPestanas: uno('arriba', 'izquierda'),
   sinCookies: siNo,
+  rechazaGoogle: siNo,
   patrocinados: siNo,
   sinAnunciosMedios: siNo,
   bloqueaTerceros: siNo,
@@ -55,7 +56,7 @@ function visitas() {
   return m;
 }
 /// Lo que hay ahora en este equipo, para `merge.apunta`.
-/// Los marcadores de webs de Acceso privado no salen de aquí, y que falten no quiere decir que se hayan borrado.
+/// Los marcadores de webs que se abren siempre de incógnito o con Tor no salen de aquí, y que falten no quiere decir que se hayan borrado.
 function exporta(grupo, { historial, perdido }) {
   const { columnas, paginas } = C.crudo(),
     d = D.datos(),
@@ -235,7 +236,7 @@ function aplica(estado, { grupo, historial, ajuste }) {
   if (VISTA.some(k => k in vista && vista[k] !== v[k])) C.ponVista(vista);
   return { huerfanas, faltan };
 }
-/// Los marcadores de webs de Acceso privado: como el estado no los lleva, se guardan aparte con el que tienen delante y luego vuelven a su sitio.
+/// Los marcadores de webs que se abren siempre de incógnito o con Tor: como el estado no los lleva, se guardan aparte con el que tienen delante y luego vuelven a su sitio.
 function lasPrivadas(d) {
   const url = new Map(d.paginas.map(p => [p.id, p.url]));
   return d.columnas.flatMap(c =>

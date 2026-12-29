@@ -39,9 +39,9 @@ module.exports = Base =>
       if (this.w.isDestroyed()) return;
       Menu.buildFromTemplate(m).popup({ window: this.w, ...(p ? { x: Math.round(p.x), y: Math.round(p.y) } : {}) });
     }
-    /// En qué clase de ventana le toca abrirse: lo más protegido entre esta, lo que diga el marcador y la lista de Acceso privado.
+    /// En qué clase de ventana le toca abrirse: lo más protegido entre esta, lo que diga el marcador y la lista de Ajustes por web.
     claseDe(url, modo = C.modoDe(url), base = this.tor ? 'tor' : this.privada ? 'incognito' : '') {
-      const l = D.datos().mayores === true ? D.deLista(url)?.modo : '';
+      const l = D.desvia(url)?.modo;
       return CLASES[Math.max(...[base, modo, l].map(x => CLASES.indexOf(x || '')))];
     }
     /// Un marcador, pulsado donde sea: en la barra, en una carpeta, en `»` o en la columna del inicio. `donde`: «aqui», «pestana» o «ventana».
@@ -60,7 +60,7 @@ module.exports = Base =>
       if (donde === 'pestana') return this.nueva(url, { delante: false, tras: this.actual });
       return this.ir(url);
     }
-    /// Pedido expresamente en una pestaña de aquí: no cuenta lo que diga el marcador. La lista de Acceso privado, sí.
+    /// Pedido expresamente en una pestaña de aquí: no cuenta lo que diga el marcador. La lista de Ajustes por web, sí.
     enPestana(url) {
       return this.porLista(url) || this.nueva(url);
     }

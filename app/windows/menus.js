@@ -256,7 +256,7 @@ module.exports = Base =>
     /// Solo si hay más de uno. Una web de la lista privada de este se abre en el otro sin dejar rastro, aunque allí no esté en la suya.
     enOtroPerfil(u) {
       if (!P.hay()) return [];
-      const x = D.datos().mayores === true && D.deLista(u),
+      const x = D.desvia(u),
         como = x ? [x.modo === 'tor' ? '--tor' : '--incognito'] : [];
       return [
         {

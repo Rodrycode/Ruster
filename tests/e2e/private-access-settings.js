@@ -1,8 +1,22 @@
-// El apartado privado: categorías, orden, añadir, editar y quitar.
+// Ajustes por web: categorías, orden, añadir, editar y quitar. Las de mayores no salen hasta que se piden.
 require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, mira, va, U, TAMS }) => {
   let p = await va('ruster://ajustes/#acceso-privado');
   await dor(500);
-  await p.click('button:has-text("Soy mayor de 18")');
+  ok(
+    'sin pedirlas, ni rastro de las de mayores',
+    (await p.locator('.tor .f').count()) === 107 &&
+      !/Pornograf|pornhub|bet365/i.test(await p.locator('.tor').innerText()),
+  );
+  // Tocar la lista sin verlas no las pierde.
+  await p.locator('.tor .f').filter({ hasText: 'netflix.com' }).getByLabel('Cómo se abre').selectOption('tor');
+  await dor(400);
+  ok(
+    'lo que no se ve sigue en la lista',
+    await R(() => R.D.mayores().length === 148 && R.D.deLista('https://www.netflix.com/').modo === 'tor'),
+  );
+  await p.locator('.tor .f').filter({ hasText: 'netflix.com' }).getByLabel('Cómo se abre').selectOption('normal');
+  await dor(400);
+  await p.click('button:has-text("Mostrar")');
   await dor(400);
   for (const [w, h] of TAMS) {
     await tam(w, h);
@@ -22,13 +36,18 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
       cat = u => R((_, u) => R.D.deLista(u)?.cat, u),
       gr = async () => (await g.locator('.gr b').allInnerTexts()).join('|');
     await tam(1200, 860);
-    ok('mayores: una sola lista', n0 === 41 && (await g.count()) === 1, String(n0));
+    ok('mayores: una sola lista', n0 === 148 && (await g.count()) === 1, String(n0));
     ok('mayores: nada dice quién la añadió', !/Puesta por ti|Sin comprobar/.test(await pie.innerText()));
-    ok('categorías en grupos', (await gr()) === 'Apuestas|Pornografía', await gr());
+    const TODOS = await gr();
     ok(
-      'las dos de fábrica',
+      'categorías en grupos',
+      /Apuestas\|Bancos y pagos/.test(TODOS) && /Pornografía/.test(TODOS) && /Televisión/.test(TODOS),
+      TODOS,
+    );
+    ok(
+      'las de fábrica, y Otras al final',
       (await nu.getByLabel('Categoría', { exact: true }).locator('option').allInnerTexts()).join('|') ===
-        'Apuestas|Pornografía|Nueva categoría…',
+        TODOS + '|Otras|Nueva categoría…',
     );
     ok(
       'el número, en la misma línea',
@@ -40,7 +59,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     );
     ok(
       'botones con su número',
-      /41/.test(await ch('Todas').innerText()) &&
+      /148/.test(await ch('Todas').innerText()) &&
         /9/.test(await ch('Pornografía').innerText()) &&
         /32/.test(await ch('Apuestas').innerText()),
     );
@@ -114,11 +133,7 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     await ren('mis VÍDEOS', '');
     ok('en blanco no cambia', (await cat('https://onlyfans.com/')) === 'mis VÍDEOS');
     await ren('mis VÍDEOS', 'pornografía');
-    ok(
-      'juntar dos',
-      (await cat('https://onlyfans.com/')) === '@adultos' && (await gr()) === 'Apuestas|Pornografía',
-      await gr(),
-    );
+    ok('juntar dos', (await cat('https://onlyfans.com/')) === '@adultos' && (await gr()) === TODOS, await gr());
     await pie.getByLabel('Ordenar la lista').selectOption('nombre');
     await dor(400);
     const ns = await g.locator('.f p').allInnerTexts();
@@ -128,15 +143,15 @@ require('./harness')(async ({ R, ok, dor, hasta, pag, barra, panel, tam, foto, m
     );
     await pie.getByLabel('Ordenar la lista').selectOption('categoria');
     await dor(400);
-    ok('mayores: por categoría', (await g.locator('.gr').count()) === 2);
-    await ren('Apuestas', 'Juego');
+    ok('mayores: por categoría', (await gr()) === TODOS);
+    await ren('Apuestas', 'Azar');
     ok(
       'vacía, la de fábrica sigue para elegir',
-      (await gr()) === 'Juego|Pornografía' &&
+      /(^|\|)Azar\|/.test(await gr()) &&
         (await nu.getByLabel('Categoría', { exact: true }).locator('option[value="=@apuestas"]').count()) === 1 &&
         !(await ch('Apuestas').count()),
     );
-    await ren('Juego', 'Apuestas');
+    await ren('Azar', 'Apuestas');
     await fi('aaa-mi-web').locator('.q:has-text("Editar")').click();
     for (const [w, h] of TAMS) {
       await tam(w, h);
