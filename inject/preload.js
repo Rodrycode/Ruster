@@ -123,6 +123,28 @@ if (location.protocol === 'ruster:') {
     mundo(() => {
       __MEDIOS__;
     });
+  // La página de Google que pide elegir las cookies antes de entrar: se rechazan todas. El botón se conoce por lo que manda, no por el idioma.
+  if (
+    window === top &&
+    /^consent\.(google\.|youtube\.com$)/.test(huesped) &&
+    ipcRenderer.sendSync('con-escudo', 'rechaza') === true
+  )
+    addEventListener(
+      'DOMContentLoaded',
+      () => {
+        const f = document.querySelector('form[action$="/save"] input[name=set_eom][value=true]')?.form,
+          b = f?.querySelector('button, input[type=submit]');
+        // Si vuelve a salir enseguida es que no se guarda (sin cookies, por ejemplo): se deja a quien navega, sin dar vueltas.
+        try {
+          if (!b || Date.now() - sessionStorage.rusterRechazo < 60000) return;
+          sessionStorage.rusterRechazo = Date.now();
+        } catch {
+          return;
+        }
+        b.click();
+      },
+      { once: true },
+    );
   /// La hoja de estilo del escudo, puesta por el navegador.
   const hojaPropia = {
     css: '',

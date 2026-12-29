@@ -44,9 +44,11 @@ ipcMain.on('con-escudo', (e, x) => {
         ? false
         : x === 'medios'
           ? D.datos().sinAnunciosMedios !== false
-          : x === 'guion'
-            ? E.guion(arriba(e), e.senderFrame?.url || '')
-            : E.encendido(arriba(e));
+          : x === 'rechaza'
+            ? E.rechaza(arriba(e))
+            : x === 'guion'
+              ? E.guion(arriba(e), e.senderFrame?.url || '')
+              : E.encendido(arriba(e));
   } catch (f) {
     console.error(f);
   }

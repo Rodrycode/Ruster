@@ -23,3 +23,24 @@ test('el registro de Google pasa en su aviso de cookies y en ningún otro sitio'
   ])
     assert.notEqual(va(p), '', p);
 });
+
+// Una regla de las listas de cookies esconde el recuadro. En estas direcciones es la página entera: se quedaba en blanco (YouTube Music).
+test('la página del aviso de Google no se esconde, y dentro de otra web sí', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  fs.writeFileSync(path.join(carpeta, 'escudo.motor'), motor().construir([['g', 'consent.youtube.com##.recuadro\n']]));
+  const E = app('shield/shield.js');
+  E.iniciar();
+  const u = 'https://consent.youtube.com/m?continue=x',
+    esconde = pagina => E.visual(JSON.stringify({ t: 'web' }), pagina, u).includes('.recuadro');
+  assert.equal(esconde(u), false);
+  assert.equal(esconde('https://web.com/'), true);
+
+  const { datos } = app('storage/data.js');
+  assert.equal(E.rechaza(u), true, 'de serie, se rechaza');
+  assert.equal(E.rechaza('https://consent.google.es/m?continue=x'), true);
+  assert.equal(E.rechaza('https://www.youtube.com/'), false);
+  assert.equal(E.rechaza('https://consent.youtube.com.malo.net/m'), false);
+  datos().rechazaGoogle = false;
+  assert.equal(E.rechaza(u), false, 'apagado en Ajustes');
+  datos().rechazaGoogle = true;
+});

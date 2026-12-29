@@ -176,7 +176,7 @@ function encendido(url) {
   if (!o) return false;
   if (deMomento.has(o)) return deMomento.get(o);
   const l = D.deLista(url);
-  if (l) return l.escudo !== false; // En las de acceso privado manda lo que diga su lista.
+  if (l && l.modo !== 'normal') return l.escudo !== false; // En las de incógnito o Tor manda lo que diga su lista.
   const d = D.datos();
   return m.delicada(D.huesped(url)) ? d.conEscudo.includes(o) : !d.sinEscudo.includes(o);
 }
@@ -188,7 +188,7 @@ function cambiar(url, privada) {
   if (privada) return void deMomento.set(o, !encendido(url));
   deMomento.delete(o);
   const l = D.deLista(url);
-  if (l) {
+  if (l && l.modo !== 'normal') {
     D.datos().listaMayores = D.mayores().map(x => (x === l ? { ...x, escudo: l.escudo === false } : x));
     return D.guardar();
   }
@@ -219,6 +219,8 @@ const RESTOS = {
 const muestra = pagina => D.datos().patrocinados === true && buscador(pagina);
 /// El aviso de cookies de Google no guarda lo que eliges si no puede mandar su registro, y sin eso no se pasa a la web que hay detrás.
 const AVISO_GOOGLE = /^https:\/\/consent\.(google(\.[a-z]{2,3}){1,2}|youtube\.com)\//;
+/// ¿Se rechaza solo? Con el escudo apagado en esa web, no: ahí elige quien navega.
+const rechaza = pagina => D.datos().rechazaGoogle !== false && AVISO_GOOGLE.test(pagina) && encendido(pagina);
 /// Vacío, pasa; «-», se corta; otra cosa, la dirección de la pieza inofensiva que va en su lugar.
 const decide = (url, pagina, tipo) => {
   if (url.startsWith('https://play.google.com/log?') && AVISO_GOOGLE.test(pagina)) return '';
@@ -247,7 +249,8 @@ function guion(pagina, marco) {
   }
 }
 function visual(pregunta, pagina, marco) {
-  if (!encendido(pagina)) return NADA;
+  // Cuando la página entera es el aviso, esconderlo la deja en blanco y no se puede pasar: así se quedaba YouTube Music.
+  if (!encendido(pagina) || AVISO_GOOGLE.test(pagina)) return NADA;
   try {
     const p = JSON.parse(pregunta),
       s = m.visual({ t: String(p.t), u: marco, c: p.c || [], i: p.i || [] });
@@ -279,6 +282,7 @@ module.exports = {
   cambiar,
   olvida: () => deMomento.clear(),
   buscador,
+  rechaza,
   decide,
   guion,
   visual,
