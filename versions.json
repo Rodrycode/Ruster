@@ -1,6 +1,7 @@
 {
   "electron": {
     "version": "45.5.0+wvcus",
+    "chrome": 156,
     "sha256": {
       "linux-x64": "e935b347a661ad4f12714fae91bdc63d3be650bc2742d20485114f13a600914f",
       "linux-arm64": "118186a3f28912bcc73f49a869f35a029af570cfd06c8bc4930baef470e8b897",

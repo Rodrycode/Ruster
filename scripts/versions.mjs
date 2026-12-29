@@ -29,6 +29,10 @@ v.electron.sha256 = await electron(v.electron, [
   'darwin-x64',
   'darwin-arm64',
 ]);
+// La edición de Windows 7 se presenta ante las webs con este número (windows7/adapt.py).
+v.electron.chrome = +/'chromium_version':\s*'(\d+)/.exec(
+  await texto(`https://raw.githubusercontent.com/electron/electron/v${v.electron.version.split('+')[0]}/DEPS`),
+)[1];
 v.electron7.sha256 = await electron(v.electron7, ['win32-x64', 'linux-x64']);
 v.ytdlp.sha256 = await deLista(`${GH}/yt-dlp/yt-dlp/releases/download/${v.ytdlp.version}/SHA2-256SUMS`, {
   'linux-x64': 'yt-dlp_linux',
