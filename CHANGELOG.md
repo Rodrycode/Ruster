@@ -2,10 +2,17 @@
 
 Los errores resueltos y lo nuevo de cada versión, con su incidencia. Las versiones anteriores están en [Releases](https://github.com/Rodrycode/Ruster/releases).
 
-## Sin publicar
+## 0.9.1
 
 - **Las pestañas en las que trabaja Claude van en un grupo amarillo «Claude»**, como en Chrome: con ⏳ mientras trabaja y ✅ al terminar (#165).
-- Windows 7: los botones de minimizar, maximizar y cerrar salían en negro y parpadeaban (#166).
+- **Ajustes por web**, en lugar de *Acceso privado*: en cada web eliges si se abre normal, de incógnito o con Tor, y si lleva escudo. Con categorías nuevas ya hechas, como televisión, música, trabajo o bancos. Tu lista sigue como la tenías (#172).
+- **Rechazar las cookies de Google y YouTube** sin preguntar, antes de entrar. Se apaga en *Ajustes* > *Escudo*. YouTube Music se quedaba en blanco la primera vez por ese aviso (#171).
+
+### Windows 7 y 8
+
+- **Webs que echaban a Ruster por antiguo**: ya dejan entrar Spotify, Slack, Notion, Figma, Zalando e iCloud, y dejan de fallar Grok, Replit, GitHub, Proton, Autodesk y el Washington Post. No es una lista de webs: se han encendido funciones que el motor traía apagadas, se han añadido las que le faltaban y se presenta con el número de los demás Ruster (#169). Compatible no es lo mismo que seguro: este motor sigue sin recibir parches.
+- Salía una ventana de error, y Ruster se quedaba parado, al pasar por muchas webs que redirigen a otra dirección (#170).
+- Los botones de minimizar, maximizar y cerrar salían en negro y parpadeaban (#166).
 
 ## 0.9.0
 
