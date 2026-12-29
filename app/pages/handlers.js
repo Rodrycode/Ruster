@@ -346,6 +346,7 @@ const ORDENES = {
       }
     )
       d[x.k] = !!x.v;
+    if (x.k === 'claudeManda' && !x.v) require('../claude/browser-control').detenido();
     if (x.k === 'ofreceTraducir') d.traducir = { ...d.traducir, ofrece: !!x.v };
     if (x.k === 'sinCookies') E.actualizar().catch(e => console.error('Listas del escudo:', e.message));
     if (x.k === 'buscador' && D.nombresBuscadores().includes(x.v)) d.buscador = x.v;

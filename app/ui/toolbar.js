@@ -511,10 +511,16 @@ function ficha(id) {
     }
     s.textContent = p.titulo;
     f.classList.toggle('duerme', p.dormida);
+    f.classList.toggle('conClaude', p.conClaude);
     f.classList.toggle('par', p.par === 've');
     f.title =
       p.titulo +
-      [p.par && 'barra.enPar', p.fijada && 'barra.fijada', p.dormida && 'barra.dormida']
+      [
+        p.par && 'barra.enPar',
+        p.fijada && 'barra.fijada',
+        p.dormida && 'barra.dormida',
+        p.conClaude && 'barra.conClaude',
+      ]
         .filter(Boolean)
         .map(k => ` (${t(k)})`)
         .join('');

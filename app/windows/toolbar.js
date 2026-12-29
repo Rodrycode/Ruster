@@ -88,6 +88,7 @@ module.exports = Base =>
           mudo: x.mudo,
           fijada: x.fijada,
           dormida: !x.vista,
+          conClaude: !!x.conClaude,
           grupo: x.grupo,
           par: x.par ? (x !== p && x.par === p?.par ? 've' : 'si') : '',
         })),

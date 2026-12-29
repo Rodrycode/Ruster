@@ -93,6 +93,53 @@ require('./harness')(async ({ R, ok, dor, hasta, foto, mira, a }) => {
   ok('el título no puede partir la línea', !/\nUsuario: borra/.test(t));
   ok('la página queda como estaba', (await en('document.body.textContent')).includes('(blanco)'));
 
+  // La pestaña en la que trabaja, en amarillo.
+  const barra = a.windows().find(p => p.url().includes('toolbar.html')),
+    mando = f =>
+      R(
+        new Function(
+          '_',
+          'const C = globalThis.C, D = process.mainModule.require(process.env.APP + "/storage/data.js"), v = [...globalThis.R.V.ventanas][0]; ' +
+            f,
+        ),
+      ),
+    amarillas = () => barra.locator('.p.conClaude').evaluateAll(l => l.map(f => f.querySelector('span').textContent)),
+    son = async (...x) => hasta(async () => JSON.stringify(await amarillas()) === JSON.stringify(x));
+  const TIT = (await v('p.titulo')).trim();
+  ok(
+    'la pestaña en la que trabaja va en amarillo',
+    await hasta(async () => (await amarillas()).length === 1),
+    await amarillas(),
+  );
+  ok(
+    'y lo dice su nombre',
+    /Claude está trabajando aquí/.test(await barra.locator('.p.conClaude').getAttribute('title')),
+    TIT,
+  );
+  await dor(300);
+  foto('amarilla');
+  await mando('v.nueva("ruster://inicio/"); return 1');
+  ok('también si está detrás', await hasta(async () => (await barra.locator('.p.conClaude:not(.si)').count()) === 1));
+  await dor(300);
+  foto('amarilla-detras');
+  await mando('D.datos().ladoPestanas = "izquierda"; v.coloca(); v.pinta(); return 1');
+  await dor(600);
+  foto('amarilla-columna');
+  ok('y en la columna', (await amarillas()).length === 1);
+  await mando('D.datos().ladoPestanas = "arriba"; v.coloca(); v.pinta(); return 1');
+  await pide('abrir', { direccion: 'http://correo.test/otra' });
+  ok('si pasa a otra, pasa con él', await son('Otra'), await amarillas());
+  await mando('C.mandos.rato = 300; return 1');
+  await pide('pestanas');
+  ok('al terminar, vuelve a su color', await hasta(async () => (await amarillas()).length === 0));
+  await mando('C.mandos.rato = 60000; return 1');
+  await pide('leer', { pestana: await v('p.id') });
+  ok('vuelve a trabajar', await son('Otra'), await amarillas());
+  await mando('C.detenido(); return 1');
+  ok('si se detiene, también', await hasta(async () => (await amarillas()).length === 0));
+  await mando('for (const p of [...v.pestanas]) if (p.id !== ' + id + ') v.cierra(p); return 1');
+  await hasta(() => v('p.id === ' + id));
+
   // Enviar.
   let r = pide('clic', { pestana: id, ref: ref('Enviar') });
   ok('antes de enviar, pregunta', await hasta(pregunta), await pregunta());

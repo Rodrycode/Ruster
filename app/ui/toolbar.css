@@ -1024,6 +1024,22 @@ body:not(.web) #nav:not(:has(+ #favoritos.si)) {
   height: 2px;
   background: color-mix(in srgb, var(--ac) 60%, transparent);
 }
+/* Claude está trabajando en ella: entera en amarillo, para que no parezca la raya de un grupo. Igual en claro y en oscuro. */
+.p.conClaude:not(.si) {
+  --t: #1f1f1f;
+  --s: #4a4433;
+  color: var(--t);
+  background: #ffe38a;
+}
+.p.conClaude.si {
+  --t: #1f1f1f;
+  --s: #4a4433;
+  color: var(--t);
+  background: #ffcf33;
+}
+.p.conClaude .a {
+  background: none;
+}
 #enlace {
   display: none;
 }
